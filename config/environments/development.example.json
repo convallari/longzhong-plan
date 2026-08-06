@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "environment": "development",
+  "debugEnabled": true,
+  "telemetryEnabled": false,
+  "saveNamespace": "longzhong:development:v1",
+  "ai": {
+    "mode": "mock"
+  },
+  "community": {
+    "enabled": false
+  }
+}

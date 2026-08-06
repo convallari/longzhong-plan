@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "reviewThresholds": {
+    "sourceFileLines": 500,
+    "functionLines": 80
+  },
+  "requiredScripts": [
+    "format:check",
+    "lint",
+    "typecheck",
+    "test",
+    "test:coverage",
+    "check:boundaries",
+    "check:governance",
+    "check:cleanliness",
+    "clean:report",
+    "verify"
+  ],
+  "forbiddenProductionImports": ["apps/dev-studio", "tests", "test-fixtures"],
+  "deterministicLayers": ["packages/game-domain", "packages/game-runtime"],
+  "environmentAccessRoot": "packages/config"
+}

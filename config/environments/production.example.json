@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "environment": "production",
+  "debugEnabled": false,
+  "telemetryEnabled": true,
+  "saveNamespace": "longzhong:production:v1",
+  "ai": {
+    "mode": "live",
+    "gatewayUrl": "https://api.example.invalid"
+  },
+  "community": {
+    "enabled": true,
+    "apiUrl": "https://community.example.invalid"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "environment": "preview",
+  "debugEnabled": false,
+  "telemetryEnabled": true,
+  "saveNamespace": "longzhong:preview:v1",
+  "ai": {
+    "mode": "live",
+    "gatewayUrl": "https://preview-api.example.invalid"
+  },
+  "community": {
+    "enabled": true,
+    "apiUrl": "https://preview-community.example.invalid"
+  }
+}

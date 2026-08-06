@@ -1,0 +1,41 @@
+{
+  "name": "longzhong-game",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "npm@11.12.1",
+  "description": "《隆中对》互动叙事游戏工程基线",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "verify:fast": "npm run format:check && npm run lint && npm run typecheck && npm run test",
+    "check:boundaries": "node tools/check-boundaries.mjs",
+    "check:governance": "node tools/check-governance.mjs",
+    "check:cleanliness": "node tools/check-cleanliness.mjs",
+    "clean:report": "node tools/clean-generated.mjs",
+    "clean:generated": "node tools/clean-generated.mjs --apply",
+    "verify": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run check:boundaries && npm run check:governance && npm run check:cleanliness"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.1.2",
+    "@vitest/coverage-v8": "^4.1.10",
+    "eslint": "^10.8.0",
+    "prettier": "^3.9.6",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.66.0",
+    "vitest": "^4.1.10"
+  }
+}

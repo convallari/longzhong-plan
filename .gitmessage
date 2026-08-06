@@ -1,0 +1,6 @@
+<type>(<scope>): <一句话说明结果>
+
+# type: feat | fix | refactor | test | docs | chore | build | ci | perf | revert
+# scope: domain | runtime | ui | content | ai | save | platform | community | repo
+# 正文说明“为什么”和重要取舍，不复述代码。
+# 关联任务、ADR、存档迁移和剩余风险写在正文或页脚。
