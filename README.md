@@ -26,6 +26,8 @@ npm run verify
 
 开发中可先运行`npm run verify:fast`获取快速反馈；`npm run clean:report`只预览可清理生成物，不会删除文件。
 
+多窗口并行时，用户只需描述目标；AI通过`npm run task:status`和任务协调器维护写入范围、worktree隔离与阶段交接。具体规则见[`docs/development/PARALLEL_TASKS_AND_WORKTREES.md`](docs/development/PARALLEL_TASKS_AND_WORKTREES.md)。
+
 ## 当前不包含
 
 - 正式游戏UI；

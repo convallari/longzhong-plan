@@ -24,6 +24,8 @@
     "check:boundaries": "node tools/check-boundaries.mjs",
     "check:governance": "node tools/check-governance.mjs",
     "check:cleanliness": "node tools/check-cleanliness.mjs",
+    "task": "node tools/task-coordinator.ts",
+    "task:status": "node tools/task-coordinator.ts status",
     "clean:report": "node tools/clean-generated.mjs",
     "clean:generated": "node tools/clean-generated.mjs --apply",
     "verify": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run check:boundaries && npm run check:governance && npm run check:cleanliness"

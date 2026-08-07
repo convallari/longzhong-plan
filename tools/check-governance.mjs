@@ -29,6 +29,7 @@ const REQUIRED_FILES = [
   'docs/review/隆中对_监督者设计审阅稿.docx',
   'docs/development/GIT_WORKFLOW.md',
   'docs/development/DEVELOPMENT_FLOW.md',
+  'docs/development/PARALLEL_TASKS_AND_WORKTREES.md',
   'docs/development/PROJECT_EXECUTION_ROADMAP.md',
   'docs/development/TOOLING_ROADMAP.md',
   'docs/maintenance/CLEANUP_POLICY.md',

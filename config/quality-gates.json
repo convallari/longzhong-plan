@@ -13,6 +13,8 @@
     "check:boundaries",
     "check:governance",
     "check:cleanliness",
+    "task",
+    "task:status",
     "clean:report",
     "verify"
   ],
