@@ -8,6 +8,7 @@
 materials/
 ├─ design/                策划、工作流和章节内容基线
 ├─ ui/                    UI版式源文件
+├─ audio/                 音频制作方交付原件
 └─ art/
    ├─ style/              总体美术风格参考
    ├─ ai-dialogue/        AI对话背景或插图试做
@@ -27,6 +28,10 @@ materials/
 ### ui
 
 - `AI对话部分版式.pptx`：AI对话内容与安全区假设参考；不决定最终UI、导航或交互。
+
+### audio
+
+- `deliveries/2026-08-07_sfx-delivery/`：音效制作方最新交付的36个WAV原件；已逐文件校验归档，当前为“已交付、待验收”，不得直接改写原件。
 
 ### art
 
