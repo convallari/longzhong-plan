@@ -1,0 +1,493 @@
+/* Disposable visual-direction layer. Layout and frozen art slots remain owned by styles.css. */
+
+.direction-switch {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid #686864;
+  border-radius: 6px;
+  background: #171716;
+}
+
+.studio-actions .direction-link {
+  min-height: 34px;
+  border: 0;
+  background: transparent;
+  color: #e1e1dc;
+}
+
+.studio-actions .direction-link.is-active {
+  background: #f3f0e6;
+  color: #20201e;
+}
+
+.screen-nav .graybox-only {
+  opacity: 0.5;
+}
+
+/* Direction A — 清朗册页 */
+
+.studio-shell[data-visual-direction='a'] {
+  --ink: #17382f;
+  --muted: #5d6d64;
+  --line: #aab5a8;
+  --paper: #f7f1df;
+  --paper-deep: #e9dfc6;
+  --panel: #e6eadb;
+  --panel-dark: #a7b9a3;
+  --focus: #075f60;
+}
+
+.studio-shell[data-visual-direction='a'] .prototype-stage {
+  background:
+    radial-gradient(circle at 76% 12%, rgb(255 250 197 / 90%) 0 6%, transparent 24%),
+    linear-gradient(145deg, #dce7d8 0%, #c5d3c5 46%, #9fb6aa 100%);
+}
+
+.studio-shell[data-visual-direction='a'] .book {
+  border: 1px solid #839387;
+  border-radius: 30px 16px 16px 30px;
+  background:
+    linear-gradient(
+      90deg,
+      rgb(126 145 128 / 7%) 0 2.5%,
+      transparent 7% 93%,
+      rgb(126 145 128 / 7%) 98%
+    ),
+    repeating-linear-gradient(0deg, rgb(36 65 49 / 2%) 0 1px, transparent 1px 7px), var(--paper);
+  box-shadow:
+    0 32px 65px rgb(28 59 43 / 24%),
+    -10px 10px 0 #647f70,
+    -15px 14px 0 #e0d7bd;
+}
+
+.studio-shell[data-visual-direction='a'] .book::before {
+  box-shadow:
+    inset 0 0 0 10px rgb(255 255 255 / 24%),
+    inset 28px 0 38px rgb(42 75 54 / 10%),
+    inset -8px 0 14px rgb(75 67 44 / 6%);
+}
+
+.studio-shell[data-visual-direction='a'] .book-toolbar {
+  border-bottom: 1px solid #acb6a8;
+  font-family: 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif;
+}
+
+.studio-shell[data-visual-direction='a'] .scene-position span {
+  color: #778477;
+  letter-spacing: 0.22em;
+}
+
+.studio-shell[data-visual-direction='a'] .scene-position strong {
+  font-family: KaiTi, STKaiti, serif;
+  color: #264c3f;
+  letter-spacing: 0.08em;
+}
+
+.studio-shell[data-visual-direction='a'] .quiet-action {
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #36594d;
+}
+
+.studio-shell[data-visual-direction='a'] .quiet-action:hover {
+  background: #dfe7d6;
+}
+
+.studio-shell[data-visual-direction='a'] .page-crease {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(59 72 53 / 7%),
+    rgb(255 255 245 / 75%),
+    rgb(64 79 56 / 8%),
+    transparent
+  );
+}
+
+.studio-shell[data-visual-direction='a'] .asset-slot {
+  overflow: hidden;
+  border: 1px solid #96a692;
+  border-radius: 3px;
+  background:
+    linear-gradient(171deg, transparent 0 53%, #819b78 54% 63%, transparent 64%),
+    linear-gradient(8deg, #8da381 0 20%, #b4c39b 21% 31%, transparent 32%),
+    radial-gradient(circle at 72% 24%, #fff4b7 0 4%, transparent 18%),
+    linear-gradient(#a9c5bd 0 47%, #d7d6a9 48% 100%);
+  color: #28493d;
+  box-shadow: inset 0 0 42px rgb(33 65 48 / 14%);
+}
+
+.studio-shell[data-visual-direction='a'] .asset-slot > span {
+  padding: 0.8em 1.2em;
+  border-radius: 999px;
+  background: rgb(247 241 223 / 82%);
+  backdrop-filter: blur(4px);
+}
+
+.studio-shell[data-visual-direction='a'] .asset-slot::after {
+  border: 0;
+  border-radius: 999px;
+  background: rgb(247 241 223 / 86%);
+  color: #426052;
+}
+
+.studio-shell[data-visual-direction='a'] .eyebrow {
+  color: #6f7f68;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+.studio-shell[data-visual-direction='a'] .lower-copy h1,
+.studio-shell[data-visual-direction='a'] .result-copy-page h1 {
+  color: #173f34;
+  font-family: KaiTi, STKaiti, SimSun, serif;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+.studio-shell[data-visual-direction='a'] button {
+  border: 1px solid #91a08e;
+  border-radius: 999px;
+  background: rgb(247 244 231 / 76%);
+  color: #24483c;
+  box-shadow: 0 3px 10px rgb(44 68 49 / 8%);
+}
+
+.studio-shell[data-visual-direction='a'] button:hover {
+  background: #e4ead9;
+}
+
+.studio-shell[data-visual-direction='a'] button.primary {
+  border-color: #1d5142;
+  background: #1d5142;
+  color: #fffdf3;
+  box-shadow: 0 7px 16px rgb(29 81 66 / 24%);
+}
+
+.studio-shell[data-visual-direction='a'] .character-marker {
+  border: 1px solid #8ba08b;
+  background:
+    radial-gradient(circle, #f8f0da 0 58%, transparent 59%),
+    repeating-conic-gradient(from 6deg, #a8bba1 0 8deg, #e9e5ce 8deg 16deg);
+  color: #285344;
+  box-shadow: 0 12px 28px rgb(49 82 61 / 13%);
+}
+
+.studio-shell[data-visual-direction='a'] .known-facts div {
+  border-color: #b8c1ad;
+}
+
+.studio-shell[data-visual-direction='a'] .dialogue-page {
+  border-radius: 18px 4px 4px 18px;
+  background: rgb(255 253 242 / 46%);
+  box-shadow: inset 14px 0 22px rgb(73 89 58 / 4%);
+}
+
+.studio-shell[data-visual-direction='a'] .dialogue-history strong {
+  color: #1d5a47;
+}
+
+.studio-shell[data-visual-direction='a'] .choice-stack button {
+  border-radius: 5px 18px 18px 5px;
+  border-left: 4px solid #7e9b79;
+  background: #f4f0df;
+}
+
+.studio-shell[data-visual-direction='a'] .free-input textarea {
+  border: 1px solid #a6b1a2;
+  border-radius: 10px;
+  background: #fffdf3;
+}
+
+.studio-shell[data-visual-direction='a'] .result-slot {
+  background:
+    linear-gradient(165deg, transparent 0 55%, #3d5d4e 56% 62%, transparent 63%),
+    radial-gradient(circle at 68% 48%, #e7a34e 0 3%, #c6653d 4% 8%, transparent 18%),
+    linear-gradient(#7a9999 0 47%, #d3c59f 48% 100%);
+}
+
+.studio-shell[data-visual-direction='a'] .cause-list li::marker {
+  color: #4e785b;
+}
+
+.studio-shell[data-visual-direction='a'] .result-copy-page blockquote,
+.studio-shell[data-visual-direction='a'] .memory-note {
+  border-left-color: #789373;
+  border-radius: 0 14px 14px 0;
+  background: #e7ead8;
+}
+
+.studio-shell[data-visual-direction='a'] .drawer,
+.studio-shell[data-visual-direction='a'] .system-modal {
+  border-color: #8ea08e;
+  border-radius: 18px;
+  background: #f7f1df;
+}
+
+/* Direction B — 军府案卷 */
+
+.studio-shell[data-visual-direction='b'] {
+  --ink: #182b30;
+  --muted: #526064;
+  --line: #8a9897;
+  --paper: #ece4cf;
+  --paper-deep: #d9ccb0;
+  --panel: #dbe0d8;
+  --panel-dark: #899c96;
+  --focus: #006b75;
+}
+
+.studio-shell[data-visual-direction='b'] .prototype-stage {
+  background:
+    linear-gradient(90deg, rgb(21 38 39 / 13%) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(rgb(21 38 39 / 13%) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(145deg, #465959, #263b3f 72%);
+}
+
+.studio-shell[data-visual-direction='b'] .book {
+  border: 3px solid #1e3438;
+  border-radius: 8px 3px 3px 8px;
+  background:
+    linear-gradient(90deg, transparent 49.8%, rgb(44 59 58 / 8%) 50%, transparent 50.2%),
+    repeating-linear-gradient(0deg, transparent 0 34px, rgb(51 70 69 / 7%) 35px 36px), var(--paper);
+  box-shadow:
+    0 28px 54px rgb(8 20 22 / 42%),
+    -12px 0 0 #9c4034,
+    -16px 0 0 #172d31;
+}
+
+.studio-shell[data-visual-direction='b'] .book::before {
+  box-shadow:
+    inset 0 0 0 8px rgb(26 51 54 / 10%),
+    inset 28px 0 24px rgb(26 40 39 / 10%);
+}
+
+.studio-shell[data-visual-direction='b'] .book-toolbar {
+  left: 3.2%;
+  right: 3.2%;
+  top: 2.3%;
+  height: 8.3%;
+  padding: 0 1.2%;
+  border: 1px solid #40595a;
+  background: #203a3e;
+  color: #f3ead3;
+}
+
+.studio-shell[data-visual-direction='b'] .scene-position span {
+  color: #aebdb8;
+  letter-spacing: 0.12em;
+}
+
+.studio-shell[data-visual-direction='b'] .scene-position strong {
+  color: #fff7df;
+  letter-spacing: 0.05em;
+}
+
+.studio-shell[data-visual-direction='b'] .quiet-action {
+  border: 1px solid #617675;
+  border-radius: 0;
+  background: transparent;
+  color: #f2ead5;
+}
+
+.studio-shell[data-visual-direction='b'] .quiet-action:hover {
+  background: #365256;
+}
+
+.studio-shell[data-visual-direction='b'] .page-crease {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(22 38 39 / 18%),
+    rgb(255 249 227 / 48%),
+    rgb(22 38 39 / 16%),
+    transparent
+  );
+}
+
+.studio-shell[data-visual-direction='b'] .asset-slot {
+  overflow: hidden;
+  border: 4px double #334c4f;
+  border-radius: 0;
+  background:
+    linear-gradient(168deg, transparent 0 52%, #718877 53% 63%, transparent 64%),
+    linear-gradient(9deg, #8a9479 0 22%, #bdaf7d 23% 33%, transparent 34%),
+    radial-gradient(circle at 74% 22%, #f5cb6c 0 4%, transparent 17%),
+    linear-gradient(#78999a 0 46%, #cfc08c 47% 100%);
+  color: #182f32;
+  box-shadow: inset 0 0 0 6px rgb(239 228 198 / 54%);
+}
+
+.studio-shell[data-visual-direction='b'] .asset-slot > span {
+  padding: 0.7em 1em;
+  border: 1px solid #344b4d;
+  background: rgb(236 228 207 / 88%);
+}
+
+.studio-shell[data-visual-direction='b'] .asset-slot::after {
+  left: 14px;
+  top: 14px;
+  border: 1px solid #263f42;
+  background: #203a3e;
+  color: #f4ead1;
+  letter-spacing: 0.04em;
+}
+
+.studio-shell[data-visual-direction='b'] .eyebrow {
+  display: inline-block;
+  width: fit-content;
+  padding: 0.35em 0.65em;
+  background: #d7d3bd;
+  color: #31484a;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.studio-shell[data-visual-direction='b'] .lower-copy h1,
+.studio-shell[data-visual-direction='b'] .result-copy-page h1 {
+  color: #1b383b;
+  font-family: SimSun, 'Songti SC', serif;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+.studio-shell[data-visual-direction='b'] button {
+  border: 1px solid #43595a;
+  border-radius: 0;
+  background: #e4ddc9;
+  color: #20383b;
+  box-shadow: 3px 3px 0 rgb(39 61 62 / 12%);
+}
+
+.studio-shell[data-visual-direction='b'] button:hover {
+  background: #d4d9cd;
+}
+
+.studio-shell[data-visual-direction='b'] button.primary {
+  border-color: #82372f;
+  background: #963f35;
+  color: #fff8e7;
+  box-shadow: 4px 4px 0 #4a2b28;
+}
+
+.studio-shell[data-visual-direction='b'] .character-marker {
+  border: 6px double #28464a;
+  border-radius: 3px;
+  background:
+    linear-gradient(135deg, transparent 47%, rgb(39 66 69 / 10%) 48% 52%, transparent 53%), #d6d1bb;
+  color: #1d4246;
+  font-family: SimSun, serif;
+  font-weight: 800;
+}
+
+.studio-shell[data-visual-direction='b'] .context-page {
+  border-right: 1px solid #869391;
+}
+
+.studio-shell[data-visual-direction='b'] .known-facts {
+  border: 1px solid #81908d;
+  background: rgb(219 218 200 / 64%);
+}
+
+.studio-shell[data-visual-direction='b'] .known-facts div {
+  border-top-color: #93a09b;
+  padding-inline: 3%;
+}
+
+.studio-shell[data-visual-direction='b'] .known-facts dt {
+  color: #8b392f;
+}
+
+.studio-shell[data-visual-direction='b'] .dialogue-page {
+  gap: 2.3%;
+  padding: 2.5% 4% 3%;
+}
+
+.studio-shell[data-visual-direction='b'] .dialogue-history {
+  padding: 3%;
+  border: 1px solid #7a8987;
+  background: rgb(248 240 217 / 58%);
+}
+
+.studio-shell[data-visual-direction='b'] .dialogue-history strong {
+  color: #8c3c32;
+}
+
+.studio-shell[data-visual-direction='b'] .choice-stack {
+  counter-reset: answer;
+}
+
+.studio-shell[data-visual-direction='b'] .choice-stack button {
+  position: relative;
+  padding-left: 3.2em;
+  background: #dce0d5;
+}
+
+.studio-shell[data-visual-direction='b'] .choice-stack button::before {
+  counter-increment: answer;
+  content: counter(answer, cjk-ideographic);
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  width: 2.4em;
+  place-items: center;
+  background: #2a474a;
+  color: #fff8e5;
+}
+
+.studio-shell[data-visual-direction='b'] .free-input textarea {
+  border: 1px solid #566c6d;
+  border-radius: 0;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 23px, rgb(55 75 74 / 12%) 24px), #f7eed7;
+}
+
+.studio-shell[data-visual-direction='b'] .result-slot {
+  background:
+    linear-gradient(162deg, transparent 0 52%, #314d48 53% 60%, transparent 61%),
+    radial-gradient(circle at 70% 47%, #f4bd54 0 3%, #b94c35 4% 10%, transparent 20%),
+    linear-gradient(#657f83 0 45%, #bdac7b 46% 100%);
+}
+
+.studio-shell[data-visual-direction='b'] .cause-list {
+  padding: 2.5% 3% 2.5% 2.3em;
+  border: 1px solid #899592;
+  background: #d9dacb;
+  list-style-type: square;
+}
+
+.studio-shell[data-visual-direction='b'] .cause-list li::marker {
+  color: #963f35;
+}
+
+.studio-shell[data-visual-direction='b'] .result-copy-page blockquote,
+.studio-shell[data-visual-direction='b'] .memory-note {
+  border: 1px solid #7e8b87;
+  border-left: 8px solid #963f35;
+  background: #d9dacb;
+}
+
+.studio-shell[data-visual-direction='b'] .drawer,
+.studio-shell[data-visual-direction='b'] .system-modal {
+  border: 4px double #243f42;
+  border-radius: 0;
+  background: #ece4cf;
+  box-shadow: 12px 12px 0 rgb(19 38 40 / 26%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .studio-shell[data-visual-direction] button {
+    transition:
+      background-color 140ms ease,
+      transform 140ms ease,
+      box-shadow 140ms ease;
+  }
+
+  .studio-shell[data-visual-direction] button:hover {
+    transform: translateY(-1px);
+  }
+}

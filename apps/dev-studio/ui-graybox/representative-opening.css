@@ -1,0 +1,139 @@
+/* Shared state navigation, focus, and second-round opening-page experiment. */
+
+.screen-nav {
+  min-height: 0;
+  overflow: auto;
+}
+
+.state-nav {
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid #aaa;
+}
+
+.state-nav #stateNav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.screen-nav .state-link {
+  min-height: 34px;
+  margin: 0;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.screen-nav .state-link.is-active {
+  border-color: #2c5650;
+  background: #dfe9df;
+  color: #153c35;
+  box-shadow: inset 3px 0 #2c6a5d;
+}
+
+.studio-shell[data-visual-direction='a'] .book {
+  color: #1c332c;
+}
+
+.studio-shell[data-visual-direction='a'] button:focus-visible,
+.studio-shell[data-visual-direction='a'] textarea:focus-visible,
+.studio-shell[data-visual-direction='a'] [tabindex='0']:focus-visible {
+  outline: 3px solid #087273;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px rgb(255 253 235 / 88%);
+}
+
+.studio-shell[data-visual-direction='a'] .opening-layout {
+  grid-template-rows: 62.8% 1fr;
+  align-items: stretch;
+}
+
+.studio-shell[data-visual-direction='a'] .opening-layout .copy-wide {
+  align-self: start;
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(250px, 0.9fr);
+  grid-template-rows: auto auto 1fr;
+  gap: 0 2.5%;
+  width: 100%;
+  max-width: none;
+  padding-top: 1.9%;
+}
+
+.studio-shell[data-visual-direction='a'] .opening-layout .copy-wide > .eyebrow,
+.studio-shell[data-visual-direction='a'] .opening-layout .copy-wide > h1,
+.studio-shell[data-visual-direction='a'] .opening-layout .copy-wide > p {
+  grid-column: 1;
+}
+
+.studio-shell[data-visual-direction='a'] .opening-layout .lower-copy h1 {
+  margin: 0.02em 0 0.05em;
+  font-size: clamp(28px, 3.5cqw, 56px);
+  line-height: 1.05;
+}
+
+.studio-shell[data-visual-direction='a'] .opening-layout .lower-copy > p:not(.eyebrow) {
+  max-width: none;
+  font-size: clamp(12px, 0.92cqw, 15px);
+  line-height: 1.55;
+}
+
+.opening-briefs {
+  display: grid;
+  grid-column: 2;
+  grid-row: 1 / 4;
+  grid-template-columns: 1fr;
+  align-content: start;
+  gap: 7px;
+  margin: 0;
+  padding-left: clamp(40px, 4cqw, 64px);
+}
+
+.opening-briefs div {
+  display: block;
+  padding: 3% 4%;
+  border-left: 3px solid #7f9d84;
+  background: rgb(228 235 216 / 72%);
+  font-size: clamp(11px, 0.72cqw, 12px);
+  line-height: 1.45;
+}
+
+.opening-briefs dt {
+  margin-bottom: 0.25em;
+  color: #567063;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.opening-briefs dd {
+  margin: 0;
+}
+
+.book[data-representative-state='opening-long'] .opening-layout .lower-copy h1 {
+  font-size: clamp(22px, 2.35cqw, 38px);
+}
+
+.book[data-representative-state='opening-long'] .opening-layout .lower-copy > p:not(.eyebrow) {
+  font-size: clamp(11.5px, 0.82cqw, 13px);
+  line-height: 1.5;
+}
+
+.book[data-representative-state='opening-long'] .opening-briefs div {
+  font-size: clamp(10.5px, 0.7cqw, 11.5px);
+}
+
+.studio-shell[data-visual-direction='a'] .opening-layout .asset-slot > span {
+  white-space: pre-line;
+}
+
+.studio-shell[data-visual-direction='a'] .asset-slot.is-missing {
+  border: 1px solid #9baa9d;
+  background:
+    linear-gradient(135deg, transparent 49.5%, rgb(92 116 99 / 13%) 50%, transparent 50.5%), #e7eadc;
+  color: #3f5b4f;
+}
+
+.studio-shell[data-visual-direction='a'] .asset-slot.is-missing > span {
+  border: 1px solid #a9b7aa;
+  border-radius: 10px;
+  background: #f6f1df;
+}
