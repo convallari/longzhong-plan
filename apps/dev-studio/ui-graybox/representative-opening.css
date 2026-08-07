@@ -85,6 +85,7 @@
   align-content: start;
   gap: 7px;
   margin: 0;
+  padding-left: clamp(40px, 4cqw, 64px);
 }
 
 .opening-briefs div {

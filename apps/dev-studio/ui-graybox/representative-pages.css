@@ -49,7 +49,7 @@
 
 .studio-shell[data-visual-direction='a'] .dialogue-page {
   gap: 1.7%;
-  padding: 2.5% 4% 2.5%;
+  padding: 2.5% 4% 2.5% 10%;
 }
 
 .dialogue-status {
