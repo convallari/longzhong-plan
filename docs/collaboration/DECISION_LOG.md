@@ -31,3 +31,4 @@
 | 2026-08-07 | 已接受 | 暂不安排AI最好/中间/最差整章试玩；自动测试聚焦确定性高风险   | `docs/qa/TEST_STRATEGY.md`                              |
 | 2026-08-07 | 已接受 | 小游戏独立开发测试；主工程前期只保留宿主与标准结果接口       | `docs/architecture/MINIGAME_INTEGRATION_BOUNDARY.md`    |
 | 2026-08-07 | 已接受 | 外部人类同事制作插图；项目AI只负责需求、验收、处理与接入     | `docs/product/SOURCE_OF_TRUTH.md`                       |
+| 2026-08-07 | 已接受 | A“清朗册页”进入第二轮精修，复验三张真实代表页后再冻结令牌    | `docs/design/UI_REPRESENTATIVE_PAGE_CONTRACT.md`        |
