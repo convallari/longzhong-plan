@@ -2,5 +2,9 @@
   "name": "@longzhong/dev-studio",
   "version": "0.0.0",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "dev": "vite ui-graybox --host 127.0.0.1",
+    "build": "vite build ui-graybox --outDir ../../../dist/ui-graybox --emptyOutDir"
+  }
 }

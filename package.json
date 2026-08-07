@@ -13,6 +13,8 @@
     "packages/*"
   ],
   "scripts": {
+    "dev:ui-graybox": "npm run dev --workspace @longzhong/dev-studio",
+    "build:ui-graybox": "npm run build --workspace @longzhong/dev-studio",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",
@@ -38,6 +40,7 @@
     "prettier": "^3.9.6",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.66.0",
+    "vite": "8.2.1",
     "vitest": "^4.1.10"
   }
 }
