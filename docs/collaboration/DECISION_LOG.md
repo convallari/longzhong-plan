@@ -32,3 +32,4 @@
 | 2026-08-07 | 已接受 | 小游戏独立开发测试；主工程前期只保留宿主与标准结果接口       | `docs/architecture/MINIGAME_INTEGRATION_BOUNDARY.md`    |
 | 2026-08-07 | 已接受 | 外部人类同事制作插图；项目AI只负责需求、验收、处理与接入     | `docs/product/SOURCE_OF_TRUTH.md`                       |
 | 2026-08-07 | 已接受 | A“清朗册页”确认为UI主方向并冻结第一批视觉语义令牌            | `docs/design/UI_VISUAL_TOKENS_V1.md`                    |
+| 2026-08-08 | 提议   | 首个切片采用第三幕匿名相见到第四幕记忆回收与小职责托付       | `docs/design/FIRST_VERTICAL_SLICE_PROPOSAL.md`          |
