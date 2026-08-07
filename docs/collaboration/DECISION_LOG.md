@@ -13,3 +13,5 @@
 | 2026-08-06 | 已接受 | 使用L1/L2/L3分级流程，手续随风险增加                       | `docs/development/DEVELOPMENT_FLOW.md` |
 | 2026-08-06 | 已接受 | `main`保持可验证，非平凡任务使用短生命周期分支             | `docs/development/GIT_WORKFLOW.md`     |
 | 2026-08-06 | 已接受 | 过程文件按永久、生成、临时和任务文档分类清理               | `docs/maintenance/CLEANUP_POLICY.md`   |
+| 2026-08-07 | 已接受 | UI从信息架构到组件全新设计，旧UI只作为反面问题库           | ADR-0005                               |
+| 2026-08-07 | 已接受 | 插图、动画和复杂音效先建立可执行资产需求与验收规格         | ADR-0005、`docs/art/`                  |
