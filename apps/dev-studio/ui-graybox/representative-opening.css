@@ -38,9 +38,9 @@
 .studio-shell[data-visual-direction='a'] button:focus-visible,
 .studio-shell[data-visual-direction='a'] textarea:focus-visible,
 .studio-shell[data-visual-direction='a'] [tabindex='0']:focus-visible {
-  outline: 3px solid #087273;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
-  box-shadow: 0 0 0 6px rgb(255 253 235 / 88%);
+  box-shadow: 0 0 0 6px var(--focus-halo);
 }
 
 .studio-shell[data-visual-direction='a'] .opening-layout {

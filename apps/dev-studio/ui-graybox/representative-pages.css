@@ -63,18 +63,18 @@
 }
 
 .dialogue-status[data-tone='error'] {
-  border-left-color: #a24c42;
+  border-left-color: var(--status-error);
   background: #f1dfd5;
   color: #6a2e29;
 }
 
 .dialogue-status[data-tone='warning'] {
-  border-left-color: #a77633;
+  border-left-color: var(--status-warning);
   background: #f1e7c9;
 }
 
 .dialogue-status[data-tone='progress'] {
-  border-left-color: #397b77;
+  border-left-color: var(--status-progress);
   background: #dceae4;
 }
 

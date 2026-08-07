@@ -1,4 +1,4 @@
-/* Disposable visual-direction layer. Layout and frozen art slots remain owned by styles.css. */
+/* Accepted visual-direction prototype. Layout and frozen art slots remain owned by styles.css. */
 
 .direction-switch {
   display: flex;
@@ -35,7 +35,18 @@
   --paper-deep: #e9dfc6;
   --panel: #e6eadb;
   --panel-dark: #a7b9a3;
-  --focus: #075f60;
+  --focus: #087273;
+  --focus-halo: rgb(255 253 235 / 88%);
+  --action-primary: #1d5142;
+  --action-on-primary: #fffdf3;
+  --status-error: #a24c42;
+  --status-warning: #a77633;
+  --status-progress: #397b77;
+  --radius-image: 3px;
+  --radius-control: 10px;
+  --radius-panel: 18px;
+  --radius-pill: 999px;
+  --motion-fast: 140ms;
 }
 
 .studio-shell[data-visual-direction='a'] .prototype-stage {
@@ -86,7 +97,7 @@
 
 .studio-shell[data-visual-direction='a'] .quiet-action {
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: #36594d;
 }
@@ -109,7 +120,7 @@
 .studio-shell[data-visual-direction='a'] .asset-slot {
   overflow: hidden;
   border: 1px solid #96a692;
-  border-radius: 3px;
+  border-radius: var(--radius-image);
   background:
     linear-gradient(171deg, transparent 0 53%, #819b78 54% 63%, transparent 64%),
     linear-gradient(8deg, #8da381 0 20%, #b4c39b 21% 31%, transparent 32%),
@@ -121,14 +132,14 @@
 
 .studio-shell[data-visual-direction='a'] .asset-slot > span {
   padding: 0.8em 1.2em;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(247 241 223 / 82%);
   backdrop-filter: blur(4px);
 }
 
 .studio-shell[data-visual-direction='a'] .asset-slot::after {
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(247 241 223 / 86%);
   color: #426052;
 }
@@ -149,7 +160,7 @@
 
 .studio-shell[data-visual-direction='a'] button {
   border: 1px solid #91a08e;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(247 244 231 / 76%);
   color: #24483c;
   box-shadow: 0 3px 10px rgb(44 68 49 / 8%);
@@ -160,9 +171,9 @@
 }
 
 .studio-shell[data-visual-direction='a'] button.primary {
-  border-color: #1d5142;
-  background: #1d5142;
-  color: #fffdf3;
+  border-color: var(--action-primary);
+  background: var(--action-primary);
+  color: var(--action-on-primary);
   box-shadow: 0 7px 16px rgb(29 81 66 / 24%);
 }
 
@@ -180,7 +191,7 @@
 }
 
 .studio-shell[data-visual-direction='a'] .dialogue-page {
-  border-radius: 18px 4px 4px 18px;
+  border-radius: var(--radius-panel) 4px 4px var(--radius-panel);
   background: rgb(255 253 242 / 46%);
   box-shadow: inset 14px 0 22px rgb(73 89 58 / 4%);
 }
@@ -197,7 +208,7 @@
 
 .studio-shell[data-visual-direction='a'] .free-input textarea {
   border: 1px solid #a6b1a2;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: #fffdf3;
 }
 
@@ -482,9 +493,9 @@
 @media (prefers-reduced-motion: no-preference) {
   .studio-shell[data-visual-direction] button {
     transition:
-      background-color 140ms ease,
-      transform 140ms ease,
-      box-shadow 140ms ease;
+      background-color var(--motion-fast, 140ms) ease,
+      transform var(--motion-fast, 140ms) ease,
+      box-shadow var(--motion-fast, 140ms) ease;
   }
 
   .studio-shell[data-visual-direction] button:hover {
