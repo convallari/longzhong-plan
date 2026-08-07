@@ -4,39 +4,58 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light" />
-    <title>《隆中对》UI灰阶原型</title>
+    <title>《隆中对》UI视觉方向原型</title>
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./styles.css" />
     <link rel="stylesheet" href="./overlays.css" />
+    <link rel="stylesheet" href="./visual-directions.css" />
+    <link rel="stylesheet" href="./representative-opening.css" />
+    <link rel="stylesheet" href="./representative-pages.css" />
   </head>
   <body>
-    <div class="studio-shell" data-focus="false" data-annotations="true">
+    <div class="studio-shell" data-focus="false" data-annotations="true" data-visual-direction="a">
       <header class="studio-bar">
         <div>
-          <strong>《隆中对》通用UI灰阶原型</strong>
+          <strong>《隆中对》UI视觉方向原型</strong>
           <span id="viewportReadout" aria-live="polite"></span>
         </div>
         <div class="studio-actions">
+          <div class="direction-switch" role="group" aria-label="视觉方向">
+            <button class="direction-link is-active" data-direction="a" type="button">
+              A 清朗册页
+            </button>
+            <button class="direction-link" data-direction="b" type="button">B 首轮对照</button>
+          </div>
           <button id="annotationToggle" type="button">隐藏标注</button>
           <button id="focusToggle" type="button">仅看玩家画面</button>
         </div>
       </header>
 
       <aside class="screen-nav" aria-label="灰阶页面选择">
-        <p>通用页面</p>
+        <p>本轮视觉评估</p>
         <button class="screen-link is-active" data-target="chapter-opening" type="button">
           01 序言 / 任务导入
         </button>
-        <button class="screen-link" data-target="scene-panorama" type="button">
+        <button class="screen-link graybox-only" data-target="scene-panorama" type="button">
           02 横幅场景建立
         </button>
-        <button class="screen-link" data-target="portrait-moment" type="button">
+        <button class="screen-link graybox-only" data-target="portrait-moment" type="button">
           03 人物情绪停顿
         </button>
         <button class="screen-link" data-target="dialogue" type="button">04 AI对话 / 选择</button>
-        <button class="screen-link" data-target="event-inset" type="button">05 小幅事件插图</button>
-        <button class="screen-link" data-target="minigame" type="button">06 外部小游戏宿主</button>
+        <button class="screen-link graybox-only" data-target="event-inset" type="button">
+          05 小幅事件插图
+        </button>
+        <button class="screen-link graybox-only" data-target="minigame" type="button">
+          06 外部小游戏宿主
+        </button>
         <button class="screen-link" data-target="result" type="button">07 结算 / 回收</button>
-        <p class="nav-note">所有页面共用顶栏、右下主要动作、抽屉和系统弹层。</p>
+        <section class="state-nav" aria-labelledby="stateNavTitle">
+          <p id="stateNavTitle">代表状态</p>
+          <div id="stateNav"></div>
+        </section>
+        <p class="nav-note direction-summary" id="directionSummary" aria-live="polite"></p>
+        <p class="nav-note">A 为第二轮设计假设；灰色页面和 B 对照不在本轮扩展。</p>
       </aside>
 
       <main class="prototype-stage">
@@ -64,20 +83,31 @@
             data-title="序言 · 新野"
           >
             <div
+              id="openingAsset"
               class="asset-slot panorama-slot"
               data-slot-label="图像插槽 WIDE-10:3 · 1472×442 @1600基准"
             >
-              <span>序言建立图<br />art.chapter.newye.establishing</span>
+              <span id="openingAssetMessage">序言建立图<br />art.chapter.newye.establishing</span>
             </div>
             <div class="lower-copy copy-wide">
-              <p class="eyebrow">建安十二年 · 新野</p>
-              <h1>隆中对</h1>
-              <p>
-                刘备寄身荆州，前路未明。你作为帐下亲卫，将从徐庶入新野开始，见证求贤与用兵，也用自己的判断和行动影响博望坡的结局。
-              </p>
+              <p class="eyebrow" id="openingLocation">章一 · 新野</p>
+              <h1 id="openingTitle">隆中对</h1>
+              <p id="openingCopy"></p>
+              <dl class="opening-briefs">
+                <div>
+                  <dt>你的身份</dt>
+                  <dd id="openingIdentity"></dd>
+                </div>
+                <div>
+                  <dt>本章目标</dt>
+                  <dd id="openingGoal"></dd>
+                </div>
+              </dl>
             </div>
             <div class="primary-actions">
-              <button type="button">查看本章目标</button>
+              <button id="chapterGoalButton" type="button" data-action="open-chapter-goal">
+                查看本章目标
+              </button>
               <button class="primary" type="button">进入新野</button>
             </div>
           </section>
@@ -139,36 +169,74 @@
             data-title="第三幕 · 可选相见"
           >
             <div class="left-page context-page">
-              <div class="character-marker" aria-hidden="true">孔明</div>
-              <p class="eyebrow">奉命递书 · 可选事件</p>
-              <h2>“你在刘使君帐下，平日看见的是什么？”</h2>
+              <div class="character-marker" aria-hidden="true">山中客</div>
+              <p class="eyebrow">隆中 · 奉命递书</p>
+              <h2>“你随刘使君一路而来，亲眼见过什么？”</h2>
+              <dl class="person-sheet">
+                <div>
+                  <dt>表面身份</dt>
+                  <dd>草庐中的山中客</dd>
+                </div>
+                <div>
+                  <dt>关系表现</dt>
+                  <dd>初次试探，尚无承诺</dd>
+                </div>
+              </dl>
               <dl class="known-facts">
                 <div>
-                  <dt>你亲历</dt>
+                  <dt>当前职责</dt>
+                  <dd>递交来意书，如实回应</dd>
+                </div>
+                <div>
+                  <dt>你已知</dt>
                   <dd>新野军纪、徐庶离别、两次求访</dd>
                 </div>
                 <div>
-                  <dt>你不知道</dt>
-                  <dd>完整隆中对与孔明最终决定</dd>
+                  <dt>知识边界</dt>
+                  <dd>不知道对方最终决定与完整谋划</dd>
                 </div>
               </dl>
             </div>
             <div class="right-page dialogue-page">
-              <div class="dialogue-history" tabindex="0">
-                <p><strong>诸葛亮</strong>　你随他一路而来，可曾见他因无立足之地而失了分寸？</p>
-                <p>
-                  <strong>你</strong>　主公有急处，也有不肯取巧之处。我只能把见过的如实告诉先生。
-                </p>
-              </div>
+              <div
+                class="dialogue-status"
+                id="dialogueStatus"
+                role="status"
+                aria-live="polite"
+                hidden
+              ></div>
+              <div class="dialogue-history" id="dialogueHistory" tabindex="0"></div>
+              <button class="history-action" type="button">回顾更早对话</button>
               <div class="choice-stack" aria-label="可选回答">
-                <button type="button">说一件你亲历的新野小事</button>
-                <button type="button">先问清他为何关心刘备</button>
+                <button type="button" data-intent="witness">讲述一件亲历的新野小事</button>
+                <button type="button" data-intent="question">先问清他为何关心刘备</button>
+                <button type="button" data-intent="boundary">说明自己只传递已核验的事实</button>
               </div>
-              <label class="free-input"
-                >自由表达<textarea rows="2" placeholder="输入你想说的话……"></textarea>
+              <label class="free-input" for="dialogueInput">
+                <span>自由表达 <output id="dialogueCount">0 / 280</output></span>
+                <textarea
+                  id="dialogueInput"
+                  rows="2"
+                  aria-describedby="dialogueInputHint"
+                  placeholder="输入你想说的话……"
+                ></textarea>
               </label>
+              <p class="input-hint" id="dialogueInputHint">
+                自由输入只是表达，影响由本地规则确认。
+              </p>
+              <div class="dialogue-recovery" id="dialogueRecovery" hidden></div>
               <div class="primary-actions inline-actions">
-                <button class="primary" type="button">送出回答</button>
+                <button id="cancelDialogueButton" type="button" data-action="cancel-wait" hidden>
+                  取消等待
+                </button>
+                <button
+                  class="primary"
+                  id="sendDialogueButton"
+                  type="button"
+                  data-action="send-dialogue"
+                >
+                  送出话语
+                </button>
               </div>
             </div>
           </section>
@@ -230,27 +298,39 @@
             data-title="结算 · 博望战果"
           >
             <div class="left-page result-visual-page">
+              <div class="result-heading">
+                <p class="eyebrow">博望坡 · 战果</p>
+                <h1 id="resultTitle">险胜</h1>
+                <p id="resultSummary"></p>
+              </div>
               <div
                 class="asset-slot result-slot"
                 data-slot-label="结算插图 RESULT-16:9 · 724×407 @1600基准"
               >
-                <span>大胜 / 险胜 / 战败撤退<br />独立成品变体</span>
+                <span id="resultArtLabel">博望坡战果 · 险胜占位</span>
               </div>
-              <ul class="cause-list">
-                <li>备用信号在主火号中断后生效</li>
-                <li>湿料问题在战前已经补救</li>
-              </ul>
             </div>
             <div class="right-page result-copy-page">
-              <p class="eyebrow">战果与个人评价分开结算</p>
-              <h1>险胜</h1>
-              <p>
-                伏击完成，但东侧信号一度中断。你此前留下的备用方案让火线重新接上，也因此保住了撤路。
-              </p>
-              <blockquote>关羽微微颔首：“你不错。”</blockquote>
+              <div class="result-detail-scroll" tabindex="0">
+                <section class="result-section result-causes" aria-labelledby="resultCausesTitle">
+                  <h2 id="resultCausesTitle">为什么得到这一战果</h2>
+                  <ol class="cause-list" id="resultCauses"></ol>
+                </section>
+                <section class="result-section" aria-labelledby="resultEvaluationTitle">
+                  <h2 id="resultEvaluationTitle">人物评价</h2>
+                  <div class="evaluation-list" id="resultEvaluations"></div>
+                </section>
+                <section
+                  class="result-section responsibility-card"
+                  aria-labelledby="resultRewardTitle"
+                >
+                  <h2 id="resultRewardTitle">你的职责与回报</h2>
+                  <p id="resultReward"></p>
+                </section>
+              </div>
               <div class="primary-actions inline-actions">
-                <button type="button">查看完整因果</button>
-                <button class="primary" type="button">完成本章</button>
+                <button id="resultSecondary" type="button">查看完整因果</button>
+                <button class="primary" id="resultPrimary" type="button">完成本章</button>
               </div>
             </div>
           </section>
@@ -260,12 +340,7 @@
               <strong id="drawerTitle">当前职责</strong
               ><button type="button" data-action="close-overlay">关闭</button>
             </header>
-            <p>这里展示已公开的职责、事实和人物回声，不显示隐藏阈值或未来分支。</p>
-            <ul>
-              <li>保护主公与来意书</li>
-              <li>核验山路与回程安排</li>
-              <li>未决：是否报告可选相见</li>
-            </ul>
+            <div id="drawerBody"></div>
           </aside>
 
           <div class="modal-backdrop" data-overlay="modal" hidden>
@@ -280,7 +355,40 @@
               <button type="button">读取进度</button>
               <button type="button">显示与文字</button>
               <button type="button" data-action="close-overlay">返回游戏</button>
-              <button class="danger" type="button">离开章节</button>
+              <button class="danger" type="button" data-action="leave-chapter">离开章节</button>
+            </section>
+          </div>
+
+          <div class="modal-backdrop" data-overlay="leave-confirm" hidden>
+            <section
+              class="leave-confirm-modal"
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="leaveConfirmTitle"
+              aria-describedby="leaveConfirmDescription"
+            >
+              <p class="eyebrow">离开章节</p>
+              <h2 id="leaveConfirmTitle">放弃尚未保存的进度？</h2>
+              <p id="leaveConfirmDescription">
+                你将返回章节目录。本次结算仍可重新查看，但尚未保存的页面状态和输入会丢失。
+              </p>
+              <div class="confirm-impact">
+                <strong>将保留</strong><span>最近一次有效存档</span> <strong>将放弃</strong
+                ><span>存档后的未保存进度</span>
+              </div>
+              <div class="modal-actions">
+                <button class="danger" type="button" data-action="confirm-leave">
+                  放弃未保存进度并离开
+                </button>
+                <button
+                  class="primary"
+                  type="button"
+                  data-action="close-overlay"
+                  data-initial-focus
+                >
+                  留在结算
+                </button>
+              </div>
             </section>
           </div>
 
