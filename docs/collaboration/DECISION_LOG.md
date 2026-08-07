@@ -29,3 +29,5 @@
 | 2026-08-07 | 已接受 | 美术只接收已冻结的精确成品需求，不发送不确定项或要求草图色稿 | `docs/art/EARLY_ART_REQUESTS_2026-08.md`                |
 | 2026-08-07 | 已接受 | 第三幕保留可选提前见孔明；第五幕保留备战主体；徐庶计延后     | `docs/review/SUPERVISOR_INPUT_ASSESSMENT_2026-08-07.md` |
 | 2026-08-07 | 已接受 | 暂不安排AI最好/中间/最差整章试玩；自动测试聚焦确定性高风险   | `docs/qa/TEST_STRATEGY.md`                              |
+| 2026-08-07 | 已接受 | 小游戏独立开发测试；主工程前期只保留宿主与标准结果接口       | `docs/architecture/MINIGAME_INTEGRATION_BOUNDARY.md`    |
+| 2026-08-07 | 已接受 | 外部人类同事制作插图；项目AI只负责需求、验收、处理与接入     | `docs/product/SOURCE_OF_TRUTH.md`                       |

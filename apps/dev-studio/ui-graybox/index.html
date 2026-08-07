@@ -34,7 +34,7 @@
         </button>
         <button class="screen-link" data-target="dialogue" type="button">04 AI对话 / 选择</button>
         <button class="screen-link" data-target="event-inset" type="button">05 小幅事件插图</button>
-        <button class="screen-link" data-target="minigame" type="button">06 小游戏</button>
+        <button class="screen-link" data-target="minigame" type="button">06 外部小游戏宿主</button>
         <button class="screen-link" data-target="result" type="button">07 结算 / 回收</button>
         <p class="nav-note">所有页面共用顶栏、右下主要动作、抽屉和系统弹层。</p>
       </aside>
@@ -208,17 +208,19 @@
             data-screen="minigame"
             data-title="第六幕 · 火照博望"
           >
-            <div class="playfield" data-slot-label="玩法画布 16:9 · 1184×666 @1600基准">
-              <span class="playfield-label">小游戏画布<br />方向、单位、火线和信号由程序绘制</span>
-              <div class="mission-strip">当前职责：维持东侧信号链　·　备用信号未使用</div>
+            <div class="playfield" data-slot-label="外部小游戏宿主占位 · 尺寸未冻结">
+              <span class="playfield-label"
+                >独立小游戏挂载区<br />当前只验证进入、退出、暂停与结果返回</span
+              >
+              <div class="mission-strip">开发阶段使用假结果适配器，不接入外部源码</div>
             </div>
             <aside class="action-rail">
-              <p class="eyebrow">临阵指令</p>
-              <h2>等待关羽火号</h2>
-              <button type="button">查看职责</button>
-              <button type="button">重读信号规则</button>
-              <button class="primary" type="button">举起备用火号</button>
-              <button type="button">暂停</button>
+              <p class="eyebrow">宿主层 · 示意</p>
+              <h2>小游戏独立运行</h2>
+              <button type="button">查看剧情职责</button>
+              <button type="button">打开玩法说明</button>
+              <button class="primary" type="button">模拟提交结果</button>
+              <button type="button">暂停 / 退出</button>
             </aside>
           </section>
 
