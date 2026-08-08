@@ -1,4 +1,4 @@
-# 公共接口契约 v0.1
+# 公共接口契约 v0.2
 
 ## 原则
 
@@ -7,7 +7,7 @@
 ## 稳定ID
 
 - 使用小写ASCII、数字、点、短横线或下划线；不得把中文显示文本当ID。
-- `chapterId`、`actId`、`sceneId`、`actionId`、`assetId`、`achievementId` 和 `minigameId` 进入存档后不可复用为另一语义。
+- `chapterId`、`actId`、`sceneId`、`actionId`、`commandId`、`domainEventId`、`intentId`、`assetId`、`achievementId` 和 `minigameId` 进入运行时记录或存档后不可复用为另一语义。
 - 删除内容时保留迁移映射或墓碑；不得静默让旧ID指向新内容。
 
 ## 领域状态与动作
@@ -18,7 +18,7 @@ v1中的`war_readiness`、`liu_bei_trust`、`zhuge_liang_recognition`和`officer
 
 `confirmedFacts`是规则层掌握的世界事实，不等于玩家或任何人物知道这些事实。`knowledge`只引用已经确认的事实，并独立记录知情者、来源领域事件和获得时的确定性序号。存档迁移不得把全部事实默认标记为任何人已知。
 
-`consumedActionIds`用于内容动作的一次性约束；`processedCommandIds`用于阻止客户端重试或重复请求再次产生效果。两者语义不同，不能互相替代。当前动作契约仍将在领域规则任务中单独升级以使用稳定命令ID；本次状态升级不把现有自由输入直接认定为规则动作。
+`consumedActionIds`用于内容动作的一次性约束；`processedCommandIds`用于阻止客户端重试或重复请求再次产生效果。两者语义不同，不能互相替代。所有`GameAction.clientActionId`都严格解析为`CommandId`；客户端重试必须复用原命令ID，不能为同一次操作生成新ID来绕过幂等。
 
 UI提交`GameAction`，领域层返回`DomainDecision`：
 
@@ -29,7 +29,18 @@ UI提交`GameAction`，领域层返回`DomainDecision`：
 
 不得把DOM事件、按钮文本、组件名或平台对象放入领域动作。
 
-首切片领域规则开始前必须先完成一次有界契约升级：把`GameAction.clientActionId`收紧为`CommandId`；增加携带`IntentId`的已确认意图动作；为`DomainEvent`增加稳定`DomainEventId`。在此之前不得用任意`payload`、按钮文本或未经校验的字符串旁路这三项缺口，否则命令幂等、人物记忆来源和自由输入确认无法保持同一套真值。
+`GameAction`只有四种严格变体，并在外部输入边界统一使用`parseGameAction()`拒绝未知字段、非法ID和错误嵌套结构：
+
+- `choose`携带内容声明的`ActionId`；显示文本、按钮位置和组件名不参与规则判断；
+- `submit_free_text`携带`ActionId`和本轮玩家原文，只用于表达与意图候选识别，本身不能写长期事实、评价、职责或规则记忆；解析器使用4096 UTF-16码元的资源保护上限，UI可按体验采用更小上限，这不代表长期存档玩家原文；
+- `confirm_intent`同时携带内容声明的`ActionId`和玩家已经明确确认的`IntentId`，使内容动作一次性约束与确认语义都可验证。AI分类候选、复述文本和任意`payload`不能代替确认动作；领域规则还必须按当前位置校验动作—意图组合是否在允许集合中；
+- `complete_minigame`只携带经过`MiniGameResult`解析的标准结果。
+
+`DomainEvent`包含稳定`eventId: DomainEventId`、非负确定性序号、稳定事件类型和JSON负载，并在输入边界使用`parseDomainEvent()`严格解析。知识与人物记忆的`sourceEventId`必须引用真实产生的领域事件；同一命令重试不得重复生成事件、追加记忆或推进序号。事件ID的确定性分配、一次动作产生的事件与新状态引用闭合，由`packages/game-domain`的纯规则和状态测试保证。
+
+`GameState v2`不保存完整领域事件账本，因此`parseGameState()`只能校验来源事件ID格式及现有记忆—知识投影的一致性，不能在单独载入存档时证明全部历史`sourceEventId`曾经存在。首切片规则必须在同一次纯状态转移中先产生事件ID，再让新增知识和记忆引用该事件，并测试所有新增来源引用都能在该次`DomainDecision.events`中找到。若以后要求读档时独立验证完整历史事件存在，必须通过新的GameState/Save版本和ADR加入事件账本，不能在v2中伪造闭合。
+
+本次v0.2升级发生在首切片领域规则和正式消费者建立之前，没有需要迁移的已持久化动作或事件；不得保留旧的`clientActionId: string`或无`eventId`事件作为并行兼容入口。
 
 ## 结构化章节内容
 
