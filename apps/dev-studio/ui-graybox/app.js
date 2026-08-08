@@ -47,8 +47,9 @@ let toastTimer;
 let stateTimer;
 
 const directionCopy = {
-  a: 'A 清朗册页：第二轮首选设计假设，尚未冻结正式令牌。',
+  a: 'A 清朗册页：已确认方向的保留对照，不在本轮直接覆盖。',
   b: 'B 首轮对照：仅保留编号、界格和因果分区作为局部参考。',
+  c: 'C 明朗绘册：监督者意见实验版，强调明亮亲和、右侧书签、断墨页边与大图无中线。',
 };
 
 function setUrlParam(name, value) {

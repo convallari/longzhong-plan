@@ -1,0 +1,249 @@
+/*
+ * Direction C — 明朗绘册
+ *
+ * A remains the accepted comparison. C is a reversible visual experiment based on
+ * supervisor feedback: brighter and friendlier, right-edge bookmarks, broken-ink
+ * page lines, and an optional center crease for full-spread artwork.
+ */
+
+.page-bookmarks {
+  display: none;
+}
+
+.studio-shell[data-visual-direction='c'] {
+  --ink: #3b332c;
+  --muted: #7c7063;
+  --line: #d8bfa5;
+  --paper: #fffdf5;
+  --paper-deep: #f4e6ce;
+  --panel: #fff0cf;
+  --panel-dark: #e9c27e;
+  --focus: #347e87;
+  --focus-halo: rgb(255 249 209 / 90%);
+  --action-primary: #e7694f;
+  --action-on-primary: #fffdf7;
+  --status-error: #c64f52;
+  --status-warning: #d38a36;
+  --status-progress: #3f8e8b;
+  --sunny: #f3b942;
+  --leaf: #80aa5c;
+  --lake: #66aeba;
+  --coral: #e96f57;
+  --lavender: #8e86be;
+  --radius-image: 22px;
+  --radius-control: 16px;
+  --radius-panel: 24px;
+  --radius-pill: 999px;
+  --motion-fast: 150ms;
+}
+
+.studio-shell[data-visual-direction='c'] .prototype-stage {
+  background:
+    radial-gradient(circle at 13% 18%, rgb(255 243 175 / 78%) 0 7%, transparent 23%),
+    radial-gradient(circle at 86% 12%, rgb(190 231 224 / 72%) 0 8%, transparent 25%),
+    linear-gradient(145deg, #f9e6bb 0%, #f3c996 44%, #d8a77d 100%);
+}
+
+.studio-shell[data-visual-direction='c'] .book {
+  overflow: hidden;
+  border: 0;
+  border-radius: 34px 22px 26px 38px;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 14% 4%, rgb(255 210 103 / 16%) 0 3%, transparent 11%),
+    radial-gradient(circle at 87% 94%, rgb(102 174 186 / 10%) 0 4%, transparent 13%),
+    repeating-linear-gradient(0deg, rgb(95 71 42 / 1.6%) 0 1px, transparent 1px 9px),
+    linear-gradient(90deg, #fffdf7 0 49.1%, #fffaf0 50.9% 100%);
+  box-shadow:
+    0 34px 72px rgb(102 66 32 / 25%),
+    -9px 8px 0 #75a6b0,
+    -14px 13px 0 #efb34a,
+    9px 10px 0 #df785d;
+}
+
+.studio-shell[data-visual-direction='c'] .book::before {
+  z-index: 1;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 12px rgb(255 255 255 / 54%),
+    inset 24px 0 36px rgb(125 88 44 / 8%),
+    inset -20px 0 30px rgb(125 88 44 / 6%),
+    inset 0 -14px 20px rgb(139 94 45 / 5%);
+}
+
+/* Broken, hand-inked inner page edge. */
+.studio-shell[data-visual-direction='c'] .book::after {
+  content: '';
+  position: absolute;
+  z-index: 4;
+  inset: 18px 22px 20px;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+        90deg,
+        rgb(106 85 62 / 44%) 0 34px,
+        transparent 34px 43px,
+        rgb(106 85 62 / 22%) 43px 61px,
+        transparent 61px 75px
+      )
+      top / 100% 2px no-repeat,
+    repeating-linear-gradient(
+        90deg,
+        rgb(106 85 62 / 30%) 0 21px,
+        transparent 21px 31px,
+        rgb(106 85 62 / 42%) 31px 73px,
+        transparent 73px 87px
+      )
+      bottom / 100% 2px no-repeat,
+    repeating-linear-gradient(
+        0deg,
+        rgb(106 85 62 / 38%) 0 28px,
+        transparent 28px 39px,
+        rgb(106 85 62 / 20%) 39px 54px,
+        transparent 54px 67px
+      )
+      left / 2px 100% no-repeat,
+    repeating-linear-gradient(
+        0deg,
+        rgb(106 85 62 / 26%) 0 18px,
+        transparent 18px 28px,
+        rgb(106 85 62 / 40%) 28px 65px,
+        transparent 65px 80px
+      )
+      right / 2px 100% no-repeat;
+  opacity: 0.8;
+}
+
+.studio-shell[data-visual-direction='c'] .book-toolbar {
+  left: 4.2%;
+  right: 5.7%;
+  top: 3.3%;
+  height: 7.3%;
+  border-bottom: 0;
+  font-family: 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif;
+}
+
+.studio-shell[data-visual-direction='c'] .book-toolbar::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgb(117 91 64 / 42%) 0 42px,
+    transparent 42px 51px,
+    rgb(117 91 64 / 20%) 51px 69px,
+    transparent 69px 84px
+  );
+}
+
+.studio-shell[data-visual-direction='c'] .book-toolbar > .quiet-action {
+  justify-self: start;
+  width: auto;
+  padding-inline: 1.2em;
+}
+
+.studio-shell[data-visual-direction='c'] .scene-position span {
+  color: #9a7f63;
+  letter-spacing: 0.16em;
+}
+
+.studio-shell[data-visual-direction='c'] .scene-position strong {
+  color: #5f4936;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.studio-shell[data-visual-direction='c'] .book-tools {
+  visibility: hidden;
+}
+
+.studio-shell[data-visual-direction='c'] .quiet-action {
+  min-height: 34px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: #fff1d5;
+  color: #75573f;
+  box-shadow: inset 0 0 0 1px #e8c99f;
+}
+
+.studio-shell[data-visual-direction='c'] .quiet-action:hover {
+  background: #ffe5b4;
+}
+
+.studio-shell[data-visual-direction='c'] .page-crease {
+  top: 10.7%;
+  bottom: 5.7%;
+  left: calc(50% - 15px);
+  width: 30px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(112 79 45 / 5%),
+    rgb(125 89 47 / 13%),
+    rgb(255 255 255 / 78%),
+    rgb(125 89 47 / 11%),
+    transparent
+  );
+}
+
+/* Full-spread art uses the whole paper surface; the seam returns on text spreads. */
+.studio-shell[data-visual-direction='c'] .book[data-active-screen='chapter-opening'] .page-crease,
+.studio-shell[data-visual-direction='c'] .book[data-active-screen='scene-panorama'] .page-crease,
+.studio-shell[data-visual-direction='c'] .book[data-active-screen='minigame'] .page-crease {
+  display: none;
+}
+
+.studio-shell[data-visual-direction='c'] .layout-screen {
+  right: 5.6%;
+}
+
+.studio-shell[data-visual-direction='c'] .page-bookmarks {
+  position: absolute;
+  z-index: 12;
+  top: 18%;
+  right: 0.45%;
+  display: grid;
+  gap: 9px;
+  width: 4.1%;
+}
+
+.studio-shell[data-visual-direction='c'] .page-bookmarks button {
+  position: relative;
+  min-width: 0;
+  min-height: clamp(54px, 5.5cqw, 88px);
+  padding: 0.7em 0.15em;
+  border: 2px solid rgb(107 78 48 / 28%);
+  border-right: 0;
+  border-radius: 14px 0 0 14px;
+  color: #49392d;
+  font-size: clamp(9px, 0.83cqw, 13px);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1.15;
+  writing-mode: vertical-rl;
+  box-shadow: 0 5px 9px rgb(105 67 34 / 12%);
+}
+
+.studio-shell[data-visual-direction='c'] .page-bookmarks button:nth-child(1) {
+  background: #ffd775;
+}
+
+.studio-shell[data-visual-direction='c'] .page-bookmarks button:nth-child(2) {
+  background: #a9cf7c;
+}
+
+.studio-shell[data-visual-direction='c'] .page-bookmarks button:nth-child(3) {
+  background: #8bc8d0;
+}
+
+.studio-shell[data-visual-direction='c'] .page-bookmarks button:nth-child(4) {
+  background: #e9a6a0;
+}
+
+.studio-shell[data-visual-direction='c'] .page-bookmarks button:hover {
+  translate: -5px 0;
+  filter: saturate(1.08) brightness(1.03);
+}

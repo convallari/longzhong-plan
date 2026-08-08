@@ -1,0 +1,366 @@
+/* Direction C component skin and representative-page layout refinements. */
+
+.studio-shell[data-visual-direction='c'] .asset-slot {
+  overflow: hidden;
+  border: 3px solid #fff8e9;
+  border-radius: var(--radius-image);
+  background:
+    linear-gradient(165deg, transparent 0 57%, #6ea26c 58% 66%, transparent 67%),
+    linear-gradient(12deg, #7eb083 0 21%, #b4d18a 22% 33%, transparent 34%),
+    radial-gradient(
+      circle at 76% 21%,
+      #ffd95c 0 5%,
+      rgb(255 227 116 / 42%) 6% 12%,
+      transparent 22%
+    ),
+    linear-gradient(#9ed4df 0 48%, #fff0bc 49% 100%);
+  color: #4f4b38;
+  box-shadow:
+    inset 0 0 0 2px rgb(104 77 45 / 24%),
+    0 7px 0 rgb(229 166 79 / 34%);
+}
+
+.studio-shell[data-visual-direction='c'] .asset-slot > span {
+  padding: 0.75em 1.1em;
+  border: 2px solid rgb(255 255 255 / 62%);
+  border-radius: var(--radius-pill);
+  background: rgb(255 253 239 / 86%);
+  color: #5a4b37;
+  backdrop-filter: blur(4px);
+}
+
+.studio-shell[data-visual-direction='c'] .asset-slot::after {
+  top: 13px;
+  left: 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: #fff8df;
+  color: #8b6a48;
+  box-shadow: 0 3px 0 rgb(194 143 78 / 20%);
+}
+
+.studio-shell[data-visual-direction='c'] .eyebrow {
+  color: #8e765a;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+}
+
+.studio-shell[data-visual-direction='c'] .lower-copy h1,
+.studio-shell[data-visual-direction='c'] .lower-copy h2,
+.studio-shell[data-visual-direction='c'] .narrative-page h2,
+.studio-shell[data-visual-direction='c'] .decision-page h2,
+.studio-shell[data-visual-direction='c'] .result-heading h1 {
+  color: #4c4034;
+  font-family: 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+}
+
+.studio-shell[data-visual-direction='c'] button {
+  border: 2px solid #e2bd8e;
+  border-radius: 15px;
+  background: #fff7df;
+  color: #584331;
+  box-shadow: 0 4px 0 rgb(172 116 65 / 15%);
+}
+
+.studio-shell[data-visual-direction='c'] button:hover {
+  background: #ffedbf;
+}
+
+.studio-shell[data-visual-direction='c'] button.primary {
+  border-color: #c95343;
+  background: linear-gradient(180deg, #f27b5e, #df5f4d);
+  color: var(--action-on-primary);
+  box-shadow: 0 6px 0 #b9473b;
+}
+
+.studio-shell[data-visual-direction='c'] button:focus-visible,
+.studio-shell[data-visual-direction='c'] textarea:focus-visible,
+.studio-shell[data-visual-direction='c'] [tabindex='0']:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--focus-halo);
+}
+
+.studio-shell[data-visual-direction='c'] .opening-briefs div,
+.studio-shell[data-visual-direction='c'] .person-sheet div,
+.studio-shell[data-visual-direction='c'] .known-facts,
+.studio-shell[data-visual-direction='c'] .responsibility-card {
+  border: 2px solid #efd1a2;
+  border-radius: 16px;
+  background: rgb(255 240 203 / 72%);
+  box-shadow: 0 4px 0 rgb(216 166 96 / 12%);
+}
+
+.studio-shell[data-visual-direction='c'] .opening-briefs div {
+  border-left: 7px solid var(--sunny);
+}
+
+.studio-shell[data-visual-direction='c'] .opening-briefs div:nth-child(2) {
+  border-left-color: var(--leaf);
+}
+
+.studio-shell[data-visual-direction='c'] .character-marker {
+  border: 6px solid #fff8df;
+  background:
+    radial-gradient(circle at 50% 44%, #fff1b4 0 31%, transparent 32%),
+    radial-gradient(circle at 38% 39%, #4d493d 0 3%, transparent 3.5%),
+    radial-gradient(circle at 62% 39%, #4d493d 0 3%, transparent 3.5%),
+    linear-gradient(150deg, #86c2c8, #aed889);
+  color: #4f4738;
+  box-shadow:
+    0 0 0 2px #d9a868,
+    0 9px 0 rgb(105 159 137 / 18%);
+}
+
+.studio-shell[data-visual-direction='c'] .dialogue-page {
+  border: 2px solid #efd4ac;
+  border-radius: 24px 8px 8px 24px;
+  background: rgb(255 253 244 / 70%);
+  box-shadow: inset 10px 0 0 rgb(255 214 117 / 16%);
+}
+
+.studio-shell[data-visual-direction='c'] .dialogue-status {
+  border: 2px solid #acd0c2;
+  border-left: 8px solid var(--lake);
+  border-radius: 13px;
+  background: #e8f4e9;
+}
+
+.studio-shell[data-visual-direction='c'] .dialogue-history .dialogue-line {
+  border-bottom: 2px dashed rgb(197 162 118 / 28%);
+}
+
+.studio-shell[data-visual-direction='c'] .dialogue-history .speaker,
+.studio-shell[data-visual-direction='c'] .dialogue-history strong {
+  color: #4f8b79;
+}
+
+.studio-shell[data-visual-direction='c'] .choice-stack button {
+  border: 2px solid #e8c896;
+  border-left: 8px solid var(--sunny);
+  border-radius: 8px 18px 18px 8px;
+  background: #fff8e4;
+}
+
+.studio-shell[data-visual-direction='c'] .choice-stack button:nth-child(2) {
+  border-left-color: var(--lake);
+}
+
+.studio-shell[data-visual-direction='c'] .choice-stack button:nth-child(3) {
+  border-left-color: var(--leaf);
+}
+
+.studio-shell[data-visual-direction='c'] .choice-stack button[aria-pressed='true'] {
+  border-color: #5c9d91 !important;
+  background: #e5f2df !important;
+  box-shadow: inset 6px 0 #5c9d91 !important;
+}
+
+.studio-shell[data-visual-direction='c'] .free-input textarea {
+  border: 2px solid #e6cba1;
+  border-radius: var(--radius-control);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 24px, rgb(193 152 103 / 10%) 25px), #fffef8;
+}
+
+.studio-shell[data-visual-direction='c'] .memory-note,
+.studio-shell[data-visual-direction='c'] .result-copy-page blockquote {
+  border: 2px solid #b9d7a1;
+  border-left: 8px solid var(--leaf);
+  border-radius: 8px 18px 18px 8px;
+  background: #edf6d9;
+  box-shadow: 0 5px 0 rgb(120 155 82 / 12%);
+}
+
+.studio-shell[data-visual-direction='c'] .result-slot {
+  background:
+    linear-gradient(165deg, transparent 0 57%, #477d65 58% 64%, transparent 65%),
+    radial-gradient(circle at 69% 47%, #ffd45e 0 4%, #ef7852 5% 11%, transparent 20%),
+    linear-gradient(#8fc9d1 0 48%, #f2d98c 49% 100%);
+}
+
+.studio-shell[data-visual-direction='c'] .result-copy-page .cause-list li {
+  border: 2px solid #edd0a2;
+  border-radius: 15px;
+  background: #fff6dc;
+}
+
+.studio-shell[data-visual-direction='c'] .result-copy-page .cause-list li::before {
+  color: #df6a50;
+}
+
+.studio-shell[data-visual-direction='c'] .drawer,
+.studio-shell[data-visual-direction='c'] .system-modal,
+.studio-shell[data-visual-direction='c'] .leave-confirm-modal {
+  border: 3px solid #e2b978;
+  border-radius: 24px;
+  background: #fffaf0;
+  box-shadow:
+    0 22px 56px rgb(100 65 33 / 28%),
+    0 7px 0 rgb(216 158 82 / 25%);
+}
+
+.studio-shell[data-visual-direction='c'] .asset-slot.is-missing {
+  border: 3px dashed #d3ad78;
+  background:
+    linear-gradient(135deg, transparent 49.5%, rgb(190 148 94 / 11%) 50%, transparent 50.5%),
+    #fff5de;
+  color: #82684f;
+}
+
+/* Keep the second-round information hierarchy while changing the visual language. */
+.studio-shell[data-visual-direction='c'] .opening-layout {
+  grid-template-rows: 58% 1fr;
+  align-items: stretch;
+}
+
+.studio-shell[data-visual-direction='c'] .opening-layout .copy-wide {
+  align-self: start;
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(240px, 0.9fr);
+  grid-template-rows: auto auto 1fr;
+  gap: 0 2.5%;
+  width: 100%;
+  max-width: none;
+  padding-top: 1.4%;
+}
+
+.studio-shell[data-visual-direction='c'] .opening-layout .copy-wide > .eyebrow,
+.studio-shell[data-visual-direction='c'] .opening-layout .copy-wide > h1,
+.studio-shell[data-visual-direction='c'] .opening-layout .copy-wide > p {
+  grid-column: 1;
+}
+
+.studio-shell[data-visual-direction='c'] .opening-layout .lower-copy h1 {
+  margin: 0.02em 0 0.04em;
+  font-size: clamp(27px, 3.3cqw, 53px);
+  line-height: 1.04;
+}
+
+.studio-shell[data-visual-direction='c'] .opening-layout .lower-copy > p:not(.eyebrow) {
+  max-width: none;
+  font-size: clamp(11px, 0.84cqw, 13.5px);
+  line-height: 1.48;
+}
+
+.studio-shell[data-visual-direction='c'] .opening-briefs {
+  grid-column: 2;
+  grid-row: 1 / 4;
+  align-content: start;
+  gap: 7px;
+  margin: 0;
+  padding-left: clamp(34px, 3.2cqw, 52px);
+}
+
+.studio-shell[data-visual-direction='c'] .opening-briefs div {
+  padding: 3% 4%;
+  font-size: clamp(10px, 0.68cqw, 11.5px);
+  line-height: 1.42;
+}
+
+.studio-shell[data-visual-direction='c'] .opening-briefs dt {
+  margin-bottom: 0.25em;
+  color: #856a4c;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.studio-shell[data-visual-direction='c'] .opening-briefs dd {
+  margin: 0;
+}
+
+.studio-shell[data-visual-direction='c'] .opening-layout .asset-slot > span {
+  white-space: pre-line;
+}
+
+.studio-shell[data-visual-direction='c'] .dialogue-layout {
+  grid-template-columns: calc(47% - 12px) calc(53% - 12px);
+}
+
+.studio-shell[data-visual-direction='c'] .context-page {
+  padding: 3% 6% 4%;
+}
+
+.studio-shell[data-visual-direction='c'] .context-page .character-marker {
+  width: 23%;
+  margin: 0 auto 2.4%;
+  font-size: clamp(14px, 1.85cqw, 30px);
+}
+
+.studio-shell[data-visual-direction='c'] .context-page h2 {
+  margin: 0.4em 0 0.7em;
+  font-size: clamp(13px, 1.35cqw, 22px);
+}
+
+.studio-shell[data-visual-direction='c'] .context-page .known-facts {
+  margin-top: auto;
+}
+
+.studio-shell[data-visual-direction='c'] .dialogue-page {
+  gap: 1.7%;
+  padding: 2.5% 4% 2.5% 10%;
+}
+
+.studio-shell[data-visual-direction='c'] .choice-stack {
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.studio-shell[data-visual-direction='c'] .choice-stack button {
+  min-height: clamp(34px, 3cqw, 42px);
+  padding: 1.4% 2.4%;
+  font-size: clamp(8px, 0.75cqw, 12px);
+}
+
+.studio-shell[data-visual-direction='c'] .choice-stack button:last-child {
+  grid-column: 1 / -1;
+}
+
+.studio-shell[data-visual-direction='c'] .result-visual-page {
+  gap: 3%;
+  padding: 3% 1.5% 3% 0;
+}
+
+.studio-shell[data-visual-direction='c'] .result-visual-page .result-slot {
+  flex: 1;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
+.studio-shell[data-visual-direction='c'] .result-copy-page {
+  gap: 2%;
+  padding: 3% 4% 2.5%;
+}
+
+.studio-shell[data-visual-direction='c'] .result-copy-page .cause-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: cause;
+}
+
+@container (max-width: 1150px) {
+  .studio-shell[data-visual-direction='c'] .page-bookmarks {
+    width: 4.5%;
+  }
+
+  .studio-shell[data-visual-direction='c'] .page-bookmarks button {
+    font-size: 9px;
+  }
+
+  .studio-shell[data-visual-direction='c'] .layout-screen {
+    right: 6.2%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .studio-shell[data-visual-direction='c'] .page-bookmarks button {
+    transition:
+      translate var(--motion-fast) ease,
+      filter var(--motion-fast) ease;
+  }
+}

@@ -11,6 +11,8 @@
     <link rel="stylesheet" href="./visual-directions.css" />
     <link rel="stylesheet" href="./representative-opening.css" />
     <link rel="stylesheet" href="./representative-pages.css" />
+    <link rel="stylesheet" href="./bright-cute-direction.css" />
+    <link rel="stylesheet" href="./bright-cute-components.css" />
   </head>
   <body>
     <div class="studio-shell" data-focus="false" data-annotations="true" data-visual-direction="a">
@@ -25,6 +27,7 @@
               A 清朗册页
             </button>
             <button class="direction-link" data-direction="b" type="button">B 首轮对照</button>
+            <button class="direction-link" data-direction="c" type="button">C 明朗绘册</button>
           </div>
           <button id="annotationToggle" type="button">隐藏标注</button>
           <button id="focusToggle" type="button">仅看玩家画面</button>
@@ -55,7 +58,7 @@
           <div id="stateNav"></div>
         </section>
         <p class="nav-note direction-summary" id="directionSummary" aria-live="polite"></p>
-        <p class="nav-note">A 为第二轮设计假设；灰色页面和 B 对照不在本轮扩展。</p>
+        <p class="nav-note">C 根据监督者本轮意见新增；A 与 B 保留用于对照，不在本轮覆盖。</p>
       </aside>
 
       <main class="prototype-stage">
@@ -76,6 +79,17 @@
           </header>
 
           <div class="page-crease" aria-hidden="true"></div>
+
+          <nav class="page-bookmarks" aria-label="书页快捷入口">
+            <button type="button" data-action="open-progress" aria-label="打开当前职责">
+              职责
+            </button>
+            <button type="button" data-action="open-codex" aria-label="打开人物志">人物</button>
+            <button type="button" data-action="open-chapter-goal" aria-label="打开本章目标">
+              目标
+            </button>
+            <button type="button" data-action="open-system" aria-label="打开设置">设置</button>
+          </nav>
 
           <section
             class="layout-screen is-active opening-layout"
