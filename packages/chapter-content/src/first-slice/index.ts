@@ -300,6 +300,11 @@ const variants = [
       '夸大后的补救',
       ['line.act4.reveal.liu-bei.repair-source', 'line.act4.reveal.zhuge.repair'],
     ],
+    [
+      'keep-claim',
+      '夸大后坚持推断',
+      ['line.act4.reveal.liu-bei.keep-claim-source', 'line.act4.reveal.zhuge.keep-claim'],
+    ],
   ].map(([id, label, lineIds]) => ({
     variantId: `variant.act4.reveal.${id as string}`,
     sceneId: 'scene.act4.identity-reveal',
@@ -366,6 +371,11 @@ const variants = [
         'line.act4.reward.zhuge.f2',
         'line.act4.reward.narration.f2',
       ],
+    ],
+    [
+      'keep-claim',
+      '坚持推断上限',
+      ['line.act4.reward.zhuge.keep-claim', 'line.act4.reward.narration.keep-claim'],
     ],
   ].map(([id, label, lineIds]) => ({
     variantId: `variant.act4.reward.${id as string}`,

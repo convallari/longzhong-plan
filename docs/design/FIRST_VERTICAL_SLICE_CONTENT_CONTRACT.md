@@ -120,31 +120,32 @@ duty = duty.routine-guard
 ```text
 encountered = true
 grounded_evidence = true
-report_mode = accurate_private
-discretion_observed = true
+report_mode = receipt_only
+discretion_observed = false
 evaluation = evaluation-level.worth-asking-again
 duty = duty.future-question-candidate
 ```
 
-孔明引用本人看到的材料或听到的事实，再问一个执行层问题。玩家被认真对待，但尚未获得封缄托付。
+孔明依据桥外亲历的事实回答形成“值得再问”，不依赖他不知道的刘备处复命。玩家被认真对待，但只报收讫没有证明其能把完整事实可靠带回，因此阶前履职后仍停在F2，不获得封缄托付。
 
 ### 5.4 F3：可托小事
+
+第四幕入口只是F3候选，不得预装阶前行动、最终评价或封缄职责：
 
 ```text
 encountered = true
 grounded_evidence = true
 report_mode = accurate_private
 discretion_observed = true
-courtyard_reliability = true
-evaluation = evaluation-level.trusted-for-small-task
-duty = duty.sealed-scroll-courier
+evaluation = evaluation-level.worth-asking-again
+duty = duty.future-question-candidate
 ```
 
-刘备依据私下准确复命与阶前履职提出由玩家接手，孔明确认。玩家先完成接卷和复述，再在新野案前实际交接；这只证明其是可靠执行者，不代表战略信任。
+入口不写入`courtyard_reliability`。阶前行动后才产生该事实；刘备随后依据私下准确复命与阶前履职明确提出由玩家接手，形成孔明获得该复命事实的`told`来源事件；孔明再结合桥外亲历与阶前观察确认`evaluation-level.trusted-for-small-task`。玩家点击接卷后才增加`duty.sealed-scroll-courier`，复述是独立动作，新野案前实际交接后才写入履行事实并结束该短期职责。这只证明其是可靠执行者，不代表战略信任。
 
 ### 5.5 可补救边缘夹具
 
-第三幕若夸大邀功，第四幕通过稳妥阶前行动可以补救，但最高只恢复到`evaluation-level.worth-asking-again`，不能用一次行动完全洗掉此前偏差。
+第三幕若夸大邀功后主动纠正，第四幕通过稳妥阶前行动可以补救，但最高只恢复到`evaluation-level.worth-asking-again`，不能用一次行动完全洗掉此前偏差。夸大后仍坚持推断不属于主动纠正：即使后来猜中耕者身份，可靠性判断最高仍为`evaluation-level.recognized`，使用独立、体面的回收文本，不得复用“后来自己改正”的补救台词。
 
 规则采用谓词，不采用累计好感分：
 

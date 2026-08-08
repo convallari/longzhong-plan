@@ -87,6 +87,16 @@ export const ACT4_LINES = [
     '刘使君说你前次复命有一句越过了事实，后来自己改正。今日阶前，你倒把能做的事守住了。',
   ),
   dialogue(
+    'line.act4.reveal.liu-bei.keep-claim-source',
+    'liu-bei',
+    '他前次复命仍把猜测当作判断；我只让人把可核之事记下。今日阶前，他倒没有越过本位。',
+  ),
+  dialogue(
+    'line.act4.reveal.zhuge.keep-claim',
+    'zhuge-liang',
+    '猜中身份，不等于复命有据。桥外的话我记得；以后若再答，先把所见与所断分开。',
+  ),
+  dialogue(
     'line.act4.reveal.zhuge.question-intent',
     'zhuge-liang',
     '使君三至已把诚意做在前面。若同行途中将令与礼数相冲，你先守哪一样？',
@@ -158,6 +168,15 @@ export const ACT4_LINES = [
   narration(
     'line.act4.reward.narration.f1',
     '他记得你，但还没有形成判断。那不是拒绝，而是一件尚未结束的事。',
+  ),
+  dialogue(
+    'line.act4.reward.zhuge.keep-claim',
+    'zhuge-liang',
+    '你在桥外说过可核之事，我记得；只是复命时越过了证据。以后若再问，先把所见与所断分开。',
+  ),
+  narration(
+    'line.act4.reward.narration.keep-claim',
+    '你猜中了身份，却没有因此获得托付。被记得与被信任，仍是两件事。',
   ),
   dialogue(
     'line.act4.reward.zhuge.f2',

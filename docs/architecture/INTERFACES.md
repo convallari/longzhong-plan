@@ -27,6 +27,12 @@ UI提交`GameAction`，领域层返回`DomainDecision`：
 - `state`是动作后的新状态；
 - `aiCue`只描述需要表达什么，不允许AI反向决定事件。
 
+`packages/game-domain`对重复请求采用以下固定返回语义：
+
+- 已在`processedCommandIds`中的同一`CommandId`再次到达时，视为原命令的幂等确认，返回`accepted: true`、原`state`、空`events`和空`aiCue`；即使重试请求错误地携带了不同动作负载，也不得把同一命令ID解释为第二条命令；
+- 新`CommandId`重放已经进入`consumedActionIds`的一次性`ActionId`时，返回`accepted: false`、原`state`、空`events`和空`aiCue`；
+- 上述两种无效果返回都不得推进序号、追加事实、知识、评价、记忆或职责。消费者可以把`accepted: true + 空events`识别为已完成重试，但不能据此重新播放领域效果。
+
 不得把DOM事件、按钮文本、组件名或平台对象放入领域动作。
 
 `GameAction`只有四种严格变体，并在外部输入边界统一使用`parseGameAction()`拒绝未知字段、非法ID和错误嵌套结构：

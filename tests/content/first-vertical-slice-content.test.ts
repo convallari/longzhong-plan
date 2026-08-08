@@ -45,9 +45,9 @@ describe('first vertical slice content bundle', () => {
 
     expect(content.schemaVersion).toBe(1);
     expect(content.scenes).toHaveLength(10);
-    expect(content.lines).toHaveLength(102);
+    expect(content.lines).toHaveLength(106);
     expect(content.choiceSets).toHaveLength(11);
-    expect(content.variants).toHaveLength(19);
+    expect(content.variants).toHaveLength(21);
     expect(actionIds).toHaveLength(26);
     expect(new Set(actionIds)).toHaveLength(26);
     expect(content.scenes.at(-1)?.sceneId).toBe('scene.act4.newye-handover');
