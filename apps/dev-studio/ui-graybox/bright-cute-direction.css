@@ -10,10 +10,6 @@
   display: none;
 }
 
-.ink-frame {
-  display: none;
-}
-
 .studio-shell[data-visual-direction='c'] {
   --ink: #3b332c;
   --muted: #7c7063;
@@ -78,104 +74,47 @@
     inset 0 -14px 20px rgb(139 94 45 / 5%);
 }
 
-/*
- * Reusable broken-ink frame. The element only owns geometry; two masked layers
- * provide an irregular outer stroke and a quieter inner stroke. Components can
- * reuse it by overriding --ink-frame-* tokens instead of drawing another asset.
- */
-.studio-shell[data-visual-direction='c'] .ink-frame {
-  --ink-frame-color: #6d5842;
-  --ink-frame-inset: 6px;
-
-  display: block;
-  position: absolute;
-  z-index: 4;
-  inset: var(--ink-frame-inset);
-  pointer-events: none;
-}
-
-.studio-shell[data-visual-direction='c'] .ink-frame--page {
-  --ink-frame-inset: 18px 22px 20px;
-}
-
-.studio-shell[data-visual-direction='c'] .ink-frame::before,
-.studio-shell[data-visual-direction='c'] .ink-frame::after {
+/* Broken, hand-inked inner page edge. */
+.studio-shell[data-visual-direction='c'] .book::after {
   content: '';
   position: absolute;
-  background: var(--ink-frame-color);
-  filter: drop-shadow(0 0 0.35px rgb(73 54 37 / 34%));
-}
-
-.studio-shell[data-visual-direction='c'] .ink-frame::before {
-  inset: 0;
-  opacity: 0.46;
-  mask:
-    linear-gradient(
+  z-index: 4;
+  inset: 18px 22px 20px;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
         90deg,
-        #000 0 3.2%,
-        transparent 3.2% 3.75%,
-        #000 3.75% 18.6%,
-        transparent 18.6% 19.05%,
-        #000 19.05% 46.8%,
-        transparent 46.8% 47.15%,
-        #000 47.15% 77.4%,
-        transparent 77.4% 77.9%,
-        #000 77.9% 96.7%,
-        transparent 96.7% 97.1%,
-        #000 97.1%
+        rgb(106 85 62 / 44%) 0 34px,
+        transparent 34px 43px,
+        rgb(106 85 62 / 22%) 43px 61px,
+        transparent 61px 75px
       )
-      top / 100% 1.35px no-repeat,
-    linear-gradient(
+      top / 100% 2px no-repeat,
+    repeating-linear-gradient(
         90deg,
-        #000 0 8.4%,
-        transparent 8.4% 8.9%,
-        #000 8.9% 31.2%,
-        transparent 31.2% 31.55%,
-        #000 31.55% 64.1%,
-        transparent 64.1% 64.65%,
-        #000 64.65% 89.7%,
-        transparent 89.7% 90.15%,
-        #000 90.15%
+        rgb(106 85 62 / 30%) 0 21px,
+        transparent 21px 31px,
+        rgb(106 85 62 / 42%) 31px 73px,
+        transparent 73px 87px
       )
-      bottom / 100% 1.15px no-repeat,
-    linear-gradient(
-        #000 0 11.5%,
-        transparent 11.5% 12.1%,
-        #000 12.1% 37.2%,
-        transparent 37.2% 38%,
-        #000 38% 71.6%,
-        transparent 71.6% 72.1%,
-        #000 72.1% 94.8%,
-        transparent 94.8% 95.4%,
-        #000 95.4%
+      bottom / 100% 2px no-repeat,
+    repeating-linear-gradient(
+        0deg,
+        rgb(106 85 62 / 38%) 0 28px,
+        transparent 28px 39px,
+        rgb(106 85 62 / 20%) 39px 54px,
+        transparent 54px 67px
       )
-      left / 1.25px 100% no-repeat,
-    linear-gradient(
-        #000 0 21.3%,
-        transparent 21.3% 22%,
-        #000 22% 49.8%,
-        transparent 49.8% 50.25%,
-        #000 50.25% 82.1%,
-        transparent 82.1% 82.8%,
-        #000 82.8%
+      left / 2px 100% no-repeat,
+    repeating-linear-gradient(
+        0deg,
+        rgb(106 85 62 / 26%) 0 18px,
+        transparent 18px 28px,
+        rgb(106 85 62 / 40%) 28px 65px,
+        transparent 65px 80px
       )
-      right / 1.15px 100% no-repeat,
-    radial-gradient(circle at top left, #000 0 3px, transparent 4.8px) top left / 12px 12px
-      no-repeat,
-    radial-gradient(circle at bottom right, #000 0 2px, transparent 4px) bottom right / 10px 10px
-      no-repeat;
-}
-
-.studio-shell[data-visual-direction='c'] .ink-frame::after {
-  inset: 7px 8px 8px;
-  opacity: 0.22;
-  mask:
-    linear-gradient(90deg, #000 0 26%, transparent 26% 26.35%, #000 26.35% 100%) top / 100% 1px
-      no-repeat,
-    linear-gradient(90deg, #000 0 58%, transparent 58% 58.45%, #000 58.45% 100%) bottom / 100% 1px
-      no-repeat,
-    linear-gradient(#000 0 42%, transparent 42% 42.7%, #000 42.7% 100%) left / 1px 100% no-repeat,
-    linear-gradient(#000 0 68%, transparent 68% 68.65%, #000 68.65% 100%) right / 1px 100% no-repeat;
+      right / 2px 100% no-repeat;
+  opacity: 0.8;
 }
 
 .studio-shell[data-visual-direction='c'] .book-toolbar {
