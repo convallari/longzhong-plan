@@ -20,19 +20,38 @@
 
 ## 2. 场景总览与节奏
 
-| 顺序 | 场景ID                            | 预计时长  | 核心功能                         | 主要操作                               |
-| ---- | --------------------------------- | --------- | -------------------------------- | -------------------------------------- |
-| 1    | `scene.act3.authorized-delivery`  | 1.5分钟   | 给出职责、边界和行动理由         | 询问一项执行边界，或直接领命           |
-| 2    | `scene.act3.delivery-preparation` | 1.5分钟   | 让玩家选择带去的事实角度         | 选一份材料，再选合法递送程序           |
-| 3A   | `scene.act3.unnamed-cultivator`   | 4—6分钟   | 一问一追问的AI/固定意图对话      | 回答、补证据/澄清/收束                 |
-| 3B   | `scene.act3.receipt-only`         | 45秒      | 无相见路线的完整履职反馈         | 核对童子复述后返回                     |
-| 4    | `scene.act3.return-report`        | 2—3分钟   | 分开人物知识，建立刘备对玩家判断 | 准确复命、只报收讫或夸大后纠正         |
-| 5    | `scene.act3.slice-checkpoint`     | 45—75秒   | 换幕喘息、前情页、保存与重载     | 查看前情，进入第三顾                   |
-| 6    | `scene.act4.courtyard-wait`       | 2—3分钟   | 让玩家在名场面中真正行动         | 直接劝止、借关羽协调或守住本位         |
-| 7    | `scene.act4.identity-reveal`      | 3—4分钟   | 正式揭晓并准确回收第三幕影响     | 回答一个事实/执行问题                  |
-| 8    | `scene.act4.slice-reward`         | 1.5—3分钟 | 让评价变成行动回报               | 接卷、复述要求并在新野完成交接，或收束 |
+| 顺序 | 场景ID                            | 预计时长  | 核心功能                         | 主要操作                           |
+| ---- | --------------------------------- | --------- | -------------------------------- | ---------------------------------- |
+| 1    | `scene.act3.authorized-delivery`  | 1.5分钟   | 给出职责、边界和行动理由         | 询问一项执行边界，或直接领命       |
+| 2    | `scene.act3.delivery-preparation` | 1.5分钟   | 让玩家选择带去的事实角度         | 选一份材料，再选合法递送程序       |
+| 3A   | `scene.act3.unnamed-cultivator`   | 4—6分钟   | 一问一追问的AI/固定意图对话      | 回答、补证据/澄清/收束             |
+| 3B   | `scene.act3.receipt-only`         | 45秒      | 无相见路线的完整履职反馈         | 核对童子复述后返回                 |
+| 4    | `scene.act3.return-report`        | 2—3分钟   | 分开人物知识，建立刘备对玩家判断 | 准确复命、只报收讫或夸大后纠正     |
+| 5    | `scene.act3.slice-checkpoint`     | 45—75秒   | 换幕喘息、前情页、保存与重载     | 查看前情，进入第三顾               |
+| 6    | `scene.act4.courtyard-wait`       | 2—3分钟   | 让玩家在名场面中真正行动         | 直接劝止、借关羽协调或守住本位     |
+| 7    | `scene.act4.identity-reveal`      | 3—4分钟   | 正式揭晓并准确回收第三幕影响     | 回答一个事实/执行问题              |
+| 8    | `scene.act4.slice-reward`         | 1.5—2分钟 | 让评价变成行动回报               | 接卷并复述要求，或完成普通路线收束 |
+| 9    | `scene.act4.newye-handover`       | 1分钟     | 让最高路线的短期职责真正完成     | 在新野案前交卷并结束短期职责       |
 
 匿名相见未触发时，总时长减少约3分钟，但第四幕仍包含第一次直接印象和阶前行动，不把这条路线写成“漏玩失败”。
+
+### 2.1 可点击语义与领域动作映射
+
+材料、程序和意图ID只描述玩家选了什么，不能直接冒充`GameAction.actionId`。首个内容包为每个可点击语义提供独立动作ID：
+
+| 选择语义ID                           | 派发的动作ID                                        |
+| ------------------------------------ | --------------------------------------------------- |
+| `material.sincere-intent-note`       | `action.act3.material.select-sincere-intent-note`   |
+| `material.recent-battle-record`      | `action.act3.material.select-recent-battle-record`  |
+| `material.local-conditions-log`      | `action.act3.material.select-local-conditions-log`  |
+| `procedure.leave-with-servant`       | `action.act3.delivery.choose-leave-with-servant`    |
+| `procedure.verify-receipt`           | `action.act3.delivery.choose-verify-receipt`        |
+| `intent.answer.grounded-observation` | `action.act3.encounter.answer-grounded-observation` |
+| `intent.answer.virtue-affirmation`   | `action.act3.encounter.answer-virtue-affirmation`   |
+| `intent.answer.role-bounded`         | `action.act3.encounter.answer-role-bounded`         |
+| `intent.followup.provide-evidence`   | `action.act3.encounter.followup-provide-evidence`   |
+| `intent.followup.ask-clarify`        | `action.act3.encounter.followup-ask-clarify`        |
+| `intent.followup.close-respectfully` | `action.act3.encounter.followup-close-respectfully` |
 
 ## 3. 第一场｜获准递书
 
@@ -288,25 +307,32 @@
 | F3候选 | `line.act4.reveal.zhuge.f3`：前日你不替刘使君许诺，只说自己核过什么；今日开门时，你仍守在阶前。                     |
 | 补救   | `line.act4.reveal.zhuge.repair`：刘使君说你前次复命有一句越过了事实，后来自己改正。今日阶前，你倒把能做的事守住了。 |
 
-“补救”台词只有刘备已经在场明确告知复命经过后才能使用；该告知必须生成孔明获得此事实的新来源事件。
+“补救”台词只有刘备先明确说出以下内容后才能使用；该告知必须生成孔明获得此事实的新来源事件：
+
+- `line.act4.reveal.liu-bei.repair-source`：他前次复命曾把猜测当作判断，我令他重述；今日阶前，倒把自己能做的事守住了。
 
 ### 10.3 一个事实/执行问题
 
-问题按材料变化，但不形成第二场考试：
+这不是新的评分题。玩家按此前已经确认的表达方式完成一轮短答，领域状态不再因此升降；三组固定文本如下：
 
-| 材料       | 孔明问题                                                           | 合法回答功能                                   |
-| ---------- | ------------------------------------------------------------------ | ---------------------------------------------- |
-| 来意抄件   | “使君三至已把诚意做在前面。若同行途中将令与礼数相冲，你先做什么？” | 先守明确军令，再报告冲突；不替主公改变命令     |
-| 战后简录   | “简录把伤损写在胜果之前。若军中只愿报捷，不愿报损，你如何传令？”   | 原样传达已核事实，区分损失与推测，不删改坏消息 |
-| 民情军备录 | “这处粮数改了两遍。你能确认的是哪一层？”                           | 说明亲核范围、经手来源和仍无法确认的空项       |
+| 材料       | 孔明问题ID及文本                                                                                             | 玩家回答ID及文本                                                                                          | 孔明回应ID及文本                                                                    |
+| ---------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 来意抄件   | `line.act4.reveal.zhuge.question-intent`：使君三至已把诚意做在前面。若同行途中将令与礼数相冲，你先守哪一样？ | `line.act4.reveal.player.answer-intent`：先守已经明示的军令；若礼数与军令有冲突，原样报明，不替主公改令。 | `line.act4.reveal.zhuge.response-intent`：知道何者是自己能定的，便少传错一句。      |
+| 战后简录   | `line.act4.reveal.zhuge.question-battle`：简录把伤损写在胜果之前。若军中只愿报捷、不愿报损，你如何传令？     | `line.act4.reveal.player.answer-battle`：已经核实的胜果与伤损都原样传达；未核之处称未核，不删改坏消息。   | `line.act4.reveal.zhuge.response-battle`：坏消息能原样到案前，补救才有起点。        |
+| 民情军备录 | `line.act4.reveal.zhuge.question-local`：这处粮数改了两遍。你能确认的是哪一层？                              | `line.act4.reveal.player.answer-local`：我能确认经手人和第二次复核，不能确认更早的报数；那一格仍该留空。  | `line.act4.reveal.zhuge.response-local`：肯留下不能确认之处，记录才不会替事实说谎。 |
 
-孔明根据玩家已经确认的意图播放一条克制回应；普通回答也允许场景继续，不以答题失败阻断出山。
+普通回答也允许场景继续，不以答题失败阻断出山。
 
 ### 10.4 隆中对主体的切片处理
 
-刘备请孔明入内。玩家按职责退到门外，只听见“不可与争锋”“可为援而不可图”等有限词句。随后用45—60秒日影、翻页和门外候守过场表示时间流逝，不在本切片用缩写版战略冒充完整隆中对。
+| 台词ID                                      | 说话者 | 文本                                                                   |
+| ------------------------------------------- | ------ | ---------------------------------------------------------------------- |
+| `line.act4.reveal.narration.counsel-begins` | 旁白   | 刘备请孔明入内。你按职责退到门外，只能听见风过竹叶和偶尔清晰的半句话。 |
+| `line.act4.reveal.zhuge.fragment-cao`       | 孔明   | 曹操不可与争锋。                                                       |
+| `line.act4.reveal.zhuge.fragment-sun`       | 孔明   | 孙权可为援而不可图。                                                   |
+| `line.act4.reveal.narration.counsel-ends`   | 旁白   | 日影越过半庭，门扉再次开启。刘备与孔明一同出来，出山之事已经有了回答。 |
 
-过场结束：刘备与孔明一同出门，正式确认孔明出山。该固定节点不由玩家回答决定。
+这段用45—60秒日影、翻页和门外候守过场表示时间流逝，不在本切片用缩写版战略冒充完整隆中对。孔明出山是固定节点，不由玩家回答决定。
 
 ## 11. 第八场｜四档回报与实际交接
 
@@ -352,7 +378,11 @@
 
 为避免“刘备就在眼前，何必传卷”的不合理感，手卷不是递给现场刘备阅读的私人书信，而是孔明随行所需、回新野后必须登记在案前的名籍与图注。玩家负责归途保管，并在抵达后完成正式交接；这是一项短期文书护送职责，不是绕路传话。
 
-### 11.5 新野案前的实际完成
+依次派发`action.act4.reward.accept-sealed-scroll`和`action.act4.reward.repeat-sealed-scroll-instruction`；接卷后才进入复述，不允许只点一次按钮便同时完成两项职责事实。
+
+### 11.5 第九场｜新野案前的实际完成
+
+场景ID：`scene.act4.newye-handover`。
 
 | 台词ID                             | 说话者 | 文本                                                                 |
 | ---------------------------------- | ------ | -------------------------------------------------------------------- |
@@ -362,6 +392,8 @@
 | `line.act4.handover.narration.002` | 旁白   | 一件小事真正做完，才会成为下一次托付的理由。                         |
 
 接卷时增加当前职责`duty.sealed-scroll-courier`；完成交接后写入其已履行事实并结束该短期职责。只发出手卷图标不算完成。
+
+交卷按钮派发`action.act4.handover.deliver-sealed-scroll`。重复提交同一命令不得再次完成职责或追加记忆。
 
 ### 11.6 夸大后的补救上限
 
