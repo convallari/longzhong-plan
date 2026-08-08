@@ -27,6 +27,17 @@ function zhugeEvaluation(state: GameState): string | null {
   );
 }
 
+function zhugeKnowledgeSource(state: GameState, factId: string): string | null {
+  return (
+    state.knowledge.find(
+      (record) =>
+        record.knower.kind === 'character' &&
+        record.knower.characterId === 'zhuge-liang' &&
+        record.factId === factId,
+    )?.source ?? null
+  );
+}
+
 describe('first-slice act 4 entry fixtures', () => {
   it.each([
     ['f0', false, FIRST_SLICE_REPORT_MODES.receiptOnly, null],
@@ -130,7 +141,10 @@ describe('courtyard sources, caps, and exclusivity', () => {
       expect.objectContaining({
         toldSource: {
           tellerCharacterId: 'cottage-boy',
-          factId: FIRST_SLICE_FACT_IDS.deliveryWithoutDisturbance,
+          factIds: [
+            FIRST_SLICE_FACT_IDS.deliveryWithoutDisturbance,
+            FIRST_SLICE_FACT_IDS.selectedMaterial,
+          ],
         },
       }),
     );
@@ -138,7 +152,7 @@ describe('courtyard sources, caps, and exclusivity', () => {
       expect.objectContaining({
         toldSource: {
           tellerCharacterId: 'liu-bei',
-          factId: FIRST_SLICE_FACT_IDS.accuratePrivateReport,
+          factIds: [FIRST_SLICE_FACT_IDS.accuratePrivateReport],
         },
       }),
     );
@@ -184,5 +198,28 @@ describe('courtyard sources, caps, and exclusivity', () => {
     expect(second.accepted).toBe(false);
     expect(second.state).toBe(first.state);
     expect(second.events).toEqual([]);
+  });
+});
+
+describe('courtyard material knowledge closure', () => {
+  it.each([
+    ['f0', 'told'],
+    ['f1', 'witnessed'],
+    ['f2', 'witnessed'],
+    ['f3-candidate', 'witnessed'],
+    ['repair', 'witnessed'],
+    ['keep-claim', 'witnessed'],
+  ] as const)('records a closed material source for %s identity dialogue', (fixtureId, source) => {
+    const decision = applyAccepted(
+      buildAct4EntryFixture(fixtureId),
+      courtyardAction(
+        `command.courtyard.${fixtureId}.material-source`,
+        FIRST_SLICE_ACTION_IDS.courtyardHoldPosition,
+      ),
+    );
+
+    expect(zhugeKnowledgeSource(decision.state, FIRST_SLICE_FACT_IDS.selectedMaterial)).toBe(
+      source,
+    );
   });
 });

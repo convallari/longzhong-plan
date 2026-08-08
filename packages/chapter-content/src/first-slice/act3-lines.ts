@@ -234,6 +234,28 @@ export const ACT3_LINES = [
     'liu-bei',
     '你的判断我记下；复命簿上，只写能够核验的部分。',
   ),
+  system('line.act3.checkpoint.recap.duty', '职责：来意书与随册已按令送达。'),
+  system('line.act3.checkpoint.recap.procedure-leave', '程序：交童子即返。'),
+  system('line.act3.checkpoint.recap.procedure-verify', '程序：在桥外核验收讫。'),
+  system('line.act3.checkpoint.recap.encounter-unseen', '路遇：未遇见旁人。'),
+  system('line.act3.checkpoint.recap.encounter-seen', '路遇：遇见一名熟悉草庐事务的山中客。'),
+  system('line.act3.checkpoint.recap.report-receipt', '复命：只报收讫。'),
+  system('line.act3.checkpoint.recap.report-accurate', '复命：已区分事实与推测。'),
+  system(
+    'line.act3.checkpoint.recap.report-inflated',
+    '复命：刚作出越过事实的推断，刘备正在要求澄清。',
+  ),
+  system('line.act3.checkpoint.recap.report-corrected', '复命：曾作推断并接受纠正。'),
+  system('line.act3.checkpoint.recap.report-keep-claim', '复命：仍坚持推断。'),
+  system('line.act3.checkpoint.recap.unknown', '未知：来意书是否打动主人；刘备第三次求访结果。'),
+  system(
+    'line.act3.checkpoint.recap.identity-revealed',
+    '已知：刘备第三顾所见之人就是孔明，已经进入当面问策。',
+  ),
+  system(
+    'line.act3.checkpoint.recap.material-recovery-after-reveal',
+    '记录：孔明已依据随册内容核问一处执行事实；人物判断以当面回应与实际托付为准。',
+  ),
   narration(
     'line.act3.checkpoint.narration.001',
     '数日后，刘备沐浴更衣，再往隆中。此行不再托人传书，他要亲自在阶前等一个回答。',

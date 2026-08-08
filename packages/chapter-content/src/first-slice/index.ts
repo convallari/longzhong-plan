@@ -2,8 +2,11 @@ import { parseChapterContentBundle } from '../validation';
 import { ACT3_LINES } from './act3-lines';
 import { ACT4_LINES } from './act4-lines';
 import { COMPLETION_CHOICE_SETS } from './completion-choice-sets';
+import { FIRST_SLICE_PRESENTATION } from './presentation-manifest';
+import { PROGRESSION_CHOICE_SETS } from './progression-choice-sets';
+import { FIRST_SLICE_VARIANTS } from './variants';
 
-export const FIRST_SLICE_CONTENT_VERSION = 'longzhong.slice-001.draft-001' as const;
+export const FIRST_SLICE_CONTENT_VERSION = 'longzhong.slice-001.draft-002' as const;
 
 const lines = [...ACT3_LINES, ...ACT4_LINES];
 
@@ -144,7 +147,13 @@ const choiceSets = [
         selectionId: 'intent.followup.provide-evidence',
         label: '补充一项能够核验的见闻',
         summary: null,
-        lineIds: ['line.act3.followup.player.evidence', 'line.act3.followup.stranger.evidence'],
+        lineIds: [
+          'line.act3.followup.player.evidence',
+          'line.act3.followup.stranger.evidence',
+          'line.act3.encounter.servant.001',
+          'line.act3.encounter.stranger.ending',
+          'line.act3.encounter.narration.003',
+        ],
       },
       {
         actionId: 'action.act3.encounter.followup-ask-clarify',
@@ -152,7 +161,13 @@ const choiceSets = [
         selectionId: 'intent.followup.ask-clarify',
         label: '请他说明是在问愿望还是执行难处',
         summary: null,
-        lineIds: ['line.act3.followup.player.clarify', 'line.act3.followup.stranger.clarify'],
+        lineIds: [
+          'line.act3.followup.player.clarify',
+          'line.act3.followup.stranger.clarify',
+          'line.act3.encounter.servant.001',
+          'line.act3.encounter.stranger.ending',
+          'line.act3.encounter.narration.003',
+        ],
       },
       {
         actionId: 'action.act3.encounter.followup-close-respectfully',
@@ -160,7 +175,13 @@ const choiceSets = [
         selectionId: 'intent.followup.close-respectfully',
         label: '承认暂时答不全，按职责结束谈话',
         summary: null,
-        lineIds: ['line.act3.followup.player.close', 'line.act3.followup.stranger.close'],
+        lineIds: [
+          'line.act3.followup.player.close',
+          'line.act3.followup.stranger.close',
+          'line.act3.encounter.servant.001',
+          'line.act3.encounter.stranger.ending',
+          'line.act3.encounter.narration.003',
+        ],
       },
     ],
   },
@@ -250,140 +271,11 @@ const choiceSets = [
       },
     ],
   },
+  ...PROGRESSION_CHOICE_SETS,
   ...COMPLETION_CHOICE_SETS,
 ] as const;
 
-const variants = [
-  {
-    variantId: 'variant.act3.encounter.material-intent',
-    sceneId: 'scene.act3.unnamed-cultivator',
-    label: '求贤来意抄件追问',
-    lineIds: ['line.act3.encounter.stranger.material-intent'],
-  },
-  {
-    variantId: 'variant.act3.encounter.material-battle',
-    sceneId: 'scene.act3.unnamed-cultivator',
-    label: '樊城战后简录追问',
-    lineIds: ['line.act3.encounter.stranger.material-battle'],
-  },
-  {
-    variantId: 'variant.act3.encounter.material-local',
-    sceneId: 'scene.act3.unnamed-cultivator',
-    label: '新野民情军备录追问',
-    lineIds: ['line.act3.encounter.stranger.material-local'],
-  },
-  {
-    variantId: 'variant.act3.encounter.overreach',
-    sceneId: 'scene.act3.unnamed-cultivator',
-    label: '自由输入越过身份边界',
-    lineIds: ['line.act3.encounter.stranger.overreach'],
-  },
-  {
-    variantId: 'variant.act4.reveal.entry-encountered',
-    sceneId: 'scene.act4.identity-reveal',
-    label: '曾在桥外相见',
-    lineIds: ['line.act4.reveal.narration.001', 'line.act4.reveal.player.thought'],
-  },
-  {
-    variantId: 'variant.act4.reveal.entry-no-encounter',
-    sceneId: 'scene.act4.identity-reveal',
-    label: '此前未相见',
-    lineIds: ['line.act4.reveal.narration.no-encounter'],
-  },
-  ...[
-    ['unnoticed', '无相见回收', ['line.act4.reveal.zhuge.f0']],
-    ['recognized', '被认出', ['line.act4.reveal.zhuge.f1']],
-    ['worth-asking-again', '值得再问', ['line.act4.reveal.zhuge.f2']],
-    ['trusted-candidate', '可托小事候选', ['line.act4.reveal.zhuge.f3']],
-    [
-      'repair',
-      '夸大后的补救',
-      ['line.act4.reveal.liu-bei.repair-source', 'line.act4.reveal.zhuge.repair'],
-    ],
-    [
-      'keep-claim',
-      '夸大后坚持推断',
-      ['line.act4.reveal.liu-bei.keep-claim-source', 'line.act4.reveal.zhuge.keep-claim'],
-    ],
-  ].map(([id, label, lineIds]) => ({
-    variantId: `variant.act4.reveal.${id as string}`,
-    sceneId: 'scene.act4.identity-reveal',
-    label,
-    lineIds,
-  })),
-  ...[
-    [
-      'material-intent',
-      '来意抄件执行问答',
-      [
-        'line.act4.reveal.zhuge.question-intent',
-        'line.act4.reveal.player.answer-intent',
-        'line.act4.reveal.zhuge.response-intent',
-      ],
-    ],
-    [
-      'material-battle',
-      '战后简录执行问答',
-      [
-        'line.act4.reveal.zhuge.question-battle',
-        'line.act4.reveal.player.answer-battle',
-        'line.act4.reveal.zhuge.response-battle',
-      ],
-    ],
-    [
-      'material-local',
-      '民情军备录执行问答',
-      [
-        'line.act4.reveal.zhuge.question-local',
-        'line.act4.reveal.player.answer-local',
-        'line.act4.reveal.zhuge.response-local',
-      ],
-    ],
-  ].map(([id, label, lineIds]) => ({
-    variantId: `variant.act4.reveal.${id as string}`,
-    sceneId: 'scene.act4.identity-reveal',
-    label,
-    lineIds,
-  })),
-  ...[
-    ['unnoticed', '完整履职', ['line.act4.reward.liu-bei.f0', 'line.act4.reward.narration.f0']],
-    ['recognized', '被认出', ['line.act4.reward.zhuge.f1', 'line.act4.reward.narration.f1']],
-    [
-      'worth-asking-again',
-      '值得再问',
-      ['line.act4.reward.zhuge.f2', 'line.act4.reward.narration.f2'],
-    ],
-    [
-      'trusted-for-small-task',
-      '可托小事',
-      [
-        'line.act4.reward.liu-bei.f3.001',
-        'line.act4.reward.zhuge.f3.001',
-        'line.act4.reward.zhuge.f3.002',
-        'line.act4.reward.narration.f3.001',
-      ],
-    ],
-    [
-      'repair',
-      '补救上限',
-      [
-        'line.act4.reward.liu-bei.repair',
-        'line.act4.reward.zhuge.f2',
-        'line.act4.reward.narration.f2',
-      ],
-    ],
-    [
-      'keep-claim',
-      '坚持推断上限',
-      ['line.act4.reward.zhuge.keep-claim', 'line.act4.reward.narration.keep-claim'],
-    ],
-  ].map(([id, label, lineIds]) => ({
-    variantId: `variant.act4.reward.${id as string}`,
-    sceneId: 'scene.act4.slice-reward',
-    label,
-    lineIds,
-  })),
-] as const;
+const variants = FIRST_SLICE_VARIANTS;
 
 const scenes = [
   {
@@ -417,7 +309,7 @@ const scenes = [
     actId: 'act.longzhong.second-visit',
     title: '核验收讫',
     lineIds: linesFor('line.act3.receipt.'),
-    choiceSetIds: [],
+    choiceSetIds: ['choice-set.act3.receipt.continue'],
     variantIds: [],
   },
   {
@@ -433,8 +325,10 @@ const scenes = [
     actId: 'act.longzhong.second-visit',
     title: '前情与换幕',
     lineIds: linesFor('line.act3.checkpoint.'),
-    choiceSetIds: [],
-    variantIds: [],
+    choiceSetIds: ['choice-set.act3.checkpoint.continue'],
+    variantIds: variants
+      .filter((variant) => variant.sceneId === 'scene.act3.slice-checkpoint')
+      .map((variant) => variant.variantId),
   },
   {
     sceneId: 'scene.act4.courtyard-wait',
@@ -449,7 +343,7 @@ const scenes = [
     actId: 'act.longzhong.third-visit',
     title: '身份揭晓',
     lineIds: linesFor('line.act4.reveal.'),
-    choiceSetIds: [],
+    choiceSetIds: ['choice-set.act4.reveal.continue'],
     variantIds: variants
       .filter((variant) => variant.sceneId === 'scene.act4.identity-reveal')
       .map((variant) => variant.variantId),
@@ -477,8 +371,9 @@ const scenes = [
   },
 ] as const;
 
+const presentation = FIRST_SLICE_PRESENTATION;
 const rawBundle = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   contentVersion: FIRST_SLICE_CONTENT_VERSION,
   chapterId: 'longzhong',
   entrySceneId: 'scene.act3.authorized-delivery',
@@ -495,6 +390,95 @@ const rawBundle = {
   scenes,
   choiceSets,
   variants,
+  presentation,
+  playerContext: {
+    roleDisplays: [{ roleId: 'role.liu-bei-personal-guard', label: '刘备帐下亲卫' }],
+    dutyDisplays: [
+      {
+        dutyId: 'duty.routine-guard',
+        label: '随侍护卫',
+        summary: '随刘备行止，守卫并执行明确交办。',
+      },
+      {
+        dutyId: 'duty.sealed-scroll-courier',
+        label: '封缄手卷递送',
+        summary: '将封缄手卷原样送至新野刘备案前，不拆封、不转交。',
+      },
+    ],
+    recap: {
+      sceneId: 'scene.act3.slice-checkpoint',
+      availableWhenFactId: 'fact.act3.report-mode',
+      leadingLineIds: ['line.act3.checkpoint.recap.duty'],
+      selectors: [
+        {
+          factId: 'fact.act3.delivery-procedure',
+          source: 'player_knowledge',
+          absentLineIds: [],
+          selections: [
+            {
+              value: 'procedure.leave-with-servant',
+              lineIds: ['line.act3.checkpoint.recap.procedure-leave'],
+            },
+            {
+              value: 'procedure.verify-receipt',
+              lineIds: ['line.act3.checkpoint.recap.procedure-verify'],
+            },
+          ],
+        },
+        {
+          factId: 'fact.act3.encountered',
+          source: 'player_knowledge',
+          absentLineIds: [],
+          selections: [
+            { value: false, lineIds: ['line.act3.checkpoint.recap.encounter-unseen'] },
+            { value: true, lineIds: ['line.act3.checkpoint.recap.encounter-seen'] },
+          ],
+        },
+        {
+          factId: 'fact.act3.report-mode',
+          source: 'player_knowledge',
+          absentLineIds: [],
+          selections: [
+            {
+              value: 'report-mode.receipt-only',
+              lineIds: ['line.act3.checkpoint.recap.report-receipt'],
+            },
+            {
+              value: 'report-mode.accurate-private',
+              lineIds: ['line.act3.checkpoint.recap.report-accurate'],
+            },
+            {
+              value: 'report-mode.inflated',
+              lineIds: ['line.act3.checkpoint.recap.report-inflated'],
+            },
+            {
+              value: 'report-mode.inflated-corrected',
+              lineIds: ['line.act3.checkpoint.recap.report-corrected'],
+            },
+            {
+              value: 'report-mode.keep-claim',
+              lineIds: ['line.act3.checkpoint.recap.report-keep-claim'],
+            },
+          ],
+        },
+        {
+          factId: 'fact.act4.identity-revealed',
+          source: 'player_knowledge',
+          absentLineIds: ['line.act3.checkpoint.recap.unknown'],
+          selections: [
+            {
+              value: true,
+              lineIds: [
+                'line.act3.checkpoint.recap.identity-revealed',
+                'line.act3.checkpoint.recap.material-recovery-after-reveal',
+              ],
+            },
+          ],
+        },
+      ],
+      trailingLineIds: [],
+    },
+  },
 };
 
 export const FIRST_VERTICAL_SLICE_CONTENT = parseChapterContentBundle(rawBundle);

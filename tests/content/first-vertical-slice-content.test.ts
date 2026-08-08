@@ -43,13 +43,15 @@ describe('first vertical slice content bundle', () => {
       set.options.map((option) => option.actionId),
     );
 
-    expect(content.schemaVersion).toBe(1);
+    expect(content.schemaVersion).toBe(2);
+    expect(content.contentVersion).toBe('longzhong.slice-001.draft-002');
     expect(content.scenes).toHaveLength(10);
-    expect(content.lines).toHaveLength(106);
-    expect(content.choiceSets).toHaveLength(11);
+    expect(content.lines).toHaveLength(119);
+    expect(content.choiceSets).toHaveLength(14);
     expect(content.variants).toHaveLength(21);
-    expect(actionIds).toHaveLength(26);
-    expect(new Set(actionIds)).toHaveLength(26);
+    expect(actionIds).toHaveLength(29);
+    expect(new Set(actionIds)).toHaveLength(29);
+    expect(content.presentation.schemaVersion).toBe(1);
     expect(content.scenes.at(-1)?.sceneId).toBe('scene.act4.newye-handover');
   });
 
@@ -82,7 +84,7 @@ describe('chapter content strict parsing', () => {
     expect(() => parseChapterContentBundle({ ...rawBundle(), surprise: true })).toThrow(
       /unknown fields/,
     );
-    expect(() => parseChapterContentBundle({ ...rawBundle(), schemaVersion: 2 })).toThrow(
+    expect(() => parseChapterContentBundle({ ...rawBundle(), schemaVersion: 3 })).toThrow(
       /Unsupported chapter content schema version/,
     );
   });

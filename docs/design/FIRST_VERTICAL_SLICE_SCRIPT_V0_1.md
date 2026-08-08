@@ -5,7 +5,7 @@
 - 目的：为结构化内容、领域规则、离线降级和UI接入提供唯一的第一版文本输入
 - 不包含：完整隆中对、正式插图构图、配音、小游戏、全章数值和最终文学定稿
 
-本文不再讨论“该不该做匿名相见”，而是把已经确认的切片写成能够实际点击、阅读和判断的内容。所有关键台词和动作使用稳定候选ID；在第一次可玩版获得负责人确认前，这些ID不得进入正式存档兼容承诺。
+本文不再讨论“该不该做匿名相见”，而是把已经确认的切片写成能够实际点击、阅读和判断的内容。`draft-001`中的关键台词和动作曾是稳定候选ID；从离线运行时写入`draft-002`存档起，现行ID承担已声明的迁移兼容义务，后续润色只能修改显示文本或通过显式迁移改名。
 
 ## 1. 本切片的玩家体验
 
@@ -29,7 +29,7 @@
 | 4    | `scene.act3.return-report`        | 2—3分钟   | 分开人物知识，建立刘备对玩家判断 | 准确复命、只报收讫或夸大后纠正     |
 | 5    | `scene.act3.slice-checkpoint`     | 45—75秒   | 换幕喘息、前情页、保存与重载     | 查看前情，进入第三顾               |
 | 6    | `scene.act4.courtyard-wait`       | 2—3分钟   | 让玩家在名场面中真正行动         | 直接劝止、借关羽协调或守住本位     |
-| 7    | `scene.act4.identity-reveal`      | 3—4分钟   | 正式揭晓并准确回收第三幕影响     | 回答一个事实/执行问题              |
+| 7    | `scene.act4.identity-reveal`      | 3—4分钟   | 正式揭晓并准确回收第三幕影响     | 观看事实回收，按职责候在门外       |
 | 8    | `scene.act4.slice-reward`         | 1.5—2分钟 | 让评价变成行动回报               | 接卷并复述要求，或完成普通路线收束 |
 | 9    | `scene.act4.newye-handover`       | 1分钟     | 让最高路线的短期职责真正完成     | 在新野案前交卷并结束短期职责       |
 
@@ -195,6 +195,8 @@
 
 这一场明确给予“按令完成递送”的即时反馈，但不伪造孔明对玩家的直接记忆。
 
+玩家确认收讫反馈后派发`action.act3.receipt.continue-to-report`进入私下复命；该动作只推进已保存的呈现位置，不得重复写入递送或收讫事实。
+
 ## 7. 第四场｜私下复命
 
 ### 7.1 开场
@@ -239,6 +241,24 @@
 未知：来意书是否打动主人；山中客真实身份；刘备第三次求访结果。
 ```
 
+结构化内容使用以下稳定台词ID按玩家已知事实组成前情页；缺少对应玩家知识来源时不得从世界事实直接补显：
+
+| 前情项               | 台词ID                                                      |
+| -------------------- | ----------------------------------------------------------- |
+| 固定职责             | `line.act3.checkpoint.recap.duty`                           |
+| 程序：交童子即返     | `line.act3.checkpoint.recap.procedure-leave`                |
+| 程序：桥外核验       | `line.act3.checkpoint.recap.procedure-verify`               |
+| 路遇：未相见         | `line.act3.checkpoint.recap.encounter-unseen`               |
+| 路遇：遇见山中客     | `line.act3.checkpoint.recap.encounter-seen`                 |
+| 复命：只报收讫       | `line.act3.checkpoint.recap.report-receipt`                 |
+| 复命：区分事实与推测 | `line.act3.checkpoint.recap.report-accurate`                |
+| 复命：夸大待澄清     | `line.act3.checkpoint.recap.report-inflated`                |
+| 复命：推断后纠正     | `line.act3.checkpoint.recap.report-corrected`               |
+| 复命：仍坚持推断     | `line.act3.checkpoint.recap.report-keep-claim`              |
+| 固定未知事项         | `line.act3.checkpoint.recap.unknown`                        |
+| 身份揭晓后已知事项   | `line.act3.checkpoint.recap.identity-revealed`              |
+| 身份揭晓后材料回收   | `line.act3.checkpoint.recap.material-recovery-after-reveal` |
+
 ### 8.2 换幕文本
 
 | 台词ID                               | 说话者 | 文本                                                                         |
@@ -247,6 +267,8 @@
 | `line.act3.checkpoint.narration.002` | 旁白   | 你仍随侍在后。前次递书是职责，这一次，如何守住主公的礼数，也同样是职责。     |
 
 此处建立存档检查点。退出并重载后，不得重复追加递送、相见和复命记忆。
+
+玩家确认前情后派发`action.act3.checkpoint.continue-to-third-visit`进入第三顾；换幕与幕ID变更由这次确定性动作完成，UI不得自行跳幕。
 
 ## 9. 第六场｜阶前候醒
 
@@ -336,6 +358,8 @@
 | `line.act4.reveal.narration.counsel-ends`   | 旁白   | 日影越过半庭，门扉再次开启。刘备与孔明一同出来，出山之事已经有了回答。 |
 
 这段用45—60秒日影、翻页和门外候守过场表示时间流逝，不在本切片用缩写版战略冒充完整隆中对。孔明出山是固定节点，不由玩家回答决定。
+
+玩家完成身份回收并选择继续后派发`action.act4.reveal.continue-to-reward`。该动作只从可重载的身份揭晓位置推进到回报，不改变已经冻结的评价档位。
 
 ## 11. 第八场｜四档回报与实际交接
 

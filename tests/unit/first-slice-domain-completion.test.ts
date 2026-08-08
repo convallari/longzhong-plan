@@ -14,9 +14,16 @@ import {
 } from './first-slice-domain-fixtures';
 
 function trustedRewardState() {
-  return applyAccepted(
+  const reveal = applyAccepted(
     buildAct4EntryFixture('f3-candidate'),
     courtyardAction('command.completion.courtyard.1', FIRST_SLICE_ACTION_IDS.courtyardHoldPosition),
+  );
+  return applyAccepted(
+    reveal.state,
+    action(
+      { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.continueFromIdentityReveal },
+      'command.completion.reveal.1',
+    ),
   ).state;
 }
 
@@ -63,9 +70,16 @@ describe('sealed-scroll duty lifecycle', () => {
 
 describe('sealed-scroll duty guards', () => {
   it('rejects accept-scroll outside the trusted reward route', () => {
-    const f2 = applyAccepted(
+    const f2Reveal = applyAccepted(
       buildAct4EntryFixture('f2'),
       courtyardAction('command.completion.f2.1', FIRST_SLICE_ACTION_IDS.courtyardHoldPosition),
+    );
+    const f2 = applyAccepted(
+      f2Reveal.state,
+      action(
+        { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.continueFromIdentityReveal },
+        'command.completion.f2.reveal.1',
+      ),
     );
     const rejected = decideFirstSliceAction(
       f2.state,

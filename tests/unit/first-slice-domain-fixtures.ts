@@ -34,7 +34,9 @@ function fixtureSteps(fixtureId: Act4EntryFixtureId): readonly ActionInput[] {
     return [
       ...COMMON_START,
       { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.leaveWithServant },
+      { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.continueFromReceipt },
       { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.reportReceiptOnly },
+      { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.continueFromCheckpoint },
     ];
   }
 
@@ -56,17 +58,23 @@ function fixtureSteps(fixtureId: Act4EntryFixtureId): readonly ActionInput[] {
         intentId: 'intent.followup.close-respectfully',
       },
       { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.reportReceiptOnly },
+      { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.continueFromCheckpoint },
     ];
   }
 
   const grounded = [...encounterStart, ...ENCOUNTER_GROUNDED];
   if (fixtureId === 'f2') {
-    return [...grounded, { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.reportReceiptOnly }];
+    return [
+      ...grounded,
+      { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.reportReceiptOnly },
+      { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.continueFromCheckpoint },
+    ];
   }
   if (fixtureId === 'f3-candidate') {
     return [
       ...grounded,
       { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.reportAccuratePrivate },
+      { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.continueFromCheckpoint },
     ];
   }
 
@@ -80,6 +88,7 @@ function fixtureSteps(fixtureId: Act4EntryFixtureId): readonly ActionInput[] {
           ? FIRST_SLICE_ACTION_IDS.correctInflatedReport
           : FIRST_SLICE_ACTION_IDS.keepInflatedClaim,
     },
+    { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.continueFromCheckpoint },
   ];
 }
 

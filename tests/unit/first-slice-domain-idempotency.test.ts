@@ -5,6 +5,7 @@ import { parseGameState } from '../../packages/contracts/src/index';
 import {
   FIRST_SLICE_ACTION_IDS,
   FIRST_SLICE_FACT_IDS,
+  createFirstSliceInitialState,
   decideFirstSliceAction,
   firstSliceRuleActionIds,
 } from '../../packages/game-domain/src/index';
@@ -104,9 +105,44 @@ describe('deterministic events and source references', () => {
     const newKnowledge = decision.state.knowledge.slice(before.knowledge.length);
 
     expect(newMemories.length).toBeGreaterThan(0);
+    expect(newKnowledge.length).toBeGreaterThan(0);
     expect(newMemories.every((memory) => eventIds.has(memory.sourceEventId))).toBe(true);
     expect(newKnowledge.every((record) => eventIds.has(record.sourceEventId))).toBe(true);
+    expect(newKnowledge.map((record) => record.factId)).toEqual(
+      expect.arrayContaining([
+        FIRST_SLICE_FACT_IDS.courtyardReliability,
+        FIRST_SLICE_FACT_IDS.courtyardAction,
+        FIRST_SLICE_FACT_IDS.identityRevealed,
+      ]),
+    );
     expect(decision.state.confirmedFacts[FIRST_SLICE_FACT_IDS.courtyardReliability]).toBe(true);
+  });
+
+  it('records told authorization separately from witnessed player actions', () => {
+    const initial = createFirstSliceInitialState(FIRST_VERTICAL_SLICE_CONTENT.contentVersion);
+    const accepted = applyAccepted(
+      initial,
+      action(
+        { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.acceptDelivery },
+        'command.references.authorization',
+      ),
+    );
+    const playerKnowledge = accepted.state.knowledge.filter(
+      (record) => record.knower.kind === 'player',
+    );
+
+    expect(playerKnowledge).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          factId: FIRST_SLICE_FACT_IDS.deliveryAuthorized,
+          source: 'told',
+        }),
+        expect.objectContaining({
+          factId: FIRST_SLICE_FACT_IDS.deliveryBoundaryChoice,
+          source: 'witnessed',
+        }),
+      ]),
+    );
   });
 
   it('covers exactly the content-declared ActionIds', () => {

@@ -22,7 +22,7 @@ interface RewardRoute {
   readonly levelId: (typeof FIRST_SLICE_EVALUATION_LEVEL_IDS)[keyof typeof FIRST_SLICE_EVALUATION_LEVEL_IDS];
   readonly toldSource?: {
     readonly tellerCharacterId: 'cottage-boy' | 'liu-bei';
-    readonly factId: (typeof FIRST_SLICE_FACT_IDS)[keyof typeof FIRST_SLICE_FACT_IDS];
+    readonly factIds: readonly (typeof FIRST_SLICE_FACT_IDS)[keyof typeof FIRST_SLICE_FACT_IDS][];
   };
 }
 
@@ -35,7 +35,10 @@ function routeFor(state: GameState): RewardRoute {
       levelId: FIRST_SLICE_EVALUATION_LEVEL_IDS.unnoticed,
       toldSource: {
         tellerCharacterId: 'cottage-boy',
-        factId: FIRST_SLICE_FACT_IDS.deliveryWithoutDisturbance,
+        factIds: [
+          FIRST_SLICE_FACT_IDS.deliveryWithoutDisturbance,
+          FIRST_SLICE_FACT_IDS.selectedMaterial,
+        ],
       },
     };
   }
@@ -46,7 +49,7 @@ function routeFor(state: GameState): RewardRoute {
       levelId: FIRST_SLICE_EVALUATION_LEVEL_IDS.recognized,
       toldSource: {
         tellerCharacterId: 'liu-bei',
-        factId: FIRST_SLICE_FACT_IDS.reportClaimMaintained,
+        factIds: [FIRST_SLICE_FACT_IDS.reportClaimMaintained],
       },
     };
   }
@@ -57,7 +60,7 @@ function routeFor(state: GameState): RewardRoute {
       levelId: FIRST_SLICE_EVALUATION_LEVEL_IDS.worthAskingAgain,
       toldSource: {
         tellerCharacterId: 'liu-bei',
-        factId: FIRST_SLICE_FACT_IDS.reportCorrected,
+        factIds: [FIRST_SLICE_FACT_IDS.reportCorrected],
       },
     };
   }
@@ -72,7 +75,7 @@ function routeFor(state: GameState): RewardRoute {
       levelId: FIRST_SLICE_EVALUATION_LEVEL_IDS.trustedForSmallTask,
       toldSource: {
         tellerCharacterId: 'liu-bei',
-        factId: FIRST_SLICE_FACT_IDS.accuratePrivateReport,
+        factIds: [FIRST_SLICE_FACT_IDS.accuratePrivateReport],
       },
     };
   }
@@ -106,7 +109,14 @@ function courtyardRule(): FirstSliceRule {
         actionId: action.actionId,
         rewardTier: route.tier,
         rewardVariant: route.variant,
-        ...(route.toldSource === undefined ? {} : { toldSource: route.toldSource }),
+        ...(route.toldSource === undefined
+          ? {}
+          : {
+              toldSource: {
+                tellerCharacterId: route.toldSource.tellerCharacterId,
+                factIds: [...route.toldSource.factIds],
+              },
+            }),
       },
       factChanges: {
         [FIRST_SLICE_FACT_IDS.courtyardReliability]: true,
@@ -115,7 +125,12 @@ function courtyardRule(): FirstSliceRule {
         [FIRST_SLICE_FACT_IDS.rewardTier]: route.tier,
         [FIRST_SLICE_FACT_IDS.rewardVariant]: route.variant,
       },
-      sceneId: FIRST_SLICE_SCENE_IDS.sliceReward,
+      playerKnowledge: [
+        { factId: FIRST_SLICE_FACT_IDS.courtyardReliability, source: 'witnessed' },
+        { factId: FIRST_SLICE_FACT_IDS.courtyardAction, source: 'witnessed' },
+        { factId: FIRST_SLICE_FACT_IDS.identityRevealed, source: 'witnessed' },
+      ],
+      sceneId: FIRST_SLICE_SCENE_IDS.identityReveal,
       aiCue: {
         intent: `presentation.first-slice.${route.variant}`,
         visibleFactKeys: [
@@ -136,7 +151,7 @@ function courtyardRule(): FirstSliceRule {
         return appendCharacterMemory(prepared, event, sourceState, {
           characterId: 'zhuge-liang',
           semanticId: stableId.memorySemantic('memory-semantic.identity-reveal-resolved'),
-          knowledgeFactIds: route.toldSource === undefined ? [] : [route.toldSource.factId],
+          knowledgeFactIds: route.toldSource?.factIds ?? [],
           knowledgeSource: 'told',
           evaluationLevelId: route.levelId,
           ...(matterChange === null ? {} : { matterChange }),
@@ -145,6 +160,19 @@ function courtyardRule(): FirstSliceRule {
           salience: 'high',
         });
       },
+    };
+  };
+}
+
+function continueFromIdentityRevealRule(): FirstSliceRule {
+  return (state, action) => {
+    if (action.type !== 'choose' || state.sceneId !== FIRST_SLICE_SCENE_IDS.identityReveal) {
+      return null;
+    }
+    return {
+      eventType: 'identity-reveal-completed',
+      payload: { actionId: action.actionId },
+      sceneId: FIRST_SLICE_SCENE_IDS.sliceReward,
     };
   };
 }
@@ -164,6 +192,7 @@ function acceptScrollRule(): FirstSliceRule {
       eventType: 'sealed-scroll-accepted',
       payload: { actionId: action.actionId },
       factChanges: { [FIRST_SLICE_FACT_IDS.sealedScrollAccepted]: true },
+      playerKnowledge: [{ factId: FIRST_SLICE_FACT_IDS.sealedScrollAccepted, source: 'witnessed' }],
       transform: (nextState, event, sourceState) => {
         const withoutCandidate = removePlayerDuty(
           nextState,
@@ -200,6 +229,12 @@ function repeatInstructionRule(): FirstSliceRule {
       eventType: 'sealed-scroll-instruction-repeated',
       payload: { actionId: action.actionId },
       factChanges: { [FIRST_SLICE_FACT_IDS.sealedScrollInstructionRepeated]: true },
+      playerKnowledge: [
+        {
+          factId: FIRST_SLICE_FACT_IDS.sealedScrollInstructionRepeated,
+          source: 'witnessed',
+        },
+      ],
       sceneId: FIRST_SLICE_SCENE_IDS.newyeHandover,
       transform: (nextState, event, sourceState) =>
         appendCharacterMemory(nextState, event, sourceState, {
@@ -229,6 +264,10 @@ function deliverScrollRule(): FirstSliceRule {
         [FIRST_SLICE_FACT_IDS.sealedScrollDelivered]: true,
         [FIRST_SLICE_FACT_IDS.sealedScrollDutyFulfilled]: true,
       },
+      playerKnowledge: [
+        { factId: FIRST_SLICE_FACT_IDS.sealedScrollDelivered, source: 'witnessed' },
+        { factId: FIRST_SLICE_FACT_IDS.sealedScrollDutyFulfilled, source: 'witnessed' },
+      ],
       transform: (nextState, event, sourceState) =>
         appendCharacterMemory(
           removePlayerDuty(nextState, FIRST_SLICE_DUTY_IDS.sealedScrollCourier),
@@ -252,6 +291,7 @@ export const ACT4_RULE_ENTRIES: FirstSliceRuleEntries = [
   entry(FIRST_SLICE_ACTION_IDS.courtyardDirectDeescalation, courtyardRule()),
   entry(FIRST_SLICE_ACTION_IDS.courtyardGuanyuSupport, courtyardRule()),
   entry(FIRST_SLICE_ACTION_IDS.courtyardHoldPosition, courtyardRule()),
+  entry(FIRST_SLICE_ACTION_IDS.continueFromIdentityReveal, continueFromIdentityRevealRule()),
   entry(FIRST_SLICE_ACTION_IDS.acceptSealedScroll, acceptScrollRule()),
   entry(FIRST_SLICE_ACTION_IDS.repeatSealedScrollInstruction, repeatInstructionRule()),
   entry(FIRST_SLICE_ACTION_IDS.deliverSealedScroll, deliverScrollRule()),

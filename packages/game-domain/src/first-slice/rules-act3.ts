@@ -1,4 +1,11 @@
-import type { ActionId, GameAction, GameState, IntentId } from '@longzhong/contracts';
+import type {
+  ActionId,
+  DomainEvent,
+  GameAction,
+  GameState,
+  IntentId,
+  SceneId,
+} from '@longzhong/contracts';
 import { stableId } from '@longzhong/contracts';
 
 import type { TransitionSpec } from '../transition';
@@ -22,7 +29,7 @@ import { addPlayerDuty } from './state';
 function chooseInScene(
   state: GameState,
   action: GameAction,
-  sceneId: string,
+  sceneId: SceneId,
 ): action is Extract<GameAction, { type: 'choose' }> {
   return action.type === 'choose' && state.sceneId === sceneId;
 }
@@ -37,6 +44,10 @@ function boundaryRule(): FirstSliceRule {
         [FIRST_SLICE_FACT_IDS.deliveryAuthorized]: true,
         [FIRST_SLICE_FACT_IDS.deliveryBoundaryChoice]: action.actionId,
       },
+      playerKnowledge: [
+        { factId: FIRST_SLICE_FACT_IDS.deliveryAuthorized, source: 'told' },
+        { factId: FIRST_SLICE_FACT_IDS.deliveryBoundaryChoice, source: 'witnessed' },
+      ],
       sceneId: FIRST_SLICE_SCENE_IDS.deliveryPreparation,
     };
   };
@@ -54,6 +65,7 @@ function materialRule(materialId: string): FirstSliceRule {
       eventType: 'delivery-material-selected',
       payload: { actionId: action.actionId, materialId },
       factChanges: { [FIRST_SLICE_FACT_IDS.selectedMaterial]: materialId },
+      playerKnowledge: [{ factId: FIRST_SLICE_FACT_IDS.selectedMaterial, source: 'witnessed' }],
     };
   };
 }
@@ -76,9 +88,27 @@ function procedureRule(procedureId: string, encountered: boolean): FirstSliceRul
         [FIRST_SLICE_FACT_IDS.deliveryWithoutDisturbance]: true,
         [FIRST_SLICE_FACT_IDS.encountered]: encountered,
       },
+      playerKnowledge: [
+        { factId: FIRST_SLICE_FACT_IDS.deliveryProcedure, source: 'witnessed' },
+        { factId: FIRST_SLICE_FACT_IDS.receiptConfirmed, source: 'told' },
+        { factId: FIRST_SLICE_FACT_IDS.deliveryWithoutDisturbance, source: 'witnessed' },
+        { factId: FIRST_SLICE_FACT_IDS.encountered, source: 'witnessed' },
+      ],
       sceneId: encountered
         ? FIRST_SLICE_SCENE_IDS.unnamedCultivator
-        : FIRST_SLICE_SCENE_IDS.returnReport,
+        : FIRST_SLICE_SCENE_IDS.receiptOnly,
+      ...(encountered
+        ? {
+            transform: (nextState: GameState, event: DomainEvent, sourceState: GameState) =>
+              appendCharacterMemory(nextState, event, sourceState, {
+                characterId: 'zhuge-liang',
+                semanticId: stableId.memorySemantic('memory-semantic.delivery-material-observed'),
+                knowledgeFactIds: [FIRST_SLICE_FACT_IDS.selectedMaterial],
+                knowledgeSource: 'witnessed',
+                salience: 'normal',
+              }),
+          }
+        : {}),
     };
   };
 }
@@ -97,6 +127,7 @@ function confirmedIntentRule(intentId: IntentId): FirstSliceRule {
       eventType: 'player-intent-confirmed',
       payload: { actionId: action.actionId, intentId },
       factChanges: { [FIRST_SLICE_FACT_IDS.confirmedIntent]: intentId },
+      playerKnowledge: [{ factId: FIRST_SLICE_FACT_IDS.confirmedIntent, source: 'witnessed' }],
       aiCue: {
         intent: intentId,
         visibleFactKeys: [FIRST_SLICE_FACT_IDS.selectedMaterial],
@@ -153,6 +184,10 @@ function followupTransition(
       [FIRST_SLICE_FACT_IDS.groundedEvidence]: grounded,
       [FIRST_SLICE_FACT_IDS.encounterCompleted]: true,
     },
+    playerKnowledge: [
+      { factId: FIRST_SLICE_FACT_IDS.groundedEvidence, source: 'witnessed' },
+      { factId: FIRST_SLICE_FACT_IDS.encounterCompleted, source: 'witnessed' },
+    ],
     sceneId: FIRST_SLICE_SCENE_IDS.returnReport,
     aiCue: {
       intent: intentId,
@@ -199,8 +234,16 @@ function reportRule(mode: string, eventType: string): FirstSliceRule {
         [FIRST_SLICE_FACT_IDS.discretionObserved]: accurate,
         ...(accurate ? { [FIRST_SLICE_FACT_IDS.accuratePrivateReport]: true } : {}),
       },
-      sceneId: inflated ? FIRST_SLICE_SCENE_IDS.returnReport : FIRST_SLICE_SCENE_IDS.courtyardWait,
-      actId: inflated ? FIRST_SLICE_ACT_IDS.secondVisit : FIRST_SLICE_ACT_IDS.thirdVisit,
+      playerKnowledge: [
+        { factId: FIRST_SLICE_FACT_IDS.reportMode, source: 'witnessed' },
+        { factId: FIRST_SLICE_FACT_IDS.discretionObserved, source: 'witnessed' },
+        ...(accurate
+          ? [{ factId: FIRST_SLICE_FACT_IDS.accuratePrivateReport, source: 'witnessed' as const }]
+          : []),
+      ],
+      sceneId: inflated
+        ? FIRST_SLICE_SCENE_IDS.returnReport
+        : FIRST_SLICE_SCENE_IDS.sliceCheckpoint,
       transform: (nextState, event, sourceState) =>
         appendCharacterMemory(nextState, event, sourceState, {
           characterId: 'liu-bei',
@@ -234,8 +277,12 @@ function correctionRule(corrected: boolean): FirstSliceRule {
         [FIRST_SLICE_FACT_IDS.discretionObserved]: false,
         [resultFact]: true,
       },
-      actId: FIRST_SLICE_ACT_IDS.thirdVisit,
-      sceneId: FIRST_SLICE_SCENE_IDS.courtyardWait,
+      playerKnowledge: [
+        { factId: FIRST_SLICE_FACT_IDS.reportMode, source: 'witnessed' },
+        { factId: FIRST_SLICE_FACT_IDS.discretionObserved, source: 'witnessed' },
+        { factId: resultFact, source: 'witnessed' },
+      ],
+      sceneId: FIRST_SLICE_SCENE_IDS.sliceCheckpoint,
       transform: (nextState, event, sourceState) =>
         appendCharacterMemory(nextState, event, sourceState, {
           characterId: 'liu-bei',
@@ -243,6 +290,23 @@ function correctionRule(corrected: boolean): FirstSliceRule {
           relationKind: corrected ? 'corrects' : 'supplements',
           salience: 'high',
         }),
+    };
+  };
+}
+
+function continueRule(
+  sourceSceneId: SceneId,
+  eventType: string,
+  targetSceneId: SceneId,
+  actId?: (typeof FIRST_SLICE_ACT_IDS)[keyof typeof FIRST_SLICE_ACT_IDS],
+): FirstSliceRule {
+  return (state, action) => {
+    if (!chooseInScene(state, action, sourceSceneId)) return null;
+    return {
+      eventType,
+      payload: { actionId: action.actionId },
+      sceneId: targetSceneId,
+      ...(actId === undefined ? {} : { actId }),
     };
   };
 }
@@ -279,6 +343,14 @@ export const ACT3_RULE_ENTRIES: FirstSliceRuleEntries = [
     procedureRule(FIRST_SLICE_PROCEDURE_IDS.verifyReceipt, true),
   ),
   entry(
+    FIRST_SLICE_ACTION_IDS.continueFromReceipt,
+    continueRule(
+      FIRST_SLICE_SCENE_IDS.receiptOnly,
+      'receipt-review-completed',
+      FIRST_SLICE_SCENE_IDS.returnReport,
+    ),
+  ),
+  entry(
     FIRST_SLICE_ACTION_IDS.answerGroundedObservation,
     confirmedIntentRule(FIRST_SLICE_INTENT_IDS.groundedObservation),
   ),
@@ -313,4 +385,13 @@ export const ACT3_RULE_ENTRIES: FirstSliceRuleEntries = [
   ),
   entry(FIRST_SLICE_ACTION_IDS.correctInflatedReport, correctionRule(true)),
   entry(FIRST_SLICE_ACTION_IDS.keepInflatedClaim, correctionRule(false)),
+  entry(
+    FIRST_SLICE_ACTION_IDS.continueFromCheckpoint,
+    continueRule(
+      FIRST_SLICE_SCENE_IDS.sliceCheckpoint,
+      'third-visit-entered',
+      FIRST_SLICE_SCENE_IDS.courtyardWait,
+      FIRST_SLICE_ACT_IDS.thirdVisit,
+    ),
+  ),
 ];

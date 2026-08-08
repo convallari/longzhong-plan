@@ -23,7 +23,11 @@ export const COMPLETION_CHOICE_SETS = [
         selectionId: null,
         label: '复述手卷保管要求',
         summary: null,
-        lineIds: ['line.act4.reward.player.repeat', 'line.act4.reward.zhuge.f3.003'],
+        lineIds: [
+          'line.act4.reward.player.repeat',
+          'line.act4.reward.zhuge.f3.003',
+          'line.act4.reward.narration.f3.001',
+        ],
       },
     ],
   },

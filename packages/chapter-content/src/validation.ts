@@ -10,6 +10,7 @@ import {
 } from '@longzhong/contracts';
 
 import { CONTENT_BUNDLE_SCHEMA_VERSION, CONTENT_LINE_KINDS, CONTENT_OPTION_KINDS } from './schema';
+import { parseContentPlayerContext } from './player-context-validation';
 import type {
   ChapterContentBundle,
   ContentChoiceOption,
@@ -24,6 +25,9 @@ import type {
   ContentVariant,
   ContentVariantId,
 } from './schema';
+import { parseContentPresentation } from './presentation-validation';
+
+type ContentCatalog = Omit<ChapterContentBundle, 'playerContext' | 'presentation'>;
 
 function parsePrefixedId<Name extends string>(
   value: unknown,
@@ -203,7 +207,7 @@ interface ReferenceIndex {
   readonly variants: ReadonlyMap<string, ContentVariant>;
 }
 
-function buildReferenceIndex(bundle: ChapterContentBundle): ReferenceIndex {
+function buildReferenceIndex(bundle: ContentCatalog): ReferenceIndex {
   return {
     speakerIds: new Set(bundle.speakers.map((speaker) => speaker.speakerId)),
     lineIds: new Set(bundle.lines.map((line) => line.lineId)),
@@ -217,7 +221,7 @@ function countReference(counts: Map<string, number>, id: string): void {
   counts.set(id, (counts.get(id) ?? 0) + 1);
 }
 
-function assertBaseReferences(bundle: ChapterContentBundle, index: ReferenceIndex): void {
+function assertBaseReferences(bundle: ContentCatalog, index: ReferenceIndex): void {
   if (!index.scenes.has(bundle.entrySceneId)) {
     throw new TypeError('ChapterContentBundle.entrySceneId must reference a declared scene');
   }
@@ -228,7 +232,7 @@ function assertBaseReferences(bundle: ChapterContentBundle, index: ReferenceInde
   }
 }
 
-function assertSceneReferences(bundle: ChapterContentBundle, index: ReferenceIndex): void {
+function assertSceneReferences(bundle: ContentCatalog, index: ReferenceIndex): void {
   const lineOwners = new Map<string, number>();
   const choiceSetOwners = new Map<string, number>();
   const variantOwners = new Map<string, number>();
@@ -287,7 +291,7 @@ function assertLineBelongsToScene(
   }
 }
 
-function assertChoiceReferences(bundle: ChapterContentBundle, index: ReferenceIndex): void {
+function assertChoiceReferences(bundle: ContentCatalog, index: ReferenceIndex): void {
   const actionIds = new Set<string>();
   for (const choiceSet of bundle.choiceSets) {
     const scene = index.scenes.get(choiceSet.sceneId);
@@ -306,7 +310,7 @@ function assertChoiceReferences(bundle: ChapterContentBundle, index: ReferenceIn
   }
 }
 
-function assertVariantReferences(bundle: ChapterContentBundle, index: ReferenceIndex): void {
+function assertVariantReferences(bundle: ContentCatalog, index: ReferenceIndex): void {
   for (const variant of bundle.variants) {
     const scene = index.scenes.get(variant.sceneId);
     if (!scene) {
@@ -318,7 +322,7 @@ function assertVariantReferences(bundle: ChapterContentBundle, index: ReferenceI
   }
 }
 
-function assertReferences(bundle: ChapterContentBundle): void {
+function assertReferences(bundle: ContentCatalog): void {
   const index = buildReferenceIndex(bundle);
   assertBaseReferences(bundle, index);
   assertSceneReferences(bundle, index);
@@ -340,6 +344,8 @@ export function parseChapterContentBundle(value: unknown): ChapterContentBundle 
       'scenes',
       'choiceSets',
       'variants',
+      'presentation',
+      'playerContext',
     ],
     'ChapterContentBundle',
   );
@@ -348,7 +354,7 @@ export function parseChapterContentBundle(value: unknown): ChapterContentBundle 
     throw new RangeError(`Unsupported chapter content schema version: ${version}`);
   }
 
-  const bundle: ChapterContentBundle = {
+  const catalog = {
     schemaVersion: CONTENT_BUNDLE_SCHEMA_VERSION,
     contentVersion: parseStableId(object.contentVersion, 'ChapterContentBundle.contentVersion'),
     chapterId: stableId.chapter(object.chapterId),
@@ -369,16 +375,21 @@ export function parseChapterContentBundle(value: unknown): ChapterContentBundle 
       maxLength: 2_000,
     }).map(parseVariant),
   };
-
-  assertUnique(bundle.speakers, (speaker) => speaker.speakerId, 'ChapterContentBundle.speakers');
-  assertUnique(bundle.lines, (line) => line.lineId, 'ChapterContentBundle.lines');
-  assertUnique(bundle.scenes, (scene) => scene.sceneId, 'ChapterContentBundle.scenes');
+  assertUnique(catalog.speakers, (speaker) => speaker.speakerId, 'ChapterContentBundle.speakers');
+  assertUnique(catalog.lines, (line) => line.lineId, 'ChapterContentBundle.lines');
+  assertUnique(catalog.scenes, (scene) => scene.sceneId, 'ChapterContentBundle.scenes');
   assertUnique(
-    bundle.choiceSets,
+    catalog.choiceSets,
     (choiceSet) => choiceSet.choiceSetId,
     'ChapterContentBundle.choiceSets',
   );
-  assertUnique(bundle.variants, (variant) => variant.variantId, 'ChapterContentBundle.variants');
-  assertReferences(bundle);
-  return bundle;
+  assertUnique(catalog.variants, (variant) => variant.variantId, 'ChapterContentBundle.variants');
+  assertReferences(catalog);
+
+  const playerContext = parseContentPlayerContext(object.playerContext, catalog);
+  return {
+    ...catalog,
+    presentation: parseContentPresentation(object.presentation, catalog, playerContext),
+    playerContext,
+  };
 }

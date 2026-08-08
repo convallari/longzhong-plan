@@ -1,0 +1,14 @@
+{
+  "name": "@longzhong/game-runtime",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@longzhong/chapter-content": "*",
+    "@longzhong/contracts": "*",
+    "@longzhong/game-domain": "*"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

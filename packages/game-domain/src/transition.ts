@@ -8,6 +8,8 @@ import type {
   SceneId,
   ActId,
   ActionId,
+  FactId,
+  KnowledgeSource,
 } from '@longzhong/contracts';
 import { parseDomainEvent, parseGameState } from '@longzhong/contracts';
 
@@ -15,6 +17,7 @@ export interface TransitionSpec {
   readonly eventType: string;
   readonly payload: JsonValue;
   readonly factChanges?: Readonly<Record<string, JsonValue>>;
+  readonly playerKnowledge?: readonly PlayerKnowledgeSpec[];
   readonly actId?: ActId;
   readonly sceneId?: SceneId;
   readonly aiCue?: AiCue | null;
@@ -23,6 +26,11 @@ export interface TransitionSpec {
     event: DomainEvent,
     sourceState: GameState,
   ) => GameState;
+}
+
+export interface PlayerKnowledgeSpec {
+  readonly factId: FactId;
+  readonly source: KnowledgeSource;
 }
 
 export function unchangedDecision(state: GameState, accepted: boolean): DomainDecision {
@@ -54,7 +62,8 @@ export function commitTransition(
     processedCommandIds: [...state.processedCommandIds, action.clientActionId],
     sequence,
   };
-  const transformed = spec.transform?.(base, event, state) ?? base;
+  const withPlayerKnowledge = appendPlayerKnowledge(base, event, spec.playerKnowledge ?? []);
+  const transformed = spec.transform?.(withPlayerKnowledge, event, state) ?? withPlayerKnowledge;
   const nextState = parseGameState(transformed);
 
   return {
@@ -62,5 +71,33 @@ export function commitTransition(
     state: nextState,
     events: [event],
     aiCue: spec.aiCue ?? null,
+  };
+}
+
+function appendPlayerKnowledge(
+  state: GameState,
+  event: DomainEvent,
+  specs: readonly PlayerKnowledgeSpec[],
+): GameState {
+  const missing = specs.filter(
+    (spec, index) =>
+      specs.findIndex((candidate) => candidate.factId === spec.factId) === index &&
+      !state.knowledge.some(
+        (record) => record.knower.kind === 'player' && record.factId === spec.factId,
+      ),
+  );
+  if (missing.length === 0) return state;
+  return {
+    ...state,
+    knowledge: [
+      ...state.knowledge,
+      ...missing.map((spec) => ({
+        knower: { kind: 'player' as const },
+        factId: spec.factId,
+        source: spec.source,
+        sourceEventId: event.eventId,
+        acquiredSequence: event.sequence,
+      })),
+    ],
   };
 }

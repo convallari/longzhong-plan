@@ -1,8 +1,18 @@
-import type { ActionId, ActId, ChapterId, SceneId } from '@longzhong/contracts';
+import type {
+  ActionId,
+  ActId,
+  ChapterId,
+  DutyId,
+  FactId,
+  JsonValue,
+  RoleId,
+  SceneId,
+} from '@longzhong/contracts';
 
 type Brand<T, Name extends string> = T & { readonly __brand: Name };
 
-export const CONTENT_BUNDLE_SCHEMA_VERSION = 1 as const;
+export const CONTENT_BUNDLE_SCHEMA_VERSION = 2 as const;
+export const CONTENT_PRESENTATION_SCHEMA_VERSION = 1 as const;
 export const CONTENT_LINE_KINDS = ['dialogue', 'narration', 'system', 'thought'] as const;
 export const CONTENT_OPTION_KINDS = ['action', 'intent', 'material', 'procedure'] as const;
 
@@ -13,6 +23,75 @@ export type ContentSpeakerId = Brand<string, 'ContentSpeakerId'>;
 export type ContentChoiceSetId = Brand<string, 'ContentChoiceSetId'>;
 export type ContentSelectionId = Brand<string, 'ContentSelectionId'>;
 export type ContentVariantId = Brand<string, 'ContentVariantId'>;
+export type ContentPresentationPhaseId = Brand<string, 'ContentPresentationPhaseId'>;
+
+export type ContentFactCondition =
+  | { readonly kind: 'fact_absent'; readonly factId: FactId }
+  | { readonly kind: 'fact_present'; readonly factId: FactId }
+  | { readonly kind: 'fact_equals'; readonly factId: FactId; readonly value: JsonValue };
+
+export interface ContentVariantSelection {
+  readonly value: JsonValue;
+  readonly variantId: ContentVariantId;
+}
+
+export interface ContentVariantSelector {
+  readonly factId: FactId;
+  readonly source: 'confirmed_fact' | 'player_knowledge';
+  readonly required: boolean;
+  readonly selections: readonly ContentVariantSelection[];
+}
+
+export interface ContentPresentationPhase {
+  readonly phaseId: ContentPresentationPhaseId;
+  readonly sceneId: SceneId;
+  readonly conditions: readonly ContentFactCondition[];
+  readonly lineIds: readonly ContentLineId[];
+  readonly choiceSetIds: readonly ContentChoiceSetId[];
+  readonly variantIds: readonly ContentVariantId[];
+  readonly variantSelectors: readonly ContentVariantSelector[];
+}
+
+export interface ContentPresentationManifest {
+  readonly schemaVersion: typeof CONTENT_PRESENTATION_SCHEMA_VERSION;
+  readonly freeTextSceneIds: readonly SceneId[];
+  readonly phases: readonly ContentPresentationPhase[];
+}
+
+export interface ContentPlayerRoleDisplay {
+  readonly roleId: RoleId;
+  readonly label: string;
+}
+
+export interface ContentPlayerDutyDisplay {
+  readonly dutyId: DutyId;
+  readonly label: string;
+  readonly summary: string;
+}
+
+export interface ContentRecapLineSelection {
+  readonly value: JsonValue;
+  readonly lineIds: readonly ContentLineId[];
+}
+
+export interface ContentRecapLineSelector {
+  readonly factId: FactId;
+  readonly source: 'player_knowledge';
+  readonly absentLineIds: readonly ContentLineId[];
+  readonly selections: readonly ContentRecapLineSelection[];
+}
+
+export interface ContentPlayerContext {
+  readonly roleDisplays: readonly ContentPlayerRoleDisplay[];
+  readonly dutyDisplays: readonly ContentPlayerDutyDisplay[];
+  readonly recap: {
+    readonly sceneId: SceneId;
+    readonly availableWhenFactId: FactId;
+    readonly leadingLineIds: readonly ContentLineId[];
+    readonly selectors: readonly ContentRecapLineSelector[];
+    readonly trailingLineIds: readonly ContentLineId[];
+  };
+}
 
 export interface ContentSpeaker {
   readonly speakerId: ContentSpeakerId;
@@ -67,4 +146,6 @@ export interface ChapterContentBundle {
   readonly scenes: readonly ContentScene[];
   readonly choiceSets: readonly ContentChoiceSet[];
   readonly variants: readonly ContentVariant[];
+  readonly presentation: ContentPresentationManifest;
+  readonly playerContext: ContentPlayerContext;
 }
