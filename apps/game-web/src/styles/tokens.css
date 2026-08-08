@@ -1,0 +1,68 @@
+:root {
+  color: #17382f;
+  background: #273f37;
+  font-family: 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif;
+  font-synthesis: none;
+  --ink: #17382f;
+  --muted: #5d6d64;
+  --line: #aab5a8;
+  --paper: #f7f1df;
+  --paper-deep: #e9dfc6;
+  --panel: #e6eadb;
+  --panel-strong: #a7b9a3;
+  --action: #1d5142;
+  --on-action: #fffdf3;
+  --focus: #087273;
+  --error: #a24c42;
+  --warning: #a77633;
+  --progress: #397b77;
+  --shadow: 0 28px 70px rgb(10 28 23 / 38%);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  min-width: 960px;
+  min-height: 540px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 15%, rgb(138 169 146 / 32%), transparent 46%),
+    linear-gradient(145deg, #1f342e, #3e574c 55%, #213932);
+}
+
+button,
+textarea {
+  font: inherit;
+}
+
+button {
+  min-height: 44px;
+}
+
+button:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--paper);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

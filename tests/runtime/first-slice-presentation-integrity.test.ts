@@ -27,6 +27,18 @@ function reachEncounter(materialActionId: string): GameState {
   return choose(state, FIRST_SLICE_ACTION_IDS.verifyReceipt, 'command.integrity.verify');
 }
 
+function reachNoEncounterReport(): GameState {
+  let state = createFirstSliceInitialState(FIRST_SLICE_CONTENT_VERSION);
+  state = choose(state, FIRST_SLICE_ACTION_IDS.acceptDelivery, 'command.integrity.f0.accept');
+  state = choose(
+    state,
+    FIRST_SLICE_ACTION_IDS.selectSincereIntent,
+    'command.integrity.f0.material',
+  );
+  state = choose(state, FIRST_SLICE_ACTION_IDS.leaveWithServant, 'command.integrity.f0.leave');
+  return choose(state, FIRST_SLICE_ACTION_IDS.continueFromReceipt, 'command.integrity.f0.continue');
+}
+
 function reachReward(fixtureId: Parameters<typeof buildAct4EntryFixture>[0]): GameState {
   const entry = buildAct4EntryFixture(fixtureId);
   const reveal = choose(
@@ -40,6 +52,16 @@ function reachReward(fixtureId: Parameters<typeof buildAct4EntryFixture>[0]): Ga
     `command.integrity.reveal.${fixtureId}`,
   );
 }
+
+describe('first-slice route-specific options', () => {
+  it('offers only the truthful receipt report when no encounter occurred', () => {
+    const view = projectFirstSliceView(reachNoEncounterReport());
+
+    expect(view.options.map((option) => option.actionId)).toEqual([
+      FIRST_SLICE_ACTION_IDS.reportReceiptOnly,
+    ]);
+  });
+});
 
 describe('first-slice ordered presentation', () => {
   it.each([

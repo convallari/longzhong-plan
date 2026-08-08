@@ -25,21 +25,28 @@ async function walk(directory) {
 }
 
 function findImportSpecifiers(source) {
-  const matches = source.matchAll(/(?:from\s+|import\s*\()['"]([^'"]+)['"]/g);
+  const matches = source.matchAll(/(?:\bfrom\s+|\bimport\s*(?:\(\s*)?)['"]([^'"]+)['"]/g);
   return [...matches].map((match) => match[1]);
 }
 
-function resolveTarget(filePath, specifier) {
+export function resolveTarget(filePath, specifier, workspaceTargets = new Map()) {
   if (!specifier.startsWith('.')) {
+    for (const [packageName, packagePath] of workspaceTargets) {
+      if (specifier === packageName || specifier.startsWith(`${packageName}/`)) {
+        return normalize(
+          path.join(ROOT, packagePath, specifier.slice(packageName.length).replace(/^\//, '')),
+        );
+      }
+    }
     return specifier;
   }
   return normalize(path.resolve(path.dirname(filePath), specifier));
 }
 
-function checkImports(relativePath, filePath, source, config) {
+export function checkImports(relativePath, filePath, source, config, workspaceTargets) {
   const errors = [];
   for (const specifier of findImportSpecifiers(source)) {
-    const target = resolveTarget(filePath, specifier);
+    const target = resolveTarget(filePath, specifier, workspaceTargets);
     const blocked = config.forbiddenProductionImports.some((item) => target.includes(item));
 
     if (relativePath.startsWith('apps/game-web/') && blocked) {
@@ -53,6 +60,26 @@ function checkImports(relativePath, filePath, source, config) {
     }
   }
   return errors;
+}
+
+async function readWorkspaceTargets() {
+  const targets = new Map();
+  for (const rootName of SOURCE_ROOTS) {
+    const root = path.join(ROOT, rootName);
+    const entries = await readdir(root, { withFileTypes: true });
+    for (const entry of entries.filter((candidate) => candidate.isDirectory())) {
+      try {
+        const packagePath = path.join(rootName, entry.name);
+        const packageJson = JSON.parse(
+          await readFile(path.join(ROOT, packagePath, 'package.json'), 'utf8'),
+        );
+        if (typeof packageJson.name === 'string') targets.set(packageJson.name, packagePath);
+      } catch {
+        // A source folder without a package manifest has no bare workspace specifier.
+      }
+    }
+  }
+  return targets;
 }
 
 function checkEnvironmentAccess(relativePath, source, config) {
@@ -97,6 +124,7 @@ function checkPlayerTextSafety(relativePath, source) {
 
 async function main() {
   const config = JSON.parse(await readFile(CONFIG_PATH, 'utf8'));
+  const workspaceTargets = await readWorkspaceTargets();
   const roots = SOURCE_ROOTS.map((root) => path.join(ROOT, root));
   const files = (await Promise.all(roots.map(walk)))
     .flat()
@@ -106,7 +134,7 @@ async function main() {
   for (const filePath of files) {
     const relativePath = normalize(path.relative(ROOT, filePath));
     const source = await readFile(filePath, 'utf8');
-    errors.push(...checkImports(relativePath, filePath, source, config));
+    errors.push(...checkImports(relativePath, filePath, source, config, workspaceTargets));
     errors.push(...checkEnvironmentAccess(relativePath, source, config));
     errors.push(...checkDeterminism(relativePath, source, config));
     errors.push(...checkPlayerTextSafety(relativePath, source));
@@ -120,4 +148,6 @@ async function main() {
   console.log(`Architecture boundary check passed for ${files.length} source files.`);
 }
 
-await main();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  await main();
+}

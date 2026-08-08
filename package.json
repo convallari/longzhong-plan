@@ -13,12 +13,15 @@
     "packages/*"
   ],
   "scripts": {
+    "dev:game-web": "npm run dev --workspace @longzhong/game-web",
+    "build:game-web": "npm run build --workspace @longzhong/game-web",
+    "build:game-web:preview": "npm run build:preview --workspace @longzhong/game-web",
     "dev:ui-graybox": "npm run dev --workspace @longzhong/dev-studio",
     "build:ui-graybox": "npm run build --workspace @longzhong/dev-studio",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && npm run typecheck --workspace @longzhong/game-web",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
@@ -30,7 +33,7 @@
     "task:status": "node tools/task-coordinator.ts status",
     "clean:report": "node tools/clean-generated.mjs",
     "clean:generated": "node tools/clean-generated.mjs --apply",
-    "verify": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run check:boundaries && npm run check:governance && npm run check:cleanliness"
+    "verify": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run check:boundaries && npm run build:game-web && npm run check:governance && npm run check:cleanliness"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

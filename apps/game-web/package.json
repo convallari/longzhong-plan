@@ -2,5 +2,24 @@
   "name": "@longzhong/game-web",
   "version": "0.0.0",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "npm run typecheck && vite build --mode production",
+    "build:preview": "npm run typecheck && vite build --mode preview",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "@longzhong/config": "*",
+    "@longzhong/contracts": "*",
+    "@longzhong/game-runtime": "*",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.4",
+    "@vitejs/plugin-react-swc": "4.3.3"
+  }
 }

@@ -1,0 +1,36 @@
+import react from '@vitejs/plugin-react-swc';
+import { defineConfig, type Plugin } from 'vite';
+
+const FORBIDDEN_PLAYER_MODULES = ['/apps/dev-studio/', '/tests/', 'test-fixtures'];
+
+function playerBundleBoundary(): Plugin {
+  return {
+    name: 'longzhong-player-bundle-boundary',
+    generateBundle() {
+      const forbidden = [...this.getModuleIds()].find((moduleId) => {
+        const normalized = moduleId.replaceAll('\\', '/');
+        return FORBIDDEN_PLAYER_MODULES.some((segment) => normalized.includes(segment));
+      });
+      if (forbidden !== undefined) {
+        this.error(`Player bundle resolved a forbidden module: ${forbidden}`);
+      }
+    },
+  };
+}
+
+function appEnvironment(mode: string): 'development' | 'preview' | 'production' | 'test' {
+  if (mode === 'preview' || mode === 'production' || mode === 'test') return mode;
+  return 'development';
+}
+
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), playerBundleBoundary()],
+  define: {
+    __LONGZHONG_APP_ENVIRONMENT__: JSON.stringify(appEnvironment(mode)),
+  },
+  build: {
+    outDir: '../../dist/game-web',
+    emptyOutDir: true,
+    sourcemap: false,
+  },
+}));

@@ -216,11 +216,12 @@ function followupTransition(
   };
 }
 
-function reportRule(mode: string, eventType: string): FirstSliceRule {
+function reportRule(mode: string, eventType: string, requiresEncounter = false): FirstSliceRule {
   return (state, action) => {
     if (
       !chooseInScene(state, action, FIRST_SLICE_SCENE_IDS.returnReport) ||
-      state.confirmedFacts[FIRST_SLICE_FACT_IDS.reportMode] !== undefined
+      state.confirmedFacts[FIRST_SLICE_FACT_IDS.reportMode] !== undefined ||
+      (requiresEncounter && state.confirmedFacts[FIRST_SLICE_FACT_IDS.encountered] !== true)
     ) {
       return null;
     }
@@ -373,7 +374,7 @@ export const ACT3_RULE_ENTRIES: FirstSliceRuleEntries = [
   ),
   entry(
     FIRST_SLICE_ACTION_IDS.reportAccuratePrivate,
-    reportRule(FIRST_SLICE_REPORT_MODES.accuratePrivate, 'report-accurate-private'),
+    reportRule(FIRST_SLICE_REPORT_MODES.accuratePrivate, 'report-accurate-private', true),
   ),
   entry(
     FIRST_SLICE_ACTION_IDS.reportReceiptOnly,
@@ -381,7 +382,7 @@ export const ACT3_RULE_ENTRIES: FirstSliceRuleEntries = [
   ),
   entry(
     FIRST_SLICE_ACTION_IDS.reportInflated,
-    reportRule(FIRST_SLICE_REPORT_MODES.inflated, 'report-inflated'),
+    reportRule(FIRST_SLICE_REPORT_MODES.inflated, 'report-inflated', true),
   ),
   entry(FIRST_SLICE_ACTION_IDS.correctInflatedReport, correctionRule(true)),
   entry(FIRST_SLICE_ACTION_IDS.keepInflatedClaim, correctionRule(false)),
