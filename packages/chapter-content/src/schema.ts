@@ -17,10 +17,11 @@ import type {
 type Brand<T, Name extends string> = T & { readonly __brand: Name };
 
 export const CONTENT_BUNDLE_SCHEMA_VERSION = 4 as const;
-export const CONTENT_PRESENTATION_SCHEMA_VERSION = 4 as const;
+export const CONTENT_PRESENTATION_SCHEMA_VERSION = 5 as const;
 export const CONTENT_LINE_KINDS = ['dialogue', 'narration', 'system', 'thought'] as const;
 export const CONTENT_OPTION_KINDS = ['expression', 'question', 'action', 'continue'] as const;
 export const CONTENT_PAGE_TEMPLATES = ['opening', 'narrative', 'dialogue', 'report'] as const;
+export const CONTENT_PAGE_TRANSITIONS = ['stay', 'turn'] as const;
 export const CONTENT_MEDIA_ASPECT_RATIOS = ['wide-10-3', 'portrait-2-3', 'inset-16-9'] as const;
 export const CONTENT_INTERACTION_MODES = ['observe', 'ask', 'speak', 'act', 'continue'] as const;
 export const CONTENT_INTERACTION_PARTICIPATION = ['optional', 'required'] as const;
@@ -29,6 +30,7 @@ export const CONTENT_INTERACTION_RESUME = ['stay', 'advance', 'return'] as const
 export type ContentLineKind = (typeof CONTENT_LINE_KINDS)[number];
 export type ContentOptionKind = (typeof CONTENT_OPTION_KINDS)[number];
 export type ContentPageTemplate = (typeof CONTENT_PAGE_TEMPLATES)[number];
+export type ContentPageTransition = (typeof CONTENT_PAGE_TRANSITIONS)[number];
 export type ContentMediaAspectRatio = (typeof CONTENT_MEDIA_ASPECT_RATIOS)[number];
 export type ContentInteractionMode = (typeof CONTENT_INTERACTION_MODES)[number];
 export type ContentInteractionParticipation = (typeof CONTENT_INTERACTION_PARTICIPATION)[number];
@@ -40,6 +42,7 @@ export type ContentSelectionId = Brand<string, 'ContentSelectionId'>;
 export type ContentVariantId = Brand<string, 'ContentVariantId'>;
 export type ContentPresentationPhaseId = Brand<string, 'ContentPresentationPhaseId'>;
 export type ContentSpreadId = Brand<string, 'ContentSpreadId'>;
+export type ContentContinuityId = Brand<string, 'ContentContinuityId'>;
 export type ContentInteractionWindowId = Brand<string, 'ContentInteractionWindowId'>;
 export type ContentHistoryEntryId = Brand<string, 'ContentHistoryEntryId'>;
 
@@ -71,6 +74,8 @@ export interface ContentPresentationPhase {
   readonly variantSelectors: readonly ContentVariantSelector[];
   readonly interactionWindow: ContentInteractionWindow;
   readonly page: {
+    readonly continuityId: ContentContinuityId;
+    readonly transition: ContentPageTransition;
     readonly template: ContentPageTemplate;
     readonly progressLabel: string | null;
     readonly media: {
@@ -104,6 +109,12 @@ export interface ContentInteractionWindow {
   readonly resume: ContentInteractionResume;
   readonly maxAiResponses: number;
   readonly freeText: boolean;
+  readonly idle: null | {
+    readonly delayMs: number;
+    readonly candidateId: InteractionCandidateId | null;
+    readonly fallbackText: string;
+    readonly observableReaction: string;
+  };
 }
 
 export interface ContentPresentationManifest {

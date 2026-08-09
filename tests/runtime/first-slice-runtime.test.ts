@@ -52,7 +52,6 @@ const confirm = (clientActionId: string, actionId: string, intentId: string) => 
 
 async function reachQuestion(runtime: ReturnType<typeof createFirstSliceRuntime>, prefix: string) {
   await runtime.dispatch(choose(`${prefix}.awaken`, FIRST_SLICE_ACTION_IDS.awakenIntoHistory));
-  await runtime.turnPage('next');
   await runtime.dispatch(
     choose(`${prefix}.reach-cottage`, FIRST_SLICE_ACTION_IDS.continueToOuterOrder),
   );
@@ -206,8 +205,9 @@ describe('third-visit reload and reading cursor', () => {
     const cursorPort = new MemoryPresentationCursorPort();
     const runtime = createFirstSliceRuntime({ savePort, cursorPort, clock: new SequenceClock() });
     await runtime.startNew(slotId);
+    await reachAwakening(runtime, 'command.runtime.cursor');
     await runtime.dispatch(
-      choose('command.runtime.cursor.awaken', FIRST_SLICE_ACTION_IDS.awakenIntoHistory),
+      choose('command.runtime.cursor.counsel', FIRST_SLICE_ACTION_IDS.continueToAwakening),
     );
     const secondSpread = await runtime.turnPage('next');
 

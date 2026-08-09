@@ -105,6 +105,13 @@ export class GameWebController {
     return this.dispatchRuntimeOption(interaction.option);
   }
 
+  async generateAmbientExpression(signal?: AbortSignal): Promise<GeneratedExpression | null> {
+    const expression = this.runtime.buildAmbientExpression();
+    if (expression === null) return null;
+    const speakerName = this.runtime.snapshot().interaction.respondingCharacterName ?? '对方';
+    return this.generateExpression(expression, speakerName, undefined, signal);
+  }
+
   async generateExpression(
     expression: FirstSliceAiExpression,
     speakerName: string,

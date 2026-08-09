@@ -3,7 +3,7 @@
 - 状态：已确认，进入实现与验收
 - 内容版本：`draft-004`
 - 内容包：`ChapterContentBundle schemaVersion: 4`
-- 呈现清单：`presentation schemaVersion: 4`
+- 呈现清单：`presentation schemaVersion: 5`
 - 上游：`SOURCE_OF_TRUTH.md`、ADR-0010、`FIRST_VERTICAL_SLICE_PROPOSAL.md`
 
 ## 1. 唯一内容真值
@@ -26,19 +26,19 @@
 
 ## 3. 场景与跨页
 
-| 场景                              | 跨页                                                        | 参与                       |
-| --------------------------------- | ----------------------------------------------------------- | -------------------------- |
-| `scene.act4.memory-awakening`     | `spread.act4.memory-awakening`                              | 关键进入                   |
-| `scene.act4.third-visit-approach` | `spread.act4.approach-road`、`spread.act4.approach-cottage` | 可选观察/询问，翻页后推进  |
-| `scene.act4.outer-order`          | `spread.act4.outer-order`                                   | 接受外侧职责               |
-| `scene.act4.zhangfei-question`    | `spread.act4.zhangfei-question`                             | 必须回应或明确沉默         |
-| `scene.act4.gate-duty`            | `spread.act4.gate-duty`                                     | 选择/描述一项职责          |
-| `scene.act4.gate-incident`        | quiet/perimeter/hold三个条件跨页之一                        | 两种合理处置               |
-| `scene.act4.kongming-awakens`     | `spread.act4.kongming-awakens`                              | 固定自然醒并继续           |
-| `scene.act4.private-counsel`      | `spread.act4.counsel-balance`、`spread.act4.counsel-road`   | 只读史页；玩家角色不能插话 |
-| `scene.act4.departure-echo`       | `spread.act4.departure`                                     | 结算完成，无领域动作       |
+| 场景                              | 跨页                                                      | 参与                       |
+| --------------------------------- | --------------------------------------------------------- | -------------------------- |
+| `scene.act4.memory-awakening`     | `spread.act4.memory-awakening`                            | 关键进入                   |
+| `scene.act4.third-visit-approach` | `spread.act4.approach-road`                               | 可选观察/询问，随后推进    |
+| `scene.act4.outer-order`          | `spread.act4.outer-order`                                 | 接受外侧职责               |
+| `scene.act4.zhangfei-question`    | `spread.act4.zhangfei-question`                           | 必须回应或明确沉默         |
+| `scene.act4.gate-duty`            | `spread.act4.gate-duty`                                   | 选择/描述一项职责          |
+| `scene.act4.gate-incident`        | quiet/perimeter/hold三个条件跨页之一                      | 两种合理处置               |
+| `scene.act4.kongming-awakens`     | `spread.act4.kongming-awakens`                            | 固定自然醒并继续           |
+| `scene.act4.private-counsel`      | `spread.act4.counsel-balance`、`spread.act4.counsel-road` | 只读史页；玩家角色不能插话 |
+| `scene.act4.departure-echo`       | `spread.act4.departure`                                   | 结算完成，无领域动作       |
 
-同一场景内翻页只更新`PresentationCursor schema v1`，不能更改领域序号、事实、记忆或场景。
+同一场景内翻页只更新`PresentationCursor schema v1`，不能更改领域序号、事实、记忆或场景。每一跨页还声明`continuityId`与`stay / turn`：门首秩序、张飞质问、职责选择和小状况共享同一连续舞台并原位追加；引入、结算和显著场景/插图变化才翻页。
 
 ## 4. InteractionWindow
 
@@ -60,7 +60,7 @@
 
 - 观察山路：`action.act4.approach.observe-road`；
 - 询问为何第三顾：`action.act4.approach.ask-why-third-visit + intent.player.ask-why-third-visit`；
-- 翻页后继续：`action.act4.approach.continue-to-outer-order`。
+- 继续至草庐外：`action.act4.approach.continue-to-outer-order`。
 
 可选观察和询问留在当前场景，允许玩家随后继续阅读；一次性ActionId防止重复效果。
 
@@ -110,12 +110,13 @@
 ## 8. AI契约
 
 - 分类：`AiInteractionCandidateRequest/Response v3`，最多280字符，只含当前窗口候选、最小可见事实和当前人物连续性快照；
-- 表达：`AiDialogueRequest/Response/Stream v5`，绑定已确认`InteractionCandidateId`和保存后的当前人物连续性快照，只允许人物台词、有限情绪、白名单事实引用、可观察反应和不改变事实的短过渡；
+- 表达：`AiDialogueRequest/Response/Stream v6`，以`confirmed_action / ambient_idle`区分确认行动后的表达与现场停顿，绑定当前`InteractionCandidateId`和人物连续性快照，只允许人物台词、有限情绪、白名单事实引用、可观察反应和不改变事实的短过渡；
 - 连续性快照只含人物档案、语气、当前判断、该人物自己的最多12条相关记忆、该人物已知事实和未决事项；不发送完整状态、其他人物秘密或未解锁未来；
 - 领域动作先写盘，再生成表达；
 - disabled隐藏自由文本；mock、live和固定降级必须产生相同领域状态；
 - 超时、取消、断网、非法候选、越权事实、错误人物、错误RequestId或流终帧不一致均拒绝；
 - 玩家草稿与AI逐字文本不进入Save v2。
+- `ambient_idle`不得携带玩家原文、假称玩家已经回应、派发动作、写盘或自动推进；每个窗口最多一次，固定降级与live遵守相同语义。
 
 ## 9. 页面与资产
 
@@ -123,7 +124,7 @@
 
 dialogue跨页使用一个人物回合：左页的公开人物锚点同时包含在场形象、姿态和可观察反应，右页依次承接最近结果、人物话语、自由输入与固定建议。自由输入为主要入口，默认建议最多三项；剧情页不得出现“张飞的内心”或内部评价。人物锚点可点击进入人物志，关闭后恢复原跨页、草稿、焦点和滚动位置。
 
-AI可用时固定建议默认收起为“可选方向”，不与自由输入并列铺满右页；单跨页不显示禁用的前后翻页，多跨页只显示当前真正可达方向。固定叙事以可跳过的分段浮现呈现，AI短台词可逐步出现；减弱动效直接显示全文。
+AI可用时固定建议默认收起为“可选方向”，不与自由输入并列铺满右页；单跨页不显示禁用的前后翻页，多跨页只显示当前真正可达方向。固定叙事按累计阅读时长分段出现；人物短台词约`78ms/字`，首句和段落之间留出明显停顿，并始终允许显示全文；减弱动效直接显示全文。正文严格限制在左右页安全区，只有开场跨页媒体可以越过中缝。
 
 右侧四书签`任务 / 人物 / 史页 / 系统`在目录、加载、剧情、抽屉、结算和错误页常驻；无进度时给诚实空状态，不复制章节规则。
 

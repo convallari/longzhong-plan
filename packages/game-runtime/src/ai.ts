@@ -43,6 +43,7 @@ export function buildFirstSliceDialogueRequest(
     actId: expression.actId,
     sceneId: expression.sceneId,
     speakerId: expression.speakerId,
+    turnKind: expression.turnKind,
     candidateId: expression.candidateId,
     visibleFacts: expression.visibleFacts,
     speakerContext: expression.speakerContext,

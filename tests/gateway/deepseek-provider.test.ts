@@ -73,7 +73,7 @@ describe('DeepSeek gateway provider', () => {
     );
 
     expect(response).toMatchObject({
-      contractVersion: 5,
+      contractVersion: 6,
       requestId: request.requestId,
       line: {
         speakerId: 'zhang-fei',

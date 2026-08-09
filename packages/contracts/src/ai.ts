@@ -34,13 +34,15 @@ import {
 
 export const AI_INTENT_CONTRACT_VERSION = 2 as const;
 export const AI_INTERACTION_CONTRACT_VERSION = 3 as const;
-export const AI_DIALOGUE_CONTRACT_VERSION = 5 as const;
+export const AI_DIALOGUE_CONTRACT_VERSION = 6 as const;
 export const AI_EMOTIONS = ['neutral', 'warm', 'firm', 'concerned', 'surprised'] as const;
+export const AI_DIALOGUE_TURN_KINDS = ['confirmed_action', 'ambient_idle'] as const;
 export const AI_CONFIDENCE_LEVELS = ['low', 'medium', 'high'] as const;
 export const AI_INTERACTION_CANDIDATE_KINDS = ['expression', 'question', 'action'] as const;
 export const MAX_AI_PLAYER_TEXT_LENGTH = 280;
 
 export type AiEmotion = (typeof AI_EMOTIONS)[number];
+export type AiDialogueTurnKind = (typeof AI_DIALOGUE_TURN_KINDS)[number];
 export type AiConfidence = (typeof AI_CONFIDENCE_LEVELS)[number];
 export type AiInteractionCandidateKind = (typeof AI_INTERACTION_CANDIDATE_KINDS)[number];
 
@@ -103,6 +105,7 @@ export interface AiDialogueRequest {
   readonly actId: ActId;
   readonly sceneId: SceneId;
   readonly speakerId: CharacterId;
+  readonly turnKind: AiDialogueTurnKind;
   readonly candidateId: InteractionCandidateId;
   readonly visibleFacts: readonly AiVisibleFact[];
   readonly speakerContext: AiSpeakerContext;
@@ -361,6 +364,7 @@ export function parseAiDialogueRequest(value: unknown): AiDialogueRequest {
       'actId',
       'sceneId',
       'speakerId',
+      'turnKind',
       'candidateId',
       'visibleFacts',
       'speakerContext',
@@ -376,6 +380,7 @@ export function parseAiDialogueRequest(value: unknown): AiDialogueRequest {
   const base = {
     contractVersion: AI_DIALOGUE_CONTRACT_VERSION,
     ...parseLocation(object, context),
+    turnKind: readEnum(object.turnKind, AI_DIALOGUE_TURN_KINDS, `${context}.turnKind`),
     candidateId: stableId.interactionCandidate(object.candidateId),
     speakerContext: parseAiSpeakerContext(object.speakerContext),
     maxCharacters: readInteger(object.maxCharacters, `${context}.maxCharacters`, {
@@ -384,6 +389,9 @@ export function parseAiDialogueRequest(value: unknown): AiDialogueRequest {
     }),
   };
   if (object.playerText === undefined) return base;
+  if (base.turnKind === 'ambient_idle') {
+    throw new TypeError(`${context}.playerText is forbidden for an ambient idle turn`);
+  }
   return {
     ...base,
     playerText: readString(object.playerText, `${context}.playerText`, {

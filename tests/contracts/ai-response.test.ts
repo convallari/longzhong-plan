@@ -41,12 +41,13 @@ function validCandidateRequest(): Record<string, unknown> {
 
 function validDialogueRequest(): Record<string, unknown> {
   return {
-    contractVersion: 5,
+    contractVersion: 6,
     requestId: 'request.dialogue.001',
     chapterId: 'longzhong',
     actId: 'act.longzhong.third-visit',
     sceneId: 'scene.act4.zhangfei-question',
     speakerId: 'zhang-fei',
+    turnKind: 'confirmed_action',
     candidateId: 'interaction-candidate.zhangfei.claim-future-origin',
     visibleFacts: [
       testAiFact(
@@ -64,7 +65,7 @@ function validDialogueRequest(): Record<string, unknown> {
 
 function validDialogueResponse(): Record<string, unknown> {
   return {
-    contractVersion: 5,
+    contractVersion: 6,
     requestId: 'request.dialogue.001',
     line: {
       speakerId: 'zhang-fei',
@@ -171,12 +172,29 @@ describe('AI dialogue expression contract', () => {
     ).toThrow();
     expect(() =>
       parseAiDialogueStreamEvent({
-        contractVersion: 5,
+        contractVersion: 6,
         type: 'text_delta',
         requestId: 'request.dialogue.001',
         text: '回应',
         stateChange: true,
       }),
     ).toThrow(/unknown fields/);
+  });
+
+  it('accepts a bounded idle turn without pretending the player spoke', () => {
+    const ambient = parseAiDialogueRequest({
+      ...validDialogueRequest(),
+      requestId: 'request.dialogue.idle.001',
+      turnKind: 'ambient_idle',
+      candidateId: 'interaction-candidate.ambient.zhangfei-awaits-answer',
+      playerText: undefined,
+    });
+    expect(ambient.turnKind).toBe('ambient_idle');
+    expect(() =>
+      parseAiDialogueRequest({
+        ...ambient,
+        playerText: '系统替玩家补的话',
+      }),
+    ).toThrow(/forbidden/);
   });
 });

@@ -57,10 +57,10 @@ describe('game-web confirmed C visual direction', () => {
     );
   });
 
-  it('opens a new character turn at the latest line on shorter book spreads', () => {
+  it('preserves the reading position while appending turns on one continuous stage', () => {
     const component = source('apps/game-web/src/components/scene-page.tsx');
-    expect(component).toContain('storyScroll.current.scrollHeight');
-    expect(component).toContain('view.pagination.spreadId');
-    expect(component).toContain('view.sequence');
+    expect(component).toContain('mergeLines(current, view.lines)');
+    expect(component).toContain('view.page.continuityId');
+    expect(component).not.toContain('storyScroll.current.scrollHeight');
   });
 });

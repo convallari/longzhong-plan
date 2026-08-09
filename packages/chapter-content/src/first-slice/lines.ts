@@ -42,22 +42,29 @@ export const FIRST_SLICE_LINES = [
     '因为我要请的不是一时应急之人。若连这一程都不肯走，何谈以诚待贤。',
   ),
 
-  narration(
+  dialogue(
     'line.act4.order.narration.001',
-    '童子说先生正在昼寝。刘备不许通报，只命关羽、张飞在门首等候，自己独入阶下侍立。',
+    'servant-boy',
+    '先生昨夜方归，今日倦怠，正在草堂昼寝。',
   ),
   dialogue(
     'line.act4.order.liu-bei.001',
     'liu-bei',
-    '你同从者留在外侧。看住人马，约束声息，随时听令；没有传唤，不得近前。',
+    '不必惊动先生。云长、翼德在门首候着；你同从者留在外侧，看住人马，约束声息。',
   ),
-  narration(
+  dialogue(
     'line.act4.order.narration.002',
-    '半晌后，关羽、张飞入内。张飞低声说要从屋后放火，关羽再三劝住；草庐始终没有起火。',
+    'zhang-fei',
+    '这般傲慢！俺也去屋后放把火，看他醒是不醒！',
+  ),
+  dialogue(
+    'line.act4.order.guan-yu.001',
+    'guan-yu',
+    '三弟休得胡来。兄长以礼求贤，你我不可坏他诚意。',
   ),
   narration(
     'line.act4.order.narration.003',
-    '刘备命二人仍到门外等候。张飞跟着关羽出来，脸色比山风还硬。',
+    '张飞的脚步在门后停了一息，最终跟着关羽出来。屋后始终没有火光。',
   ),
   dialogue('line.act4.order.player.001', 'player', '属下领命。人马和外围由我照看。'),
 
@@ -199,10 +206,7 @@ export const FIRST_SLICE_LINES = [
   ),
   dialogue('line.act4.incident.zhang-fei.reposition', 'zhang-fei', '没把小事闹大，也守住了线。'),
 
-  narration(
-    'line.act4.awakens.narration.001',
-    '门内始终没有催促。又过一个时辰，童子才低声说先生醒了；刘备仍等他自然整衣。',
-  ),
+  dialogue('line.act4.awakens.narration.001', 'servant-boy', '先生已经醒了，正在整衣。'),
   narration(
     'line.act4.awakens.narration.002',
     '孔明出迎。众从者仍留在外侧，只看见刘备随他进入草堂。',
@@ -213,9 +217,10 @@ export const FIRST_SLICE_LINES = [
     '人总算醒了。守住这里，里面的事别胡乱打听。',
   ),
 
-  narration(
+  dialogue(
     'line.act4.counsel.narration.001',
-    '草堂内，刘备屏退从人，说明汉室倾颓与自己求取安定天下方略的心愿。',
+    'liu-bei',
+    '汉室倾颓，奸臣窃命。我欲伸大义于天下，却智术浅短，愿先生开示安定之策。',
   ),
   dialogue(
     'line.act4.counsel.zhuge.001',
@@ -240,9 +245,10 @@ export const FIRST_SLICE_LINES = [
     'zhuge-liang',
     '将军若能内修政理、外结孙权，则大业可图，汉室可兴。',
   ),
-  narration(
+  dialogue(
     'line.act4.counsel.narration.004',
-    '刘备避席致谢，再请孔明出山相助。孔明最终应允。门外的人并未因此得到完整私谈记忆。',
+    'liu-bei',
+    '先生之言，使备如拨云雾而见青天。还望先生出山相助。',
   ),
 
   narration(

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FirstSliceRuntimeOption, FirstSliceRuntimeView } from '@longzhong/game-runtime';
 
-import type { GameWebAiInteraction } from '../use-game-web-session';
+import type { GameWebAiInteraction } from '../game-web-session-types';
 import { shouldLeadWithFreeText } from './player-interaction-policy';
 import { ProgressiveText } from './progressive-text';
 
@@ -33,6 +33,9 @@ function OptionList({
   const [showMore, setShowMore] = useState(false);
   const suggested = options.filter((option) => option.suggested);
   const additional = options.filter((option) => !option.suggested);
+  const continuations = options.filter((option) => option.kind === 'continue');
+  const suggestedResponses = suggested.filter((option) => option.kind !== 'continue');
+  const additionalResponses = additional.filter((option) => option.kind !== 'continue');
   useEffect(() => setShowMore(false), [options]);
   const onlyContinue = options.every((option) => option.kind === 'continue');
   const visible =
@@ -41,9 +44,10 @@ function OptionList({
         ? [...suggested, ...additional]
         : suggested
       : showMore
-        ? [...suggested, ...additional]
-        : [];
-  const hasHiddenDirections = !onlyContinue && freeTextPrimary;
+        ? [...suggestedResponses, ...additionalResponses, ...continuations]
+        : continuations;
+  const hasHiddenDirections =
+    !onlyContinue && freeTextPrimary && options.length > continuations.length;
   return (
     <div className="intent-options" aria-label="可选回应方向">
       {visible.length > 0 && !onlyContinue && <p className="intent-options__label">可选回应方向</p>}
@@ -153,44 +157,89 @@ function InteractionState(props: AiDialogueProps) {
     return <Progress text={interaction.statusText} onCancel={props.onCancelAi} />;
   }
   if (interaction.kind === 'complete') {
-    return (
-      <section className="ai-expression">
-        <p className="visually-hidden" aria-live="polite">
-          {interaction.observableReaction} {interaction.speakerName}：{interaction.text}
-          {interaction.transitionText}
-        </p>
-        {props.view.page.character === null && (
-          <p className="ai-observable-reaction" aria-hidden="true">
-            {interaction.observableReaction}
-          </p>
-        )}
-        <div className="speaker-response">
-          <strong aria-hidden="true">{interaction.speakerName}</strong>
-          <p>
-            <ProgressiveText text={interaction.text} />
-          </p>
-        </div>
-        {interaction.transitionText !== null && (
-          <p className="scene-transition" aria-hidden="true">
-            {interaction.transitionText}
-          </p>
-        )}
-        <button
-          className="primary-button expression-continue"
-          type="button"
-          onClick={props.onAcknowledgeAi}
-        >
-          继续
-        </button>
-      </section>
-    );
+    return <CompletedExpression {...props} interaction={interaction} />;
   }
   return null;
 }
 
+function CompletedExpression({
+  interaction,
+  view,
+  onAcknowledgeAi,
+}: AiDialogueProps & {
+  readonly interaction: Extract<GameWebAiInteraction, { kind: 'complete' }>;
+}) {
+  const [speechComplete, setSpeechComplete] = useState(false);
+  const [transitionVisible, setTransitionVisible] = useState(false);
+  useEffect(() => {
+    setSpeechComplete(false);
+    setTransitionVisible(false);
+  }, [interaction.text]);
+  useEffect(() => {
+    if (!speechComplete) return undefined;
+    const timer = globalThis.setTimeout(() => setTransitionVisible(true), 900);
+    return () => globalThis.clearTimeout(timer);
+  }, [speechComplete]);
+  const canContinue = speechComplete && (interaction.transitionText === null || transitionVisible);
+  return (
+    <section className="ai-expression">
+      <p className="visually-hidden" aria-live="polite">
+        {interaction.observableReaction} {interaction.speakerName}：{interaction.text}
+        {interaction.transitionText}
+      </p>
+      {view.page.character === null && (
+        <p className="ai-observable-reaction" aria-hidden="true">
+          {interaction.observableReaction}
+        </p>
+      )}
+      <div className="speaker-response">
+        <strong aria-hidden="true">{interaction.speakerName}</strong>
+        <p>
+          <ProgressiveText text={interaction.text} onComplete={() => setSpeechComplete(true)} />
+        </p>
+      </div>
+      {interaction.transitionText !== null && transitionVisible && (
+        <p className="scene-transition" aria-hidden="true">
+          {interaction.transitionText}
+        </p>
+      )}
+      {canContinue && (
+        <button
+          className="primary-button expression-continue"
+          type="button"
+          onClick={onAcknowledgeAi}
+        >
+          继续
+        </button>
+      )}
+    </section>
+  );
+}
+
+function AmbientTurn({
+  interaction,
+  hasCharacter,
+}: {
+  readonly interaction: Extract<GameWebAiInteraction, { kind: 'ambient' }>;
+  readonly hasCharacter: boolean;
+}) {
+  return (
+    <aside className="ambient-turn" aria-live="polite">
+      {!hasCharacter && <p>{interaction.observableReaction}</p>}
+      <p>
+        {interaction.speakerName !== null && <strong>{interaction.speakerName}</strong>}
+        <span>{interaction.text}</span>
+      </p>
+      {interaction.transitionText !== null && <small>{interaction.transitionText}</small>}
+    </aside>
+  );
+}
+
 export function AiDialogue(props: AiDialogueProps) {
   const active =
-    props.interaction.kind !== 'idle' && props.interaction.kind !== 'classification_failed';
+    props.interaction.kind !== 'idle' &&
+    props.interaction.kind !== 'ambient' &&
+    props.interaction.kind !== 'classification_failed';
   const freeTextPrimary = shouldLeadWithFreeText(
     props.capability,
     props.view.interaction.freeText,
@@ -202,8 +251,14 @@ export function AiDialogue(props: AiDialogueProps) {
         <InteractionState {...props} />
       ) : (
         <>
+          {props.interaction.kind === 'ambient' && (
+            <AmbientTurn
+              interaction={props.interaction}
+              hasCharacter={props.view.page.character !== null}
+            />
+          )}
           {props.interaction.kind === 'classification_failed' && (
-            <p className="status-message status-message--error" role="alert">
+            <p className="status-message status-message--guidance" role="status">
               {props.interaction.message}
             </p>
           )}

@@ -38,6 +38,18 @@ const rawBundle = {
       speechStyle: '说话直接有力但不粗俗滑稽；可以质问和追问，不泄露隐藏规则或未来史实。',
     },
     {
+      speakerId: 'guan-yu',
+      displayName: '关羽',
+      aiPersona: '第三顾时的关羽，守礼持重，明确劝止张飞惊扰草庐。',
+      speechStyle: '言语简洁稳重，不夸张，不替玩家作决定。',
+    },
+    {
+      speakerId: 'servant-boy',
+      displayName: '童子',
+      aiPersona: '草庐童子，只传达自己亲见的起居与通报。',
+      speechStyle: '朴素简短，不补充未亲见的事实。',
+    },
+    {
       speakerId: 'zhuge-liang',
       displayName: '诸葛亮',
       aiPersona: '隆中隐居时期的诸葛亮，沉着清醒，对天下形势有完整判断。',

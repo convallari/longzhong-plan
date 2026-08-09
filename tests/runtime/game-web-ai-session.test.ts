@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createGameWebConfig } from '../../apps/game-web/src/config';
 import { GameWebController } from '../../apps/game-web/src/controller';
+import { MockAiPort } from '../../apps/game-web/src/ai/mock-ai-port';
 import { GameWebSessionModel } from '../../apps/game-web/src/use-game-web-session';
 import {
   AI_DIALOGUE_CONTRACT_VERSION,
@@ -138,13 +139,33 @@ async function reachZhangfeiQuestion(session: GameWebSessionModel): Promise<void
   await session.boot();
   await session.startNew();
   await session.selectOption(session.getSnapshot().view!.options[0]!);
-  await session.turnPage('next');
-  await session.selectOption(session.getSnapshot().view!.options[0]!);
+  const continueOption = session
+    .getSnapshot()
+    .view!.options.find((option) => option.kind === 'continue');
+  if (continueOption === undefined) throw new Error('missing approach continuation');
+  await session.selectOption(continueOption);
   await session.selectOption(session.getSnapshot().view!.options[0]!);
   expect(session.getSnapshot().view?.sceneId).toBe('scene.act4.zhangfei-question');
 }
 
 describe('game-web AI session cancellation', () => {
+  it('lets the NPC react to silence without choosing, advancing, or rewriting the save', async () => {
+    const { savePort, session } = testSession(new MockAiPort());
+    await reachZhangfeiQuestion(session);
+    const slotId = (await savePort.listSlots())[0]!;
+    const before = await savePort.read(slotId);
+
+    expect(await session.playerIdle()).toBe(true);
+
+    expect(session.getSnapshot().aiInteraction).toMatchObject({
+      kind: 'ambient',
+      speakerName: '张飞',
+    });
+    expect(session.getSnapshot().view?.sequence).toBe(3);
+    expect(await savePort.read(slotId)).toEqual(before);
+    expect(await session.playerIdle()).toBe(false);
+  });
+
   it('discards a late classification result after the player cancels', async () => {
     const port = new DeferredInteractionPort();
     const { session } = testSession(port);

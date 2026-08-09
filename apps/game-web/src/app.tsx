@@ -196,9 +196,11 @@ function SystemDrawer({
       {draft.length > 0 && <p className="warning-note">这段未说出口的草稿只留在当前页面。</p>}
       <h3>AI 对话</h3>
       <p>
-        {session.aiCapability === 'available'
-          ? '自由表达可用。人物回应不会替本地规则决定结果。'
-          : '当前使用完整固定路线；不可提交的自由输入已隐藏。'}
+        {session.aiMode === 'live'
+          ? '实时人物回应已连接。人物带着自己的结构化记忆回应，但不会替本地规则决定结果。'
+          : session.aiMode === 'mock'
+            ? '当前是本地审阅回应，用于离线检查流程，不代表真实模型理解能力。'
+            : '当前使用完整固定路线；不可提交的自由输入已隐藏。'}
       </p>
       <div className="modal-actions">
         <button className="text-button" type="button" onClick={onClose}>
@@ -294,6 +296,7 @@ function PlayingView({
       onConfirmInteraction={() => void confirmInteraction()}
       onCancelAi={session.cancelAi}
       onAcknowledgeAi={acknowledgeAi}
+      onPlayerIdle={() => void session.playerIdle()}
       onRetry={() => void session.retry()}
       onTurnPage={(direction) => void session.turnPage(direction)}
       onReturn={openSystem}

@@ -54,7 +54,13 @@ function candidateFor(request: AiInteractionCandidateRequest): InteractionCandid
   );
 }
 
-function replyFor(candidateId: InteractionCandidateId): string {
+function replyFor(request: AiDialogueRequest): string {
+  if (request.turnKind === 'ambient_idle') {
+    return request.speakerId === 'liu-bei'
+      ? '山路还长，不必急着答；先看清脚下，也别落下队伍。'
+      : '俺也去问的是你。想清楚了便直说，莫让沉默替你遮过去。';
+  }
+  const candidateId = request.candidateId;
   if (candidateId === 'interaction-candidate.zhangfei.claim-future-origin') {
     return '俺只记下你这个怪说法。以后若没有真凭据，便仍只算一句话。';
   }
@@ -101,7 +107,7 @@ export class MockAiPort implements AiPort {
   ): AsyncIterable<AiDialogueStreamEvent> {
     ensureActive(signal);
     const request = parseAiDialogueRequest(requestInput);
-    const text = replyFor(request.candidateId).slice(0, request.maxCharacters);
+    const text = replyFor(request).slice(0, request.maxCharacters);
     const response = parseAiDialogueResponse({
       contractVersion: AI_DIALOGUE_CONTRACT_VERSION,
       requestId: request.requestId,

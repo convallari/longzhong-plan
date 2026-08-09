@@ -198,6 +198,8 @@ function runtimePage(phase: ContentPresentationPhase): FirstSliceRuntimeView['pa
     throw new Error('The current character has no safe display');
   }
   return {
+    continuityId: phase.page.continuityId,
+    transition: phase.page.transition,
     template: phase.page.template,
     progressLabel: phase.page.progressLabel,
     media:
@@ -338,6 +340,14 @@ function interactionFor(
         }
       : null,
     respondingCharacterName: speaker?.displayName ?? null,
+    idle:
+      phase.interactionWindow.idle === null
+        ? null
+        : {
+            delayMs: phase.interactionWindow.idle.delayMs,
+            fallbackText: phase.interactionWindow.idle.fallbackText,
+            observableReaction: phase.interactionWindow.idle.observableReaction,
+          },
   };
 }
 

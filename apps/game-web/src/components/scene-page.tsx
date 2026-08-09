@@ -1,11 +1,16 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FirstSliceRuntimeOption, FirstSliceRuntimeView } from '@longzhong/game-runtime';
 
-import type { GameWebAiInteraction } from '../use-game-web-session';
+import type { GameWebAiInteraction } from '../game-web-session-types';
 import { AiDialogue } from './ai-dialogue';
 import { BookFrame } from './book-frame';
 import { PageVisual } from './page-visual';
 import { visiblePageTurns } from './player-interaction-policy';
+import {
+  buildReadingTimeline,
+  readingStreamKey,
+  shouldScheduleIdleReaction,
+} from './reading-flow-policy';
 import { SceneLines } from './scene-lines';
 
 interface ScenePageProps {
@@ -23,6 +28,7 @@ interface ScenePageProps {
   readonly onConfirmInteraction: () => void;
   readonly onCancelAi: () => void;
   readonly onAcknowledgeAi: () => void;
+  readonly onPlayerIdle: () => void;
   readonly onRetry: () => void;
   readonly onTurnPage: (direction: 'previous' | 'next') => void;
   readonly onReturn: () => void;
@@ -45,9 +51,16 @@ function SceneToolbar({ view, onReturn }: Pick<ScenePageProps, 'view' | 'onRetur
           {view.sceneTitle}
         </h1>
       </div>
-      <p className="role-chip">{view.roleLabel ?? '随行之人'}</p>
     </header>
   );
+}
+
+function mergeLines(
+  previous: readonly FirstSliceRuntimeView['lines'][number][],
+  next: readonly FirstSliceRuntimeView['lines'][number][],
+) {
+  const seen = new Set(previous.map((line) => line.lineId));
+  return [...previous, ...next.filter((line) => !seen.has(line.lineId))];
 }
 
 function StoryPanel({
@@ -55,20 +68,31 @@ function StoryPanel({
   suppressRecentFeedback,
 }: Pick<ScenePageProps, 'view' | 'suppressRecentFeedback'>) {
   const storyScroll = useRef<HTMLDivElement>(null);
+  const streamKey = readingStreamKey({
+    transition: view.page.transition,
+    continuityId: view.page.continuityId,
+    spreadId: view.pagination.spreadId,
+  });
+  const continuity = useRef(streamKey);
+  const [displayedLines, setDisplayedLines] = useState(view.lines);
   useEffect(() => {
-    if (storyScroll.current !== null) {
-      storyScroll.current.scrollTop = storyScroll.current.scrollHeight;
+    if (continuity.current !== streamKey) {
+      continuity.current = streamKey;
+      setDisplayedLines(view.lines);
+      if (storyScroll.current !== null) storyScroll.current.scrollTop = 0;
+      return;
     }
-  }, [suppressRecentFeedback, view.pagination.spreadId, view.sequence]);
+    setDisplayedLines((current) => mergeLines(current, view.lines));
+  }, [streamKey, view.lines]);
   return (
     <div ref={storyScroll} className="story-scroll" tabIndex={0}>
       {!suppressRecentFeedback && view.recentFeedbackLines.length > 0 && (
         <section className="feedback-block" aria-label="刚刚发生">
           <p className="eyebrow">刚刚发生</p>
-          <SceneLines lines={view.recentFeedbackLines} />
+          <SceneLines lines={view.recentFeedbackLines} instant />
         </section>
       )}
-      <SceneLines lines={view.lines} />
+      <SceneLines lines={displayedLines} />
       {view.completion !== null && (
         <section className="completion-card" aria-labelledby="completionTitle">
           <p className="eyebrow">这一页写完了</p>
@@ -147,7 +171,8 @@ function PageTurner({
   view,
   busy,
   onTurnPage,
-}: Pick<ScenePageProps, 'view' | 'busy' | 'onTurnPage'>) {
+  turning,
+}: Pick<ScenePageProps, 'view' | 'busy' | 'onTurnPage'> & { readonly turning: boolean }) {
   const turns = visiblePageTurns(view.pagination);
   if (!turns.show) return null;
   return (
@@ -156,7 +181,7 @@ function PageTurner({
         <button
           className="page-turn page-turn--previous"
           type="button"
-          disabled={busy}
+          disabled={busy || turning}
           onClick={() => onTurnPage('previous')}
         >
           上一页
@@ -164,14 +189,14 @@ function PageTurner({
       ) : (
         <span aria-hidden="true" />
       )}
-      <span>
+      <span className="visually-hidden">
         第 {view.pagination.index + 1} / {view.pagination.count} 页
       </span>
       {turns.next ? (
         <button
           className="page-turn page-turn--next"
           type="button"
-          disabled={busy}
+          disabled={busy || turning}
           onClick={() => onTurnPage('next')}
         >
           下一页
@@ -183,9 +208,61 @@ function PageTurner({
   );
 }
 
+function usePlayerActivity(): number {
+  const [activity, setActivity] = useState(0);
+  useEffect(() => {
+    const record = () => setActivity((current) => current + 1);
+    globalThis.addEventListener('pointerdown', record, { passive: true });
+    globalThis.addEventListener('keydown', record);
+    globalThis.addEventListener('wheel', record, { passive: true });
+    return () => {
+      globalThis.removeEventListener('pointerdown', record);
+      globalThis.removeEventListener('keydown', record);
+      globalThis.removeEventListener('wheel', record);
+    };
+  }, []);
+  return activity;
+}
+
+function useIdlePresence(props: ScenePageProps): void {
+  const activity = usePlayerActivity();
+  const readingMs = useMemo(
+    () => buildReadingTimeline(props.view.lines).totalMs,
+    [props.view.lines],
+  );
+  useEffect(() => {
+    if (
+      !shouldScheduleIdleReaction({
+        hasIdle: props.view.interaction.idle !== null,
+        busy: props.busy,
+        interactionKind: props.aiInteraction.kind,
+        draft: props.draft,
+      })
+    ) {
+      return undefined;
+    }
+    const idle = props.view.interaction.idle;
+    if (idle === null) return undefined;
+    const timer = globalThis.setTimeout(props.onPlayerIdle, readingMs + idle.delayMs);
+    return () => globalThis.clearTimeout(timer);
+  }, [
+    activity,
+    props.aiInteraction.kind,
+    props.busy,
+    props.draft,
+    props.onPlayerIdle,
+    props.view.interaction.idle,
+    props.view.pagination.spreadId,
+    props.view.sequence,
+    readingMs,
+  ]);
+}
+
 function OpeningSpread(props: ScenePageProps) {
   const transientReaction =
-    props.aiInteraction.kind === 'complete' ? props.aiInteraction.observableReaction : null;
+    props.aiInteraction.kind === 'complete' || props.aiInteraction.kind === 'ambient'
+      ? props.aiInteraction.observableReaction
+      : null;
   return (
     <section className="opening-layout">
       <PageVisual
@@ -205,7 +282,9 @@ function OpeningSpread(props: ScenePageProps) {
 
 function StandardSpread(props: ScenePageProps) {
   const transientReaction =
-    props.aiInteraction.kind === 'complete' ? props.aiInteraction.observableReaction : null;
+    props.aiInteraction.kind === 'complete' || props.aiInteraction.kind === 'ambient'
+      ? props.aiInteraction.observableReaction
+      : null;
   return (
     <>
       <PageVisual
@@ -222,10 +301,34 @@ function StandardSpread(props: ScenePageProps) {
 }
 
 export function ScenePage(props: ScenePageProps) {
+  useIdlePresence(props);
+  const [turning, setTurning] = useState<'previous' | 'next' | 'arriving' | null>(null);
+  const previousContinuity = useRef(props.view.page.continuityId);
+  useEffect(() => {
+    if (previousContinuity.current === props.view.page.continuityId) return undefined;
+    previousContinuity.current = props.view.page.continuityId;
+    if (props.view.page.transition !== 'turn' || reducedMotionPreferred()) return undefined;
+    setTurning('arriving');
+    return undefined;
+  }, [props.view.page.continuityId, props.view.page.transition]);
+  useEffect(() => {
+    if (turning === null) return undefined;
+    const timer = globalThis.setTimeout(() => setTurning(null), 620);
+    return () => globalThis.clearTimeout(timer);
+  }, [turning]);
+  const turnPage = (direction: 'previous' | 'next') => {
+    if (turning !== null || props.busy) return;
+    if (reducedMotionPreferred()) {
+      props.onTurnPage(direction);
+      return;
+    }
+    setTurning(direction);
+    globalThis.setTimeout(() => props.onTurnPage(direction), 240);
+  };
   return (
     <BookFrame
       label={`当前位置：${props.view.sceneTitle}`}
-      className={`scene-spread scene-spread--${props.view.page.template}`}
+      className={`scene-spread scene-spread--${props.view.page.template}${turning === null ? '' : ` book-spread--turn-${turning}`}`}
     >
       <SceneToolbar view={props.view} onReturn={props.onReturn} />
       {props.view.page.template === 'opening' ? (
@@ -233,7 +336,16 @@ export function ScenePage(props: ScenePageProps) {
       ) : (
         <StandardSpread {...props} />
       )}
-      <PageTurner view={props.view} busy={props.busy} onTurnPage={props.onTurnPage} />
+      <PageTurner
+        view={props.view}
+        busy={props.busy}
+        onTurnPage={turnPage}
+        turning={turning !== null}
+      />
     </BookFrame>
   );
+}
+
+function reducedMotionPreferred(): boolean {
+  return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 }

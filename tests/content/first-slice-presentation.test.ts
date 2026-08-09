@@ -9,19 +9,42 @@ function rawBundle(): Record<string, unknown> {
   return JSON.parse(JSON.stringify(FIRST_VERTICAL_SLICE_CONTENT)) as Record<string, unknown>;
 }
 
-describe('draft-004 spreads and interaction windows', () => {
-  it('supports real multi-spread reading in approach and private counsel', () => {
+describe('draft-004 continuous presentation and interaction windows', () => {
+  it('keeps the approach on one spread and reserves manual page turns for private counsel', () => {
     const phases = FIRST_VERTICAL_SLICE_CONTENT.presentation.phases;
     expect(
       phases
         .filter((phase) => phase.sceneId === 'scene.act4.third-visit-approach')
         .map((phase) => phase.spreadId),
-    ).toEqual(['spread.act4.approach-road', 'spread.act4.approach-cottage']);
+    ).toEqual(['spread.act4.approach-road']);
     expect(
       phases
         .filter((phase) => phase.sceneId === 'scene.act4.private-counsel')
         .map((phase) => phase.spreadId),
     ).toEqual(['spread.act4.counsel-balance', 'spread.act4.counsel-road']);
+  });
+
+  it('keeps the cottage interaction on one visual stage and turns only at major transitions', () => {
+    const phases = FIRST_VERTICAL_SLICE_CONTENT.presentation.phases;
+    const cottage = phases.filter((phase) =>
+      [
+        'scene.act4.outer-order',
+        'scene.act4.zhangfei-question',
+        'scene.act4.gate-duty',
+        'scene.act4.gate-incident',
+      ].includes(phase.sceneId),
+    );
+    expect(new Set(cottage.map((phase) => phase.page.continuityId))).toEqual(
+      new Set(['continuity.act4.cottage-outside']),
+    );
+    expect(
+      cottage.find((phase) => phase.sceneId === 'scene.act4.outer-order')?.page.transition,
+    ).toBe('turn');
+    expect(
+      cottage
+        .filter((phase) => phase.sceneId !== 'scene.act4.outer-order')
+        .every((phase) => phase.page.transition === 'stay'),
+    ).toBe(true);
   });
 
   it('declares modes, audible characters, participation, and bounded AI response counts per spread', () => {
@@ -38,9 +61,15 @@ describe('draft-004 spreads and interaction windows', () => {
       audibleSpeakerIds: ['zhang-fei'],
       participation: 'required',
       freeText: true,
+      idle: {
+        delayMs: 14_000,
+        candidateId: 'interaction-candidate.ambient.zhangfei-awaits-answer',
+      },
     });
   });
+});
 
+describe('draft-004 presentation safety', () => {
   it('keeps private counsel non-interactive while preserving history and page turning', () => {
     const counsel = FIRST_VERTICAL_SLICE_CONTENT.presentation.phases.filter(
       (phase) => phase.sceneId === 'scene.act4.private-counsel',
@@ -70,7 +99,7 @@ describe('draft-004 spreads and interaction windows', () => {
     expect(JSON.stringify(history)).not.toContain('博望坡');
   });
 
-  it('rejects windows that reference unavailable candidates or duplicate spread IDs', () => {
+  it('rejects windows that reference unavailable candidates, executable idle candidates, or duplicate spread IDs', () => {
     const unavailable = rawBundle();
     const phases = (unavailable.presentation as Record<string, unknown>).phases as Array<
       Record<string, unknown>
@@ -79,6 +108,18 @@ describe('draft-004 spreads and interaction windows', () => {
     interaction.candidateIds = ['interaction-candidate.not-on-page'];
     interaction.suggestedCandidateIds = ['interaction-candidate.not-on-page'];
     expect(() => parseChapterContentBundle(unavailable)).toThrow(/unavailable/);
+
+    const executableIdle = rawBundle();
+    const executablePhases = (executableIdle.presentation as Record<string, unknown>)
+      .phases as Array<Record<string, unknown>>;
+    const questionWindow = executablePhases.find(
+      (phase) => phase.spreadId === 'spread.act4.zhangfei-question',
+    )?.interactionWindow as Record<string, unknown>;
+    questionWindow.idle = {
+      ...(questionWindow.idle as object),
+      candidateId: 'interaction-candidate.zhangfei.restate-order',
+    };
+    expect(() => parseChapterContentBundle(executableIdle)).toThrow(/must not be an executable/);
 
     const duplicate = rawBundle();
     const duplicatePhases = (duplicate.presentation as Record<string, unknown>).phases as Array<

@@ -27,6 +27,7 @@ import type {
 } from './schema';
 import {
   CONTENT_MEDIA_ASPECT_RATIOS,
+  CONTENT_PAGE_TRANSITIONS,
   CONTENT_PAGE_TEMPLATES,
   CONTENT_PRESENTATION_SCHEMA_VERSION,
 } from './schema';
@@ -194,10 +195,16 @@ function parsePage(value: unknown, context: string): ContentPresentationPhase['p
   const object = readObject(value, context);
   assertExactKeys(
     object,
-    ['template', 'progressLabel', 'media', 'objective', 'character'],
+    ['continuityId', 'transition', 'template', 'progressLabel', 'media', 'objective', 'character'],
     context,
   );
   return {
+    continuityId: contentId<'ContentContinuityId'>(
+      object.continuityId,
+      `${context}.continuityId`,
+      'continuity.',
+    ),
+    transition: readEnum(object.transition, CONTENT_PAGE_TRANSITIONS, `${context}.transition`),
     template: readEnum(object.template, CONTENT_PAGE_TEMPLATES, `${context}.template`),
     progressLabel: parseNullableString(object.progressLabel, `${context}.progressLabel`, 40),
     media: parsePageMedia(object.media, `${context}.media`),

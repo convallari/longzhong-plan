@@ -54,7 +54,7 @@ describe('AI gateway HTTP success paths', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toContain('application/x-ndjson');
     expect(records[0]).toMatchObject({
-      contractVersion: 5,
+      contractVersion: 6,
       type: 'start',
       requestId: 'request.gateway.dialogue.001',
     });

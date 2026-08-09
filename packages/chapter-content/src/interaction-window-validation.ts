@@ -6,6 +6,7 @@ import {
   readEnum,
   readInteger,
   readObject,
+  readString,
   stableId,
 } from '@longzhong/contracts';
 
@@ -22,6 +23,43 @@ function interactionWindowId(value: unknown, context: string) {
     throw new TypeError(`${context} must start with 'interaction-window.'`);
   }
   return id;
+}
+
+function assertUnique<T>(values: readonly T[], context: string): void {
+  if (new Set(values).size !== values.length) {
+    throw new TypeError(`${context} must not contain duplicates`);
+  }
+}
+
+function parseIdle(
+  value: unknown,
+  context: string,
+  audibleSpeakerIds: readonly string[],
+): ContentInteractionWindow['idle'] {
+  if (value === null) return null;
+  const object = readObject(value, context);
+  assertExactKeys(
+    object,
+    ['delayMs', 'candidateId', 'fallbackText', 'observableReaction'],
+    context,
+  );
+  const candidateId =
+    object.candidateId === null ? null : stableId.interactionCandidate(object.candidateId);
+  if (candidateId !== null && audibleSpeakerIds.length === 0) {
+    throw new TypeError(`${context} candidate requires an audible speaker`);
+  }
+  return {
+    delayMs: readInteger(object.delayMs, `${context}.delayMs`, { min: 8_000, max: 60_000 }),
+    candidateId,
+    fallbackText: readString(object.fallbackText, `${context}.fallbackText`, {
+      minLength: 1,
+      maxLength: 160,
+    }),
+    observableReaction: readString(object.observableReaction, `${context}.observableReaction`, {
+      minLength: 1,
+      maxLength: 160,
+    }),
+  };
 }
 
 export function parseContentInteractionWindow(
@@ -41,6 +79,7 @@ export function parseContentInteractionWindow(
       'resume',
       'maxAiResponses',
       'freeText',
+      'idle',
     ],
     context,
   );
@@ -61,15 +100,9 @@ export function parseContentInteractionWindow(
     `${context}.suggestedCandidateIds`,
     { maxLength: 4 },
   ).map((candidateId) => stableId.interactionCandidate(candidateId));
-  if (new Set(modes).size !== modes.length) {
-    throw new TypeError(`${context}.modes must not contain duplicates`);
-  }
-  if (new Set(audibleSpeakerIds).size !== audibleSpeakerIds.length) {
-    throw new TypeError(`${context}.audibleSpeakerIds must not contain duplicates`);
-  }
-  if (new Set(candidateIds).size !== candidateIds.length) {
-    throw new TypeError(`${context}.candidateIds must not contain duplicates`);
-  }
+  assertUnique(modes, `${context}.modes`);
+  assertUnique(audibleSpeakerIds, `${context}.audibleSpeakerIds`);
+  assertUnique(candidateIds, `${context}.candidateIds`);
   if (
     new Set(suggestedCandidateIds).size !== suggestedCandidateIds.length ||
     suggestedCandidateIds.some((candidateId) => !candidateIds.includes(candidateId))
@@ -79,6 +112,10 @@ export function parseContentInteractionWindow(
   const freeText = readBoolean(object.freeText, `${context}.freeText`);
   if (freeText && audibleSpeakerIds.length === 0) {
     throw new TypeError(`${context}.freeText requires at least one audible speaker`);
+  }
+  const idle = parseIdle(object.idle, `${context}.idle`, audibleSpeakerIds);
+  if (idle !== null && idle.candidateId !== null && candidateIds.includes(idle.candidateId)) {
+    throw new TypeError(`${context}.idle candidate must not be an executable candidate`);
   }
   return {
     windowId: interactionWindowId(object.windowId, `${context}.windowId`),
@@ -97,5 +134,6 @@ export function parseContentInteractionWindow(
       max: 4,
     }),
     freeText,
+    idle,
   };
 }

@@ -2,6 +2,7 @@ import type {
   ActionId,
   ActId,
   AiVisibleFact,
+  AiDialogueTurnKind,
   AiSpeakerContext,
   AssetId,
   ChapterId,
@@ -60,6 +61,8 @@ export interface FirstSliceRuntimeHistoryEntry {
 }
 
 export interface FirstSliceRuntimePage {
+  readonly continuityId: string;
+  readonly transition: 'stay' | 'turn';
   readonly template: ContentPageTemplate;
   readonly progressLabel: string | null;
   readonly media: {
@@ -90,6 +93,11 @@ export interface FirstSliceRuntimeInteraction {
     readonly prompt: string;
   };
   readonly respondingCharacterName: string | null;
+  readonly idle: null | {
+    readonly delayMs: number;
+    readonly fallbackText: string;
+    readonly observableReaction: string;
+  };
 }
 
 export interface FirstSliceRuntimeView {
@@ -137,6 +145,7 @@ export interface FirstSliceAiExpression {
   readonly actId: ActId;
   readonly sceneId: SceneId;
   readonly speakerId: CharacterId;
+  readonly turnKind: AiDialogueTurnKind;
   readonly candidateId: InteractionCandidateId;
   readonly visibleFacts: readonly AiVisibleFact[];
   readonly speakerContext: AiSpeakerContext;

@@ -59,12 +59,13 @@ export function interactionPayload(overrides: Record<string, unknown> = {}) {
 
 export function dialoguePayload(overrides: Record<string, unknown> = {}) {
   return {
-    contractVersion: 5,
+    contractVersion: 6,
     requestId: 'request.gateway.dialogue.001',
     chapterId: 'longzhong',
     actId: 'act.longzhong.third-visit',
     sceneId: 'scene.act4.zhangfei-question',
     speakerId: 'zhang-fei',
+    turnKind: 'confirmed_action',
     candidateId: 'candidate.zhangfei.restate-lord-order',
     visibleFacts: [
       testAiFact(
@@ -83,7 +84,7 @@ export function dialoguePayload(overrides: Record<string, unknown> = {}) {
 
 export function dialogueResponse(overrides: Record<string, unknown> = {}) {
   return {
-    contractVersion: 5,
+    contractVersion: 6,
     requestId: 'request.gateway.dialogue.001',
     line: {
       speakerId: 'zhang-fei',
@@ -128,7 +129,7 @@ export class DeterministicProvider implements AiGatewayProvider {
   dialogueImplementation: (request: AiDialogueRequest, signal: AbortSignal) => Promise<unknown> =
     async (request) =>
       ({
-        contractVersion: 5,
+        contractVersion: 6,
         requestId: request.requestId,
         line: {
           speakerId: request.speakerId,

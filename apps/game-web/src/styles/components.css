@@ -257,8 +257,21 @@ button:disabled {
   font-family: var(--font-text);
   font-size: var(--type-dialogue);
   line-height: var(--leading-dialogue);
-  animation: scene-line-reveal 360ms ease-out both;
-  animation-delay: calc(var(--reveal-order, 0) * 85ms);
+  animation: scene-line-reveal 520ms ease-out both;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+.scene-lines--revealed .scene-line {
+  opacity: 1;
+  transform: none;
+  animation: none;
+}
+
+.scene-lines__reveal {
+  justify-self: end;
+  min-height: 34px;
+  margin-top: 8px;
+  font-size: var(--type-meta);
 }
 
 @keyframes scene-line-reveal {
@@ -430,6 +443,12 @@ button:disabled {
   border: 1px solid rgb(162 76 66 / 42%);
   color: #6f2e28;
   background: #f4dfd4;
+}
+
+.status-message--guidance {
+  border: 1px solid rgb(103 145 126 / 38%);
+  color: #3f5d50;
+  background: #edf4df;
 }
 
 .overlay-backdrop {
@@ -1201,7 +1220,38 @@ button:disabled {
   font-family: var(--font-literary);
   font-size: var(--type-narration);
   line-height: var(--leading-reading);
-  animation: scene-line-reveal 360ms 160ms ease-out both;
+  animation: scene-line-reveal 520ms ease-out both;
+}
+
+.ambient-turn {
+  display: grid;
+  padding: 12px 14px;
+  gap: 6px;
+  border-left: 5px solid var(--lake);
+  border-radius: 7px 14px 14px 7px;
+  color: #53665e;
+  background: rgb(232 244 233 / 82%);
+  animation: scene-line-reveal 520ms ease-out both;
+}
+
+.ambient-turn p,
+.ambient-turn small {
+  margin: 0;
+}
+
+.ambient-turn strong {
+  margin-right: 0.8em;
+  color: var(--action);
+}
+
+.ambient-turn span {
+  line-height: var(--leading-dialogue);
+}
+
+.ambient-turn small {
+  color: var(--muted);
+  font-family: var(--font-literary);
+  line-height: var(--leading-reading);
 }
 
 .expression-notice {
@@ -1332,6 +1382,13 @@ button:disabled {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .book-spread--turn-next::before,
+  .book-spread--turn-previous::before,
+  .book-spread--turn-arriving::before {
+    animation: none;
+    opacity: 0;
+  }
+
   .progress-mark {
     animation: none;
     border-color: var(--progress);

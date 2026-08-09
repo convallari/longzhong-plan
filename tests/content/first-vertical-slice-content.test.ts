@@ -14,7 +14,7 @@ describe('draft-004 third-visit content bundle', () => {
   it('declares the time-displaced player, nine domain scenes, and versioned interaction content', () => {
     const content = FIRST_VERTICAL_SLICE_CONTENT;
     expect(content.schemaVersion).toBe(4);
-    expect(content.presentation.schemaVersion).toBe(4);
+    expect(content.presentation.schemaVersion).toBe(5);
     expect(content.contentVersion).toBe('draft-004');
     expect(FIRST_SLICE_CONTENT_VERSION).toBe('draft-004');
     expect(content.entrySceneId).toBe('scene.act4.memory-awakening');
@@ -47,12 +47,12 @@ describe('draft-004 third-visit content bundle', () => {
 
   it('keeps the original fixed chain and the player outside Liu Bei and Kongming private counsel', () => {
     const text = FIRST_VERTICAL_SLICE_CONTENT.lines.map((line) => line.text).join('\n');
-    expect(text).toContain('关羽再三劝住');
-    expect(text).toContain('草庐始终没有起火');
-    expect(text).toContain('又过一个时辰');
-    expect(text).toContain('自然整衣');
-    expect(text).toContain('屏退从人');
-    expect(text).toContain('孔明最终应允');
+    expect(text).toContain('三弟休得胡来');
+    expect(text).toContain('屋后始终没有火光');
+    expect(text).toContain('先生已经醒了');
+    expect(text).toContain('正在整衣');
+    expect(text).toContain('愿先生开示安定之策');
+    expect(text).toContain('孔明约定次日同归新野');
     expect(text).toContain('众从者仍留在外侧');
   });
 

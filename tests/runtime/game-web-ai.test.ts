@@ -44,6 +44,7 @@ function dialogueRequest() {
     actId: 'act.longzhong.third-visit',
     sceneId: 'scene.act4.zhangfei-question',
     speakerId: 'zhang-fei',
+    turnKind: 'confirmed_action',
     candidateId: 'interaction-candidate.zhangfei.claim-future-origin',
     visibleFacts: [],
     speakerContext: TEST_AI_SPEAKER_CONTEXT,
@@ -53,14 +54,14 @@ function dialogueRequest() {
 
 function ndjsonRecords(request: ReturnType<typeof dialogueRequest>, finalText: string) {
   return [
-    { contractVersion: 5, type: 'start', requestId: request.requestId },
-    { contractVersion: 5, type: 'text_delta', requestId: request.requestId, text: finalText },
+    { contractVersion: 6, type: 'start', requestId: request.requestId },
+    { contractVersion: 6, type: 'text_delta', requestId: request.requestId, text: finalText },
     {
-      contractVersion: 5,
+      contractVersion: 6,
       type: 'complete',
       requestId: request.requestId,
       response: {
-        contractVersion: 5,
+        contractVersion: 6,
         requestId: request.requestId,
         line: {
           speakerId: 'zhang-fei',
@@ -111,7 +112,7 @@ describe('game-web AI adapters', () => {
     const request = dialogueRequest();
     const records = ndjsonRecords(request, '乙');
     records[1] = {
-      contractVersion: 5,
+      contractVersion: 6,
       type: 'text_delta',
       requestId: request.requestId,
       text: '甲',
@@ -131,9 +132,10 @@ describe('game-web AI adapters', () => {
 
 async function reachQuestion(controller: GameWebController) {
   const opening = await controller.startNew(stableId.saveSlot('slot.web-ai-ordering'));
-  await controller.dispatchOption(opening.options[0]!);
-  const cottage = await controller.turnPage('next');
-  const outer = await controller.dispatchOption(cottage.options[0]!);
+  const approach = await controller.dispatchOption(opening.options[0]!);
+  const continueOption = approach.view.options.find((option) => option.kind === 'continue');
+  if (continueOption === undefined) throw new Error('missing approach continuation');
+  const outer = await controller.dispatchOption(continueOption);
   return controller.dispatchOption(outer.view.options[0]!);
 }
 

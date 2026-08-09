@@ -50,7 +50,7 @@ UI提交`GameAction`，领域层返回`DomainDecision`：
 
 ## 结构化章节内容
 
-`packages/chapter-content`提供经过运行时严格校验的章节显示内容。当前首切片包使用`ChapterContentBundle schemaVersion: 4`、独立的`contentVersion: draft-004`和`presentation schemaVersion: 4`，包含：
+`packages/chapter-content`提供经过运行时严格校验的章节显示内容。当前首切片包使用`ChapterContentBundle schemaVersion: 4`、独立的`contentVersion: draft-004`和`presentation schemaVersion: 5`，包含：
 
 - 固定台词与旁白、说话人显示身份；
 - 场景内容清单、选项标签和条件文本变体；
@@ -63,6 +63,7 @@ UI提交`GameAction`，领域层返回`DomainDecision`：
 - 交谈页人物的公开身份、在场形象、姿态和玩家可观察反应，以及每个窗口最多三项默认建议候选；人物隐藏判断和完整记忆不进入剧情页。
 - 用于AI上下文的供应商中立人物档案、语气、安全事实陈述、结构化记忆摘要和评价摘要；这些显示映射必须由内容包声明并严格校验，网关不得临时拼第二套人物真值。
 - 已经发生且玩家已知的史页条目、玩家页边亲历、章节安全摘要和未决事项显示；不得把未来原文、内部事实或NPC秘密投到玩家视图。
+- 每一跨页的稳定连续性组、`stay / turn`视觉转场语义，以及可选的一次性静默反应；静默反应只属于临时呈现，不是领域动作。
 
 呈现清单的条件只能读取领域已经确认的事实，用于选择已经声明的显示内容；需要呈现玩家前情时，selector还必须声明`player_knowledge`来源并验证该事实确实存在于玩家知识账本。内部评价回收可以声明`confirmed_fact`来源，但只输出已冻结文本，不把内部事实或变体ID暴露给玩家UI。呈现清单不得计算评价档位、定义动作是否合法或决定下一场景。内容包不得定义动作效果、规则条件、场景转移、人物评价、记忆写入、职责授予、存档或AI分类结果。这些确定性语义属于`packages/game-domain`；运行时还必须用领域纯函数过滤当前可用选项，渲染层只能展示投影并派发内容声明的动作ID，不能根据按钮文本推断规则。
 
@@ -86,12 +87,14 @@ AI交互使用ADR-0009建立、ADR-0010扩展的两阶段端口，不允许模�
 
 ### 人物表达
 
-领域决定成功写盘后，`AiPort.streamDialogue()`接收`AiDialogueRequest v5`：
+领域决定成功写盘后，或当前窗口触发非决策性的静默反应时，`AiPort.streamDialogue()`接收`AiDialogueRequest v6`：
 
 - 当前章节、幕、场景和唯一允许说话人；
-- 已确认`InteractionCandidateId`；
+- `confirmed_action / ambient_idle`回合类型，以及当前窗口白名单内的`InteractionCandidateId`；
 - 允许公开的事实、完整`AiSpeakerContext`和可选本轮玩家原文；
 - 字数和输出契约限制。
+
+`confirmed_action`必须绑定已经由领域接受并写盘的玩家行动；`ambient_idle`不得携带`playerText`，不得暗示玩家说过、做过或同意过任何事，也不得触发领域动作、写盘或自动推进。二者都必须沿用同一人物连续性快照。
 
 完整响应只允许一条指定人物台词、有限情绪标签、请求白名单内的事实引用、一条玩家可直接观察的神态/姿态/动作和可空的短现场过渡。可观察反应不得写人物内心；现场过渡不得新增事实、推进场景或改变历史节点。网关必须先聚合并严格校验供应商完整输出，再发送`start / text_delta / complete`事件；客户端验证请求ID、人物、长度、事实引用、终帧和聚合文本一致后才标记完成。文本分块和呈现动效都不产生领域效果。
 

@@ -131,6 +131,37 @@ export class FirstSliceRuntime {
     });
   }
 
+  buildAmbientExpression(): FirstSliceAiExpression | null {
+    if (this.envelope === null) throw new Error('First-slice runtime has not loaded a save');
+    const state = this.envelope.state;
+    const view = this.snapshot();
+    const phase = eligibleFirstSlicePhases(state).find(
+      (candidate) => candidate.spreadId === view.pagination.spreadId,
+    );
+    const idle = phase?.interactionWindow.idle;
+    const speakerId = phase?.interactionWindow.audibleSpeakerIds[0];
+    if (
+      idle === null ||
+      idle === undefined ||
+      idle.candidateId === null ||
+      speakerId === undefined
+    ) {
+      return null;
+    }
+    const characterId = stableId.character(speakerId);
+    return {
+      chapterId: state.chapterId,
+      actId: state.actId,
+      sceneId: state.sceneId,
+      speakerId: characterId,
+      turnKind: 'ambient_idle',
+      candidateId: idle.candidateId,
+      visibleFacts: this.visibleFactsForAi(state),
+      speakerContext: speakerContextForAi(state, characterId),
+      maxCharacters: 100,
+    };
+  }
+
   private visibleFactsForAi(state: SaveEnvelope['state']) {
     const factIds = [
       FIRST_SLICE_FACT_IDS.thirdVisitStarted,
@@ -342,6 +373,7 @@ export class FirstSliceRuntime {
       actId: state.actId,
       sceneId: previousView.sceneId,
       speakerId: cue.speakerId,
+      turnKind: 'confirmed_action',
       candidateId,
       visibleFacts,
       speakerContext: speakerContextForAi(state, cue.speakerId),
