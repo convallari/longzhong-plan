@@ -9,10 +9,11 @@ import {
   parseAiInteractionCandidateRequest,
   parseAiInteractionCandidateResponse,
 } from '../../packages/contracts/src/index';
+import { TEST_AI_SPEAKER_CONTEXT, testAiFact } from '../ai-fixtures';
 
 function validCandidateRequest(): Record<string, unknown> {
   return {
-    contractVersion: 2,
+    contractVersion: 3,
     requestId: 'request.interaction.001',
     chapterId: 'longzhong',
     actId: 'act.longzhong.third-visit',
@@ -33,13 +34,14 @@ function validCandidateRequest(): Record<string, unknown> {
         description: '提出当前允许的问题。',
       },
     ],
-    visibleFacts: [{ key: 'fact.act4.no-fire', value: true, disclosure: 'confirmed_result' }],
+    visibleFacts: [testAiFact('fact.act4.no-fire', true, 'confirmed_result', '草庐没有起火。')],
+    speakerContext: TEST_AI_SPEAKER_CONTEXT,
   };
 }
 
 function validDialogueRequest(): Record<string, unknown> {
   return {
-    contractVersion: 3,
+    contractVersion: 4,
     requestId: 'request.dialogue.001',
     chapterId: 'longzhong',
     actId: 'act.longzhong.third-visit',
@@ -47,8 +49,14 @@ function validDialogueRequest(): Record<string, unknown> {
     speakerId: 'zhang-fei',
     candidateId: 'interaction-candidate.zhangfei.claim-future-origin',
     visibleFacts: [
-      { key: 'fact.player.claimed-future-origin', value: true, disclosure: 'player_supplied' },
+      testAiFact(
+        'fact.player.claimed-future-origin',
+        true,
+        'player_supplied',
+        '这名亲卫声称来自后世，但尚无证据。',
+      ),
     ],
+    speakerContext: TEST_AI_SPEAKER_CONTEXT,
     playerText: '我来自很久以后。',
     maxCharacters: 160,
   };
@@ -56,7 +64,7 @@ function validDialogueRequest(): Record<string, unknown> {
 
 function validDialogueResponse(): Record<string, unknown> {
   return {
-    contractVersion: 3,
+    contractVersion: 4,
     requestId: 'request.dialogue.001',
     line: {
       speakerId: 'zhang-fei',
@@ -71,7 +79,7 @@ describe('AI interaction candidate contract', () => {
   it('accepts only a current locally declared expression, question, or action candidate', () => {
     const request = parseAiInteractionCandidateRequest(validCandidateRequest());
     const response = parseAiInteractionCandidateResponse({
-      contractVersion: 2,
+      contractVersion: 3,
       requestId: 'request.interaction.001',
       candidateId: 'interaction-candidate.zhangfei.claim-future-origin',
       confidence: 'high',
@@ -84,7 +92,7 @@ describe('AI interaction candidate contract', () => {
   it('allows ambiguity without inventing an action', () => {
     expect(
       parseAiInteractionCandidateResponse({
-        contractVersion: 2,
+        contractVersion: 3,
         requestId: 'request.interaction.001',
         candidateId: null,
         confidence: 'low',
@@ -110,7 +118,7 @@ describe('AI interaction candidate contract', () => {
     ).toThrow();
     const request = parseAiInteractionCandidateRequest(validCandidateRequest());
     const outside = parseAiInteractionCandidateResponse({
-      contractVersion: 2,
+      contractVersion: 3,
       requestId: request.requestId,
       candidateId: 'interaction-candidate.zhangfei.promise-victory',
       confidence: 'high',
@@ -153,7 +161,7 @@ describe('AI dialogue expression contract', () => {
     );
     expect(() =>
       parseAiDialogueStreamEvent({
-        contractVersion: 3,
+        contractVersion: 4,
         type: 'text_delta',
         requestId: 'request.dialogue.001',
         text: '回应',

@@ -92,7 +92,7 @@ function DirectoryHero() {
         <span>中</span>
       </div>
       <figcaption>
-        <span>新春山道通往隆中。史页已经写下大势，你的位置仍在空白处。</span>
+        <span>新春山道通往隆中。史页已经写下大势，页边仍留着一处空白。</span>
       </figcaption>
     </figure>
   );

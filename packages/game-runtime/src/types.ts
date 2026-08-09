@@ -2,6 +2,7 @@ import type {
   ActionId,
   ActId,
   AiVisibleFact,
+  AiSpeakerContext,
   AssetId,
   ChapterId,
   CharacterId,
@@ -38,6 +39,7 @@ export interface FirstSliceRuntimeOption {
   readonly label: string;
   readonly summary: string | null;
   readonly confirmationText: string;
+  readonly suggested: boolean;
 }
 
 export interface FirstSliceRuntimeDuty {
@@ -73,6 +75,8 @@ export interface FirstSliceRuntimePage {
   readonly character: {
     readonly displayName: string;
     readonly surfaceIdentity: string;
+    readonly presenceText: string;
+    readonly observableReaction: string;
     readonly relationshipText: string;
     readonly rememberedItems: readonly string[];
   } | null;
@@ -135,6 +139,7 @@ export interface FirstSliceAiExpression {
   readonly speakerId: CharacterId;
   readonly candidateId: InteractionCandidateId;
   readonly visibleFacts: readonly AiVisibleFact[];
+  readonly speakerContext: AiSpeakerContext;
   readonly maxCharacters: number;
 }
 

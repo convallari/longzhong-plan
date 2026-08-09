@@ -214,6 +214,8 @@ function runtimePage(phase: ContentPresentationPhase): FirstSliceRuntimeView['pa
         : {
             displayName: speaker.displayName,
             surfaceIdentity: character.surfaceIdentity,
+            presenceText: character.presenceText,
+            observableReaction: character.observableReaction,
             relationshipText: character.relationshipText,
             rememberedItems: character.knownItems,
           },
@@ -268,6 +270,7 @@ function runtimeOptions(
       label,
       summary,
       confirmationText: summary ?? label,
+      suggested: phase.interactionWindow.suggestedCandidateIds.includes(candidateId),
     }));
 }
 

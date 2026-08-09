@@ -5,6 +5,7 @@ import type {
   AiInteractionCandidateRequest,
   AiInteractionCandidateResponse,
 } from '../../packages/contracts/src/index';
+import { TEST_AI_SPEAKER_CONTEXT, testAiFact } from '../ai-fixtures';
 
 export const allowedOrigin = 'https://game.longzhong.test';
 
@@ -22,7 +23,7 @@ export function gatewayOptions(
 
 export function interactionPayload(overrides: Record<string, unknown> = {}) {
   return {
-    contractVersion: 2,
+    contractVersion: 3,
     requestId: 'request.gateway.interaction.001',
     chapterId: 'longzhong',
     actId: 'act.longzhong.third-visit',
@@ -44,19 +45,21 @@ export function interactionPayload(overrides: Record<string, unknown> = {}) {
       },
     ],
     visibleFacts: [
-      {
-        key: 'fact.act4.fire-threat-restrained-by-guanyu',
-        value: true,
-        disclosure: 'confirmed_result',
-      },
+      testAiFact(
+        'fact.act4.fire-threat-restrained-by-guanyu',
+        true,
+        'confirmed_result',
+        '张飞说过要放火，已被关羽劝住。',
+      ),
     ],
+    speakerContext: TEST_AI_SPEAKER_CONTEXT,
     ...overrides,
   };
 }
 
 export function dialoguePayload(overrides: Record<string, unknown> = {}) {
   return {
-    contractVersion: 3,
+    contractVersion: 4,
     requestId: 'request.gateway.dialogue.001',
     chapterId: 'longzhong',
     actId: 'act.longzhong.third-visit',
@@ -64,12 +67,14 @@ export function dialoguePayload(overrides: Record<string, unknown> = {}) {
     speakerId: 'zhang-fei',
     candidateId: 'candidate.zhangfei.restate-lord-order',
     visibleFacts: [
-      {
-        key: 'fact.act4.confirmed-zhangfei-intent',
-        value: 'intent.zhangfei.restate-lord-order',
-        disclosure: 'confirmed_result',
-      },
+      testAiFact(
+        'fact.act4.confirmed-zhangfei-intent',
+        'intent.zhangfei.restate-lord-order',
+        'player_supplied',
+        '这名亲卫回应应先守刘备之令。',
+      ),
     ],
+    speakerContext: TEST_AI_SPEAKER_CONTEXT,
     playerText: '三将军是替主公不平，但我们先守令。',
     maxCharacters: 160,
     ...overrides,
@@ -78,7 +83,7 @@ export function dialoguePayload(overrides: Record<string, unknown> = {}) {
 
 export function dialogueResponse(overrides: Record<string, unknown> = {}) {
   return {
-    contractVersion: 3,
+    contractVersion: 4,
     requestId: 'request.gateway.dialogue.001',
     line: {
       speakerId: 'zhang-fei',
@@ -113,7 +118,7 @@ export class DeterministicProvider implements AiGatewayProvider {
     signal: AbortSignal,
   ) => Promise<unknown> = async (request) =>
     ({
-      contractVersion: 2,
+      contractVersion: 3,
       requestId: request.requestId,
       candidateId: request.allowedCandidates[0]?.candidateId ?? null,
       confidence: 'high',
@@ -121,7 +126,7 @@ export class DeterministicProvider implements AiGatewayProvider {
   dialogueImplementation: (request: AiDialogueRequest, signal: AbortSignal) => Promise<unknown> =
     async (request) =>
       ({
-        contractVersion: 3,
+        contractVersion: 4,
         requestId: request.requestId,
         line: {
           speakerId: request.speakerId,

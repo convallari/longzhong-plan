@@ -45,16 +45,22 @@ describe('third-visit completion', () => {
     expect(hold.playerState.dutyIds).toContain(FIRST_SLICE_DUTY_IDS.returnEscortClosePost);
   });
 
-  it('keeps ordered Zhang Fei memories for response, observed work, and departure echo', () => {
+  it('keeps ordered Zhang Fei memories for restraint, response, observed work, and echo', () => {
     const memories = completeFirstSlice().memories.filter(
       (memory) => memory.characterId === 'zhang-fei',
     );
-    expect(memories).toHaveLength(3);
+    expect(memories).toHaveLength(4);
+    expect(memories.map((memory) => memory.semanticId)).toEqual([
+      'memory-semantic.zhangfei-restrained-at-cottage',
+      'memory-semantic.zhangfei-heard-player-response',
+      'memory-semantic.zhangfei-observed-outer-duty',
+      'memory-semantic.zhangfei-echoed-third-visit',
+    ]);
     expect(memories.map((memory) => memory.sequence)).toEqual(
       [...memories.map((memory) => memory.sequence)].sort((a, b) => a - b),
     );
-    expect(memories[1]?.relation?.targetMemoryId).toBe(memories[0]?.memoryId);
     expect(memories[2]?.relation?.targetMemoryId).toBe(memories[1]?.memoryId);
+    expect(memories[3]?.relation?.targetMemoryId).toBe(memories[2]?.memoryId);
   });
 
   it('removes the temporary outer duty only after the incident is handled', () => {

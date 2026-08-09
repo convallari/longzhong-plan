@@ -270,13 +270,22 @@ describe('game-web controller save retry', () => {
 
     expect(controller.hasPendingRetry()).toBe(false);
   });
+});
 
+describe('game-web environment configuration', () => {
   it('builds environment-isolated configuration without live services', () => {
     expect(createGameWebConfig('preview')).toMatchObject({
       environment: 'preview',
       saveNamespace: 'longzhong:preview:game-web',
       ai: { mode: 'mock' },
       community: { enabled: false },
+    });
+  });
+
+  it('enables the supplier-neutral live port only when a gateway URL is injected', () => {
+    expect(createGameWebConfig('development', 'http://127.0.0.1:8787')).toMatchObject({
+      environment: 'development',
+      ai: { mode: 'live', gatewayUrl: 'http://127.0.0.1:8787' },
     });
   });
 });

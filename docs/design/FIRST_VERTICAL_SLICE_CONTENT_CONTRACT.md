@@ -1,9 +1,9 @@
-# 首个纵向切片内容实现契约 v0.3
+# 首个纵向切片内容实现契约 v0.4
 
 - 状态：已确认，进入实现与验收
 - 内容版本：`draft-004`
-- 内容包：`ChapterContentBundle schemaVersion: 3`
-- 呈现清单：`presentation schemaVersion: 3`
+- 内容包：`ChapterContentBundle schemaVersion: 4`
+- 呈现清单：`presentation schemaVersion: 4`
 - 上游：`SOURCE_OF_TRUTH.md`、ADR-0010、`FIRST_VERTICAL_SLICE_PROPOSAL.md`
 
 ## 1. 唯一内容真值
@@ -90,11 +90,12 @@
 
 ## 6. 记忆、知识与职责
 
-张飞至少形成三段可追溯记忆：
+张飞至少形成四段可追溯记忆：
 
-1. 听见玩家的明确回应；
-2. 观察玩家选定职责和小状况处置；
-3. 离开时回收此前表达与行动。
+1. 亲历自己提出放火后被关羽再三劝住并回到外侧；
+2. 听见玩家的明确回应；
+3. 观察玩家选定职责和小状况处置；
+4. 离开时回收此前表达与行动。
 
 每段记忆的知识效果必须引用本次真实DomainEvent。后世声明使用专属话题和未决事项；不得把逐字AI对白当唯一真值。
 
@@ -108,8 +109,9 @@
 
 ## 8. AI契约
 
-- 分类：`AiInteractionCandidateRequest/Response v2`，最多280字符，只含当前窗口候选和最小可见事实；
-- 表达：`AiDialogueRequest/Response/Stream v3`，绑定已确认`InteractionCandidateId`；
+- 分类：`AiInteractionCandidateRequest/Response v3`，最多280字符，只含当前窗口候选、最小可见事实和当前人物连续性快照；
+- 表达：`AiDialogueRequest/Response/Stream v4`，绑定已确认`InteractionCandidateId`和保存后的当前人物连续性快照；
+- 连续性快照只含人物档案、语气、当前判断、该人物自己的最多12条相关记忆、该人物已知事实和未决事项；不发送完整状态、其他人物秘密或未解锁未来；
 - 领域动作先写盘，再生成表达；
 - disabled隐藏自由文本；mock、live和固定降级必须产生相同领域状态；
 - 超时、取消、断网、非法候选、越权事实、错误人物、错误RequestId或流终帧不一致均拒绝；
@@ -118,6 +120,8 @@
 ## 9. 页面与资产
 
 页面模板为opening、narrative、dialogue、report。正式资产只冻结：隆中外景`wide-10-3`和张飞半身`portrait-2-3`；未交付时使用相同比例占位。隆中对战略关系用代码原生图。
+
+dialogue跨页使用一个人物回合：左页的公开人物锚点同时包含在场形象、姿态和可观察反应，右页依次承接最近结果、人物话语、自由输入与固定建议。自由输入为主要入口，默认建议最多三项；剧情页不得出现“张飞的内心”或内部评价。人物锚点可点击进入人物志，关闭后恢复原跨页、草稿、焦点和滚动位置。
 
 右侧四书签`任务 / 人物 / 史页 / 系统`在目录、加载、剧情、抽屉、结算和错误页常驻；无进度时给诚实空状态，不复制章节规则。
 

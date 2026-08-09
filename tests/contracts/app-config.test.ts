@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { readBuildEnvironmentValue } from '../../packages/config/src/build-environment';
 import { parseAppConfig } from '../../packages/config/src/index';
 
 function developmentConfig(): Record<string, unknown> {
@@ -15,6 +16,15 @@ function developmentConfig(): Record<string, unknown> {
 }
 
 describe('application environment config', () => {
+  it('reads only an explicit build environment key and normalizes empty values', () => {
+    expect(readBuildEnvironmentValue('LONGZHONG_AI_GATEWAY_URL', {})).toBeNull();
+    expect(
+      readBuildEnvironmentValue('LONGZHONG_AI_GATEWAY_URL', {
+        LONGZHONG_AI_GATEWAY_URL: '  https://ai.example.invalid/  ',
+      }),
+    ).toBe('https://ai.example.invalid/');
+  });
+
   it('accepts isolated development config', () => {
     const config = parseAppConfig(developmentConfig());
     expect(config.environment).toBe('development');

@@ -10,6 +10,7 @@ import {
 } from '@longzhong/contracts';
 
 import { CONTENT_BUNDLE_SCHEMA_VERSION, CONTENT_LINE_KINDS, CONTENT_OPTION_KINDS } from './schema';
+import { parseContentAiContext } from './ai-context-validation';
 import { parseContentPlayerContext } from './player-context-validation';
 import type {
   ChapterContentBundle,
@@ -27,7 +28,7 @@ import type {
 } from './schema';
 import { parseContentPresentation } from './presentation-validation';
 
-type ContentCatalog = Omit<ChapterContentBundle, 'playerContext' | 'presentation'>;
+type ContentCatalog = Omit<ChapterContentBundle, 'aiContext' | 'playerContext' | 'presentation'>;
 
 function parsePrefixedId<Name extends string>(
   value: unknown,
@@ -89,10 +90,18 @@ function parseUniqueIds<T extends string>(
 function parseSpeaker(value: unknown, index: number): ContentSpeaker {
   const context = `ChapterContentBundle.speakers[${index}]`;
   const object = readObject(value, context);
-  assertExactKeys(object, ['speakerId', 'displayName'], context);
+  assertExactKeys(object, ['speakerId', 'displayName', 'aiPersona', 'speechStyle'], context);
   return {
     speakerId: parseSpeakerId(object.speakerId, `${context}.speakerId`),
     displayName: readString(object.displayName, `${context}.displayName`, { maxLength: 40 }),
+    aiPersona: readString(object.aiPersona, `${context}.aiPersona`, {
+      minLength: 1,
+      maxLength: 600,
+    }),
+    speechStyle: readString(object.speechStyle, `${context}.speechStyle`, {
+      minLength: 1,
+      maxLength: 360,
+    }),
   };
 }
 
@@ -352,6 +361,7 @@ export function parseChapterContentBundle(value: unknown): ChapterContentBundle 
       'variants',
       'presentation',
       'playerContext',
+      'aiContext',
     ],
     'ChapterContentBundle',
   );
@@ -397,5 +407,6 @@ export function parseChapterContentBundle(value: unknown): ChapterContentBundle 
     ...catalog,
     presentation: parseContentPresentation(object.presentation, catalog, playerContext),
     playerContext,
+    aiContext: parseContentAiContext(object.aiContext),
   };
 }

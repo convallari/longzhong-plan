@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FirstSliceRuntimeOption, FirstSliceRuntimeView } from '@longzhong/game-runtime';
 
 import type { GameWebAiInteraction } from '../use-game-web-session';
@@ -26,21 +26,38 @@ function OptionList({
   readonly disabled: boolean;
   readonly onSelectOption: (option: FirstSliceRuntimeOption) => void;
 }) {
+  const [showMore, setShowMore] = useState(false);
+  const suggested = options.filter((option) => option.suggested);
+  const additional = options.filter((option) => !option.suggested);
+  useEffect(() => setShowMore(false), [options]);
+  const visible = showMore ? [...suggested, ...additional] : suggested;
+  const onlyContinue = options.every((option) => option.kind === 'continue');
   return (
-    <div className="intent-options" aria-label="可以直接选择">
-      {options.map((option, index) => (
+    <div className="intent-options" aria-label="现成表达">
+      {!onlyContinue && <p className="intent-options__label">或者借一句现成话</p>}
+      {visible.map((option) => (
         <button
-          className="intent-option"
+          className={`intent-option intent-option--${option.kind}`}
           type="button"
           key={option.candidateId}
           disabled={disabled}
           onClick={() => onSelectOption(option)}
         >
-          <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
           <strong>{option.label}</strong>
-          {option.summary !== null && <small>{option.summary}</small>}
+          {showMore && option.summary !== null && <small>{option.summary}</small>}
         </button>
       ))}
+      {additional.length > 0 && (
+        <button
+          className="text-button intent-options__more"
+          type="button"
+          disabled={disabled}
+          aria-expanded={showMore}
+          onClick={() => setShowMore((current) => !current)}
+        >
+          {showMore ? '收起现成说法' : `再看 ${additional.length} 种现成说法`}
+        </button>
+      )}
     </div>
   );
 }
@@ -52,12 +69,12 @@ function DraftComposer(props: AiDialogueProps) {
   const canSubmit = !props.busy && !composing && props.draft.trim().length > 0;
   return (
     <div className="intent-composer">
-      <label htmlFor="playerDraft">用自己的话介入</label>
+      <label htmlFor="playerDraft">我想这样回应</label>
       <textarea
         id="playerDraft"
         value={props.draft}
         maxLength={maxLength}
-        placeholder="可以说一句话、提出问题，或描述准备采取的行动。"
+        placeholder="直接说一句话、问一个问题，或写下此刻准备采取的行动。"
         onChange={(event) => props.onDraftChange(event.target.value)}
         onCompositionStart={() => setComposing(true)}
         onCompositionEnd={() => setComposing(false)}
@@ -72,7 +89,7 @@ function DraftComposer(props: AiDialogueProps) {
           disabled={!canSubmit}
           onClick={props.onClassifyDraft}
         >
-          说出或行动
+          确认我的表达
         </button>
       </div>
     </div>

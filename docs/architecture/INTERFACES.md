@@ -50,7 +50,7 @@ UI提交`GameAction`，领域层返回`DomainDecision`：
 
 ## 结构化章节内容
 
-`packages/chapter-content`提供经过运行时严格校验的章节显示内容。当前首切片包使用`ChapterContentBundle schemaVersion: 3`、独立的`contentVersion: draft-004`和`presentation schemaVersion: 3`，包含：
+`packages/chapter-content`提供经过运行时严格校验的章节显示内容。当前首切片包使用`ChapterContentBundle schemaVersion: 4`、独立的`contentVersion: draft-004`和`presentation schemaVersion: 4`，包含：
 
 - 固定台词与旁白、说话人显示身份；
 - 场景内容清单、选项标签和条件文本变体；
@@ -60,6 +60,8 @@ UI提交`GameAction`，领域层返回`DomainDecision`：
 - 玩家安全的角色显示名、公开职责说明和只从玩家知识账本选择的前情摘要清单；未声明的内部职责不进入玩家视图。
 - 每个呈现阶段的页面模板、进度标签、目标、公开人物卡和媒体槽；没有已登记正式资产时使用明确占位，不由UI按场景ID猜模板或人物资料。
 - 每个真实跨页的稳定`spreadId`与`InteractionWindow`：允许的观察/提问/表达/行动/继续模式、可听见人物、稳定候选白名单、可选/关键参与、返回语义、自由输入能力和有限回应预算。
+- 交谈页人物的公开身份、在场形象、姿态和玩家可观察反应，以及每个窗口最多三项默认建议候选；人物隐藏判断和完整记忆不进入剧情页。
+- 用于AI上下文的供应商中立人物档案、语气、安全事实陈述、结构化记忆摘要和评价摘要；这些显示映射必须由内容包声明并严格校验，网关不得临时拼第二套人物真值。
 - 已经发生且玩家已知的史页条目、玩家页边亲历、章节安全摘要和未决事项显示；不得把未来原文、内部事实或NPC秘密投到玩家视图。
 
 呈现清单的条件只能读取领域已经确认的事实，用于选择已经声明的显示内容；需要呈现玩家前情时，selector还必须声明`player_knowledge`来源并验证该事实确实存在于玩家知识账本。内部评价回收可以声明`confirmed_fact`来源，但只输出已冻结文本，不把内部事实或变体ID暴露给玩家UI。呈现清单不得计算评价档位、定义动作是否合法或决定下一场景。内容包不得定义动作效果、规则条件、场景转移、人物评价、记忆写入、职责授予、存档或AI分类结果。这些确定性语义属于`packages/game-domain`；运行时还必须用领域纯函数过滤当前可用选项，渲染层只能展示投影并派发内容声明的动作ID，不能根据按钮文本推断规则。
@@ -72,25 +74,30 @@ AI交互使用ADR-0009建立、ADR-0010扩展的两阶段端口，不允许模�
 
 ### 通用交互候选
 
-`AiPort.classifyInteraction()`接收严格解析的`AiInteractionCandidateRequest v2`：
+`AiPort.classifyInteraction()`接收严格解析的`AiInteractionCandidateRequest v3`：
 
 - 当前章节、幕、场景和目标说话人；
 - 本轮玩家输入，首切片体验上限280字符；
 - 当前跨页本地声明的允许`InteractionCandidateId`、表达/问题/行动类型、玩家标签和语义说明；
-- 已经确认且允许该人物知道的最小事实。
+- 已经确认且允许该人物知道的最小事实；
+- 从权威状态投影的`AiSpeakerContext`：人物档案、说话方式、当前判断、该人物自己的相关记忆、该人物知识账本中的事实和未决事项。
 
 响应只允许一个白名单`InteractionCandidateId`或`null`，以及`low / medium / high`置信标签。请求ID必须一致，候选必须属于原窗口白名单。玩家看到的确认复述来自本地内容包，不接受模型自行增加威胁、承诺或事实。候选停留在会话态；自由输入只有经玩家确认后才映射为内容声明的`choose`或`confirm_intent(ActionId + IntentId)`。固定表达/行动按钮本身就是确认，一击派发，不再强制二次确认。
 
 ### 人物表达
 
-领域决定成功写盘后，`AiPort.streamDialogue()`接收`AiDialogueRequest v3`：
+领域决定成功写盘后，`AiPort.streamDialogue()`接收`AiDialogueRequest v4`：
 
 - 当前章节、幕、场景和唯一允许说话人；
 - 已确认`InteractionCandidateId`；
-- 允许公开的事实、相关人物记忆和可选本轮玩家原文；
+- 允许公开的事实、完整`AiSpeakerContext`和可选本轮玩家原文；
 - 字数和输出契约限制。
 
 完整响应只允许一条指定人物台词、有限情绪标签和请求白名单内的事实引用。网关必须先聚合并严格校验供应商完整输出，再发送`start / text_delta / complete`事件；客户端验证请求ID、人物、长度、事实引用、终帧和聚合文本一致后才标记完成。文本分块不产生领域效果。
+
+`AiSpeakerContext`不是聊天记录，也不是第二份存档：运行时只从当前已发布的`GameState v2`和当前内容版本构造最多12条相关记忆及其确定性序列、安全事实陈述、当前评价摘要和未决事项。刚确认的动作必须先写盘，再进入同一次人物表达请求，因此NPC能看到自己刚刚形成的记忆。不得把完整状态、内部ID解释、其他人物知识或未来事实发送给供应商。
+
+当前DeepSeek适配器只存在于`apps/ai-gateway`组合边界，使用OpenAI兼容`POST /chat/completions`、JSON对象响应和禁用思考输出；模型名、HTTPS服务地址和密钥从显式本地/服务端配置注入。浏览器包、公共契约、运行时和领域层均不依赖DeepSeek。生产部署、预算和配额仍需单独冻结。
 
 以下字段即使模型返回也必须拒绝：
 

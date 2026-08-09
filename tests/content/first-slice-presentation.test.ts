@@ -77,6 +77,7 @@ describe('draft-004 spreads and interaction windows', () => {
     >;
     const interaction = phases[0]!.interactionWindow as Record<string, unknown>;
     interaction.candidateIds = ['interaction-candidate.not-on-page'];
+    interaction.suggestedCandidateIds = ['interaction-candidate.not-on-page'];
     expect(() => parseChapterContentBundle(unavailable)).toThrow(/unavailable/);
 
     const duplicate = rawBundle();

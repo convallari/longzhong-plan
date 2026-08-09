@@ -135,7 +135,23 @@ const acceptOuterOrderRule: FirstSliceRule = (state, action) => {
       { factId: FIRST_SLICE_FACT_IDS.noFire, source: 'witnessed' },
     ],
     sceneId: FIRST_SLICE_SCENE_IDS.zhangfeiQuestion,
-    transform: (nextState) => addPlayerDuty(nextState, FIRST_SLICE_DUTY_IDS.thirdVisitOuterDuty),
+    transform: (nextState, event, sourceState) =>
+      appendCharacterMemory(
+        addPlayerDuty(nextState, FIRST_SLICE_DUTY_IDS.thirdVisitOuterDuty),
+        event,
+        sourceState,
+        {
+          characterId: 'zhang-fei',
+          semanticId: stableId.memorySemantic('memory-semantic.zhangfei-restrained-at-cottage'),
+          topicIds: [FIRST_SLICE_CONCERN_TOPIC_ID, FIRST_SLICE_COMMAND_TOPIC_ID],
+          knowledgeFactIds: [
+            FIRST_SLICE_FACT_IDS.outerOrderAccepted,
+            FIRST_SLICE_FACT_IDS.fireThreatRestrainedByGuanyu,
+            FIRST_SLICE_FACT_IDS.noFire,
+          ],
+          salience: 'high',
+        },
+      ),
   };
 };
 

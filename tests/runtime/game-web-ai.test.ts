@@ -12,6 +12,7 @@ import {
 } from '../../packages/contracts/src/index';
 import { FIRST_SLICE_ACTION_IDS } from '../../packages/game-domain/src/index';
 import { MemorySavePort } from '../../packages/game-runtime/src/index';
+import { TEST_AI_SPEAKER_CONTEXT } from '../ai-fixtures';
 
 function interactionRequest() {
   return parseAiInteractionCandidateRequest({
@@ -31,6 +32,7 @@ function interactionRequest() {
       },
     ],
     visibleFacts: [],
+    speakerContext: TEST_AI_SPEAKER_CONTEXT,
   });
 }
 
@@ -44,20 +46,21 @@ function dialogueRequest() {
     speakerId: 'zhang-fei',
     candidateId: 'interaction-candidate.zhangfei.claim-future-origin',
     visibleFacts: [],
+    speakerContext: TEST_AI_SPEAKER_CONTEXT,
     maxCharacters: 180,
   });
 }
 
 function ndjsonRecords(request: ReturnType<typeof dialogueRequest>, finalText: string) {
   return [
-    { contractVersion: 3, type: 'start', requestId: request.requestId },
-    { contractVersion: 3, type: 'text_delta', requestId: request.requestId, text: finalText },
+    { contractVersion: 4, type: 'start', requestId: request.requestId },
+    { contractVersion: 4, type: 'text_delta', requestId: request.requestId, text: finalText },
     {
-      contractVersion: 3,
+      contractVersion: 4,
       type: 'complete',
       requestId: request.requestId,
       response: {
-        contractVersion: 3,
+        contractVersion: 4,
         requestId: request.requestId,
         line: {
           speakerId: 'zhang-fei',
@@ -76,7 +79,7 @@ describe('game-web AI adapters', () => {
     const request = interactionRequest();
     const response = await port.classifyInteraction(request);
     expect(response).toEqual({
-      contractVersion: 2,
+      contractVersion: 3,
       requestId: request.requestId,
       candidateId: 'interaction-candidate.zhangfei.claim-future-origin',
       confidence: 'high',
@@ -106,7 +109,7 @@ describe('game-web AI adapters', () => {
     const request = dialogueRequest();
     const records = ndjsonRecords(request, '乙');
     records[1] = {
-      contractVersion: 3,
+      contractVersion: 4,
       type: 'text_delta',
       requestId: request.requestId,
       text: '甲',

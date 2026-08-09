@@ -3,7 +3,7 @@ import { dialogue, narration, system, thought } from './line-builders';
 export const FIRST_SLICE_LINES = [
   narration(
     'line.act4.awakening.narration.001',
-    '你从一阵马铃声里醒来。手掌握着缰绳，身上是刘备亲卫的旧甲。',
+    '马铃声近在耳边。手掌正握着缰绳，身上是刘备亲卫的旧甲。',
   ),
   thought(
     'line.act4.awakening.player.001',
@@ -12,11 +12,11 @@ export const FIRST_SLICE_LINES = [
   ),
   narration(
     'line.act4.awakening.narration.002',
-    '有人唤你跟上。前方三骑正往隆中去，同行者自然地给你让出亲卫的位置，仿佛你本来就在这里。',
+    '有人回头招呼跟上。前方三骑正往隆中去，同行者自然地让出亲卫的位置，仿佛这一切本来如此。',
   ),
   system(
     'line.act4.awakening.system.001',
-    '你可以相信记忆，也可以怀疑它；历史不会替你证明每一个“后来”。',
+    '这份后世记忆既可相信，也可怀疑；历史不会替每一个“后来”作证。',
   ),
 
   narration(
@@ -25,7 +25,7 @@ export const FIRST_SLICE_LINES = [
   ),
   narration(
     'line.act4.approach.narration.002',
-    '离草庐半里，刘备下马步行。你牵住空鞍，山风里有新泥、松枝和马汗的气味。',
+    '离草庐半里，刘备下马步行。空鞍的缰绳落在手中，山风里有新泥、松枝和马汗的气味。',
   ),
   narration(
     'line.act4.approach.narration.003',
@@ -33,7 +33,7 @@ export const FIRST_SLICE_LINES = [
   ),
   narration(
     'line.act4.approach.observe.001',
-    '你留意到山路窄而潮，马队若忽然转身，很容易挤乱。草庐外没有设防，只有几处能避风的空地。',
+    '山路窄而潮，马队若忽然转身，很容易挤乱。草庐外没有设防，只有几处能避风的空地。',
   ),
   dialogue('line.act4.approach.player.ask', 'player', '主公，前两次都未见到，为何还要亲自再来？'),
   dialogue(
@@ -127,7 +127,7 @@ export const FIRST_SLICE_LINES = [
 
   narration(
     'line.act4.duty.narration.001',
-    '张飞没有再追问孔明。他看向散在山道旁的从者与马匹，等你把话落到眼前。',
+    '张飞没有再追问孔明。他看向散在山道旁的从者与马匹，等刚才那句话落到眼前。',
   ),
   dialogue('line.act4.duty.zhang-fei.001', 'zhang-fei', '光说不算。挑一件你真准备负责的。'),
   dialogue('line.act4.duty.player.quiet', 'player', '我去约束随从，把门前的声息压下来。'),
@@ -146,56 +146,56 @@ export const FIRST_SLICE_LINES = [
     'line.act4.incident.hold.001',
     '童子从门内经过，一名好奇的从者忍不住往前挪，想听清里面的动静。',
   ),
-  dialogue(
+  thought(
     'line.act4.incident.player.quiet-hand',
     'player',
-    '你按住争执，不喝骂，只把两人的位置和轮换说清。',
+    '我先按住争执，不喝骂，只把两人的位置和轮换说清。',
   ),
   dialogue(
     'line.act4.incident.zhang-fei.quiet-hand',
     'zhang-fei',
     '没惊动旁人，也把话说开了。记住，人多时先稳住领头的。',
   ),
-  dialogue(
+  thought(
     'line.act4.incident.player.quiet-split',
     'player',
-    '你把几人分成两组，一组照看马具，一组移到背风处，争执自然散开。',
+    '我把几人分成两组：一组照看马具，一组移到背风处，让争执自然散开。',
   ),
   dialogue('line.act4.incident.zhang-fei.quiet-split', 'zhang-fei', '会给人找事做，比一味压着强。'),
-  dialogue(
+  thought(
     'line.act4.incident.player.lead-horse',
     'player',
-    '你侧身贴近马颈，放松缰绳，把它缓缓牵回平地。',
+    '我侧身贴近马颈，放松缰绳，把它缓缓牵回平地。',
   ),
   dialogue(
     'line.act4.incident.zhang-fei.lead-horse',
     'zhang-fei',
     '手稳。若只顾使蛮劲，它早把人踢翻了。',
   ),
-  dialogue(
+  thought(
     'line.act4.incident.player.check-trail',
     'player',
-    '你先让旁人拉开距离，再清掉落枝，确认路沿没有第二处松塌。',
+    '我先让旁人拉开距离，再清掉落枝，确认路沿没有第二处松塌。',
   ),
   dialogue(
     'line.act4.incident.zhang-fei.check-trail',
     'zhang-fei',
     '先看清再动，也省得同一处再出事。',
   ),
-  dialogue(
+  thought(
     'line.act4.incident.player.stop-servant',
     'player',
-    '你用手势把那人叫回，提醒他守住刘备交代的外侧位置。',
+    '我用手势把那人叫回，提醒他守住刘备交代的外侧位置。',
   ),
   dialogue(
     'line.act4.incident.zhang-fei.stop-servant',
     'zhang-fei',
     '拦得及时。好奇心若越过军令，迟早害人。',
   ),
-  dialogue(
+  thought(
     'line.act4.incident.player.reposition',
     'player',
-    '你不声张，只调整马匹和从者的位置，让门前自然空出一段距离。',
+    '我不声张，只调整马匹和从者的位置，让门前自然空出一段距离。',
   ),
   dialogue('line.act4.incident.zhang-fei.reposition', 'zhang-fei', '没把小事闹大，也守住了线。'),
 
@@ -205,7 +205,7 @@ export const FIRST_SLICE_LINES = [
   ),
   narration(
     'line.act4.awakens.narration.002',
-    '孔明出迎。你与其余从者留在外侧，只看见刘备随他进入草堂。',
+    '孔明出迎。众从者仍留在外侧，只看见刘备随他进入草堂。',
   ),
   dialogue(
     'line.act4.awakens.zhang-fei.001',
@@ -251,7 +251,7 @@ export const FIRST_SLICE_LINES = [
   ),
   narration(
     'line.act4.departure.narration.002',
-    '你收拢人马。史书会记住孔明出山；张飞记住的，却是你方才说过和做过的事。',
+    '人马重新收拢。史书会记住孔明出山；张飞记住的，却是眼前这名亲卫方才说过和做过的事。',
   ),
   dialogue(
     'line.act4.departure.zhang-fei.reliable',

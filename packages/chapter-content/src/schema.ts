@@ -8,14 +8,16 @@ import type {
   InteractionCandidateId,
   JsonValue,
   MatterId,
+  MemorySemanticId,
   RoleId,
   SceneId,
+  EvaluationLevelId,
 } from '@longzhong/contracts';
 
 type Brand<T, Name extends string> = T & { readonly __brand: Name };
 
-export const CONTENT_BUNDLE_SCHEMA_VERSION = 3 as const;
-export const CONTENT_PRESENTATION_SCHEMA_VERSION = 3 as const;
+export const CONTENT_BUNDLE_SCHEMA_VERSION = 4 as const;
+export const CONTENT_PRESENTATION_SCHEMA_VERSION = 4 as const;
 export const CONTENT_LINE_KINDS = ['dialogue', 'narration', 'system', 'thought'] as const;
 export const CONTENT_OPTION_KINDS = ['expression', 'question', 'action', 'continue'] as const;
 export const CONTENT_PAGE_TEMPLATES = ['opening', 'narrative', 'dialogue', 'report'] as const;
@@ -83,6 +85,8 @@ export interface ContentPresentationPhase {
     readonly character: {
       readonly speakerId: ContentSpeakerId;
       readonly surfaceIdentity: string;
+      readonly presenceText: string;
+      readonly observableReaction: string;
       readonly relationshipText: string;
       readonly knownItems: readonly string[];
       readonly knowledgeBoundary: string | null;
@@ -95,6 +99,7 @@ export interface ContentInteractionWindow {
   readonly modes: readonly ContentInteractionMode[];
   readonly audibleSpeakerIds: readonly ContentSpeakerId[];
   readonly candidateIds: readonly InteractionCandidateId[];
+  readonly suggestedCandidateIds: readonly InteractionCandidateId[];
   readonly participation: ContentInteractionParticipation;
   readonly resume: ContentInteractionResume;
   readonly maxAiResponses: number;
@@ -166,6 +171,34 @@ export interface ContentPlayerContext {
 export interface ContentSpeaker {
   readonly speakerId: ContentSpeakerId;
   readonly displayName: string;
+  readonly aiPersona: string;
+  readonly speechStyle: string;
+}
+
+export interface ContentAiFactSelection {
+  readonly value: JsonValue;
+  readonly statement: string;
+}
+
+export interface ContentAiFactDisplay {
+  readonly factId: FactId;
+  readonly selections: readonly ContentAiFactSelection[];
+}
+
+export interface ContentAiMemoryDisplay {
+  readonly semanticId: MemorySemanticId;
+  readonly summary: string;
+}
+
+export interface ContentAiEvaluationDisplay {
+  readonly levelId: EvaluationLevelId;
+  readonly summary: string;
+}
+
+export interface ContentAiContext {
+  readonly factDisplays: readonly ContentAiFactDisplay[];
+  readonly memoryDisplays: readonly ContentAiMemoryDisplay[];
+  readonly evaluationDisplays: readonly ContentAiEvaluationDisplay[];
 }
 
 export interface ContentLine {
@@ -219,4 +252,5 @@ export interface ChapterContentBundle {
   readonly variants: readonly ContentVariant[];
   readonly presentation: ContentPresentationManifest;
   readonly playerContext: ContentPlayerContext;
+  readonly aiContext: ContentAiContext;
 }

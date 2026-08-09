@@ -249,12 +249,14 @@ function PlayingView({
   draft,
   setDraft,
   openSystem,
+  openPeople,
 }: {
   readonly session: Session;
   readonly view: FirstSliceRuntimeView;
   readonly draft: string;
   readonly setDraft: (value: string) => void;
   readonly openSystem: () => void;
+  readonly openPeople: () => void;
 }) {
   const [acknowledgedSequence, setAcknowledgedSequence] = useState<number | null>(null);
   const selectOption = useCallback(
@@ -295,6 +297,7 @@ function PlayingView({
       onRetry={() => void session.retry()}
       onTurnPage={(direction) => void session.turnPage(direction)}
       onReturn={openSystem}
+      onOpenCharacter={openPeople}
     />
   );
 }
@@ -336,10 +339,11 @@ export function App() {
         draft={draft}
         setDraft={setDraft}
         openSystem={() => setActiveTab('system')}
+        openPeople={() => setActiveTab('people')}
       />
     );
   return (
-    <>
+    <div className={`game-book-shell game-book-shell--${session.phase}`}>
       {page}
       <TabRail activeTab={activeTab} onOpenTab={openTab} />
       <BookDrawer
@@ -348,6 +352,6 @@ export function App() {
         draft={draft}
         onClose={() => setActiveTab(null)}
       />
-    </>
+    </div>
   );
 }

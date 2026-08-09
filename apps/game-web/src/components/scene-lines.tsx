@@ -4,7 +4,10 @@ export function SceneLines({ lines }: { readonly lines: readonly FirstSliceRunti
   return (
     <div className="scene-lines">
       {lines.map((line) => (
-        <p className={`scene-line scene-line--${line.kind}`} key={line.lineId}>
+        <p
+          className={`scene-line scene-line--${line.kind} scene-line--${line.speakerName === null ? 'unspoken' : 'spoken'}`}
+          key={line.lineId}
+        >
           {line.speakerName !== null && <strong>{line.speakerName}</strong>}
           <span>{line.text}</span>
         </p>

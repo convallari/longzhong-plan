@@ -13,8 +13,8 @@ function rawBundle(): Record<string, unknown> {
 describe('draft-004 third-visit content bundle', () => {
   it('declares the time-displaced player, nine domain scenes, and versioned interaction content', () => {
     const content = FIRST_VERTICAL_SLICE_CONTENT;
-    expect(content.schemaVersion).toBe(3);
-    expect(content.presentation.schemaVersion).toBe(3);
+    expect(content.schemaVersion).toBe(4);
+    expect(content.presentation.schemaVersion).toBe(4);
     expect(content.contentVersion).toBe('draft-004');
     expect(FIRST_SLICE_CONTENT_VERSION).toBe('draft-004');
     expect(content.entrySceneId).toBe('scene.act4.memory-awakening');
@@ -53,7 +53,7 @@ describe('draft-004 third-visit content bundle', () => {
     expect(text).toContain('自然整衣');
     expect(text).toContain('屏退从人');
     expect(text).toContain('孔明最终应允');
-    expect(text).toContain('你与其余从者留在外侧');
+    expect(text).toContain('众从者仍留在外侧');
   });
 
   it('records future-origin disclosure as an unresolved claim rather than future truth', () => {

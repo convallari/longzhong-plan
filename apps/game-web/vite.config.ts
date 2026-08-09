@@ -1,4 +1,5 @@
 import react from '@vitejs/plugin-react-swc';
+import { readBuildEnvironmentValue } from '@longzhong/config/build-environment';
 import { defineConfig, type Plugin } from 'vite';
 
 const FORBIDDEN_PLAYER_MODULES = ['/apps/dev-studio/', '/tests/', 'test-fixtures'];
@@ -27,6 +28,9 @@ export default defineConfig(({ mode }) => ({
   plugins: [react(), playerBundleBoundary()],
   define: {
     __LONGZHONG_APP_ENVIRONMENT__: JSON.stringify(appEnvironment(mode)),
+    __LONGZHONG_AI_GATEWAY_URL__: JSON.stringify(
+      readBuildEnvironmentValue('LONGZHONG_AI_GATEWAY_URL'),
+    ),
   },
   build: {
     outDir: '../../dist/game-web',

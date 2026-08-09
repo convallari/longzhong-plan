@@ -28,7 +28,7 @@ describe('AI gateway HTTP success paths', () => {
     expect(response.headers.get('access-control-allow-origin')).not.toBe('*');
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(body).toEqual({
-      contractVersion: 2,
+      contractVersion: 3,
       requestId: 'request.gateway.interaction.001',
       candidateId: 'candidate.zhangfei.restate-lord-order',
       confidence: 'high',
@@ -54,7 +54,7 @@ describe('AI gateway HTTP success paths', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toContain('application/x-ndjson');
     expect(records[0]).toMatchObject({
-      contractVersion: 3,
+      contractVersion: 4,
       type: 'start',
       requestId: 'request.gateway.dialogue.001',
     });

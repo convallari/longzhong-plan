@@ -45,6 +45,7 @@ export function buildFirstSliceDialogueRequest(
     speakerId: expression.speakerId,
     candidateId: expression.candidateId,
     visibleFacts: expression.visibleFacts,
+    speakerContext: expression.speakerContext,
     ...(playerText === undefined ? {} : { playerText }),
     maxCharacters: expression.maxCharacters,
   });

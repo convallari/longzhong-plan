@@ -25,6 +25,7 @@ interface ScenePageProps {
   readonly onRetry: () => void;
   readonly onTurnPage: (direction: 'previous' | 'next') => void;
   readonly onReturn: () => void;
+  readonly onOpenCharacter: () => void;
 }
 
 function SceneToolbar({ view, onReturn }: Pick<ScenePageProps, 'view' | 'onReturn'>) {
@@ -35,7 +36,7 @@ function SceneToolbar({ view, onReturn }: Pick<ScenePageProps, 'view' | 'onRetur
   return (
     <header className="book-toolbar">
       <button className="toolbar-button toolbar-button--return" type="button" onClick={onReturn}>
-        <span aria-hidden="true">←</span> 章节目录
+        <span aria-hidden="true">←</span> 返回与系统
       </button>
       <div className="scene-heading">
         <span>{view.page.progressLabel ?? view.chapterSummary.subtitle}</span>
@@ -52,8 +53,14 @@ function StoryPanel({
   view,
   suppressRecentFeedback,
 }: Pick<ScenePageProps, 'view' | 'suppressRecentFeedback'>) {
+  const storyScroll = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (storyScroll.current !== null) {
+      storyScroll.current.scrollTop = storyScroll.current.scrollHeight;
+    }
+  }, [suppressRecentFeedback, view.pagination.spreadId, view.sequence]);
   return (
-    <div className="story-scroll" tabIndex={0}>
+    <div ref={storyScroll} className="story-scroll" tabIndex={0}>
       {!suppressRecentFeedback && view.recentFeedbackLines.length > 0 && (
         <section className="feedback-block" aria-label="刚刚发生">
           <p className="eyebrow">刚刚发生</p>
@@ -159,7 +166,7 @@ function PageTurner({
 function OpeningSpread(props: ScenePageProps) {
   return (
     <section className="opening-layout">
-      <PageVisual view={props.view} />
+      <PageVisual view={props.view} onOpenCharacter={props.onOpenCharacter} />
       <div className="opening-story">
         <StoryPanel view={props.view} suppressRecentFeedback={props.suppressRecentFeedback} />
       </div>
@@ -173,7 +180,7 @@ function OpeningSpread(props: ScenePageProps) {
 function StandardSpread(props: ScenePageProps) {
   return (
     <>
-      <PageVisual view={props.view} />
+      <PageVisual view={props.view} onOpenCharacter={props.onOpenCharacter} />
       <section className={`right-page right-page--${props.view.page.template}`}>
         <StoryPanel view={props.view} suppressRecentFeedback={props.suppressRecentFeedback} />
         <ActionDock {...props} />

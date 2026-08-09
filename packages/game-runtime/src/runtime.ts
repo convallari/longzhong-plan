@@ -37,6 +37,7 @@ import type {
   PresentationCursorPort,
 } from './types';
 import { PRESENTATION_CURSOR_SCHEMA_VERSION } from './types';
+import { speakerContextForAi, visibleFactForAi } from './speaker-context';
 
 export interface FirstSliceRuntimeDependencies {
   readonly savePort: SavePort;
@@ -126,6 +127,7 @@ export class FirstSliceRuntime {
       playerText,
       allowedCandidates,
       visibleFacts: this.visibleFactsForAi(state),
+      speakerContext: speakerContextForAi(state, stableId.character(speakerId)),
     });
   }
 
@@ -147,11 +149,7 @@ export class FirstSliceRuntime {
         factId === FIRST_SLICE_FACT_IDS.playerClaimedFutureOrigin ||
         factId === FIRST_SLICE_FACT_IDS.gateDutyAction;
       return [
-        {
-          key: factId,
-          value,
-          disclosure: playerSupplied ? ('player_supplied' as const) : ('confirmed_result' as const),
-        },
+        visibleFactForAi(state, factId, playerSupplied ? 'player_supplied' : 'confirmed_result'),
       ];
     });
   }
@@ -329,19 +327,16 @@ export class FirstSliceRuntime {
     previousView: FirstSliceRuntimeView,
     candidateId: FirstSliceAiExpression['candidateId'],
   ): FirstSliceAiExpression {
-    const visibleFacts = cue.visibleFactIds.map((factId) => {
-      const value = state.confirmedFacts[factId];
-      if (value === undefined) throw new Error(`AI expression context requires ${factId}`);
-      return {
-        key: factId,
-        value,
-        disclosure:
-          factId === FIRST_SLICE_FACT_IDS.confirmedZhangfeiIntent ||
+    const visibleFacts = cue.visibleFactIds.map((factId) =>
+      visibleFactForAi(
+        state,
+        factId,
+        factId === FIRST_SLICE_FACT_IDS.confirmedZhangfeiIntent ||
           factId === FIRST_SLICE_FACT_IDS.playerClaimedFutureOrigin
-            ? ('player_supplied' as const)
-            : ('confirmed_result' as const),
-      };
-    });
+          ? 'player_supplied'
+          : 'confirmed_result',
+      ),
+    );
     return {
       chapterId: state.chapterId,
       actId: state.actId,
@@ -349,6 +344,7 @@ export class FirstSliceRuntime {
       speakerId: cue.speakerId,
       candidateId,
       visibleFacts,
+      speakerContext: speakerContextForAi(state, cue.speakerId),
       maxCharacters: 180,
     };
   }

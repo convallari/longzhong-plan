@@ -20,7 +20,7 @@ describe('AI gateway provider validation', () => {
   it('rejects a candidate outside the request whitelist without echoing provider data', async () => {
     const provider = new DeterministicProvider();
     provider.intentImplementation = async (request) => ({
-      contractVersion: 2,
+      contractVersion: 3,
       requestId: request.requestId,
       candidateId: 'candidate.hidden.overreach',
       confidence: 'high',
@@ -64,7 +64,7 @@ describe('AI gateway provider validation', () => {
       .fn()
       .mockRejectedValueOnce(new Error('temporary provider failure'))
       .mockImplementation(async (request) => ({
-        contractVersion: 2,
+        contractVersion: 3,
         requestId: request.requestId,
         candidateId: null,
         confidence: 'low',
@@ -81,7 +81,7 @@ describe('AI gateway provider validation', () => {
 
     const invalid = new DeterministicProvider();
     invalid.intentImplementation = vi.fn(async (request) => ({
-      contractVersion: 2,
+      contractVersion: 3,
       requestId: request.requestId,
       candidateId: 'candidate.not.allowed',
       confidence: 'high',
@@ -197,7 +197,7 @@ describe('AI gateway RequestId idempotency', () => {
     provider.intentImplementation = async (request) => {
       await gate;
       return {
-        contractVersion: 2,
+        contractVersion: 3,
         requestId: request.requestId,
         candidateId: null,
         confidence: 'low',
@@ -222,7 +222,7 @@ describe('AI gateway RequestId idempotency', () => {
       .fn()
       .mockRejectedValueOnce(new Error('first call failed'))
       .mockImplementation(async (request) => ({
-        contractVersion: 2,
+        contractVersion: 3,
         requestId: request.requestId,
         candidateId: null,
         confidence: 'low',

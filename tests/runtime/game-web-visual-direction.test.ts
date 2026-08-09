@@ -27,13 +27,15 @@ describe('game-web confirmed C visual direction', () => {
     expect(tokens).toMatch(/--lake:\s*#66aeba/);
   });
 
-  it('keeps C book edges, bookmarks, and full-spread opening structure', () => {
+  it('keeps one physical book edge, a full-height gutter, and edge-bound bookmarks', () => {
     const layout = source('apps/game-web/src/styles/layout.css');
     expect(layout).toContain('-9px 8px 0 #75a6b0');
     expect(layout).toContain('-14px 13px 0 #efb34a');
     expect(layout).toContain('9px 10px 0 #df785d');
-    expect(layout).toMatch(/\.scene-spread--opening::after\s*{\s*display:\s*none;/);
-    expect(layout).toContain('.book-tab-rail');
+    expect(layout).toMatch(/\.book-spread::after\s*{[^}]*top:\s*0;[^}]*bottom:\s*0;/s);
+    expect(layout).toMatch(
+      /\.book-tab-rail\s*{[^}]*position:\s*absolute;[^}]*left:\s*calc\(100% - 2px\);/s,
+    );
   });
 
   it('keeps the single opening action coral when hovered', () => {
@@ -41,5 +43,24 @@ describe('game-web confirmed C visual direction', () => {
     expect(components).toMatch(
       /\.choice-button--primary:hover\s*{[^}]*background:\s*linear-gradient\([^}]*#d95747/s,
     );
+  });
+
+  it('reserves the dialogue name column for spoken lines instead of squeezing narration', () => {
+    const component = source('apps/game-web/src/components/scene-lines.tsx');
+    const layout = source('apps/game-web/src/styles/layout.css');
+    expect(component).toContain("line.speakerName === null ? 'unspoken' : 'spoken'");
+    expect(layout).toMatch(
+      /\.scene-spread--dialogue \.story-scroll \.scene-line--spoken\s*{[^}]*grid-template-columns:\s*4\.6em 1fr;/s,
+    );
+    expect(layout).not.toMatch(
+      /\.scene-spread--dialogue \.story-scroll \.scene-line\s*{[^}]*grid-template-columns:/s,
+    );
+  });
+
+  it('opens a new character turn at the latest line on shorter book spreads', () => {
+    const component = source('apps/game-web/src/components/scene-page.tsx');
+    expect(component).toContain('storyScroll.current.scrollHeight');
+    expect(component).toContain('view.pagination.spreadId');
+    expect(component).toContain('view.sequence');
   });
 });

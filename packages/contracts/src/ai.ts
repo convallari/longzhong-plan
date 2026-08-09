@@ -9,8 +9,20 @@ import type {
   SceneId,
 } from './ids';
 import { stableId } from './ids';
-import type { JsonValue } from './json';
-import { parseJsonValue } from './json';
+import {
+  parseAiSpeakerContext,
+  parseAiVisibleFacts,
+  type AiSpeakerContext,
+  type AiVisibleFact,
+} from './ai-context';
+export { AI_FACT_DISCLOSURES } from './ai-context';
+export type {
+  AiFactDisclosure,
+  AiSpeakerContext,
+  AiSpeakerMemory,
+  AiSpeakerOpenMatter,
+  AiVisibleFact,
+} from './ai-context';
 import {
   assertExactKeys,
   readArray,
@@ -20,25 +32,17 @@ import {
   readString,
 } from './validation';
 
-export const AI_INTENT_CONTRACT_VERSION = 1 as const;
-export const AI_INTERACTION_CONTRACT_VERSION = 2 as const;
-export const AI_DIALOGUE_CONTRACT_VERSION = 3 as const;
+export const AI_INTENT_CONTRACT_VERSION = 2 as const;
+export const AI_INTERACTION_CONTRACT_VERSION = 3 as const;
+export const AI_DIALOGUE_CONTRACT_VERSION = 4 as const;
 export const AI_EMOTIONS = ['neutral', 'warm', 'firm', 'concerned', 'surprised'] as const;
 export const AI_CONFIDENCE_LEVELS = ['low', 'medium', 'high'] as const;
-export const AI_FACT_DISCLOSURES = ['public', 'player_supplied', 'confirmed_result'] as const;
 export const AI_INTERACTION_CANDIDATE_KINDS = ['expression', 'question', 'action'] as const;
 export const MAX_AI_PLAYER_TEXT_LENGTH = 280;
 
 export type AiEmotion = (typeof AI_EMOTIONS)[number];
 export type AiConfidence = (typeof AI_CONFIDENCE_LEVELS)[number];
-export type AiFactDisclosure = (typeof AI_FACT_DISCLOSURES)[number];
 export type AiInteractionCandidateKind = (typeof AI_INTERACTION_CANDIDATE_KINDS)[number];
-
-export interface AiVisibleFact {
-  readonly key: FactId;
-  readonly value: JsonValue;
-  readonly disclosure: AiFactDisclosure;
-}
 
 export interface AiAllowedIntent {
   readonly intentId: IntentId;
@@ -82,6 +86,7 @@ export interface AiInteractionCandidateRequest {
   readonly playerText: string;
   readonly allowedCandidates: readonly AiAllowedInteractionCandidate[];
   readonly visibleFacts: readonly AiVisibleFact[];
+  readonly speakerContext: AiSpeakerContext;
 }
 
 export interface AiInteractionCandidateResponse {
@@ -100,6 +105,7 @@ export interface AiDialogueRequest {
   readonly speakerId: CharacterId;
   readonly candidateId: InteractionCandidateId;
   readonly visibleFacts: readonly AiVisibleFact[];
+  readonly speakerContext: AiSpeakerContext;
   readonly playerText?: string;
   readonly maxCharacters: number;
 }
@@ -142,28 +148,6 @@ function assertUnique(values: readonly string[], context: string): void {
   }
 }
 
-function parseVisibleFact(value: unknown, index: number, contextRoot: string): AiVisibleFact {
-  const context = `${contextRoot}[${index}]`;
-  const object = readObject(value, context);
-  assertExactKeys(object, ['key', 'value', 'disclosure'], context);
-  return {
-    key: stableId.fact(object.key),
-    value: parseJsonValue(object.value, `${context}.value`),
-    disclosure: readEnum(object.disclosure, AI_FACT_DISCLOSURES, `${context}.disclosure`),
-  };
-}
-
-function parseVisibleFacts(value: unknown, context: string): readonly AiVisibleFact[] {
-  const facts = readArray(value, context, { maxLength: 32 }).map((item, index) =>
-    parseVisibleFact(item, index, context),
-  );
-  assertUnique(
-    facts.map((fact) => fact.key),
-    context,
-  );
-  return facts;
-}
-
 function parseLocation(object: Record<string, unknown>, context: string) {
   return {
     requestId: stableId.request(object.requestId),
@@ -171,7 +155,7 @@ function parseLocation(object: Record<string, unknown>, context: string) {
     actId: stableId.act(object.actId),
     sceneId: stableId.scene(object.sceneId),
     speakerId: stableId.character(object.speakerId),
-    visibleFacts: parseVisibleFacts(object.visibleFacts, `${context}.visibleFacts`),
+    visibleFacts: parseAiVisibleFacts(object.visibleFacts, `${context}.visibleFacts`),
   };
 }
 
@@ -284,6 +268,7 @@ export function parseAiInteractionCandidateRequest(value: unknown): AiInteractio
       'playerText',
       'allowedCandidates',
       'visibleFacts',
+      'speakerContext',
     ],
     context,
   );
@@ -307,6 +292,7 @@ export function parseAiInteractionCandidateRequest(value: unknown): AiInteractio
       maxLength: MAX_AI_PLAYER_TEXT_LENGTH,
     }),
     allowedCandidates,
+    speakerContext: parseAiSpeakerContext(object.speakerContext),
   };
 }
 
@@ -375,6 +361,7 @@ export function parseAiDialogueRequest(value: unknown): AiDialogueRequest {
       'speakerId',
       'candidateId',
       'visibleFacts',
+      'speakerContext',
       'playerText',
       'maxCharacters',
     ],
@@ -388,6 +375,7 @@ export function parseAiDialogueRequest(value: unknown): AiDialogueRequest {
     contractVersion: AI_DIALOGUE_CONTRACT_VERSION,
     ...parseLocation(object, context),
     candidateId: stableId.interactionCandidate(object.candidateId),
+    speakerContext: parseAiSpeakerContext(object.speakerContext),
     maxCharacters: readInteger(object.maxCharacters, `${context}.maxCharacters`, {
       min: 40,
       max: 800,

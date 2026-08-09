@@ -56,7 +56,7 @@ describe('first-slice AI candidate projection', () => {
       '我像是从后世来的，但眼下先照主公的命令做事。',
     );
 
-    expect(request.contractVersion).toBe(2);
+    expect(request.contractVersion).toBe(3);
     expect(request.speakerId).toBe('zhang-fei');
     expect(request.allowedCandidates).toHaveLength(7);
     expect(request.allowedCandidates.map((candidate) => candidate.kind)).toContain('question');
@@ -65,6 +65,13 @@ describe('first-slice AI candidate projection', () => {
       FIRST_SLICE_FACT_IDS.fireThreatRestrainedByGuanyu,
       FIRST_SLICE_FACT_IDS.noFire,
     ]);
+    expect(request.speakerContext.memories.map((memory) => memory.semanticId)).toEqual([
+      'memory-semantic.zhangfei-restrained-at-cottage',
+    ]);
+    expect(request.speakerContext.knownFacts.map((fact) => fact.statement)).toContain(
+      '草庐没有起火。',
+    );
+    expect(JSON.stringify(request.speakerContext)).not.toContain('后世');
     expect(JSON.stringify(request)).not.toContain('private-counsel');
   });
 
@@ -75,7 +82,7 @@ describe('first-slice AI candidate projection', () => {
       '我来自后世。',
     );
     const response = {
-      contractVersion: 2,
+      contractVersion: 3,
       requestId: request.requestId,
       candidateId: 'interaction-candidate.zhangfei.claim-future-origin',
       confidence: 'high',
@@ -121,9 +128,20 @@ describe('first-slice AI expression projection', () => {
       'request.ai-request.dialogue',
       '我来自后世。',
     );
-    expect(dialogue.contractVersion).toBe(3);
+    expect(dialogue.contractVersion).toBe(4);
     expect(dialogue.candidateId).toBe(futureOption.candidateId);
     expect(dialogue.maxCharacters).toBe(180);
+    expect(dialogue.speakerContext.memories.map((memory) => memory.semanticId)).toEqual([
+      'memory-semantic.zhangfei-restrained-at-cottage',
+      'memory-semantic.zhangfei-heard-future-origin-claim',
+    ]);
+    expect(dialogue.speakerContext.currentDisposition).toContain('警惕');
+    expect(dialogue.speakerContext.openMatters).toEqual([
+      expect.objectContaining({ matterId: 'matter.zhangfei.future-origin-claim' }),
+    ]);
+    expect(dialogue.speakerContext.knownFacts.map((fact) => fact.statement)).toContain(
+      '这名亲卫自称来自后世；此说法尚无证据。',
+    );
     expect(JSON.stringify(await port.read(slotId))).not.toContain('我来自后世');
     expect(result.view.openMatters).toHaveLength(1);
   });

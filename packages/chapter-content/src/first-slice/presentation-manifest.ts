@@ -16,12 +16,14 @@ function window(
   participation: 'optional' | 'required',
   freeText = false,
   maxAiResponses = 0,
+  suggestedCandidates: readonly string[] = candidates.slice(0, 4),
 ) {
   return {
     windowId: id,
     modes,
     audibleSpeakerIds: speakers,
     candidateIds: candidates,
+    suggestedCandidateIds: suggestedCandidates,
     participation,
     resume: 'stay' as const,
     maxAiResponses,
@@ -30,7 +32,7 @@ function window(
 }
 
 export const FIRST_SLICE_PRESENTATION = {
-  schemaVersion: 3,
+  schemaVersion: 4,
   phases: [
     {
       phaseId: 'presentation-phase.act4.memory-awakening',
@@ -171,6 +173,11 @@ export const FIRST_SLICE_PRESENTATION = {
         'required',
         true,
         1,
+        [
+          'interaction-candidate.zhangfei.restate-order',
+          'interaction-candidate.zhangfei.reserve-judgment',
+          'interaction-candidate.zhangfei.remain-silent',
+        ],
       ),
       page: {
         template: 'dialogue',
@@ -180,6 +187,8 @@ export const FIRST_SLICE_PRESENTATION = {
         character: {
           speakerId: 'zhang-fei',
           surfaceIdentity: '刘备义弟、军中猛将',
+          presenceText: '张飞从门首折回外侧，横在山风里，仍压着替兄长不平的火气。',
+          observableReaction: '他眉峰紧锁，话落后没有移开目光，显然在等一个不敷衍的回答。',
           relationshipText: '他知道你是随行亲卫，正在判断你会如何站住自己的位置。',
           knownItems: ['心疼兄长屈礼', '关羽已经劝住他', '你刚刚领到外侧职责'],
           knowledgeBoundary: null,
@@ -216,6 +225,8 @@ export const FIRST_SLICE_PRESENTATION = {
         character: {
           speakerId: 'zhang-fei',
           surfaceIdentity: '刘备义弟、军中猛将',
+          presenceText: '张飞把视线从你移向人马，侧身让出通往外侧空地的位置。',
+          observableReaction: '他没有催促，只用下巴点了点散开的随从，等你把刚才的话落到行动。',
           relationshipText: '他已经听见你的回应，正看你怎样行动。',
           knownItems: ['你刚才说出口的话', '你接下来的实际行动'],
           knowledgeBoundary: null,
@@ -465,6 +476,8 @@ export const FIRST_SLICE_PRESENTATION = {
         character: {
           speakerId: 'zhang-fei',
           surfaceIdentity: '刘备义弟、军中猛将',
+          presenceText: '归途将启，张飞牵马立在近旁，回头把你从人群里认了出来。',
+          observableReaction: '他的语气仍硬，目光却会在你说过、做过的事情上停一下。',
           relationshipText: '他按你说过、做过的事留下了一段可延续的判断。',
           knownItems: ['你的明确回应', '你选择的职责', '你处理小状况的方法'],
           knowledgeBoundary: null,

@@ -17,7 +17,7 @@ import type {
   ContentRecapLineSelector,
 } from './schema';
 
-type ContentCatalog = Omit<ChapterContentBundle, 'playerContext' | 'presentation'>;
+type ContentCatalog = Omit<ChapterContentBundle, 'aiContext' | 'playerContext' | 'presentation'>;
 
 function lineId(value: unknown, context: string): ContentLineId {
   const id = parseStableId<'ContentLineId'>(value, context);
