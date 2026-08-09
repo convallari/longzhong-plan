@@ -351,6 +351,12 @@ button:disabled {
   box-shadow: 0 6px 0 #b9473b;
 }
 
+.choice-button--primary:hover {
+  border-color: #b9473b;
+  color: var(--on-action);
+  background: linear-gradient(180deg, #f27b5e, #d95747);
+}
+
 .choice-button small {
   color: var(--muted);
 }

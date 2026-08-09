@@ -35,4 +35,11 @@ describe('game-web confirmed C visual direction', () => {
     expect(layout).toMatch(/\.scene-spread--opening::after\s*{\s*display:\s*none;/);
     expect(layout).toContain('.book-tab-rail');
   });
+
+  it('keeps the single opening action coral when hovered', () => {
+    const components = source('apps/game-web/src/styles/components.css');
+    expect(components).toMatch(
+      /\.choice-button--primary:hover\s*{[^}]*background:\s*linear-gradient\([^}]*#d95747/s,
+    );
+  });
 });
