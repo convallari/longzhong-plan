@@ -166,6 +166,32 @@ function ActionDock(props: ScenePageProps) {
   );
 }
 
+function OpeningSpread(props: ScenePageProps) {
+  return (
+    <section className="opening-layout">
+      <PageVisual view={props.view} />
+      <div className="opening-story">
+        <StoryPanel view={props.view} suppressRecentFeedback={props.suppressRecentFeedback} />
+      </div>
+      <div className="opening-actions">
+        <ActionDock {...props} />
+      </div>
+    </section>
+  );
+}
+
+function StandardSpread(props: ScenePageProps) {
+  return (
+    <>
+      <PageVisual view={props.view} />
+      <section className={`right-page right-page--${props.view.page.template}`}>
+        <StoryPanel view={props.view} suppressRecentFeedback={props.suppressRecentFeedback} />
+        <ActionDock {...props} />
+      </section>
+    </>
+  );
+}
+
 export function ScenePage(props: ScenePageProps) {
   return (
     <BookFrame
@@ -173,11 +199,11 @@ export function ScenePage(props: ScenePageProps) {
       className={`scene-spread scene-spread--${props.view.page.template}`}
     >
       <SceneToolbar view={props.view} onReturn={props.onReturn} />
-      <PageVisual view={props.view} />
-      <section className={`right-page right-page--${props.view.page.template}`}>
-        <StoryPanel view={props.view} suppressRecentFeedback={props.suppressRecentFeedback} />
-        <ActionDock {...props} />
-      </section>
+      {props.view.page.template === 'opening' ? (
+        <OpeningSpread {...props} />
+      ) : (
+        <StandardSpread {...props} />
+      )}
       <TabRail
         onOpenDuties={props.onOpenDuties}
         onOpenRecap={props.onOpenRecap}

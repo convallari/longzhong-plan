@@ -1,22 +1,26 @@
 :root {
-  color: #17382f;
-  background: #273f37;
+  color: #3b332c;
+  background: #f3c996;
   font-family: 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif;
   font-synthesis: none;
-  --ink: #17382f;
-  --muted: #5d6d64;
-  --line: #aab5a8;
-  --paper: #f7f1df;
-  --paper-deep: #e9dfc6;
-  --panel: #e6eadb;
-  --panel-strong: #a7b9a3;
-  --action: #1d5142;
-  --on-action: #fffdf3;
-  --focus: #087273;
-  --error: #a24c42;
-  --warning: #a77633;
-  --progress: #397b77;
-  --shadow: 0 28px 70px rgb(10 28 23 / 38%);
+  --ink: #3b332c;
+  --muted: #7c7063;
+  --line: #d8bfa5;
+  --paper: #fffdf5;
+  --paper-deep: #f4e6ce;
+  --panel: #fff0cf;
+  --panel-strong: #e9c27e;
+  --action: #e7694f;
+  --on-action: #fffdf7;
+  --focus: #347e87;
+  --error: #c64f52;
+  --warning: #d38a36;
+  --progress: #3f8e8b;
+  --sunny: #f3b942;
+  --leaf: #80aa5c;
+  --lake: #66aeba;
+  --coral: #e96f57;
+  --shadow: 0 34px 72px rgb(102 66 32 / 25%);
 }
 
 * {
@@ -36,8 +40,9 @@ body {
   min-height: 540px;
   overflow: hidden;
   background:
-    radial-gradient(circle at 50% 15%, rgb(138 169 146 / 32%), transparent 46%),
-    linear-gradient(145deg, #1f342e, #3e574c 55%, #213932);
+    radial-gradient(circle at 13% 18%, rgb(255 243 175 / 78%) 0 7%, transparent 23%),
+    radial-gradient(circle at 86% 12%, rgb(190 231 224 / 72%) 0 8%, transparent 25%),
+    linear-gradient(145deg, #f9e6bb 0%, #f3c996 44%, #d8a77d 100%);
 }
 
 button,
@@ -54,7 +59,7 @@ textarea:focus-visible,
 [tabindex]:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
-  box-shadow: 0 0 0 6px var(--paper);
+  box-shadow: 0 0 0 6px rgb(255 249 209 / 90%);
 }
 
 @media (prefers-reduced-motion: reduce) {

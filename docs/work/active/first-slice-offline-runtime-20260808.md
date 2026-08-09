@@ -17,7 +17,7 @@
 - ADR-0002、ADR-0003、ADR-0005、ADR-0007、ADR-0008
 - `docs/design/UI_FOUNDATION.md`
 - `docs/design/UI_GRAYBOX_SPEC.md`
-- `docs/design/UI_VISUAL_TOKENS_V1.md`
+- `docs/design/UI_VISUAL_TOKENS_V2.md`（现行；v1已撤销为历史记录）
 - `docs/design/FIRST_VERTICAL_SLICE_CONTENT_CONTRACT.md`
 - `docs/design/FIRST_VERTICAL_SLICE_SCRIPT_V0_1.md`
 

@@ -31,7 +31,8 @@
 | 2026-08-07 | 已接受 | 暂不安排AI最好/中间/最差整章试玩；自动测试聚焦确定性高风险   | `docs/qa/TEST_STRATEGY.md`                           |
 | 2026-08-07 | 已接受 | 小游戏独立开发测试；主工程前期只保留宿主与标准结果接口       | `docs/architecture/MINIGAME_INTEGRATION_BOUNDARY.md` |
 | 2026-08-07 | 已接受 | 外部人类同事制作插图；项目AI只负责需求、验收、处理与接入     | `docs/product/SOURCE_OF_TRUTH.md`                    |
-| 2026-08-07 | 已接受 | A“清朗册页”确认为UI主方向并冻结第一批视觉语义令牌            | `docs/design/UI_VISUAL_TOKENS_V1.md`                 |
+| 2026-08-07 | 已撤销 | A“清朗册页”曾记录为UI主方向；2026-08-09由负责人明确纠正      | `docs/design/UI_VISUAL_TOKENS_V1.md`                 |
 | 2026-08-08 | 已撤销 | 首个切片采用第三幕匿名相见到第四幕回收；已由后续决定替代     | `docs/design/FIRST_VERTICAL_SLICE_PROPOSAL.md`       |
 | 2026-08-08 | 已接受 | 首个正式切片改为原著第三顾，首个真实AI互动对象为张飞         | `docs/design/FIRST_VERTICAL_SLICE_PROPOSAL.md`       |
 | 2026-08-08 | 已接受 | AI只提候选意图；玩家确认并由规则保存后，AI才生成人物表达     | ADR-0009                                             |
+| 2026-08-09 | 已接受 | C“明朗绘册”为唯一正式UI方向，A仅保留历史对照                 | `docs/design/UI_VISUAL_TOKENS_V2.md`                 |

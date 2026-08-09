@@ -72,6 +72,30 @@ function SlotCard({
   );
 }
 
+function DirectoryToolbar() {
+  return (
+    <header className="directory-toolbar">
+      <span>第三十五回—第三十九回</span>
+      <strong>序章 · 新野</strong>
+    </header>
+  );
+}
+
+function DirectoryHero() {
+  return (
+    <figure className="directory-hero media-slot" aria-label="新野晴日与隆中山野建立图">
+      <div className="media-slot__wash" aria-hidden="true">
+        <span>隆</span>
+        <span>中</span>
+      </div>
+      <figcaption>
+        <span className="eyebrow">序言建立图</span>
+        <span>正式插图未交付时，保留已确认的大图安全区。</span>
+      </figcaption>
+    </figure>
+  );
+}
+
 export function ChapterDirectory({
   slots,
   busy,
@@ -89,19 +113,14 @@ export function ChapterDirectory({
   return (
     <main className="book-stage" aria-labelledby="chapterTitle" aria-busy={busy}>
       <section className="book-spread directory-spread">
+        <DirectoryToolbar />
+        <DirectoryHero />
         <div className="directory-intro">
           <p className="chapter-number">章一 · 新野</p>
           <h1 id="chapterTitle">隆中对</h1>
           <p className="lead-copy">
             天下纷争未定，第三次访贤将近。你会从一项明确交办开始，让人物记住你真正做过的事。
           </p>
-          <button
-            className={`${preferredSlot === undefined ? 'primary-button' : 'secondary-button'} start-button`}
-            disabled={busy}
-            onClick={onStart}
-          >
-            {busy ? '正在准备…' : '开始新经历'}
-          </button>
         </div>
         <div className="directory-saves" aria-label="已有进度">
           <header>
@@ -131,6 +150,15 @@ export function ChapterDirectory({
               ))
             )}
           </div>
+        </div>
+        <div className="directory-actions">
+          <button
+            className={`${preferredSlot === undefined ? 'primary-button' : 'secondary-button'} start-button`}
+            disabled={busy}
+            onClick={onStart}
+          >
+            {busy ? '正在准备…' : '进入新野'}
+          </button>
         </div>
       </section>
     </main>
