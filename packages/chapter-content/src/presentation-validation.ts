@@ -20,6 +20,7 @@ import type {
   ContentPresentationManifest,
   ContentPresentationPhase,
   ContentPresentationPhaseId,
+  ContentInteractionWindow,
   ContentSpeakerId,
   ContentVariantId,
   ContentVariantSelection,
@@ -27,6 +28,9 @@ import type {
 } from './schema';
 import {
   CONTENT_MEDIA_ASPECT_RATIOS,
+  CONTENT_INTERACTION_MODES,
+  CONTENT_INTERACTION_PARTICIPATION,
+  CONTENT_INTERACTION_RESUME,
   CONTENT_PAGE_TEMPLATES,
   CONTENT_PRESENTATION_SCHEMA_VERSION,
 } from './schema';
@@ -42,6 +46,71 @@ function presentationPhaseId(value: unknown): ContentPresentationPhaseId {
     throw new TypeError("ContentPresentationPhase.phaseId must start with 'presentation-phase.'");
   }
   return id;
+}
+
+function parseInteractionWindow(value: unknown, context: string): ContentInteractionWindow {
+  const object = readObject(value, context);
+  assertExactKeys(
+    object,
+    [
+      'windowId',
+      'modes',
+      'audibleSpeakerIds',
+      'candidateIds',
+      'participation',
+      'resume',
+      'maxAiResponses',
+      'freeText',
+    ],
+    context,
+  );
+  const windowId = contentId<'ContentInteractionWindowId'>(
+    object.windowId,
+    `${context}.windowId`,
+    'interaction-window.',
+  );
+  const modes = readArray(object.modes, `${context}.modes`, {
+    minLength: 1,
+    maxLength: CONTENT_INTERACTION_MODES.length,
+  }).map((mode, index) => readEnum(mode, CONTENT_INTERACTION_MODES, `${context}.modes[${index}]`));
+  const audibleSpeakerIds = readArray(object.audibleSpeakerIds, `${context}.audibleSpeakerIds`, {
+    maxLength: 12,
+  }).map((speakerId, index) =>
+    parseStableId<'ContentSpeakerId'>(speakerId, `${context}.audibleSpeakerIds[${index}]`),
+  );
+  const candidateIds = readArray(object.candidateIds, `${context}.candidateIds`, {
+    maxLength: 20,
+  }).map((candidateId) => stableId.interactionCandidate(candidateId));
+  if (new Set(modes).size !== modes.length) {
+    throw new TypeError(`${context}.modes must not contain duplicates`);
+  }
+  if (new Set(audibleSpeakerIds).size !== audibleSpeakerIds.length) {
+    throw new TypeError(`${context}.audibleSpeakerIds must not contain duplicates`);
+  }
+  if (new Set(candidateIds).size !== candidateIds.length) {
+    throw new TypeError(`${context}.candidateIds must not contain duplicates`);
+  }
+  const freeText = readBoolean(object.freeText, `${context}.freeText`);
+  if (freeText && audibleSpeakerIds.length === 0) {
+    throw new TypeError(`${context}.freeText requires at least one audible speaker`);
+  }
+  return {
+    windowId,
+    modes,
+    audibleSpeakerIds,
+    candidateIds,
+    participation: readEnum(
+      object.participation,
+      CONTENT_INTERACTION_PARTICIPATION,
+      `${context}.participation`,
+    ),
+    resume: readEnum(object.resume, CONTENT_INTERACTION_RESUME, `${context}.resume`),
+    maxAiResponses: readInteger(object.maxAiResponses, `${context}.maxAiResponses`, {
+      min: 0,
+      max: 4,
+    }),
+    freeText,
+  };
 }
 
 function contentId<Name extends string>(value: unknown, context: string, prefix: string) {
@@ -210,12 +279,14 @@ function parsePhase(value: unknown, index: number): ContentPresentationPhase {
     object,
     [
       'phaseId',
+      'spreadId',
       'sceneId',
       'conditions',
       'lineIds',
       'choiceSetIds',
       'variantIds',
       'variantSelectors',
+      'interactionWindow',
       'page',
     ],
     context,
@@ -236,6 +307,7 @@ function parsePhase(value: unknown, index: number): ContentPresentationPhase {
   }
   return {
     phaseId: presentationPhaseId(object.phaseId),
+    spreadId: contentId<'ContentSpreadId'>(object.spreadId, `${context}.spreadId`, 'spread.'),
     sceneId: stableId.scene(object.sceneId),
     conditions,
     lineIds: parseIdArray<'ContentLineId'>(object.lineIds, `${context}.lineIds`, 'line.'),
@@ -250,6 +322,10 @@ function parsePhase(value: unknown, index: number): ContentPresentationPhase {
       'variant.',
     ),
     variantSelectors,
+    interactionWindow: parseInteractionWindow(
+      object.interactionWindow,
+      `${context}.interactionWindow`,
+    ),
     page: parsePage(object.page, `${context}.page`),
   };
 }
@@ -265,77 +341,109 @@ function playerContextLineIds(context: ContentPlayerContext): readonly ContentLi
   ];
 }
 
+interface ReferenceValidationState {
+  readonly sceneMap: ReadonlyMap<string, ContentCatalog['scenes'][number]>;
+  readonly choiceMap: ReadonlyMap<string, ContentCatalog['choiceSets'][number]>;
+  readonly variantMap: ReadonlyMap<string, ContentCatalog['variants'][number]>;
+  readonly referencedChoiceSets: Set<ContentChoiceSetId>;
+  readonly referencedVariants: Set<ContentVariantId>;
+  readonly coveredLines: Set<ContentLineId>;
+  readonly primaryLines: Set<ContentLineId>;
+  readonly speakerIds: ReadonlySet<ContentSpeakerId>;
+}
+
+function validatePhaseReference(
+  phase: ContentPresentationPhase,
+  state: ReferenceValidationState,
+): void {
+  const scene = state.sceneMap.get(phase.sceneId);
+  if (!scene) throw new TypeError(`${phase.phaseId} references an unknown scene`);
+  if (phase.page.character !== null && !state.speakerIds.has(phase.page.character.speakerId)) {
+    throw new TypeError(`${phase.phaseId} references an unknown page character`);
+  }
+  for (const speakerId of phase.interactionWindow.audibleSpeakerIds) {
+    if (!state.speakerIds.has(speakerId)) {
+      throw new TypeError(`${phase.interactionWindow.windowId} references an unknown speaker`);
+    }
+  }
+  const phaseOptions = phase.choiceSetIds.flatMap(
+    (choiceSetId) => state.choiceMap.get(choiceSetId)?.options ?? [],
+  );
+  for (const candidateId of phase.interactionWindow.candidateIds) {
+    if (!phaseOptions.some((option) => option.candidateId === candidateId)) {
+      throw new TypeError(
+        `${phase.interactionWindow.windowId} references unavailable ${candidateId}`,
+      );
+    }
+  }
+  for (const lineId of phase.lineIds) {
+    if (!scene.lineIds.includes(lineId)) throw new TypeError(`${lineId} is outside its scene`);
+    state.coveredLines.add(lineId);
+    state.primaryLines.add(lineId);
+  }
+  for (const choiceSetId of phase.choiceSetIds) {
+    const choiceSet = state.choiceMap.get(choiceSetId);
+    if (!choiceSet || choiceSet.sceneId !== phase.sceneId) {
+      throw new TypeError(`${choiceSetId} is outside its scene`);
+    }
+    state.referencedChoiceSets.add(choiceSetId);
+    for (const id of choiceSet.options.flatMap((option) => option.lineIds)) {
+      state.coveredLines.add(id);
+      state.primaryLines.add(id);
+    }
+  }
+  const variantIds = [
+    ...phase.variantIds,
+    ...phase.variantSelectors.flatMap((selector) =>
+      selector.selections.map((selection) => selection.variantId),
+    ),
+  ];
+  for (const variantId of variantIds) {
+    const variant = state.variantMap.get(variantId);
+    if (!variant || variant.sceneId !== phase.sceneId) {
+      throw new TypeError(`${variantId} is outside its scene`);
+    }
+    state.referencedVariants.add(variantId);
+    for (const id of variant.lineIds) {
+      state.coveredLines.add(id);
+      state.primaryLines.add(id);
+    }
+  }
+}
+
 function validatePhaseReferences(
   manifest: ContentPresentationManifest,
   catalog: ContentCatalog,
   playerContext: ContentPlayerContext,
 ) {
-  const sceneMap = new Map(catalog.scenes.map((scene) => [scene.sceneId, scene]));
-  const choiceMap = new Map(
-    catalog.choiceSets.map((choiceSet) => [choiceSet.choiceSetId, choiceSet]),
-  );
-  const variantMap = new Map(catalog.variants.map((variant) => [variant.variantId, variant]));
-  const referencedChoiceSets = new Set<ContentChoiceSetId>();
-  const referencedVariants = new Set<ContentVariantId>();
   const contextLines = new Set<ContentLineId>(playerContextLineIds(playerContext));
-  const coveredLines = new Set<ContentLineId>(contextLines);
-  const primaryLines = new Set<ContentLineId>();
-  const speakerIds = new Set<ContentSpeakerId>(
-    catalog.speakers.map((speaker) => speaker.speakerId),
-  );
-
-  for (const phase of manifest.phases) {
-    const scene = sceneMap.get(phase.sceneId);
-    if (!scene) throw new TypeError(`${phase.phaseId} references an unknown scene`);
-    if (phase.page.character !== null && !speakerIds.has(phase.page.character.speakerId)) {
-      throw new TypeError(`${phase.phaseId} references an unknown page character`);
-    }
-    for (const lineId of phase.lineIds) {
-      if (!scene.lineIds.includes(lineId)) throw new TypeError(`${lineId} is outside its scene`);
-      coveredLines.add(lineId);
-      primaryLines.add(lineId);
-    }
-    for (const choiceSetId of phase.choiceSetIds) {
-      const choiceSet = choiceMap.get(choiceSetId);
-      if (!choiceSet || choiceSet.sceneId !== phase.sceneId) {
-        throw new TypeError(`${choiceSetId} is outside its scene`);
-      }
-      referencedChoiceSets.add(choiceSetId);
-      choiceSet.options
-        .flatMap((option) => option.lineIds)
-        .forEach((id) => {
-          coveredLines.add(id);
-          primaryLines.add(id);
-        });
-    }
-    const variantIds = [
-      ...phase.variantIds,
-      ...phase.variantSelectors.flatMap((selector) =>
-        selector.selections.map((selection) => selection.variantId),
-      ),
-    ];
-    for (const variantId of variantIds) {
-      const variant = variantMap.get(variantId);
-      if (!variant || variant.sceneId !== phase.sceneId) {
-        throw new TypeError(`${variantId} is outside its scene`);
-      }
-      referencedVariants.add(variantId);
-      variant.lineIds.forEach((id) => {
-        coveredLines.add(id);
-        primaryLines.add(id);
-      });
-    }
-  }
+  const state: ReferenceValidationState = {
+    sceneMap: new Map(catalog.scenes.map((scene) => [scene.sceneId, scene])),
+    choiceMap: new Map(catalog.choiceSets.map((choiceSet) => [choiceSet.choiceSetId, choiceSet])),
+    variantMap: new Map(catalog.variants.map((variant) => [variant.variantId, variant])),
+    referencedChoiceSets: new Set(),
+    referencedVariants: new Set(),
+    coveredLines: new Set(contextLines),
+    primaryLines: new Set(),
+    speakerIds: new Set(catalog.speakers.map((speaker) => speaker.speakerId)),
+  };
+  manifest.phases.forEach((phase) => validatePhaseReference(phase, state));
 
   for (const lineId of contextLines) {
-    if (primaryLines.has(lineId)) {
+    if (state.primaryLines.has(lineId)) {
       throw new TypeError(
         `${lineId} cannot belong to both player context and primary presentation`,
       );
     }
   }
 
-  validateCoverage(catalog, manifest, referencedChoiceSets, referencedVariants, coveredLines);
+  validateCoverage(
+    catalog,
+    manifest,
+    state.referencedChoiceSets,
+    state.referencedVariants,
+    state.coveredLines,
+  );
 }
 
 function validateCoverage(
@@ -372,11 +480,7 @@ export function parseContentPresentation(
   playerContext: ContentPlayerContext,
 ): ContentPresentationManifest {
   const object = readObject(value, 'ContentPresentationManifest');
-  assertExactKeys(
-    object,
-    ['schemaVersion', 'freeTextSceneIds', 'phases'],
-    'ContentPresentationManifest',
-  );
+  assertExactKeys(object, ['schemaVersion', 'phases'], 'ContentPresentationManifest');
   const version = readInteger(object.schemaVersion, 'ContentPresentationManifest.schemaVersion');
   if (version !== CONTENT_PRESENTATION_SCHEMA_VERSION) {
     throw new RangeError(`Unsupported content presentation schema version: ${version}`);
@@ -388,21 +492,14 @@ export function parseContentPresentation(
   if (new Set(phases.map((phase) => phase.phaseId)).size !== phases.length) {
     throw new TypeError('ContentPresentationManifest.phases must not contain duplicate IDs');
   }
-  const freeTextSceneIds = readArray(
-    object.freeTextSceneIds,
-    'ContentPresentationManifest.freeTextSceneIds',
-    { maxLength: 100 },
-  ).map((sceneId) => stableId.scene(sceneId));
-  if (new Set(freeTextSceneIds).size !== freeTextSceneIds.length) {
-    throw new TypeError('ContentPresentationManifest.freeTextSceneIds must not contain duplicates');
+  if (new Set(phases.map((phase) => phase.spreadId)).size !== phases.length) {
+    throw new TypeError('ContentPresentationManifest.phases must not contain duplicate spread IDs');
   }
-  const declaredScenes = new Set(catalog.scenes.map((scene) => scene.sceneId));
-  if (freeTextSceneIds.some((sceneId) => !declaredScenes.has(sceneId))) {
-    throw new TypeError('ContentPresentationManifest.freeTextSceneIds references an unknown scene');
+  if (new Set(phases.map((phase) => phase.interactionWindow.windowId)).size !== phases.length) {
+    throw new TypeError('ContentPresentationManifest.phases must not contain duplicate window IDs');
   }
   const manifest = {
     schemaVersion: CONTENT_PRESENTATION_SCHEMA_VERSION,
-    freeTextSceneIds,
     phases,
   };
   validatePhaseReferences(manifest, catalog, playerContext);

@@ -5,6 +5,7 @@ import { GameWebController, createBrowserCommandId, createBrowserRequestId } fro
 import { createGameWebConfig } from './config';
 import { BrowserSaveError } from './storage/browser-save-error';
 import { LocalStorageSavePort } from './storage/local-storage-save-port';
+import { LocalStoragePresentationCursorPort } from './storage/local-storage-presentation-cursor-port';
 import {
   acquireWriterSession,
   watchNamespaceStorage,
@@ -46,14 +47,18 @@ function resourceBundle(
   const port = new LocalStorageSavePort(storage, config.saveNamespace, () =>
     session.assertWritable(),
   );
+  const cursorPort = new LocalStoragePresentationCursorPort(storage, config.saveNamespace, () =>
+    session.assertWritable(),
+  );
   const controller = new GameWebController(
     port,
     { nowMs: () => Date.now() },
     createBrowserCommandId,
     createBrowserRequestId,
     createBrowserAiPort(config, target.fetch.bind(target)),
+    cursorPort,
   );
-  const stopWatching = watchNamespaceStorage(target, storage, port.keyPrefix, () => {
+  const stopWatching = watchNamespaceStorage(target, storage, `${config.saveNamespace}:`, () => {
     session.invalidate();
     onExternalChange();
   });

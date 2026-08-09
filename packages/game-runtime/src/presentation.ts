@@ -4,14 +4,15 @@ import {
   type ContentFactCondition,
   type ContentLineId,
   type ContentPresentationPhase,
-  type ContentVariantSelector,
+  type ContentSpreadId,
   type ContentVariantId,
+  type ContentVariantSelector,
 } from '@longzhong/chapter-content';
 import {
+  MAX_AI_PLAYER_TEXT_LENGTH,
   parseGameAction,
   parseGameState,
   stableId,
-  MAX_AI_PLAYER_TEXT_LENGTH,
   type CommandId,
   type GameAction,
   type GameState,
@@ -29,6 +30,9 @@ import type {
   FirstSliceRuntimeView,
 } from './types';
 
+export const FIRST_SLICE_CHAPTER_SUMMARY =
+  FIRST_VERTICAL_SLICE_CONTENT.playerContext.chapterSummary;
+
 function hasFact(state: GameState, factId: string): boolean {
   return Object.prototype.hasOwnProperty.call(state.confirmedFacts, factId);
 }
@@ -44,49 +48,25 @@ function conditionMatches(state: GameState, condition: ContentFactCondition): bo
   return value !== undefined && jsonEquals(value, condition.value);
 }
 
-function selectPhase(state: GameState): ContentPresentationPhase {
-  const matches = FIRST_VERTICAL_SLICE_CONTENT.presentation.phases.filter(
+export function eligibleFirstSlicePhases(state: GameState): readonly ContentPresentationPhase[] {
+  return FIRST_VERTICAL_SLICE_CONTENT.presentation.phases.filter(
     (phase) =>
       phase.sceneId === state.sceneId &&
       phase.conditions.every((condition) => conditionMatches(state, condition)),
   );
-  if (matches.length !== 1) {
-    throw new Error(
-      `Expected exactly one presentation phase for ${state.sceneId}; received ${matches.length}`,
-    );
-  }
-  return matches[0]!;
 }
 
-function selectVariants(state: GameState, phase: ContentPresentationPhase): ContentVariantId[] {
-  const selected = [...phase.variantIds];
-  for (const selector of phase.variantSelectors) {
-    const sourceAvailable = selectorSourceAvailable(state, selector);
-    if (!sourceAvailable) {
-      if (selector.required) {
-        throw new Error(
-          `Presentation phase ${phase.phaseId} requires ${selector.source} ${selector.factId}`,
-        );
-      }
-      continue;
-    }
-    const value = state.confirmedFacts[selector.factId]!;
-    const match = selector.selections.find((selection) => jsonEquals(selection.value, value));
-    if (match === undefined) {
-      throw new Error(`No presentation variant maps ${selector.factId}=${JSON.stringify(value)}`);
-    }
-    selected.push(match.variantId);
+function selectPhase(state: GameState, spreadId?: ContentSpreadId): ContentPresentationPhase {
+  const phases = eligibleFirstSlicePhases(state);
+  if (phases.length === 0) {
+    throw new Error(`No presentation spread is available for ${state.sceneId}`);
   }
-  if (new Set(selected).size !== selected.length) {
-    throw new Error(`Presentation phase ${phase.phaseId} selected a duplicate variant`);
-  }
-  return selected;
+  if (spreadId === undefined) return phases[0]!;
+  return phases.find((phase) => phase.spreadId === spreadId) ?? phases[0]!;
 }
 
-function selectorSourceAvailable(state: GameState, selector: ContentVariantSelector): boolean {
-  if (!hasFact(state, selector.factId)) return false;
-  if (selector.source === 'confirmed_fact') return true;
-  return playerKnows(state, selector.factId);
+export function firstSpreadIdForState(state: GameState): ContentSpreadId {
+  return selectPhase(state).spreadId;
 }
 
 function playerKnows(state: GameState, factId: string): boolean {
@@ -95,57 +75,29 @@ function playerKnows(state: GameState, factId: string): boolean {
   );
 }
 
-function roleLabel(state: GameState): string | null {
-  if (state.playerState.roleId === null) return null;
-  const display = FIRST_VERTICAL_SLICE_CONTENT.playerContext.roleDisplays.find(
-    (candidate) => candidate.roleId === state.playerState.roleId,
-  );
-  if (display === undefined) {
-    throw new Error(`No player-safe role display declares ${state.playerState.roleId}`);
-  }
-  return display.label;
+function selectorSourceAvailable(state: GameState, selector: ContentVariantSelector): boolean {
+  if (!hasFact(state, selector.factId)) return false;
+  return selector.source === 'confirmed_fact' || playerKnows(state, selector.factId);
 }
 
-function activeDuties(state: GameState): FirstSliceRuntimeView['activeDuties'] {
-  const displays = new Map(
-    FIRST_VERTICAL_SLICE_CONTENT.playerContext.dutyDisplays.map((display) => [
-      display.dutyId,
-      display,
-    ]),
-  );
-  return state.playerState.dutyIds.flatMap((dutyId) => {
-    const display = displays.get(dutyId);
-    return display === undefined ? [] : [{ label: display.label, summary: display.summary }];
-  });
-}
-
-function recapLines(state: GameState): FirstSliceRuntimeLine[] {
-  const recap = FIRST_VERTICAL_SLICE_CONTENT.playerContext.recap;
-  if (!hasFact(state, recap.availableWhenFactId)) return [];
-  if (!playerKnows(state, recap.availableWhenFactId)) {
-    throw new Error(`Player recap requires player_knowledge ${recap.availableWhenFactId}`);
-  }
-  const ids: ContentLineId[] = [...recap.leadingLineIds];
-  for (const selector of recap.selectors) {
-    if (!playerKnows(state, selector.factId)) {
-      if (selector.absentLineIds.length > 0) {
-        ids.push(...selector.absentLineIds);
-        continue;
+function selectVariants(state: GameState, phase: ContentPresentationPhase): ContentVariantId[] {
+  const selected = [...phase.variantIds];
+  for (const selector of phase.variantSelectors) {
+    if (!selectorSourceAvailable(state, selector)) {
+      if (selector.required) {
+        throw new Error(`Presentation requires a confirmed value before it can be shown`);
       }
-      throw new Error(`Player recap requires player_knowledge ${selector.factId}`);
+      continue;
     }
-    const value = state.confirmedFacts[selector.factId];
-    const match = selector.selections.find(
-      (selection) => value !== undefined && jsonEquals(selection.value, value),
-    );
-    if (match === undefined) {
-      throw new Error(`No player recap maps ${selector.factId}=${JSON.stringify(value)}`);
-    }
-    ids.push(...match.lineIds);
+    const value = state.confirmedFacts[selector.factId]!;
+    const match = selector.selections.find((selection) => jsonEquals(selection.value, value));
+    if (match === undefined) throw new Error('No presentation variant matches the current result');
+    selected.push(match.variantId);
   }
-  ids.push(...recap.trailingLineIds);
-  if (new Set(ids).size !== ids.length) throw new Error('Player recap selected duplicate lines');
-  return runtimeLines(ids);
+  if (new Set(selected).size !== selected.length) {
+    throw new Error('The current presentation selected a duplicate variant');
+  }
+  return selected;
 }
 
 function runtimeLines(lineIds: readonly ContentLineId[]): FirstSliceRuntimeLine[] {
@@ -164,6 +116,76 @@ function runtimeLines(lineIds: readonly ContentLineId[]): FirstSliceRuntimeLine[
   });
 }
 
+function roleLabel(state: GameState): string | null {
+  if (state.playerState.roleId === null) return null;
+  const display = FIRST_VERTICAL_SLICE_CONTENT.playerContext.roleDisplays.find(
+    (candidate) => candidate.roleId === state.playerState.roleId,
+  );
+  if (display === undefined) throw new Error('The current player role has no safe display');
+  return display.label;
+}
+
+function activeDuties(state: GameState): FirstSliceRuntimeView['activeDuties'] {
+  const displays = new Map(
+    FIRST_VERTICAL_SLICE_CONTENT.playerContext.dutyDisplays.map((display) => [
+      display.dutyId,
+      display,
+    ]),
+  );
+  return state.playerState.dutyIds.flatMap((dutyId) => {
+    const display = displays.get(dutyId);
+    return display === undefined ? [] : [{ label: display.label, summary: display.summary }];
+  });
+}
+
+function openMatters(state: GameState): FirstSliceRuntimeView['openMatters'] {
+  const displays = new Map(
+    FIRST_VERTICAL_SLICE_CONTENT.playerContext.matterDisplays.map((display) => [
+      display.matterId,
+      display,
+    ]),
+  );
+  return state.openMatters.flatMap((matter) => {
+    const display = displays.get(matter.matterId);
+    return display === undefined ? [] : [{ label: display.label, summary: display.summary }];
+  });
+}
+
+function recapLines(state: GameState): FirstSliceRuntimeLine[] {
+  const recap = FIRST_VERTICAL_SLICE_CONTENT.playerContext.recap;
+  if (!hasFact(state, recap.availableWhenFactId)) return [];
+  if (!playerKnows(state, recap.availableWhenFactId)) {
+    throw new Error('The player recap is not supported by player knowledge');
+  }
+  const ids: ContentLineId[] = [...recap.leadingLineIds];
+  for (const selector of recap.selectors) {
+    if (!playerKnows(state, selector.factId)) {
+      ids.push(...selector.absentLineIds);
+      continue;
+    }
+    const value = state.confirmedFacts[selector.factId];
+    const match = selector.selections.find(
+      (selection) => value !== undefined && jsonEquals(selection.value, value),
+    );
+    if (match === undefined) throw new Error('The player recap cannot describe the current value');
+    ids.push(...match.lineIds);
+  }
+  ids.push(...recap.trailingLineIds);
+  if (new Set(ids).size !== ids.length) throw new Error('The player recap repeated a line');
+  return runtimeLines(ids);
+}
+
+function historyEntries(state: GameState): FirstSliceRuntimeView['historyEntries'] {
+  return FIRST_VERTICAL_SLICE_CONTENT.playerContext.historyEntries
+    .filter((entry) => playerKnows(state, entry.unlockedByFactId))
+    .map(({ historyEntryId, title, recordedText, playerMarginText }) => ({
+      historyEntryId,
+      title,
+      recordedText,
+      playerMarginText,
+    }));
+}
+
 function runtimePage(phase: ContentPresentationPhase): FirstSliceRuntimeView['page'] {
   const character = phase.page.character;
   const speaker =
@@ -173,7 +195,7 @@ function runtimePage(phase: ContentPresentationPhase): FirstSliceRuntimeView['pa
           (candidate) => candidate.speakerId === character.speakerId,
         );
   if (character !== null && speaker === undefined) {
-    throw new Error(`No player-safe speaker display declares ${character.speakerId}`);
+    throw new Error('The current character has no safe display');
   }
   return {
     template: phase.page.template,
@@ -187,14 +209,13 @@ function runtimePage(phase: ContentPresentationPhase): FirstSliceRuntimeView['pa
           },
     objective: phase.page.objective,
     character:
-      character === null || speaker === undefined || speaker === null
+      character === null || speaker === null || speaker === undefined
         ? null
         : {
             displayName: speaker.displayName,
             surfaceIdentity: character.surfaceIdentity,
             relationshipText: character.relationshipText,
-            knownItems: character.knownItems,
-            knowledgeBoundary: character.knowledgeBoundary,
+            rememberedItems: character.knownItems,
           },
   };
 }
@@ -212,8 +233,7 @@ export function buildGameActionForOption(
   option: FirstSliceRuntimeOption | ContentChoiceOption,
   clientActionId: unknown,
 ): GameAction {
-  if (option.kind === 'intent') {
-    if (option.selectionId === null) throw new TypeError('Intent options require a selectionId');
+  if (option.selectionId !== null) {
     return parseGameAction({
       type: 'confirm_intent',
       clientActionId,
@@ -231,96 +251,128 @@ function runtimeOptions(
   const choiceMap = new Map(
     FIRST_VERTICAL_SLICE_CONTENT.choiceSets.map((choiceSet) => [choiceSet.choiceSetId, choiceSet]),
   );
+  const candidateIds = new Set(phase.interactionWindow.candidateIds);
   return phase.choiceSetIds
-    .flatMap((choiceSetId) => {
-      const choiceSet = choiceMap.get(choiceSetId);
-      if (choiceSet === undefined) throw new Error(`Unknown runtime choice set ${choiceSetId}`);
-      return choiceSet.options;
-    })
+    .flatMap((choiceSetId) => choiceMap.get(choiceSetId)?.options ?? [])
+    .filter((option) => candidateIds.has(option.candidateId))
     .filter((option, index) => {
       const preview = buildGameActionForOption(option, previewCommandId(state, index));
       const decision = decideFirstSliceAction(state, preview);
       return decision.accepted && decision.events.length > 0;
     })
-    .map(({ actionId, kind, selectionId, label, summary }) => ({
+    .map(({ candidateId, actionId, kind, selectionId, label, summary }) => ({
+      candidateId,
       actionId,
       kind,
       selectionId,
       label,
       summary,
+      confirmationText: summary ?? label,
     }));
+}
+
+function orderedLines(state: GameState, phase: ContentPresentationPhase): ContentLineId[] {
+  const ordered = [...phase.lineIds];
+  const active = new Set<ContentLineId>(ordered);
+  const variantMap = new Map(
+    FIRST_VERTICAL_SLICE_CONTENT.variants.map((variant) => [variant.variantId, variant]),
+  );
+  for (const variantId of selectVariants(state, phase)) {
+    const variant = variantMap.get(variantId);
+    if (variant === undefined) throw new Error(`Unknown runtime variant ${variantId}`);
+    for (const lineId of variant.lineIds) {
+      if (active.has(lineId)) throw new Error('The current page repeated a line');
+      active.add(lineId);
+      ordered.push(lineId);
+    }
+  }
+  return ordered;
 }
 
 function completionFor(
   state: GameState,
+  canNext: boolean,
   options: readonly FirstSliceRuntimeOption[],
 ): FirstSliceRuntimeView['completion'] {
-  if (options.length > 0) return null;
-  if (
-    state.sceneId === FIRST_SLICE_SCENE_IDS.departureEcho &&
-    state.confirmedFacts[FIRST_SLICE_FACT_IDS.kongmingAgreedToServe] === true
-  ) {
-    return 'third_visit_complete';
+  if (state.sceneId === FIRST_SLICE_SCENE_IDS.departureEcho) {
+    if (
+      state.confirmedFacts[FIRST_SLICE_FACT_IDS.kongmingAgreedToServe] === true &&
+      options.length === 0
+    )
+      return 'third_visit_complete';
+    throw new Error('The third-visit ending is incomplete');
   }
-  throw new Error(
-    `First-slice scene ${state.sceneId} has no available action or completion; ` +
-      `${FIRST_SLICE_FACT_IDS.kongmingAgreedToServe} must be confirmed at departure`,
-  );
+  if (options.length === 0 && !canNext) {
+    throw new Error(`The current scene has no available interaction or readable next page`);
+  }
+  return null;
 }
 
-export function projectFirstSliceView(input: GameState): FirstSliceRuntimeView {
+function interactionFor(
+  phase: ContentPresentationPhase,
+  options: readonly FirstSliceRuntimeOption[],
+): FirstSliceRuntimeView['interaction'] {
+  const speakerId = phase.interactionWindow.audibleSpeakerIds[0];
+  const speaker =
+    speakerId === undefined
+      ? undefined
+      : FIRST_VERTICAL_SLICE_CONTENT.speakers.find((entry) => entry.speakerId === speakerId);
+  const freeTextAvailable =
+    phase.interactionWindow.freeText && options.some((option) => option.kind !== 'continue');
+  return {
+    modes: phase.interactionWindow.modes,
+    participation: phase.interactionWindow.participation,
+    freeText: freeTextAvailable
+      ? { maxLength: MAX_AI_PLAYER_TEXT_LENGTH, prompt: '也可以用自己的话说或做。' }
+      : null,
+    respondingCharacterName: speaker?.displayName ?? null,
+  };
+}
+
+export function projectFirstSliceView(
+  input: GameState,
+  spreadId?: ContentSpreadId,
+): FirstSliceRuntimeView {
   const state = parseGameState(input);
   const scene = FIRST_VERTICAL_SLICE_CONTENT.scenes.find(
     (candidate) => candidate.sceneId === state.sceneId,
   );
-  if (scene === undefined) throw new Error(`Unknown first-slice scene ${state.sceneId}`);
-  if (scene.actId !== state.actId) {
-    throw new Error(`Scene ${state.sceneId} does not belong to act ${state.actId}`);
+  if (scene === undefined || scene.actId !== state.actId) {
+    throw new Error('The current first-slice scene is not declared by this content');
   }
-  const phase = selectPhase(state);
-  const variantIds = selectVariants(state, phase);
-  const variantMap = new Map(
-    FIRST_VERTICAL_SLICE_CONTENT.variants.map((variant) => [variant.variantId, variant]),
-  );
-  const orderedLineIds: ContentLineId[] = [...phase.lineIds];
-  const activeLineIds = new Set<ContentLineId>(orderedLineIds);
-  for (const variantId of variantIds) {
-    const variant = variantMap.get(variantId);
-    if (variant === undefined) throw new Error(`Unknown runtime variant ${variantId}`);
-    for (const lineId of variant.lineIds) {
-      if (activeLineIds.has(lineId)) {
-        throw new Error(`Presentation phase ${phase.phaseId} selected duplicate line ${lineId}`);
-      }
-      activeLineIds.add(lineId);
-      orderedLineIds.push(lineId);
-    }
-  }
-
+  const phases = eligibleFirstSlicePhases(state);
+  const phase = selectPhase(state, spreadId);
+  const index = phases.findIndex((candidate) => candidate.spreadId === phase.spreadId);
+  const orderedLineIds = orderedLines(state, phase);
+  const activeLineIds = new Set(orderedLineIds);
   const options = runtimeOptions(state, phase);
-  const completion = completionFor(state, options);
   const lastActionId = state.consumedActionIds.at(-1);
   const recentFeedbackLines =
     lastActionId === undefined
       ? []
       : optionFeedbackLines(lastActionId).filter((line) => !activeLineIds.has(line.lineId));
-
+  const canNext = index < phases.length - 1;
   return {
     actId: state.actId,
     sceneId: state.sceneId,
     sceneTitle: scene.title,
     sequence: state.sequence,
+    chapterSummary: FIRST_SLICE_CHAPTER_SUMMARY,
+    pagination: {
+      spreadId: phase.spreadId,
+      index,
+      count: phases.length,
+      canPrevious: index > 0,
+      canNext,
+    },
     page: runtimePage(phase),
     roleLabel: roleLabel(state),
     activeDuties: activeDuties(state),
+    openMatters: openMatters(state),
     recapLines: recapLines(state),
-    interaction: completion === null ? 'awaiting_choice' : 'complete',
-    completion,
-    freeText: FIRST_VERTICAL_SLICE_CONTENT.presentation.freeTextSceneIds.includes(state.sceneId)
-      ? {
-          maxLength: MAX_AI_PLAYER_TEXT_LENGTH,
-          offlineBehavior: 'keep_draft_and_use_fixed_intent',
-        }
-      : null,
+    historyEntries: historyEntries(state),
+    interaction: interactionFor(phase, options),
+    completion: completionFor(state, canNext, options),
     recentFeedbackLines,
     lines: runtimeLines(orderedLineIds),
     options,

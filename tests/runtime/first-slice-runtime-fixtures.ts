@@ -45,43 +45,85 @@ export function applyIntent(
   );
 }
 
-export function reachGateWatch(prefix = 'command.runtime.fixture'): GameState {
+export function reachApproach(prefix = 'command.runtime.fixture'): GameState {
   return applyChoice(
     createFirstSliceInitialState(FIRST_SLICE_CONTENT_VERSION),
-    FIRST_SLICE_ACTION_IDS.takeGateDuty,
-    `${prefix}.take-duty`,
+    FIRST_SLICE_ACTION_IDS.awakenIntoHistory,
+    `${prefix}.awaken`,
+  );
+}
+
+export function reachOuterOrder(prefix = 'command.runtime.fixture'): GameState {
+  return applyChoice(
+    reachApproach(prefix),
+    FIRST_SLICE_ACTION_IDS.continueToOuterOrder,
+    `${prefix}.reach-cottage`,
+  );
+}
+
+export function reachZhangfeiQuestion(prefix = 'command.runtime.fixture'): GameState {
+  return applyChoice(
+    reachOuterOrder(prefix),
+    FIRST_SLICE_ACTION_IDS.acceptOuterOrder,
+    `${prefix}.accept-order`,
   );
 }
 
 export function reachGateDuty(
   prefix = 'command.runtime.fixture',
-  intentActionId: ActionId = FIRST_SLICE_ACTION_IDS.confirmOrder,
-  intentId: IntentId = FIRST_SLICE_INTENT_IDS.restateLordOrder,
+  responseActionId: ActionId = FIRST_SLICE_ACTION_IDS.confirmOrder,
+  responseIntentId: IntentId = FIRST_SLICE_INTENT_IDS.restateLordOrder,
 ): GameState {
-  return applyIntent(reachGateWatch(prefix), intentActionId, intentId, `${prefix}.confirm-intent`);
+  return applyIntent(
+    reachZhangfeiQuestion(prefix),
+    responseActionId,
+    responseIntentId,
+    `${prefix}.respond`,
+  );
+}
+
+export function reachIncident(
+  prefix = 'command.runtime.fixture',
+  responseActionId: ActionId = FIRST_SLICE_ACTION_IDS.confirmOrder,
+  responseIntentId: IntentId = FIRST_SLICE_INTENT_IDS.restateLordOrder,
+  dutyActionId: ActionId = FIRST_SLICE_ACTION_IDS.keepFollowersQuiet,
+): GameState {
+  return applyChoice(
+    reachGateDuty(prefix, responseActionId, responseIntentId),
+    dutyActionId,
+    `${prefix}.select-duty`,
+  );
 }
 
 export function reachKongmingAwakens(
   prefix = 'command.runtime.fixture',
-  intentActionId: ActionId = FIRST_SLICE_ACTION_IDS.confirmOrder,
-  intentId: IntentId = FIRST_SLICE_INTENT_IDS.restateLordOrder,
+  responseActionId: ActionId = FIRST_SLICE_ACTION_IDS.confirmOrder,
+  responseIntentId: IntentId = FIRST_SLICE_INTENT_IDS.restateLordOrder,
   dutyActionId: ActionId = FIRST_SLICE_ACTION_IDS.keepFollowersQuiet,
+  resolutionActionId: ActionId = FIRST_SLICE_ACTION_IDS.quietCalmByHand,
 ): GameState {
   return applyChoice(
-    reachGateDuty(prefix, intentActionId, intentId),
-    dutyActionId,
-    `${prefix}.gate-duty`,
+    reachIncident(prefix, responseActionId, responseIntentId, dutyActionId),
+    resolutionActionId,
+    `${prefix}.resolve-incident`,
   );
 }
 
 export function reachPrivateCounsel(
   prefix = 'command.runtime.fixture',
-  intentActionId: ActionId = FIRST_SLICE_ACTION_IDS.confirmOrder,
-  intentId: IntentId = FIRST_SLICE_INTENT_IDS.restateLordOrder,
+  responseActionId: ActionId = FIRST_SLICE_ACTION_IDS.confirmOrder,
+  responseIntentId: IntentId = FIRST_SLICE_INTENT_IDS.restateLordOrder,
   dutyActionId: ActionId = FIRST_SLICE_ACTION_IDS.keepFollowersQuiet,
+  resolutionActionId: ActionId = FIRST_SLICE_ACTION_IDS.quietCalmByHand,
 ): GameState {
   return applyChoice(
-    reachKongmingAwakens(prefix, intentActionId, intentId, dutyActionId),
+    reachKongmingAwakens(
+      prefix,
+      responseActionId,
+      responseIntentId,
+      dutyActionId,
+      resolutionActionId,
+    ),
     FIRST_SLICE_ACTION_IDS.continueToAwakening,
     `${prefix}.continue-awakening`,
   );
@@ -89,12 +131,19 @@ export function reachPrivateCounsel(
 
 export function reachDepartureEcho(
   prefix = 'command.runtime.fixture',
-  intentActionId: ActionId = FIRST_SLICE_ACTION_IDS.confirmOrder,
-  intentId: IntentId = FIRST_SLICE_INTENT_IDS.restateLordOrder,
+  responseActionId: ActionId = FIRST_SLICE_ACTION_IDS.confirmOrder,
+  responseIntentId: IntentId = FIRST_SLICE_INTENT_IDS.restateLordOrder,
   dutyActionId: ActionId = FIRST_SLICE_ACTION_IDS.keepFollowersQuiet,
+  resolutionActionId: ActionId = FIRST_SLICE_ACTION_IDS.quietCalmByHand,
 ): GameState {
   return applyChoice(
-    reachPrivateCounsel(prefix, intentActionId, intentId, dutyActionId),
+    reachPrivateCounsel(
+      prefix,
+      responseActionId,
+      responseIntentId,
+      dutyActionId,
+      resolutionActionId,
+    ),
     FIRST_SLICE_ACTION_IDS.continueToDeparture,
     `${prefix}.continue-departure`,
   );

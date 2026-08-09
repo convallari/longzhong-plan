@@ -92,16 +92,31 @@ function assertLineReferences(context: ContentPlayerContext, catalog: ContentCat
   }
 }
 
-export function parseContentPlayerContext(
-  value: unknown,
-  catalog: ContentCatalog,
-): ContentPlayerContext {
-  const object = readObject(value, 'ContentPlayerContext');
-  assertExactKeys(object, ['roleDisplays', 'dutyDisplays', 'recap'], 'ContentPlayerContext');
-  const roleDisplays = readArray(object.roleDisplays, 'ContentPlayerContext.roleDisplays', {
-    maxLength: 20,
-  }).map((item, index) => {
-    const itemContext = `ContentPlayerContext.roleDisplays[${index}]`;
+function parseChapterSummary(value: unknown): ContentPlayerContext['chapterSummary'] {
+  const context = 'ContentPlayerContext.chapterSummary';
+  const object = readObject(value, context);
+  assertExactKeys(object, ['title', 'subtitle', 'premise', 'startLabel'], context);
+  return {
+    title: readString(object.title, `${context}.title`, { minLength: 1, maxLength: 80 }),
+    subtitle: readString(object.subtitle, `${context}.subtitle`, {
+      minLength: 1,
+      maxLength: 120,
+    }),
+    premise: readString(object.premise, `${context}.premise`, {
+      minLength: 1,
+      maxLength: 280,
+    }),
+    startLabel: readString(object.startLabel, `${context}.startLabel`, {
+      minLength: 1,
+      maxLength: 40,
+    }),
+  };
+}
+
+function parseRoleDisplays(value: unknown): ContentPlayerContext['roleDisplays'] {
+  const context = 'ContentPlayerContext.roleDisplays';
+  const displays = readArray(value, context, { maxLength: 20 }).map((item, index) => {
+    const itemContext = `${context}[${index}]`;
     const display = readObject(item, itemContext);
     assertExactKeys(display, ['roleId', 'label'], itemContext);
     return {
@@ -110,53 +125,135 @@ export function parseContentPlayerContext(
     };
   });
   assertUniqueIds(
-    roleDisplays.map((display) => display.roleId),
-    'ContentPlayerContext.roleDisplays',
+    displays.map((display) => display.roleId),
+    context,
   );
+  return displays;
+}
 
-  const dutyDisplays = readArray(object.dutyDisplays, 'ContentPlayerContext.dutyDisplays', {
-    maxLength: 50,
-  }).map((item, index) => {
-    const itemContext = `ContentPlayerContext.dutyDisplays[${index}]`;
+function parseDutyDisplays(value: unknown): ContentPlayerContext['dutyDisplays'] {
+  const context = 'ContentPlayerContext.dutyDisplays';
+  const displays = readArray(value, context, { maxLength: 50 }).map((item, index) => {
+    const itemContext = `${context}[${index}]`;
     const display = readObject(item, itemContext);
     assertExactKeys(display, ['dutyId', 'label', 'summary'], itemContext);
     return {
       dutyId: stableId.duty(display.dutyId),
-      label: readString(display.label, `${itemContext}.label`, { maxLength: 80 }),
-      summary: readString(display.summary, `${itemContext}.summary`, { maxLength: 240 }),
+      label: readString(display.label, `${itemContext}.label`, { minLength: 1, maxLength: 80 }),
+      summary: readString(display.summary, `${itemContext}.summary`, {
+        minLength: 1,
+        maxLength: 240,
+      }),
     };
   });
   assertUniqueIds(
-    dutyDisplays.map((display) => display.dutyId),
-    'ContentPlayerContext.dutyDisplays',
+    displays.map((display) => display.dutyId),
+    context,
   );
+  return displays;
+}
 
-  const rawRecap = readObject(object.recap, 'ContentPlayerContext.recap');
-  assertExactKeys(
-    rawRecap,
-    ['sceneId', 'availableWhenFactId', 'leadingLineIds', 'selectors', 'trailingLineIds'],
-    'ContentPlayerContext.recap',
+function parseMatterDisplays(value: unknown): ContentPlayerContext['matterDisplays'] {
+  const context = 'ContentPlayerContext.matterDisplays';
+  const displays = readArray(value, context, { maxLength: 50 }).map((item, index) => {
+    const itemContext = `${context}[${index}]`;
+    const display = readObject(item, itemContext);
+    assertExactKeys(display, ['matterId', 'label', 'summary'], itemContext);
+    return {
+      matterId: stableId.matter(display.matterId),
+      label: readString(display.label, `${itemContext}.label`, { minLength: 1, maxLength: 80 }),
+      summary: readString(display.summary, `${itemContext}.summary`, {
+        minLength: 1,
+        maxLength: 240,
+      }),
+    };
+  });
+  assertUniqueIds(
+    displays.map((display) => display.matterId),
+    context,
   );
-  const selectors = readArray(rawRecap.selectors, 'ContentPlayerContext.recap.selectors', {
-    maxLength: 20,
-  }).map(selector);
+  return displays;
+}
+
+function parseHistoryEntries(value: unknown): ContentPlayerContext['historyEntries'] {
+  const context = 'ContentPlayerContext.historyEntries';
+  const entries = readArray(value, context, { maxLength: 50 }).map((item, index) => {
+    const itemContext = `${context}[${index}]`;
+    const entry = readObject(item, itemContext);
+    assertExactKeys(
+      entry,
+      ['historyEntryId', 'title', 'recordedText', 'playerMarginText', 'unlockedByFactId'],
+      itemContext,
+    );
+    const historyEntryId = parseStableId<'ContentHistoryEntryId'>(
+      entry.historyEntryId,
+      `${itemContext}.historyEntryId`,
+    );
+    if (!historyEntryId.startsWith('history-entry.')) {
+      throw new TypeError(`${itemContext}.historyEntryId must start with 'history-entry.'`);
+    }
+    return {
+      historyEntryId,
+      title: readString(entry.title, `${itemContext}.title`, { minLength: 1, maxLength: 80 }),
+      recordedText: readString(entry.recordedText, `${itemContext}.recordedText`, {
+        minLength: 1,
+        maxLength: 320,
+      }),
+      playerMarginText: readString(entry.playerMarginText, `${itemContext}.playerMarginText`, {
+        minLength: 1,
+        maxLength: 320,
+      }),
+      unlockedByFactId: stableId.fact(entry.unlockedByFactId),
+    };
+  });
+  assertUniqueIds(
+    entries.map((entry) => entry.historyEntryId),
+    context,
+  );
+  return entries;
+}
+
+function parseRecap(value: unknown): ContentPlayerContext['recap'] {
+  const context = 'ContentPlayerContext.recap';
+  const object = readObject(value, context);
+  assertExactKeys(
+    object,
+    ['sceneId', 'availableWhenFactId', 'leadingLineIds', 'selectors', 'trailingLineIds'],
+    context,
+  );
+  const selectors = readArray(object.selectors, `${context}.selectors`, { maxLength: 20 }).map(
+    selector,
+  );
   assertUniqueIds(
     selectors.map((item) => item.factId),
-    'ContentPlayerContext.recap.selectors',
+    `${context}.selectors`,
+  );
+  return {
+    sceneId: stableId.scene(object.sceneId),
+    availableWhenFactId: stableId.fact(object.availableWhenFactId),
+    leadingLineIds: lineIds(object.leadingLineIds, `${context}.leadingLineIds`),
+    selectors,
+    trailingLineIds: lineIds(object.trailingLineIds, `${context}.trailingLineIds`),
+  };
+}
+
+export function parseContentPlayerContext(
+  value: unknown,
+  catalog: ContentCatalog,
+): ContentPlayerContext {
+  const object = readObject(value, 'ContentPlayerContext');
+  assertExactKeys(
+    object,
+    ['chapterSummary', 'roleDisplays', 'dutyDisplays', 'matterDisplays', 'historyEntries', 'recap'],
+    'ContentPlayerContext',
   );
   const playerContext = {
-    roleDisplays,
-    dutyDisplays,
-    recap: {
-      sceneId: stableId.scene(rawRecap.sceneId),
-      availableWhenFactId: stableId.fact(rawRecap.availableWhenFactId),
-      leadingLineIds: lineIds(rawRecap.leadingLineIds, 'ContentPlayerContext.recap.leadingLineIds'),
-      selectors,
-      trailingLineIds: lineIds(
-        rawRecap.trailingLineIds,
-        'ContentPlayerContext.recap.trailingLineIds',
-      ),
-    },
+    chapterSummary: parseChapterSummary(object.chapterSummary),
+    roleDisplays: parseRoleDisplays(object.roleDisplays),
+    dutyDisplays: parseDutyDisplays(object.dutyDisplays),
+    matterDisplays: parseMatterDisplays(object.matterDisplays),
+    historyEntries: parseHistoryEntries(object.historyEntries),
+    recap: parseRecap(object.recap),
   };
   assertLineReferences(playerContext, catalog);
   return playerContext;

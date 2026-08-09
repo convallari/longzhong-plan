@@ -5,18 +5,21 @@ import type {
   AssetId,
   ChapterId,
   CharacterId,
-  IntentId,
+  InteractionCandidateId,
   SaveSlotId,
   SceneId,
 } from '@longzhong/contracts';
 import type {
-  ContentOptionKind,
+  ContentHistoryEntryId,
+  ContentInteractionMode,
   ContentLineId,
   ContentLineKind,
   ContentMediaAspectRatio,
+  ContentOptionKind,
   ContentPageTemplate,
   ContentSelectionId,
   ContentSpeakerId,
+  ContentSpreadId,
 } from '@longzhong/chapter-content';
 
 export interface FirstSliceRuntimeLine {
@@ -28,16 +31,30 @@ export interface FirstSliceRuntimeLine {
 }
 
 export interface FirstSliceRuntimeOption {
+  readonly candidateId: InteractionCandidateId;
   readonly actionId: ActionId;
   readonly kind: ContentOptionKind;
   readonly selectionId: ContentSelectionId | null;
   readonly label: string;
   readonly summary: string | null;
+  readonly confirmationText: string;
 }
 
 export interface FirstSliceRuntimeDuty {
   readonly label: string;
   readonly summary: string;
+}
+
+export interface FirstSliceRuntimeMatter {
+  readonly label: string;
+  readonly summary: string;
+}
+
+export interface FirstSliceRuntimeHistoryEntry {
+  readonly historyEntryId: ContentHistoryEntryId;
+  readonly title: string;
+  readonly recordedText: string;
+  readonly playerMarginText: string;
 }
 
 export interface FirstSliceRuntimePage {
@@ -57,9 +74,18 @@ export interface FirstSliceRuntimePage {
     readonly displayName: string;
     readonly surfaceIdentity: string;
     readonly relationshipText: string;
-    readonly knownItems: readonly string[];
-    readonly knowledgeBoundary: string | null;
+    readonly rememberedItems: readonly string[];
   } | null;
+}
+
+export interface FirstSliceRuntimeInteraction {
+  readonly modes: readonly ContentInteractionMode[];
+  readonly participation: 'optional' | 'required';
+  readonly freeText: null | {
+    readonly maxLength: number;
+    readonly prompt: string;
+  };
+  readonly respondingCharacterName: string | null;
 }
 
 export interface FirstSliceRuntimeView {
@@ -67,16 +93,27 @@ export interface FirstSliceRuntimeView {
   readonly sceneId: SceneId;
   readonly sceneTitle: string;
   readonly sequence: number;
+  readonly chapterSummary: {
+    readonly title: string;
+    readonly subtitle: string;
+    readonly premise: string;
+    readonly startLabel: string;
+  };
+  readonly pagination: {
+    readonly spreadId: ContentSpreadId;
+    readonly index: number;
+    readonly count: number;
+    readonly canPrevious: boolean;
+    readonly canNext: boolean;
+  };
   readonly page: FirstSliceRuntimePage;
   readonly roleLabel: string | null;
   readonly activeDuties: readonly FirstSliceRuntimeDuty[];
+  readonly openMatters: readonly FirstSliceRuntimeMatter[];
   readonly recapLines: readonly FirstSliceRuntimeLine[];
-  readonly interaction: 'awaiting_choice' | 'complete';
+  readonly historyEntries: readonly FirstSliceRuntimeHistoryEntry[];
+  readonly interaction: FirstSliceRuntimeInteraction;
   readonly completion: null | 'third_visit_complete';
-  readonly freeText: null | {
-    readonly maxLength: number;
-    readonly offlineBehavior: 'keep_draft_and_use_fixed_intent';
-  };
   readonly recentFeedbackLines: readonly FirstSliceRuntimeLine[];
   readonly lines: readonly FirstSliceRuntimeLine[];
   readonly options: readonly FirstSliceRuntimeOption[];
@@ -96,9 +133,25 @@ export interface FirstSliceAiExpression {
   readonly actId: ActId;
   readonly sceneId: SceneId;
   readonly speakerId: CharacterId;
-  readonly intentId: IntentId;
+  readonly candidateId: InteractionCandidateId;
   readonly visibleFacts: readonly AiVisibleFact[];
   readonly maxCharacters: number;
+}
+
+export const PRESENTATION_CURSOR_SCHEMA_VERSION = 1 as const;
+
+export interface FirstSlicePresentationCursor {
+  readonly schemaVersion: typeof PRESENTATION_CURSOR_SCHEMA_VERSION;
+  readonly slotId: SaveSlotId;
+  readonly contentVersion: string;
+  readonly sceneId: SceneId;
+  readonly spreadId: ContentSpreadId;
+}
+
+export interface PresentationCursorPort {
+  read(slotId: SaveSlotId): Promise<unknown | null>;
+  write(cursor: FirstSlicePresentationCursor): Promise<void>;
+  delete(slotId: SaveSlotId): Promise<void>;
 }
 
 export type FirstSliceSaveSlotSummary =

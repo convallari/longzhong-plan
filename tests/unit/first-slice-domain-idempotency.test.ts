@@ -12,16 +12,16 @@ import {
 import {
   INTENT_FIXTURES,
   applyAccepted,
-  buildGateDutyState,
-  buildGateWatchState,
+  buildIncidentState,
+  buildQuestionState,
   choose,
   confirmIntent,
 } from './first-slice-domain-fixtures';
 
 describe('third-visit command and action idempotency', () => {
   it('acknowledges an already processed CommandId without producing effects', () => {
-    const state = buildGateDutyState();
-    const command = choose(FIRST_SLICE_ACTION_IDS.keepFollowersQuiet, 'command.idempotency.duty');
+    const state = buildIncidentState();
+    const command = choose(FIRST_SLICE_ACTION_IDS.quietCalmByHand, 'command.idempotency.duty');
     const first = applyAccepted(state, command);
     const retry = decideFirstSliceAction(first.state, command);
 
@@ -32,14 +32,14 @@ describe('third-visit command and action idempotency', () => {
   });
 
   it('does not execute a changed payload under a reused CommandId', () => {
-    const state = buildGateDutyState();
+    const state = buildIncidentState();
     const first = applyAccepted(
       state,
-      choose(FIRST_SLICE_ACTION_IDS.keepFollowersQuiet, 'command.idempotency.reused'),
+      choose(FIRST_SLICE_ACTION_IDS.quietCalmByHand, 'command.idempotency.reused'),
     );
     const changed = decideFirstSliceAction(
       first.state,
-      choose(FIRST_SLICE_ACTION_IDS.holdPosition, 'command.idempotency.reused'),
+      choose(FIRST_SLICE_ACTION_IDS.quietSplitFollowers, 'command.idempotency.reused'),
     );
 
     expect(changed.accepted).toBe(true);
@@ -49,7 +49,7 @@ describe('third-visit command and action idempotency', () => {
 
   it('rejects a consumed ActionId replayed under a new CommandId', () => {
     const first = applyAccepted(
-      buildGateWatchState(),
+      buildQuestionState(),
       confirmIntent(INTENT_FIXTURES.order, 'command.idempotency.intent.first'),
     );
     const replay = decideFirstSliceAction(
@@ -63,8 +63,11 @@ describe('third-visit command and action idempotency', () => {
   });
 
   it('preserves duplicate-command behavior after a JSON roundtrip', () => {
-    const state = buildGateDutyState(INTENT_FIXTURES.reserve);
-    const command = choose(FIRST_SLICE_ACTION_IDS.holdPosition, 'command.idempotency.reload');
+    const state = buildIncidentState(INTENT_FIXTURES.reserve, FIRST_SLICE_ACTION_IDS.holdPosition);
+    const command = choose(
+      FIRST_SLICE_ACTION_IDS.holdRepositionSilently,
+      'command.idempotency.reload',
+    );
     const first = applyAccepted(state, command);
     const reloaded = parseGameState(JSON.parse(JSON.stringify(first.state)));
     const retry = decideFirstSliceAction(reloaded, command);
@@ -77,14 +80,14 @@ describe('third-visit command and action idempotency', () => {
 
 describe('deterministic events and source references', () => {
   it('produces the same intent decision from the same state and action', () => {
-    const state = buildGateWatchState();
+    const state = buildQuestionState();
     const command = confirmIntent(INTENT_FIXTURES.guard, 'command.determinism.intent');
 
     expect(decideFirstSliceAction(state, command)).toEqual(decideFirstSliceAction(state, command));
   });
 
   it('links every new Zhang Fei memory and knowledge record to the emitted event', () => {
-    const before = buildGateWatchState();
+    const before = buildQuestionState();
     const decision = applyAccepted(
       before,
       confirmIntent(INTENT_FIXTURES.guard, 'command.references.intent'),

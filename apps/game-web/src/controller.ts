@@ -9,28 +9,28 @@ import {
   type SaveSlotId,
 } from '@longzhong/contracts';
 import {
-  buildGameActionForOption,
   buildFirstSliceDialogueRequest,
+  buildGameActionForOption,
   createFirstSliceRuntime,
-  matchFirstSliceIntentCandidate,
+  matchFirstSliceInteractionCandidate,
   type FirstSliceAiExpression,
   type FirstSliceDispatchResult,
   type FirstSliceRuntimeOption,
   type FirstSliceRuntimeView,
   type FirstSliceSaveSlotSummary,
+  type PresentationCursorPort,
 } from '@longzhong/game-runtime';
 
-import { BrowserSaveError } from './storage/browser-save-error';
 import { DisabledAiPort } from './ai/disabled-ai-port';
+import { BrowserSaveError } from './storage/browser-save-error';
 
 export type CommandIdFactory = () => string;
 export type RequestIdFactory = () => string;
 
-export interface PreparedIntent {
+export interface PreparedInteraction {
   readonly option: FirstSliceRuntimeOption;
   readonly confirmationText: string;
-  readonly playerText?: string;
-  readonly source: 'fixed' | 'classified';
+  readonly playerText: string;
 }
 
 export interface GeneratedExpression {
@@ -49,8 +49,13 @@ export class GameWebController {
     private readonly commandId: CommandIdFactory,
     private readonly requestId: RequestIdFactory = createBrowserRequestId,
     private readonly aiPort: AiPort = new DisabledAiPort(),
+    cursorPort?: PresentationCursorPort,
   ) {
-    this.runtime = createFirstSliceRuntime({ savePort, clock });
+    this.runtime = createFirstSliceRuntime({
+      savePort,
+      clock,
+      ...(cursorPort === undefined ? {} : { cursorPort }),
+    });
   }
 
   listSlots(): Promise<readonly FirstSliceSaveSlotSummary[]> {
@@ -71,40 +76,31 @@ export class GameWebController {
     return this.runtime.deleteSlot(slotId);
   }
 
-  async dispatchOption(option: FirstSliceRuntimeOption): Promise<FirstSliceDispatchResult> {
-    if (option.kind === 'intent') {
-      throw new Error('Intent options must be explicitly confirmed before dispatch');
-    }
+  turnPage(direction: 'previous' | 'next'): Promise<FirstSliceRuntimeView> {
+    return this.runtime.turnPage(direction);
+  }
+
+  dispatchOption(option: FirstSliceRuntimeOption): Promise<FirstSliceDispatchResult> {
     return this.dispatchRuntimeOption(option);
   }
 
-  prepareFixedIntent(option: FirstSliceRuntimeOption): PreparedIntent {
-    if (option.kind !== 'intent' || option.selectionId === null) {
-      throw new TypeError('Only declared intent options can be prepared for confirmation');
-    }
-    return {
-      option,
-      confirmationText: option.summary ?? option.label,
-      source: 'fixed',
-    };
-  }
-
-  async classifyDraft(playerText: string, signal?: AbortSignal): Promise<PreparedIntent | null> {
-    const request = this.runtime.buildIntentCandidateRequest(this.requestId(), playerText);
-    const response = await this.aiPort.classifyIntent(request, signal);
-    const option = matchFirstSliceIntentCandidate(request, response, this.runtime.snapshot());
+  async classifyDraft(
+    playerText: string,
+    signal?: AbortSignal,
+  ): Promise<PreparedInteraction | null> {
+    const request = this.runtime.buildInteractionCandidateRequest(this.requestId(), playerText);
+    const response = await this.aiPort.classifyInteraction(request, signal);
+    const option = matchFirstSliceInteractionCandidate(request, response, this.runtime.snapshot());
     if (option === null) return null;
     return {
       option,
-      confirmationText: option.summary ?? option.label,
+      confirmationText: option.confirmationText,
       playerText,
-      source: 'classified',
     };
   }
 
-  dispatchPreparedIntent(intent: PreparedIntent): Promise<FirstSliceDispatchResult> {
-    if (intent.option.kind !== 'intent') throw new TypeError('Prepared intent is invalid');
-    return this.dispatchRuntimeOption(intent.option);
+  dispatchPreparedInteraction(interaction: PreparedInteraction): Promise<FirstSliceDispatchResult> {
+    return this.dispatchRuntimeOption(interaction.option);
   }
 
   async generateExpression(
@@ -119,8 +115,9 @@ export class GameWebController {
     let result: GeneratedExpression | null = null;
     for await (const input of this.aiPort.streamDialogue(request, signal)) {
       const event = parseAiDialogueStreamEvent(input);
-      if (event.requestId !== request.requestId)
+      if (event.requestId !== request.requestId) {
         throw new TypeError('AI stream requestId mismatch');
+      }
       if (event.type === 'start') {
         if (phase !== 'initial') throw new TypeError('AI stream has an invalid start event');
         phase = 'started';
@@ -140,11 +137,7 @@ export class GameWebController {
         throw new TypeError('AI stream deltas do not match the validated response');
       }
       phase = 'completed';
-      result = {
-        speakerName,
-        text: response.line.text,
-        emotion: response.line.emotion,
-      };
+      result = { speakerName, text: response.line.text, emotion: response.line.emotion };
     }
     if (phase !== 'completed' || result === null) {
       throw new TypeError('AI stream ended without completion');
@@ -165,9 +158,8 @@ export class GameWebController {
       if (
         error instanceof BrowserSaveError &&
         (error.code === 'quota' || error.code === 'storage_unavailable')
-      ) {
+      )
         this.retryAction = action;
-      }
       throw error;
     }
   }

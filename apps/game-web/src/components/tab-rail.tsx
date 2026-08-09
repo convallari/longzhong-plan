@@ -1,21 +1,31 @@
+export type BookTab = 'tasks' | 'people' | 'history' | 'system';
+
 interface TabRailProps {
-  readonly onOpenDuties: () => void;
-  readonly onOpenRecap: () => void;
-  readonly onOpenSystem: () => void;
+  readonly activeTab: BookTab | null;
+  readonly onOpenTab: (tab: BookTab) => void;
 }
 
-export function TabRail({ onOpenDuties, onOpenRecap, onOpenSystem }: TabRailProps) {
+const TABS: readonly { readonly id: BookTab; readonly label: string }[] = [
+  { id: 'tasks', label: '任务' },
+  { id: 'people', label: '人物' },
+  { id: 'history', label: '史页' },
+  { id: 'system', label: '系统' },
+];
+
+export function TabRail({ activeTab, onOpenTab }: TabRailProps) {
   return (
-    <nav className="book-tab-rail" aria-label="书册彩签">
-      <button className="book-tab book-tab--duties" type="button" onClick={onOpenDuties}>
-        职责
-      </button>
-      <button className="book-tab book-tab--recap" type="button" onClick={onOpenRecap}>
-        前情
-      </button>
-      <button className="book-tab book-tab--system" type="button" onClick={onOpenSystem}>
-        存档
-      </button>
+    <nav className="book-tab-rail" aria-label="常用书签">
+      {TABS.map((tab) => (
+        <button
+          className={`book-tab book-tab--${tab.id}`}
+          type="button"
+          key={tab.id}
+          aria-pressed={activeTab === tab.id}
+          onClick={() => onOpenTab(tab.id)}
+        >
+          {tab.label}
+        </button>
+      ))}
     </nav>
   );
 }

@@ -5,16 +5,17 @@ import { GameWebController } from '../../apps/game-web/src/controller';
 import { GameWebSessionModel } from '../../apps/game-web/src/use-game-web-session';
 import {
   AI_DIALOGUE_CONTRACT_VERSION,
-  AI_INTENT_CONTRACT_VERSION,
+  AI_INTERACTION_CONTRACT_VERSION,
   parseAiDialogueResponse,
-  parseAiIntentCandidateResponse,
+  parseAiInteractionCandidateResponse,
   stableId,
   type AiDialogueRequest,
   type AiDialogueStreamEvent,
-  type AiIntentCandidateRequest,
-  type AiIntentCandidateResponse,
+  type AiInteractionCandidateRequest,
+  type AiInteractionCandidateResponse,
   type AiPort,
 } from '../../packages/contracts/src/index';
+import { FIRST_SLICE_ACTION_IDS } from '../../packages/game-domain/src/index';
 import { MemorySavePort } from '../../packages/game-runtime/src/index';
 
 function testWindow(): Window {
@@ -47,11 +48,13 @@ function testSession(aiPort: AiPort) {
   return { savePort, session };
 }
 
-class DeferredIntentPort implements AiPort {
-  request: AiIntentCandidateRequest | null = null;
-  private resolveCandidate: ((value: AiIntentCandidateResponse) => void) | null = null;
+class DeferredInteractionPort implements AiPort {
+  request: AiInteractionCandidateRequest | null = null;
+  private resolveCandidate: ((value: AiInteractionCandidateResponse) => void) | null = null;
 
-  classifyIntent(request: AiIntentCandidateRequest): Promise<AiIntentCandidateResponse> {
+  classifyInteraction(
+    request: AiInteractionCandidateRequest,
+  ): Promise<AiInteractionCandidateResponse> {
     this.request = request;
     return new Promise((resolve) => {
       this.resolveCandidate = resolve;
@@ -61,10 +64,10 @@ class DeferredIntentPort implements AiPort {
   resolve(): void {
     if (this.request === null || this.resolveCandidate === null) throw new Error('not pending');
     this.resolveCandidate(
-      parseAiIntentCandidateResponse({
-        contractVersion: AI_INTENT_CONTRACT_VERSION,
+      parseAiInteractionCandidateResponse({
+        contractVersion: AI_INTERACTION_CONTRACT_VERSION,
         requestId: this.request.requestId,
-        candidateIntentId: 'intent.zhangfei.restate-lord-order',
+        candidateId: 'interaction-candidate.zhangfei.restate-order',
         confidence: 'high',
       }),
     );
@@ -85,12 +88,14 @@ class DeferredDialoguePort implements AiPort {
     this.releaseDialogue = resolve;
   });
 
-  classifyIntent(request: AiIntentCandidateRequest): Promise<AiIntentCandidateResponse> {
+  classifyInteraction(
+    request: AiInteractionCandidateRequest,
+  ): Promise<AiInteractionCandidateResponse> {
     return Promise.resolve(
-      parseAiIntentCandidateResponse({
-        contractVersion: AI_INTENT_CONTRACT_VERSION,
+      parseAiInteractionCandidateResponse({
+        contractVersion: AI_INTERACTION_CONTRACT_VERSION,
         requestId: request.requestId,
-        candidateIntentId: null,
+        candidateId: null,
         confidence: 'low',
       }),
     );
@@ -101,7 +106,7 @@ class DeferredDialoguePort implements AiPort {
   }
 
   async *streamDialogue(request: AiDialogueRequest): AsyncIterable<AiDialogueStreamEvent> {
-    const text = '既听见哥哥的命令，便把门首守稳。';
+    const text = '命令俺听得见。你把外侧差事做稳便是。';
     yield {
       contractVersion: AI_DIALOGUE_CONTRACT_VERSION,
       type: 'start',
@@ -127,19 +132,21 @@ class DeferredDialoguePort implements AiPort {
   }
 }
 
-async function reachGateWatch(session: GameWebSessionModel): Promise<void> {
+async function reachZhangfeiQuestion(session: GameWebSessionModel): Promise<void> {
   await session.boot();
   await session.startNew();
-  const option = session.getSnapshot().view?.options[0];
-  if (option === undefined) throw new Error('missing approach option');
-  await session.selectOption(option);
+  await session.selectOption(session.getSnapshot().view!.options[0]!);
+  await session.turnPage('next');
+  await session.selectOption(session.getSnapshot().view!.options[0]!);
+  await session.selectOption(session.getSnapshot().view!.options[0]!);
+  expect(session.getSnapshot().view?.sceneId).toBe('scene.act4.zhangfei-question');
 }
 
 describe('game-web AI session cancellation', () => {
   it('discards a late classification result after the player cancels', async () => {
-    const port = new DeferredIntentPort();
+    const port = new DeferredInteractionPort();
     const { session } = testSession(port);
-    await reachGateWatch(session);
+    await reachZhangfeiQuestion(session);
 
     const pending = session.classifyDraft('先听主公的命令。');
     expect(session.getSnapshot().aiInteraction.kind).toBe('classifying');
@@ -148,17 +155,20 @@ describe('game-web AI session cancellation', () => {
     await pending;
 
     expect(session.getSnapshot().aiInteraction).toEqual({ kind: 'idle' });
-    expect(session.getSnapshot().view?.sequence).toBe(1);
+    expect(session.getSnapshot().view?.sequence).toBe(3);
   });
 
-  it('keeps the saved intent and uses fixed text when expression waiting is cancelled', async () => {
+  it('keeps the saved fixed response and uses local text when expression is cancelled', async () => {
     const port = new DeferredDialoguePort();
     const { savePort, session } = testSession(port);
-    await reachGateWatch(session);
-    const intent = session.getSnapshot().view?.options[0];
-    if (intent === undefined) throw new Error('missing intent option');
-    await session.selectOption(intent);
-    await session.confirmIntent();
+    await reachZhangfeiQuestion(session);
+    const option = session
+      .getSnapshot()
+      .view?.options.find(
+        (candidate) => candidate.actionId === FIRST_SLICE_ACTION_IDS.confirmOrder,
+      );
+    if (option === undefined) throw new Error('missing fixed expression');
+    await session.selectOption(option);
     expect(session.getSnapshot().aiInteraction.kind).toBe('expressing');
 
     session.cancelAi();
@@ -167,10 +177,10 @@ describe('game-web AI session cancellation', () => {
 
     expect(session.getSnapshot().aiInteraction).toMatchObject({
       kind: 'complete',
-      source: 'fixed',
+      speakerName: '张飞',
     });
-    expect(session.getSnapshot().view?.sequence).toBe(2);
+    expect(session.getSnapshot().view?.sequence).toBe(4);
     const slotIds = await savePort.listSlots();
-    expect((await savePort.read(slotIds[0]!))?.state.sequence).toBe(2);
+    expect((await savePort.read(slotIds[0]!))?.state.sequence).toBe(4);
   });
 });

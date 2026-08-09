@@ -1,221 +1,296 @@
-import { dialogue, narration, system } from './line-builders';
+import { dialogue, narration, system, thought } from './line-builders';
 
 export const FIRST_SLICE_LINES = [
   narration(
+    'line.act4.awakening.narration.001',
+    '你从一阵马铃声里醒来。手掌握着缰绳，身上是刘备亲卫的旧甲。',
+  ),
+  thought(
+    'line.act4.awakening.player.001',
+    'player',
+    '我记得自己不属于这里。可“后来”究竟怎样，脑海里只剩彼此打架的残片。',
+  ),
+  narration(
+    'line.act4.awakening.narration.002',
+    '有人唤你跟上。前方三骑正往隆中去，同行者自然地给你让出亲卫的位置，仿佛你本来就在这里。',
+  ),
+  system(
+    'line.act4.awakening.system.001',
+    '你可以相信记忆，也可以怀疑它；历史不会替你证明每一个“后来”。',
+  ),
+
+  narration(
     'line.act4.approach.narration.001',
-    '隆冬已经过去。新春择定吉日，刘备斋戒三日，熏沐更衣，第三次往卧龙冈去。',
+    '新春吉日，刘备斋戒熏沐后第三次往卧龙冈去。关羽、张飞与一队从者同行。',
   ),
   narration(
     'line.act4.approach.narration.002',
-    '离草庐半里，刘备先下马步行。关羽、张飞随在身后，你与其余从者牵马留后，不越过三人的位置。',
+    '离草庐半里，刘备下马步行。你牵住空鞍，山风里有新泥、松枝和马汗的气味。',
   ),
   narration(
     'line.act4.approach.narration.003',
-    '诸葛均说孔明昨晚已经归来。刘备加快脚步，却仍把声息压得很轻。',
+    '诸葛均说兄长昨夜已归。刘备的脚步快了一瞬，又重新压稳。',
   ),
+  narration(
+    'line.act4.approach.observe.001',
+    '你留意到山路窄而潮，马队若忽然转身，很容易挤乱。草庐外没有设防，只有几处能避风的空地。',
+  ),
+  dialogue('line.act4.approach.player.ask', 'player', '主公，前两次都未见到，为何还要亲自再来？'),
   dialogue(
-    'line.act4.approach.liu-bei.001',
+    'line.act4.approach.liu-bei.ask',
     'liu-bei',
-    '你守门首。看好马匹与从人，不许喧哗，也不许擅入。',
+    '因为我要请的不是一时应急之人。若连这一程都不肯走，何谈以诚待贤。',
   ),
-  system(
-    'line.act4.approach.system.001',
-    '当前职责：门首当值。你是同行从者之一，不进入刘备独自候见的位置。',
-  ),
-  dialogue('line.act4.approach.player.001', 'player', '属下领命。门首以内，不擅进一步。'),
-  system('line.act4.context.leading', '第三顾：你随刘备、关羽、张飞来到隆中，在门首当值。'),
-  system('line.act4.context.intent-unknown', '表达：你还没有向张飞说出确定意思。'),
-  system('line.act4.context.intent-order', '表达：承认张飞的担忧，同时选择先守主公之令。'),
-  system('line.act4.context.intent-guard', '表达：不争孔明名实，把不满转成门首守卫行动。'),
-  system('line.act4.context.intent-reserve', '表达：没有亲见孔明，不先断其名实。'),
-  system('line.act4.context.intent-echo', '表达：曾附和不必再等，需要用后续行动收住影响。'),
-  system('line.act4.context.duty-pending', '职责：门首行动尚未完成。'),
-  system('line.act4.context.duty-quiet', '履职：约束随从声息，留出安静门道。'),
-  system('line.act4.context.duty-perimeter', '履职：核验马匹、山口与回程通路。'),
-  system('line.act4.context.duty-hold', '履职：守住门首，不议论草堂主人。'),
-  system('line.act4.context.trailing', '知识边界：隆中对私谈不会自动成为你的角色知识。'),
 
   narration(
-    'line.act4.gate.narration.001',
-    '童子说先生正在昼寝。刘备不许通报，只命关羽、张飞在门首等候，自己独入草堂阶下侍立。',
+    'line.act4.order.narration.001',
+    '童子说先生正在昼寝。刘备不许通报，只命关羽、张飞在门首等候，自己独入阶下侍立。',
   ),
-  system(
-    'line.act4.gate.system.001',
-    '以下是叙事层过场。你的角色仍在门首，不因此知道内院每一句话。',
+  dialogue(
+    'line.act4.order.liu-bei.001',
+    'liu-bei',
+    '你同从者留在外侧。看住人马，约束声息，随时听令；没有传唤，不得近前。',
   ),
   narration(
-    'line.act4.gate.narration.002',
-    '半晌后，关羽、张飞入内看见刘备仍在侍立。张飞向关羽说要去屋后放火，关羽再三劝住。草庐没有起火。',
+    'line.act4.order.narration.002',
+    '半晌后，关羽、张飞入内。张飞低声说要从屋后放火，关羽再三劝住；草庐始终没有起火。',
   ),
   narration(
-    'line.act4.gate.narration.003',
-    '刘备回身命二人仍到门外等候。关羽先出来，张飞压着步子跟在后面，脸色比山风还硬。',
+    'line.act4.order.narration.003',
+    '刘备命二人仍到门外等候。张飞跟着关羽出来，脸色比山风还硬。',
   ),
+  dialogue('line.act4.order.player.001', 'player', '属下领命。人马和外围由我照看。'),
+
   dialogue(
-    'line.act4.gate.zhang-fei.001',
+    'line.act4.question.zhang-fei.001',
     'zhang-fei',
-    '兄长三番屈礼，他倒睡得安稳。你们这些当值的，也觉得这等候法理所当然？',
-  ),
-  system(
-    'line.act4.gate.system.002',
-    '你可以选一个明确意思，也可以自由表达。自由输入先由AI提出候选意思，只有你确认后才会成为已经说出口的话。',
+    '哥哥三番屈礼，他倒睡得安稳。你也觉得这等候理所当然？',
   ),
   dialogue(
-    'line.act4.gate.player.order',
+    'line.act4.question.player.order',
     'player',
-    '三将军是替主公不平，属下明白。只是主公既命等候，我们便先把这道命守住。',
+    '我明白三将军替主公不平。但主公既命等候，我们先把这道命守住。',
   ),
   dialogue(
-    'line.act4.gate.zhang-fei.order',
+    'line.act4.question.zhang-fei.order',
     'zhang-fei',
-    '命令我听得见。你若只会拿兄长压我，算不得本事——且看你能不能把门外看住。',
+    '命令俺听得见。你若真懂，就别只会拿哥哥压我——说说你准备做什么。',
   ),
   dialogue(
-    'line.act4.gate.player.guard-duty',
+    'line.act4.question.player.duty',
     'player',
-    '先生本事如何，属下不敢空断。主公既在里面等，我们先把马匹、外围和这些人看稳。',
+    '先生本事如何，我不敢空断。先把马匹、外围和随从看稳，别让主公再分心。',
   ),
+  dialogue('line.act4.question.zhang-fei.duty', 'zhang-fei', '这还像句当值的话。那就挑一处看牢。'),
   dialogue(
-    'line.act4.gate.zhang-fei.guard-duty',
-    'zhang-fei',
-    '这还像句当值的话。西边山口你去看，若有人靠近，先报我知道。',
-  ),
-  dialogue(
-    'line.act4.gate.player.reserve',
+    'line.act4.question.player.reserve',
     'player',
-    '属下没见过孔明，也不敢拿传闻断人。眼下能做的，是不让门首再添乱子。',
+    '我没亲见孔明，不敢断他的本事。眼下只做眼前该做的事。',
   ),
   dialogue(
-    'line.act4.gate.zhang-fei.reserve',
+    'line.act4.question.zhang-fei.reserve',
     'zhang-fei',
-    '倒知道自己没看见什么。那便少说虚话，把眼前的事办实。',
+    '倒知道自己没看见什么。少说虚话，拿行动给俺看。',
   ),
   dialogue(
-    'line.act4.gate.player.echo',
+    'line.act4.question.player.echo',
     'player',
-    '三将军说得直。主公已经来过三次，再这样候下去，未免太折身份。',
+    '我也觉得主公不必再等。这样屈礼，未免太过。',
   ),
   dialogue(
-    'line.act4.gate.zhang-fei.echo',
+    'line.act4.question.zhang-fei.echo',
     'zhang-fei',
-    '你也这般想？嘴上附和容易。兄长叫你守门，你若因此乱了本分，我先问你。',
+    '附和俺容易。哥哥叫你照看外面，你若因此乱了本分，俺先问你。',
+  ),
+  dialogue('line.act4.question.player.silence', 'player', '……'),
+  dialogue(
+    'line.act4.question.zhang-fei.silence',
+    'zhang-fei',
+    '不答也算个答。那便别躲在沉默后头，做给俺看。',
+  ),
+  dialogue(
+    'line.act4.question.player.future',
+    'player',
+    '若我说自己来自很久以后，知道这次等待会改变天下，你会信吗？',
+  ),
+  dialogue(
+    'line.act4.question.zhang-fei.future',
+    'zhang-fei',
+    '俺只听见一个怪说法，没看见半点凭据。先别拿“以后”压人，把眼前的差事办了。',
+  ),
+  dialogue('line.act4.question.player.ask', 'player', '三将军觉得，这样等下去真的值得吗？'),
+  dialogue(
+    'line.act4.question.zhang-fei.ask',
+    'zhang-fei',
+    '俺正想问这个。可哥哥已经选了等——你呢，准备怎么把自己的位置站住？',
   ),
 
   narration(
     'line.act4.duty.narration.001',
-    '张飞不再追问孔明，却没有移开目光。你刚才说的分寸，现在要落到门首这点小事上。',
+    '张飞没有再追问孔明。他看向散在山道旁的从者与马匹，等你把话落到眼前。',
+  ),
+  dialogue('line.act4.duty.zhang-fei.001', 'zhang-fei', '光说不算。挑一件你真准备负责的。'),
+  dialogue('line.act4.duty.player.quiet', 'player', '我去约束随从，把门前的声息压下来。'),
+  dialogue('line.act4.duty.player.perimeter', 'player', '我检查马匹和外围，留出回程通路。'),
+  dialogue('line.act4.duty.player.hold', 'player', '我守在原位，不探、不问，也不让人靠近。'),
+
+  narration(
+    'line.act4.incident.quiet.001',
+    '两个年轻从者低声争起谁去背风处歇脚，声音一高，附近几人也跟着转头。',
+  ),
+  narration(
+    'line.act4.incident.perimeter.001',
+    '一匹马被林中落枝惊到，缰绳绷紧，后蹄踩向湿滑路沿。',
+  ),
+  narration(
+    'line.act4.incident.hold.001',
+    '童子从门内经过，一名好奇的从者忍不住往前挪，想听清里面的动静。',
   ),
   dialogue(
-    'line.act4.duty.zhang-fei.001',
-    'zhang-fei',
-    '光说不算。门外这班人、这些马，你挑一处看牢。',
-  ),
-  dialogue(
-    'line.act4.duty.player.quiet',
+    'line.act4.incident.player.quiet-hand',
     'player',
-    '属下把人分到篱外两侧，不聚在门前，也不高声说话。',
+    '你按住争执，不喝骂，只把两人的位置和轮换说清。',
   ),
   dialogue(
-    'line.act4.duty.zhang-fei.quiet',
+    'line.act4.incident.zhang-fei.quiet-hand',
     'zhang-fei',
-    '人多最容易乱。你没靠喝骂压他们，倒也站得住。',
+    '没惊动旁人，也把话说开了。记住，人多时先稳住领头的。',
   ),
   dialogue(
-    'line.act4.duty.player.perimeter',
+    'line.act4.incident.player.quiet-split',
     'player',
-    '属下去看马缰、山口和回程路，只留一人在近处听唤。',
+    '你把几人分成两组，一组照看马具，一组移到背风处，争执自然散开。',
   ),
+  dialogue('line.act4.incident.zhang-fei.quiet-split', 'zhang-fei', '会给人找事做，比一味压着强。'),
   dialogue(
-    'line.act4.duty.zhang-fei.perimeter',
-    'zhang-fei',
-    '去。别追什么高人踪迹，只看你该看的路。',
-  ),
-  dialogue(
-    'line.act4.duty.player.hold',
+    'line.act4.incident.player.lead-horse',
     'player',
-    '属下仍守原位。里面没有传唤，便不探、不问，也不替主人下断语。',
+    '你侧身贴近马颈，放松缰绳，把它缓缓牵回平地。',
   ),
   dialogue(
-    'line.act4.duty.zhang-fei.hold',
+    'line.act4.incident.zhang-fei.lead-horse',
     'zhang-fei',
-    '你这人话不多。能一直站稳，比临时说得漂亮强。',
+    '手稳。若只顾使蛮劲，它早把人踢翻了。',
   ),
+  dialogue(
+    'line.act4.incident.player.check-trail',
+    'player',
+    '你先让旁人拉开距离，再清掉落枝，确认路沿没有第二处松塌。',
+  ),
+  dialogue(
+    'line.act4.incident.zhang-fei.check-trail',
+    'zhang-fei',
+    '先看清再动，也省得同一处再出事。',
+  ),
+  dialogue(
+    'line.act4.incident.player.stop-servant',
+    'player',
+    '你用手势把那人叫回，提醒他守住刘备交代的外侧位置。',
+  ),
+  dialogue(
+    'line.act4.incident.zhang-fei.stop-servant',
+    'zhang-fei',
+    '拦得及时。好奇心若越过军令，迟早害人。',
+  ),
+  dialogue(
+    'line.act4.incident.player.reposition',
+    'player',
+    '你不声张，只调整马匹和从者的位置，让门前自然空出一段距离。',
+  ),
+  dialogue('line.act4.incident.zhang-fei.reposition', 'zhang-fei', '没把小事闹大，也守住了线。'),
 
   narration(
     'line.act4.awakens.narration.001',
-    '门内始终没有传唤。又过一个时辰，童子才低声说先生醒了；刘备仍不许催促。',
-  ),
-  system(
-    'line.act4.awakens.system.001',
-    '眼前所见：关羽已经劝住张飞，草庐无火；刘备继续等候，孔明自然醒来。',
+    '门内始终没有催促。又过一个时辰，童子才低声说先生醒了；刘备仍等他自然整衣。',
   ),
   narration(
     'line.act4.awakens.narration.002',
-    '孔明整衣冠出迎。你与其余从者仍在门外，只看见刘备随他进入草堂。',
+    '孔明出迎。你与其余从者留在外侧，只看见刘备随他进入草堂。',
+  ),
+  dialogue(
+    'line.act4.awakens.zhang-fei.001',
+    'zhang-fei',
+    '人总算醒了。守住这里，里面的事别胡乱打听。',
   ),
 
-  system(
-    'line.act4.counsel.system.001',
-    '以下为叙事层展示。刘备已经屏退从人；你的角色不知道完整私谈，只知道主公正在问策。',
-  ),
   narration(
     'line.act4.counsel.narration.001',
-    '刘备说明汉室倾颓、奸臣窃命，自己想伸大义于天下，却缺少安定局势的方略。',
+    '草堂内，刘备屏退从人，说明汉室倾颓与自己求取安定天下方略的心愿。',
   ),
   dialogue(
     'line.act4.counsel.zhuge.001',
     'zhuge-liang',
-    '曹操已有北方与天子之势，不可仓促争锋；孙氏据有江东，可为外援而不可图取。',
+    '曹操已有北方与天子之势，不可仓促争锋；孙氏据有江东，可为外援。',
+  ),
+  narration(
+    'line.act4.counsel.narration.002',
+    '孔明把天下分成彼此牵制的力量：北方、江东，以及仍可立足的荆益。',
   ),
   dialogue(
     'line.act4.counsel.zhuge.002',
     'zhuge-liang',
-    '荆州控扼南北，益州险塞富足。若得其地、修政安民、联吴抗曹，待天下有变，方可分路进取。',
+    '若得荆、益，修政安民，联吴抗曹；待天下有变，再分路进取。',
   ),
   narration(
-    'line.act4.counsel.narration.002',
-    '刘备听见的不是一条奇计，而是一条从立足、用人到等待天下变化的长路。',
+    'line.act4.counsel.narration.003',
+    '这不是一条立刻取胜的奇计，而是一条先立足、再等待天下变化的长路。',
   ),
   dialogue(
     'line.act4.counsel.zhuge.003',
     'zhuge-liang',
-    '将军若能内修政理、外结孙权，天下有变，则大业可图，汉室可兴。',
+    '将军若能内修政理、外结孙权，则大业可图，汉室可兴。',
   ),
   narration(
-    'line.act4.counsel.narration.003',
-    '刘备避席致谢，再请孔明出山相助。孔明最终应允；门外的临时应答没有取代这场决定。',
+    'line.act4.counsel.narration.004',
+    '刘备避席致谢，再请孔明出山相助。孔明最终应允。门外的人并未因此得到完整私谈记忆。',
   ),
 
   narration(
     'line.act4.departure.narration.001',
-    '草堂重新开门时，天色已经偏西。刘备命关羽、张飞入拜，孔明收下礼物，约定次日同归新野。',
+    '草堂重新开门时，天色已经偏西。刘备命关羽、张飞入拜，孔明约定次日同归新野。',
   ),
   narration(
     'line.act4.departure.narration.002',
-    '你收拢马匹与随从。张飞临上马前回头看了你一眼，显然还记得门首那番话。',
+    '你收拢人马。史书会记住孔明出山；张飞记住的，却是你方才说过和做过的事。',
   ),
   dialogue(
     'line.act4.departure.zhang-fei.reliable',
     'zhang-fei',
-    '方才你说要把门外看稳，后来也没乱。回程后队跟着我，别让人踩了田。',
-  ),
-  system(
-    'line.act4.departure.system.reliable',
-    '张飞记住了你说到做到；这只是有限的亲卫认可，不是结义或无条件信任。',
+    '你说要把眼前办稳，后来也没乱。回程还有一件事，照旧做实。',
   ),
   dialogue(
     'line.act4.departure.zhang-fei.steady',
     'zhang-fei',
-    '嘴上知道分寸，脚下也没越线。先这么守着，往后阵上再看。',
+    '话不多，位置倒守住了。往后再看你能不能一直这样。',
   ),
-  system('line.act4.departure.system.steady', '张飞形成了“知道守分”的初步判断。'),
   dialogue(
     'line.act4.departure.zhang-fei.repairing',
     'zhang-fei',
-    '先前那句附和不中听，好在后头没添乱。你这次算收住了，别当已经过去。',
+    '先前附和得快，后头总算没添乱。俺记着前后两件事，不替你抹平。',
   ),
+  dialogue(
+    'line.act4.departure.zhang-fei.wary',
+    'zhang-fei',
+    '“很久以后”那句话，俺还没信。可你今天办的事是真的——两笔账，分开记。',
+  ),
+  system('line.act4.departure.system.001', '后世所记：刘备第三顾得见孔明，孔明应允出山。'),
   system(
-    'line.act4.departure.system.repairing',
-    '玩家用行动完成补救；失言没有被抹掉，也没有受到羞辱式惩罚。',
+    'line.act4.departure.system.002',
+    '你的亲历：你在外侧守令、回应张飞，并处理了一次门外的小状况。',
   ),
+
+  system('line.act4.context.leading', '你醒来后，已被历史嵌入为刘备帐下一名没有留名的亲卫。'),
+  system('line.act4.context.intent-unknown', '你还没有回应张飞。'),
+  system('line.act4.context.intent-order', '你承认他的担忧，同时重申刘备的命令。'),
+  system('line.act4.context.intent-duty', '你把争论转向自己能负责的外侧事务。'),
+  system('line.act4.context.intent-reserve', '你拒绝在未亲见时评断孔明。'),
+  system('line.act4.context.intent-echo', '你附和了张飞的不满，后来用行动收住影响。'),
+  system('line.act4.context.intent-silence', '你选择沉默，张飞仍把它当作一种回应。'),
+  system('line.act4.context.intent-future', '你声称来自后世；张飞只记住了这个说法，并未相信它。'),
+  system('line.act4.context.intent-ask', '你反问等待是否值得，张飞把问题推回你的行动。'),
+  system('line.act4.context.duty-pending', '你尚未选定外侧职责。'),
+  system('line.act4.context.duty-quiet', '你负责约束随从声息。'),
+  system('line.act4.context.duty-perimeter', '你负责检查人马与外围。'),
+  system('line.act4.context.duty-hold', '你负责守位并阻止旁人靠近。'),
+  system('line.act4.context.trailing', '刘备与孔明的完整私谈不属于你的亲历。'),
 ] as const;

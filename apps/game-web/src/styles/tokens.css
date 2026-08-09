@@ -36,9 +36,9 @@ body,
 }
 
 body {
-  min-width: 960px;
-  min-height: 540px;
-  overflow: hidden;
+  min-width: 320px;
+  min-height: 100%;
+  overflow: auto;
   background:
     radial-gradient(circle at 13% 18%, rgb(255 243 175 / 78%) 0 7%, transparent 23%),
     radial-gradient(circle at 86% 12%, rgb(190 231 224 / 72%) 0 8%, transparent 25%),

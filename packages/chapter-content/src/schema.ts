@@ -5,30 +5,41 @@ import type {
   ChapterId,
   DutyId,
   FactId,
+  InteractionCandidateId,
   JsonValue,
+  MatterId,
   RoleId,
   SceneId,
 } from '@longzhong/contracts';
 
 type Brand<T, Name extends string> = T & { readonly __brand: Name };
 
-export const CONTENT_BUNDLE_SCHEMA_VERSION = 2 as const;
-export const CONTENT_PRESENTATION_SCHEMA_VERSION = 2 as const;
+export const CONTENT_BUNDLE_SCHEMA_VERSION = 3 as const;
+export const CONTENT_PRESENTATION_SCHEMA_VERSION = 3 as const;
 export const CONTENT_LINE_KINDS = ['dialogue', 'narration', 'system', 'thought'] as const;
-export const CONTENT_OPTION_KINDS = ['action', 'intent', 'material', 'procedure'] as const;
+export const CONTENT_OPTION_KINDS = ['expression', 'question', 'action', 'continue'] as const;
 export const CONTENT_PAGE_TEMPLATES = ['opening', 'narrative', 'dialogue', 'report'] as const;
 export const CONTENT_MEDIA_ASPECT_RATIOS = ['wide-10-3', 'portrait-2-3', 'inset-16-9'] as const;
+export const CONTENT_INTERACTION_MODES = ['observe', 'ask', 'speak', 'act', 'continue'] as const;
+export const CONTENT_INTERACTION_PARTICIPATION = ['optional', 'required'] as const;
+export const CONTENT_INTERACTION_RESUME = ['stay', 'advance', 'return'] as const;
 
 export type ContentLineKind = (typeof CONTENT_LINE_KINDS)[number];
 export type ContentOptionKind = (typeof CONTENT_OPTION_KINDS)[number];
 export type ContentPageTemplate = (typeof CONTENT_PAGE_TEMPLATES)[number];
 export type ContentMediaAspectRatio = (typeof CONTENT_MEDIA_ASPECT_RATIOS)[number];
+export type ContentInteractionMode = (typeof CONTENT_INTERACTION_MODES)[number];
+export type ContentInteractionParticipation = (typeof CONTENT_INTERACTION_PARTICIPATION)[number];
+export type ContentInteractionResume = (typeof CONTENT_INTERACTION_RESUME)[number];
 export type ContentLineId = Brand<string, 'ContentLineId'>;
 export type ContentSpeakerId = Brand<string, 'ContentSpeakerId'>;
 export type ContentChoiceSetId = Brand<string, 'ContentChoiceSetId'>;
 export type ContentSelectionId = Brand<string, 'ContentSelectionId'>;
 export type ContentVariantId = Brand<string, 'ContentVariantId'>;
 export type ContentPresentationPhaseId = Brand<string, 'ContentPresentationPhaseId'>;
+export type ContentSpreadId = Brand<string, 'ContentSpreadId'>;
+export type ContentInteractionWindowId = Brand<string, 'ContentInteractionWindowId'>;
+export type ContentHistoryEntryId = Brand<string, 'ContentHistoryEntryId'>;
 
 export type ContentFactCondition =
   | { readonly kind: 'fact_absent'; readonly factId: FactId }
@@ -49,12 +60,14 @@ export interface ContentVariantSelector {
 
 export interface ContentPresentationPhase {
   readonly phaseId: ContentPresentationPhaseId;
+  readonly spreadId: ContentSpreadId;
   readonly sceneId: SceneId;
   readonly conditions: readonly ContentFactCondition[];
   readonly lineIds: readonly ContentLineId[];
   readonly choiceSetIds: readonly ContentChoiceSetId[];
   readonly variantIds: readonly ContentVariantId[];
   readonly variantSelectors: readonly ContentVariantSelector[];
+  readonly interactionWindow: ContentInteractionWindow;
   readonly page: {
     readonly template: ContentPageTemplate;
     readonly progressLabel: string | null;
@@ -77,9 +90,19 @@ export interface ContentPresentationPhase {
   };
 }
 
+export interface ContentInteractionWindow {
+  readonly windowId: ContentInteractionWindowId;
+  readonly modes: readonly ContentInteractionMode[];
+  readonly audibleSpeakerIds: readonly ContentSpeakerId[];
+  readonly candidateIds: readonly InteractionCandidateId[];
+  readonly participation: ContentInteractionParticipation;
+  readonly resume: ContentInteractionResume;
+  readonly maxAiResponses: number;
+  readonly freeText: boolean;
+}
+
 export interface ContentPresentationManifest {
   readonly schemaVersion: typeof CONTENT_PRESENTATION_SCHEMA_VERSION;
-  readonly freeTextSceneIds: readonly SceneId[];
   readonly phases: readonly ContentPresentationPhase[];
 }
 
@@ -92,6 +115,20 @@ export interface ContentPlayerDutyDisplay {
   readonly dutyId: DutyId;
   readonly label: string;
   readonly summary: string;
+}
+
+export interface ContentMatterDisplay {
+  readonly matterId: MatterId;
+  readonly label: string;
+  readonly summary: string;
+}
+
+export interface ContentHistoryEntry {
+  readonly historyEntryId: ContentHistoryEntryId;
+  readonly title: string;
+  readonly recordedText: string;
+  readonly playerMarginText: string;
+  readonly unlockedByFactId: FactId;
 }
 
 export interface ContentRecapLineSelection {
@@ -107,8 +144,16 @@ export interface ContentRecapLineSelector {
 }
 
 export interface ContentPlayerContext {
+  readonly chapterSummary: {
+    readonly title: string;
+    readonly subtitle: string;
+    readonly premise: string;
+    readonly startLabel: string;
+  };
   readonly roleDisplays: readonly ContentPlayerRoleDisplay[];
   readonly dutyDisplays: readonly ContentPlayerDutyDisplay[];
+  readonly matterDisplays: readonly ContentMatterDisplay[];
+  readonly historyEntries: readonly ContentHistoryEntry[];
   readonly recap: {
     readonly sceneId: SceneId;
     readonly availableWhenFactId: FactId;
@@ -131,6 +176,7 @@ export interface ContentLine {
 }
 
 export interface ContentChoiceOption {
+  readonly candidateId: InteractionCandidateId;
   readonly actionId: ActionId;
   readonly kind: ContentOptionKind;
   readonly selectionId: ContentSelectionId | null;

@@ -13,7 +13,6 @@ function MediaSlot({ page }: Pick<FirstSliceRuntimeView, 'page'>) {
         <span>中</span>
       </div>
       <figcaption>
-        <span className="eyebrow">插图位置</span>
         <span>{page.media.altText}</span>
       </figcaption>
     </figure>
@@ -57,22 +56,16 @@ function CharacterCard({ page }: Pick<FirstSliceRuntimeView, 'page'>) {
         {showInlineObjective && <ObjectiveCard page={page} compact />}
       </div>
       <dl className="character-fact-table">
-        {page.character.knownItems.length > 0 && (
+        {page.character.rememberedItems.length > 0 && (
           <div>
-            <dt id="knownFactsTitle">你已知</dt>
+            <dt id="knownFactsTitle">此刻在意</dt>
             <dd aria-labelledby="knownFactsTitle">
               <ul>
-                {page.character.knownItems.map((item) => (
+                {page.character.rememberedItems.map((item) => (
                   <li key={item}>{item}</li>
                 ))}
               </ul>
             </dd>
-          </div>
-        )}
-        {page.character.knowledgeBoundary !== null && (
-          <div>
-            <dt>知识边界</dt>
-            <dd>{page.character.knowledgeBoundary}</dd>
           </div>
         )}
       </dl>
@@ -89,7 +82,6 @@ export function PageVisual({ view }: { readonly view: FirstSliceRuntimeView }) {
         {showCharacter ? <CharacterCard page={view.page} /> : <ObjectiveCard page={view.page} />}
         {showCharacter && view.page.template !== 'dialogue' && <ObjectiveCard page={view.page} />}
       </div>
-      <p className="autosave-note">有效行动会先写入本地自动存档，再更新这一册页。</p>
     </section>
   );
 }

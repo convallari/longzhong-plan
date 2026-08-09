@@ -11,7 +11,7 @@ import {
   buildFirstSliceDialogueRequest,
   buildGameActionForOption,
   createFirstSliceRuntime,
-  matchFirstSliceIntentCandidate,
+  matchFirstSliceInteractionCandidate,
 } from '../../packages/game-runtime/src/index';
 
 const slotId = stableId.saveSlot('slot.first-slice-ai-requests');
@@ -26,59 +26,71 @@ function runtimeWith(port = new MemorySavePort()) {
   };
 }
 
-async function reachGateWatch() {
+async function reachZhangfeiQuestion() {
   const fixture = runtimeWith();
   await fixture.runtime.startNew(slotId);
-  const transition = await fixture.runtime.dispatch({
+  await fixture.runtime.dispatch({
     type: 'choose',
-    clientActionId: 'command.ai-request.take-duty',
-    actionId: FIRST_SLICE_ACTION_IDS.takeGateDuty,
+    clientActionId: 'command.ai-request.awaken',
+    actionId: FIRST_SLICE_ACTION_IDS.awakenIntoHistory,
   });
-  return { ...fixture, view: transition.view };
+  await fixture.runtime.turnPage('next');
+  await fixture.runtime.dispatch({
+    type: 'choose',
+    clientActionId: 'command.ai-request.reach-cottage',
+    actionId: FIRST_SLICE_ACTION_IDS.continueToOuterOrder,
+  });
+  const question = await fixture.runtime.dispatch({
+    type: 'choose',
+    clientActionId: 'command.ai-request.accept-order',
+    actionId: FIRST_SLICE_ACTION_IDS.acceptOuterOrder,
+  });
+  return { ...fixture, view: question.view };
 }
 
-describe('first-slice AI request projection', () => {
-  it('builds a strict, minimal intent request from the gate-watch state', async () => {
-    const { runtime } = await reachGateWatch();
-    const request = runtime.buildIntentCandidateRequest(
-      'request.ai-request.intent',
-      '我明白三将军心疼主公，但还是先照主公的吩咐守住门首。',
+describe('first-slice AI candidate projection', () => {
+  it('builds a strict, minimal request from the current interaction window', async () => {
+    const { runtime } = await reachZhangfeiQuestion();
+    const request = runtime.buildInteractionCandidateRequest(
+      'request.ai-request.interaction',
+      '我像是从后世来的，但眼下先照主公的命令做事。',
     );
 
+    expect(request.contractVersion).toBe(2);
     expect(request.speakerId).toBe('zhang-fei');
-    expect(request.allowedIntents.map((intent) => intent.intentId)).toEqual(
-      Object.values(FIRST_SLICE_INTENT_IDS),
-    );
+    expect(request.allowedCandidates).toHaveLength(7);
+    expect(request.allowedCandidates.map((candidate) => candidate.kind)).toContain('question');
     expect(request.visibleFacts.map((fact) => fact.key)).toEqual([
+      FIRST_SLICE_FACT_IDS.thirdVisitStarted,
       FIRST_SLICE_FACT_IDS.fireThreatRestrainedByGuanyu,
       FIRST_SLICE_FACT_IDS.noFire,
     ]);
     expect(JSON.stringify(request)).not.toContain('private-counsel');
   });
 
-  it('maps only a non-low-confidence whitelisted candidate to the current option', async () => {
-    const { runtime, view } = await reachGateWatch();
-    const request = runtime.buildIntentCandidateRequest(
+  it('maps only a confident whitelisted candidate that is still visible', async () => {
+    const { runtime, view } = await reachZhangfeiQuestion();
+    const request = runtime.buildInteractionCandidateRequest(
       'request.ai-request.candidate',
-      '先把马匹和外围看稳。',
+      '我来自后世。',
     );
     const response = {
-      contractVersion: 1,
+      contractVersion: 2,
       requestId: request.requestId,
-      candidateIntentId: FIRST_SLICE_INTENT_IDS.redirectToGuardDuty,
+      candidateId: 'interaction-candidate.zhangfei.claim-future-origin',
       confidence: 'high',
     };
 
-    expect(matchFirstSliceIntentCandidate(request, response, view)?.actionId).toBe(
-      FIRST_SLICE_ACTION_IDS.confirmGuardDuty,
+    expect(matchFirstSliceInteractionCandidate(request, response, view)?.actionId).toBe(
+      FIRST_SLICE_ACTION_IDS.confirmFutureOrigin,
     );
     expect(
-      matchFirstSliceIntentCandidate(request, { ...response, confidence: 'low' }, view),
+      matchFirstSliceInteractionCandidate(request, { ...response, confidence: 'low' }, view),
     ).toBeNull();
     expect(() =>
-      matchFirstSliceIntentCandidate(
+      matchFirstSliceInteractionCandidate(
         request,
-        { ...response, candidateIntentId: 'intent.zhangfei.not-allowed' },
+        { ...response, candidateId: 'interaction-candidate.hidden-future-answer' },
         view,
       ),
     ).toThrow(/not allowed/);
@@ -86,48 +98,54 @@ describe('first-slice AI request projection', () => {
 });
 
 describe('first-slice AI expression projection', () => {
-  it('creates an expression context only after the confirmed intent is saved', async () => {
-    const { runtime, port, view } = await reachGateWatch();
-    const guardOption = view.options.find(
-      (option) => String(option.selectionId) === FIRST_SLICE_INTENT_IDS.redirectToGuardDuty,
+  it('creates dialogue context only after the local rule saves the confirmed candidate', async () => {
+    const { runtime, port, view } = await reachZhangfeiQuestion();
+    const futureOption = view.options.find(
+      (option) => option.actionId === FIRST_SLICE_ACTION_IDS.confirmFutureOrigin,
     )!;
     const result = await runtime.dispatch(
-      buildGameActionForOption(guardOption, 'command.ai-request.confirm'),
+      buildGameActionForOption(futureOption, 'command.ai-request.confirm-future'),
     );
     const expression = result.aiExpression;
 
     expect(result.status).toBe('applied');
-    expect(expression).not.toBeNull();
-    expect(expression?.sceneId).toBe('scene.act4.gate-watch');
+    expect(expression?.candidateId).toBe(futureOption.candidateId);
     expect(expression?.visibleFacts.map((fact) => fact.key)).toEqual([
       FIRST_SLICE_FACT_IDS.fireThreatRestrainedByGuanyu,
       FIRST_SLICE_FACT_IDS.noFire,
       FIRST_SLICE_FACT_IDS.confirmedZhangfeiIntent,
+      FIRST_SLICE_FACT_IDS.playerClaimedFutureOrigin,
     ]);
     const dialogue = buildFirstSliceDialogueRequest(
       expression!,
       'request.ai-request.dialogue',
-      '先把马匹和外围看稳。',
+      '我来自后世。',
     );
-    expect(dialogue.intentId).toBe(FIRST_SLICE_INTENT_IDS.redirectToGuardDuty);
-    expect(dialogue.maxCharacters).toBe(140);
-    expect(JSON.stringify(await port.read(slotId))).not.toContain('先把马匹和外围看稳');
+    expect(dialogue.contractVersion).toBe(3);
+    expect(dialogue.candidateId).toBe(futureOption.candidateId);
+    expect(dialogue.maxCharacters).toBe(180);
+    expect(JSON.stringify(await port.read(slotId))).not.toContain('我来自后世');
+    expect(result.view.openMatters).toHaveLength(1);
   });
 
-  it('rejects classification outside the declared free-text scene and over the 280 limit', async () => {
+  it('rejects free text outside declared windows and text over the resource limit', async () => {
     const fixture = runtimeWith();
     await fixture.runtime.startNew(slotId);
-
     expect(() =>
-      fixture.runtime.buildIntentCandidateRequest('request.ai-request.early', '先守令'),
+      fixture.runtime.buildInteractionCandidateRequest('request.ai-request.early', '先守令'),
     ).toThrow(/does not accept/);
+
     await fixture.runtime.dispatch({
       type: 'choose',
-      clientActionId: 'command.ai-request.limit.take-duty',
-      actionId: FIRST_SLICE_ACTION_IDS.takeGateDuty,
+      clientActionId: 'command.ai-request.limit.awaken',
+      actionId: FIRST_SLICE_ACTION_IDS.awakenIntoHistory,
     });
     expect(() =>
-      fixture.runtime.buildIntentCandidateRequest('request.ai-request.limit', '人'.repeat(281)),
+      fixture.runtime.buildInteractionCandidateRequest(
+        'request.ai-request.limit',
+        '人'.repeat(281),
+      ),
     ).toThrow(/1-280/);
+    expect(FIRST_SLICE_INTENT_IDS.claimFutureOrigin).toBe('intent.zhangfei.claim-future-origin');
   });
 });

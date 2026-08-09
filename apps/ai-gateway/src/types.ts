@@ -1,14 +1,17 @@
 import type {
   AiDialogueRequest,
-  AiIntentCandidateRequest,
+  AiInteractionCandidateRequest,
   Clock,
   RequestId,
 } from '@longzhong/contracts';
 
-export type GatewayRoute = 'dialogue' | 'intent' | 'unknown';
+export type GatewayRoute = 'dialogue' | 'interaction' | 'unknown';
 
 export interface AiGatewayProvider {
-  classifyIntent(request: AiIntentCandidateRequest, signal: AbortSignal): Promise<unknown>;
+  classifyInteraction(
+    request: AiInteractionCandidateRequest,
+    signal: AbortSignal,
+  ): Promise<unknown>;
   generateDialogue(request: AiDialogueRequest, signal: AbortSignal): Promise<unknown>;
 }
 

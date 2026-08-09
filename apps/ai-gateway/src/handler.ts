@@ -1,12 +1,12 @@
 import {
   assertAiDialogueResponseMatchesRequest,
-  assertAiIntentCandidateAllowed,
+  assertAiInteractionCandidateAllowed,
   parseAiDialogueRequest,
   parseAiDialogueResponse,
-  parseAiIntentCandidateRequest,
-  parseAiIntentCandidateResponse,
+  parseAiInteractionCandidateRequest,
+  parseAiInteractionCandidateResponse,
   type AiDialogueRequest,
-  type AiIntentCandidateRequest,
+  type AiInteractionCandidateRequest,
   type RequestId,
 } from '@longzhong/contracts';
 
@@ -27,7 +27,7 @@ import type {
 
 function routeFor(request: Request): GatewayRoute {
   const path = new URL(request.url).pathname;
-  if (path === '/v1/ai/intent') return 'intent';
+  if (path === '/v1/ai/interaction') return 'interaction';
   if (path === '/v1/ai/dialogue') return 'dialogue';
   return 'unknown';
 }
@@ -53,21 +53,21 @@ function safeLog(config: GatewayConfig, event: GatewayLogEvent): void {
   }
 }
 
-async function intentResult(
+async function interactionResult(
   config: GatewayConfig,
-  request: AiIntentCandidateRequest,
+  request: AiInteractionCandidateRequest,
   signal: AbortSignal,
 ): Promise<GatewayHttpResult> {
   const provider = await callProvider(
-    (providerSignal) => config.provider.classifyIntent(request, providerSignal),
+    (providerSignal) => config.provider.classifyInteraction(request, providerSignal),
     signal,
     config.timeoutMs,
     config.maxProviderAttempts,
   );
   try {
-    const response = assertAiIntentCandidateAllowed(
+    const response = assertAiInteractionCandidateAllowed(
       request,
-      parseAiIntentCandidateResponse(provider.value),
+      parseAiInteractionCandidateResponse(provider.value),
     );
     return jsonResult(response, provider.attempts);
   } catch {
@@ -152,11 +152,13 @@ export function createAiGatewayHandler(options: AiGatewayOptions): AiGatewayHand
       if (request.signal.aborted) throw new GatewayError(499, 'request_aborted');
       const body = await readJsonBody(request, config.maxBodyBytes, config.timeoutMs);
       const parsed =
-        route === 'intent' ? parseAiIntentCandidateRequest(body) : parseAiDialogueRequest(body);
+        route === 'interaction'
+          ? parseAiInteractionCandidateRequest(body)
+          : parseAiDialogueRequest(body);
       requestId = parsed.requestId;
       const execution = await cache.execute(requestId, requestFingerprint(route, parsed), () =>
-        route === 'intent'
-          ? intentResult(config, parsed as AiIntentCandidateRequest, request.signal)
+        route === 'interaction'
+          ? interactionResult(config, parsed as AiInteractionCandidateRequest, request.signal)
           : dialogueHttpResult(config, parsed as AiDialogueRequest, request.signal),
       );
       safeLog(config, completedLog(route, requestId, execution.result, execution.cache));

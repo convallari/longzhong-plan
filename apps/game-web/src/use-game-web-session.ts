@@ -9,7 +9,11 @@ import type {
 
 import { bootstrapGameWeb, type GameWebResources } from './bootstrap';
 import type { GameWebBootstrapResult } from './bootstrap';
-import { createBrowserSlotId, type GeneratedExpression, type PreparedIntent } from './controller';
+import {
+  createBrowserSlotId,
+  type GeneratedExpression,
+  type PreparedInteraction,
+} from './controller';
 import { browserSaveMessage } from './storage/browser-save-error';
 
 export type GameWebPhase = 'booting' | 'blocked' | 'directory' | 'playing';
@@ -17,26 +21,10 @@ export type GameWebPhase = 'booting' | 'blocked' | 'directory' | 'playing';
 export type GameWebAiInteraction =
   | { readonly kind: 'idle' }
   | { readonly kind: 'classifying'; readonly statusText: string }
-  | {
-      readonly kind: 'candidate';
-      readonly confirmationText: string;
-      readonly source: 'fixed' | 'classified';
-    }
+  | { readonly kind: 'candidate'; readonly confirmationText: string }
   | { readonly kind: 'saving'; readonly confirmationText: string }
-  | {
-      readonly kind: 'expressing';
-      readonly confirmationText: string;
-      readonly speakerName: string;
-      readonly statusText: string;
-    }
-  | {
-      readonly kind: 'complete';
-      readonly confirmationText: string;
-      readonly speakerName: string;
-      readonly text: string;
-      readonly source: 'generated' | 'fixed';
-      readonly notice: string | null;
-    }
+  | { readonly kind: 'expressing'; readonly speakerName: string; readonly statusText: string }
+  | { readonly kind: 'complete'; readonly speakerName: string; readonly text: string }
   | { readonly kind: 'classification_failed'; readonly message: string };
 
 export interface GameWebSessionSnapshot {
@@ -64,14 +52,19 @@ const INITIAL_SNAPSHOT: GameWebSessionSnapshot = {
 function safeErrorMessage(error: unknown): string {
   const browserMessage = browserSaveMessage(error);
   if (browserMessage !== '发生了无法识别的本地错误，请重试。') return browserMessage;
-  if (error instanceof RangeError) return '这个存档与当前内容版本不兼容。';
-  return '操作没有完成，当前画面和存档均未改变。请重试或安全返回目录。';
+  if (error instanceof RangeError) return '这份旧试玩记录不能套用到当前剧情。';
+  return '这次操作没有完成，当前进度没有改变。可以重试或返回目录。';
 }
 
 type BootstrapGameWeb = (
   target: Window,
   onExternalChange: () => void,
 ) => Promise<GameWebBootstrapResult>;
+
+interface DispatchContext {
+  readonly confirmationText: string;
+  readonly playerText?: string;
+}
 
 export class GameWebSessionModel {
   private resources: GameWebResources | null = null;
@@ -80,7 +73,8 @@ export class GameWebSessionModel {
   private generation = 0;
   private aiGeneration = 0;
   private aiAbort: AbortController | null = null;
-  private pendingIntent: PreparedIntent | null = null;
+  private pendingInteraction: PreparedInteraction | null = null;
+  private retryContext: DispatchContext | null = null;
 
   constructor(
     private readonly target: Window,
@@ -115,9 +109,10 @@ export class GameWebSessionModel {
     this.aiAbort = null;
   }
 
-  private resetAi(): void {
+  private resetInteraction(): void {
     this.stopAi();
-    this.pendingIntent = null;
+    this.pendingInteraction = null;
+    this.retryContext = null;
     this.update({ aiInteraction: { kind: 'idle' } });
   }
 
@@ -156,21 +151,18 @@ export class GameWebSessionModel {
       phase: 'blocked',
       message:
         status === 'busy'
-          ? '另一个《隆中对》窗口正在游玩。关闭它后即可在这里继续。'
-          : '当前浏览器不支持安全的单窗口存档锁，已停止写入。',
+          ? '另一个《隆中对》窗口正在游玩。关闭它后即可继续。'
+          : '当前浏览器不能安全保存这段进度。',
     });
   }
 
   private externalChange(): void {
-    this.resetAi();
-    this.update({
-      phase: 'blocked',
-      message: '存档已在其他窗口发生变化。为避免覆盖，请重新载入本页。',
-    });
+    this.resetInteraction();
+    this.update({ phase: 'blocked', message: '进度已在其他窗口变化。请重新载入本页。' });
   }
 
   readonly startNew = async (): Promise<void> => {
-    this.resetAi();
+    this.resetInteraction();
     const bundle = this.begin();
     if (bundle === null) return;
     try {
@@ -182,7 +174,7 @@ export class GameWebSessionModel {
   };
 
   readonly load = async (slotId: SaveSlotId): Promise<void> => {
-    this.resetAi();
+    this.resetInteraction();
     const bundle = this.begin();
     if (bundle === null) return;
     try {
@@ -193,15 +185,36 @@ export class GameWebSessionModel {
     }
   };
 
-  readonly selectOption = async (option: FirstSliceRuntimeOption): Promise<boolean> => {
-    if (option.kind === 'intent') return this.prepareFixedIntent(option);
+  readonly turnPage = async (direction: 'previous' | 'next'): Promise<boolean> => {
     const bundle = this.begin();
     if (bundle === null) return false;
     try {
+      const view = await bundle.controller.turnPage(direction);
+      this.update({ view, busy: false });
+      return true;
+    } catch (error) {
+      this.fail(error);
+      return false;
+    }
+  };
+
+  readonly selectOption = async (option: FirstSliceRuntimeOption): Promise<boolean> => {
+    this.stopAi();
+    const bundle = this.begin();
+    if (bundle === null) return false;
+    const context = { confirmationText: option.confirmationText };
+    try {
       const result = await bundle.controller.dispatchOption(option);
       this.update({ view: result.view, busy: false, retryAvailable: false });
+      this.retryContext = null;
+      if (result.aiExpression !== null && this.snapshot.aiCapability === 'available') {
+        void this.startExpression(bundle, context, result.aiExpression);
+      } else {
+        this.update({ aiInteraction: { kind: 'idle' } });
+      }
       return result.status !== 'rejected';
     } catch (error) {
+      this.retryContext = context;
       this.update({
         busy: false,
         retryAvailable: bundle.controller.hasPendingRetry(),
@@ -211,27 +224,8 @@ export class GameWebSessionModel {
     }
   };
 
-  private prepareFixedIntent(option: FirstSliceRuntimeOption): boolean {
-    if (this.resources === null || this.snapshot.busy) return false;
-    this.stopAi();
-    try {
-      this.pendingIntent = this.resources.controller.prepareFixedIntent(option);
-      this.update({
-        message: null,
-        aiInteraction: {
-          kind: 'candidate',
-          confirmationText: this.pendingIntent.confirmationText,
-          source: 'fixed',
-        },
-      });
-      return true;
-    } catch (error) {
-      this.fail(error);
-      return false;
-    }
-  }
-
   readonly classifyDraft = async (playerText: string): Promise<boolean> => {
+    if (this.snapshot.aiCapability === 'disabled') return false;
     const bundle = this.begin();
     if (bundle === null) return false;
     this.stopAi();
@@ -239,7 +233,7 @@ export class GameWebSessionModel {
     const abort = new AbortController();
     this.aiAbort = abort;
     const timeout = this.target.setTimeout(() => abort.abort(), 6_000);
-    this.update({ aiInteraction: { kind: 'classifying', statusText: '正在理解这句话…' } });
+    this.update({ aiInteraction: { kind: 'classifying', statusText: '正在理解你的意思…' } });
     try {
       const candidate = await bundle.controller.classifyDraft(playerText, abort.signal);
       this.target.clearTimeout(timeout);
@@ -247,22 +241,18 @@ export class GameWebSessionModel {
       this.aiAbort = null;
       this.update({ busy: false });
       if (candidate === null) {
-        this.pendingIntent = null;
+        this.pendingInteraction = null;
         this.update({
           aiInteraction: {
             kind: 'classification_failed',
-            message: '没有把这句话可靠地归入四种意思。草稿仍在，可以修改或直接选择固定意思。',
+            message: '我没能可靠理解这句话。草稿还在，可以换一种说法或直接选下方行动。',
           },
         });
         return false;
       }
-      this.pendingIntent = candidate;
+      this.pendingInteraction = candidate;
       this.update({
-        aiInteraction: {
-          kind: 'candidate',
-          confirmationText: candidate.confirmationText,
-          source: 'classified',
-        },
+        aiInteraction: { kind: 'candidate', confirmationText: candidate.confirmationText },
       });
       return true;
     } catch {
@@ -273,159 +263,107 @@ export class GameWebSessionModel {
         busy: false,
         aiInteraction: {
           kind: 'classification_failed',
-          message: '这次没有得到可靠的理解结果。草稿仍在，请重试或选择固定意思。',
+          message: '这次没有听清。草稿还在，可以重试或直接选择。',
         },
       });
       return false;
     }
   };
 
-  readonly confirmIntent = async (): Promise<boolean> => {
+  readonly confirmInteraction = async (): Promise<boolean> => {
     const bundle = this.begin();
-    const intent = this.pendingIntent;
-    if (bundle === null || intent === null) return false;
-    this.update({
-      aiInteraction: { kind: 'saving', confirmationText: intent.confirmationText },
-    });
+    const interaction = this.pendingInteraction;
+    if (bundle === null || interaction === null) return false;
+    const context = {
+      confirmationText: interaction.confirmationText,
+      playerText: interaction.playerText,
+    };
+    this.update({ aiInteraction: { kind: 'saving', confirmationText: context.confirmationText } });
     try {
-      const result = await bundle.controller.dispatchPreparedIntent(intent);
+      const result = await bundle.controller.dispatchPreparedInteraction(interaction);
+      this.pendingInteraction = null;
+      this.retryContext = null;
       this.update({ view: result.view, busy: false, retryAvailable: false });
-      if (result.aiExpression === null) {
-        this.pendingIntent = null;
+      if (result.aiExpression !== null && this.snapshot.aiCapability === 'available') {
+        void this.startExpression(bundle, context, result.aiExpression);
+      } else {
         this.update({ aiInteraction: { kind: 'idle' } });
-        return true;
       }
-      void this.startExpression(bundle, intent, result.aiExpression);
       return true;
     } catch (error) {
+      this.retryContext = context;
       this.update({
         busy: false,
         retryAvailable: bundle.controller.hasPendingRetry(),
         message: safeErrorMessage(error),
-        aiInteraction: {
-          kind: 'candidate',
-          confirmationText: intent.confirmationText,
-          source: intent.source,
-        },
+        aiInteraction: { kind: 'candidate', confirmationText: context.confirmationText },
       });
       return false;
     }
   };
 
-  private fixedExpression(confirmationText: string, notice: string | null): GameWebAiInteraction {
+  private fixedExpression(): GameWebAiInteraction {
     const view = this.snapshot.view;
-    const line = view?.recentFeedbackLines.find((candidate) => candidate.speakerId === 'zhang-fei');
+    const line = view?.recentFeedbackLines.find(
+      (candidate) => candidate.speakerName !== null && candidate.speakerId !== 'player',
+    );
     return {
       kind: 'complete',
-      confirmationText,
-      speakerName: line?.speakerName ?? view?.page.character?.displayName ?? '张飞',
-      text: line?.text ?? '张飞听完你的话，示意先把门首的事做稳。',
-      source: 'fixed',
-      notice,
+      speakerName: line?.speakerName ?? view?.interaction.respondingCharacterName ?? '对方',
+      text: line?.text ?? '对方听见了你的话，也把它记了下来。',
     };
   }
 
   private async startExpression(
     bundle: GameWebResources,
-    intent: PreparedIntent,
+    context: DispatchContext,
     expression: FirstSliceAiExpression,
   ): Promise<void> {
-    const speakerName = this.snapshot.view?.page.character?.displayName ?? '张飞';
-    if (this.snapshot.aiCapability === 'disabled') {
-      this.pendingIntent = null;
-      this.update({
-        aiInteraction: this.fixedExpression(
-          intent.confirmationText,
-          '当前未启用实时AI，已使用同一语义的固定回应。',
-        ),
-      });
-      return;
-    }
     this.stopAi();
     const generation = this.aiGeneration;
     const abort = new AbortController();
     this.aiAbort = abort;
     const timeout = this.target.setTimeout(() => abort.abort(), 8_000);
+    const speakerName = this.snapshot.view?.interaction.respondingCharacterName ?? '张飞';
     this.update({
-      aiInteraction: {
-        kind: 'expressing',
-        confirmationText: intent.confirmationText,
-        speakerName,
-        statusText: '行动已经保存，正在等待张飞回应…',
-      },
+      busy: true,
+      aiInteraction: { kind: 'expressing', speakerName, statusText: `${speakerName}正在回应…` },
     });
     try {
       const result = await bundle.controller.generateExpression(
         expression,
         speakerName,
-        intent.playerText,
+        context.playerText,
         abort.signal,
       );
       this.target.clearTimeout(timeout);
       if (generation !== this.aiGeneration) return;
       this.aiAbort = null;
-      this.pendingIntent = null;
-      this.update({
-        aiInteraction: this.generatedInteraction(intent, result, bundle.config.ai.mode),
-      });
+      this.update({ busy: false, aiInteraction: this.generatedInteraction(result) });
     } catch {
       this.target.clearTimeout(timeout);
       if (generation !== this.aiGeneration) return;
       this.aiAbort = null;
-      this.pendingIntent = null;
-      this.update({
-        aiInteraction: this.fixedExpression(
-          intent.confirmationText,
-          '实时回应没有完成，领域结果不受影响；已改用固定回应。',
-        ),
-      });
+      this.update({ busy: false, aiInteraction: this.fixedExpression() });
     }
   }
 
-  private generatedInteraction(
-    intent: PreparedIntent,
-    result: GeneratedExpression,
-    mode: GameWebResources['config']['ai']['mode'],
-  ): GameWebAiInteraction {
-    return {
-      kind: 'complete',
-      confirmationText: intent.confirmationText,
-      speakerName: result.speakerName,
-      text: result.text,
-      source: 'generated',
-      notice:
-        mode === 'mock'
-          ? '当前为离线演示生成，用于验证交互流程；规则结果已经由本地存档确定。'
-          : '本句由实时AI根据已确认意思生成；规则结果已经由本地存档确定。',
-    };
+  private generatedInteraction(result: GeneratedExpression): GameWebAiInteraction {
+    return { kind: 'complete', speakerName: result.speakerName, text: result.text };
   }
 
   readonly cancelAi = (): void => {
     const interaction = this.snapshot.aiInteraction;
     this.stopAi();
-    if (this.snapshot.retryAvailable) this.resources?.controller.discardPendingRetry();
     if (interaction.kind === 'expressing') {
-      this.pendingIntent = null;
-      this.update({
-        busy: false,
-        aiInteraction: this.fixedExpression(
-          interaction.confirmationText,
-          '已取消等待，使用同一语义的固定回应。',
-        ),
-      });
+      this.update({ busy: false, aiInteraction: this.fixedExpression() });
       return;
     }
-    this.pendingIntent = null;
-    this.update({
-      busy: false,
-      message: null,
-      retryAvailable: false,
-      aiInteraction: { kind: 'idle' },
-    });
+    this.pendingInteraction = null;
+    this.update({ busy: false, message: null, aiInteraction: { kind: 'idle' } });
   };
 
   readonly acknowledgeAi = (): void => {
-    this.pendingIntent = null;
     this.update({ aiInteraction: { kind: 'idle' } });
   };
 
@@ -434,10 +372,15 @@ export class GameWebSessionModel {
     if (bundle === null || !this.snapshot.retryAvailable) return false;
     try {
       const result = await bundle.controller.retryPending();
+      const context = this.retryContext;
+      this.retryContext = null;
       this.update({ view: result.view, busy: false, retryAvailable: false });
-      if (result.aiExpression !== null && this.pendingIntent !== null) {
-        void this.startExpression(bundle, this.pendingIntent, result.aiExpression);
-      }
+      if (
+        result.aiExpression !== null &&
+        context !== null &&
+        this.snapshot.aiCapability === 'available'
+      )
+        void this.startExpression(bundle, context, result.aiExpression);
       return true;
     } catch (error) {
       this.fail(error);
@@ -446,7 +389,7 @@ export class GameWebSessionModel {
   };
 
   readonly returnToDirectory = async (): Promise<boolean> => {
-    this.resetAi();
+    this.resetInteraction();
     const bundle = this.begin();
     if (bundle === null) return false;
     try {
@@ -468,7 +411,7 @@ export class GameWebSessionModel {
   };
 
   readonly deleteSlot = async (slotId: SaveSlotId): Promise<boolean> => {
-    this.resetAi();
+    this.resetInteraction();
     const bundle = this.begin();
     if (bundle === null) return false;
     try {
@@ -505,9 +448,10 @@ export function useGameWebSession(target: Window) {
     boot: model.boot,
     startNew: model.startNew,
     load: model.load,
+    turnPage: model.turnPage,
     selectOption: model.selectOption,
     classifyDraft: model.classifyDraft,
-    confirmIntent: model.confirmIntent,
+    confirmInteraction: model.confirmInteraction,
     cancelAi: model.cancelAi,
     acknowledgeAi: model.acknowledgeAi,
     retry: model.retry,

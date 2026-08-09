@@ -1,62 +1,85 @@
 import {
   AI_DIALOGUE_CONTRACT_VERSION,
-  AI_INTENT_CONTRACT_VERSION,
+  AI_INTERACTION_CONTRACT_VERSION,
   parseAiDialogueRequest,
   parseAiDialogueResponse,
-  parseAiIntentCandidateRequest,
-  parseAiIntentCandidateResponse,
+  parseAiInteractionCandidateRequest,
+  parseAiInteractionCandidateResponse,
   type AiDialogueRequest,
   type AiDialogueStreamEvent,
-  type AiIntentCandidateRequest,
-  type AiIntentCandidateResponse,
+  type AiInteractionCandidateRequest,
+  type AiInteractionCandidateResponse,
   type AiPort,
-  type IntentId,
+  type InteractionCandidateId,
 } from '@longzhong/contracts';
 
 function ensureActive(signal?: AbortSignal): void {
   if (signal?.aborted) throw signal.reason ?? new DOMException('Aborted', 'AbortError');
 }
 
-function candidateFor(request: AiIntentCandidateRequest): IntentId | null {
-  const normalized = request.playerText.replaceAll(/\s/g, '');
-  const desired = normalized.match(/马|外围|山口|通路/u)
-    ? 'intent.zhangfei.redirect-to-guard-duty'
-    : normalized.match(/不知|不敢断|不评|亲见/u)
-      ? 'intent.zhangfei.reserve-judgment'
-      : normalized.match(/不必等|别等|烧|不耐/u)
-        ? 'intent.zhangfei.echo-impatience'
-        : normalized.match(/主公|吩咐|守令|等候/u)
-          ? 'intent.zhangfei.restate-lord-order'
-          : null;
-  return request.allowedIntents.find((intent) => intent.intentId === desired)?.intentId ?? null;
+function desiredCandidate(text: string): string | null {
+  const normalized = text.replaceAll(/\s/g, '');
+  if (normalized.match(/后世|未来|穿越|很久以后/u)) {
+    return 'interaction-candidate.zhangfei.claim-future-origin';
+  }
+  if (normalized.match(/为什么|为何|值得|何必/u)) {
+    return normalized.match(/第三次|三顾|亲自/u)
+      ? 'interaction-candidate.approach.ask-why-third-visit'
+      : 'interaction-candidate.zhangfei.ask-worth-waiting';
+  }
+  if (normalized.match(/马|外围|山口|通路/u)) {
+    return 'interaction-candidate.duty.check-horses-perimeter';
+  }
+  if (normalized.match(/安静|随从|声息|喧哗/u)) {
+    return 'interaction-candidate.duty.keep-followers-quiet';
+  }
+  if (normalized.match(/不探|守位|原地/u)) return 'interaction-candidate.duty.hold-position';
+  if (normalized.match(/不知|不敢断|不评|亲见/u)) {
+    return 'interaction-candidate.zhangfei.reserve-judgment';
+  }
+  if (normalized.match(/不必等|别等|不耐/u)) {
+    return 'interaction-candidate.zhangfei.echo-impatience';
+  }
+  if (normalized.match(/主公|吩咐|守令|等候/u)) {
+    return 'interaction-candidate.zhangfei.restate-order';
+  }
+  return null;
 }
 
-function replyFor(intentId: IntentId): string {
-  if (intentId === 'intent.zhangfei.redirect-to-guard-duty') {
-    return '这话还算实在。你去看住马匹和山口，莫让门前再添乱。';
+function candidateFor(request: AiInteractionCandidateRequest): InteractionCandidateId | null {
+  const desired = desiredCandidate(request.playerText);
+  return (
+    request.allowedCandidates.find((candidate) => candidate.candidateId === desired)?.candidateId ??
+    null
+  );
+}
+
+function replyFor(candidateId: InteractionCandidateId): string {
+  if (candidateId === 'interaction-candidate.zhangfei.claim-future-origin') {
+    return '俺只记下你这个怪说法。以后若没有真凭据，便仍只算一句话。';
   }
-  if (intentId === 'intent.zhangfei.reserve-judgment') {
-    return '没亲见便不乱断，也好。你守住门首，我倒要看看他醒后有何本事。';
+  if (candidateId === 'interaction-candidate.zhangfei.ask-worth-waiting') {
+    return '值不值得，俺也在看。哥哥既选了等，你先说准备把哪件眼前事做稳。';
   }
-  if (intentId === 'intent.zhangfei.echo-impatience') {
-    return '你也替我不平？话先别说满。主公有令，你若真懂，便把门外的事做稳。';
+  if (candidateId === 'interaction-candidate.approach.ask-why-third-visit') {
+    return '若连这一程都不肯走，何谈以诚待贤。';
   }
-  return '俺正是替哥哥憋屈。既是哥哥的令，便再等；你先把门首守好。';
+  return '话俺听见了。先把眼前的事做稳，再看你是不是说到做到。';
 }
 
 export class MockAiPort implements AiPort {
-  async classifyIntent(
-    requestInput: AiIntentCandidateRequest,
+  async classifyInteraction(
+    requestInput: AiInteractionCandidateRequest,
     signal?: AbortSignal,
-  ): Promise<AiIntentCandidateResponse> {
+  ): Promise<AiInteractionCandidateResponse> {
     ensureActive(signal);
-    const request = parseAiIntentCandidateRequest(requestInput);
-    const candidateIntentId = candidateFor(request);
-    return parseAiIntentCandidateResponse({
-      contractVersion: AI_INTENT_CONTRACT_VERSION,
+    const request = parseAiInteractionCandidateRequest(requestInput);
+    const candidateId = candidateFor(request);
+    return parseAiInteractionCandidateResponse({
+      contractVersion: AI_INTERACTION_CONTRACT_VERSION,
       requestId: request.requestId,
-      candidateIntentId,
-      confidence: candidateIntentId === null ? 'low' : 'high',
+      candidateId,
+      confidence: candidateId === null ? 'low' : 'high',
     });
   }
 
@@ -66,7 +89,7 @@ export class MockAiPort implements AiPort {
   ): AsyncIterable<AiDialogueStreamEvent> {
     ensureActive(signal);
     const request = parseAiDialogueRequest(requestInput);
-    const text = replyFor(request.intentId).slice(0, request.maxCharacters);
+    const text = replyFor(request.candidateId).slice(0, request.maxCharacters);
     const response = parseAiDialogueResponse({
       contractVersion: AI_DIALOGUE_CONTRACT_VERSION,
       requestId: request.requestId,

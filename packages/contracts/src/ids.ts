@@ -15,6 +15,7 @@ export type EvaluationId = Brand<string, 'EvaluationId'>;
 export type EvaluationLevelId = Brand<string, 'EvaluationLevelId'>;
 export type FactId = Brand<string, 'FactId'>;
 export type IntentId = Brand<string, 'IntentId'>;
+export type InteractionCandidateId = Brand<string, 'InteractionCandidateId'>;
 export type MatterId = Brand<string, 'MatterId'>;
 export type MemoryId = Brand<string, 'MemoryId'>;
 export type MemorySemanticId = Brand<string, 'MemorySemanticId'>;
@@ -59,6 +60,8 @@ export const stableId = {
     parseStableId<`EvaluationLevelId`>(value, 'evaluationLevelId'),
   fact: (value: unknown): FactId => parseStableId<`FactId`>(value, 'factId'),
   intent: (value: unknown): IntentId => parseStableId<`IntentId`>(value, 'intentId'),
+  interactionCandidate: (value: unknown): InteractionCandidateId =>
+    parseStableId<`InteractionCandidateId`>(value, 'interactionCandidateId'),
   matter: (value: unknown): MatterId => parseStableId<`MatterId`>(value, 'matterId'),
   memory: (value: unknown): MemoryId => parseStableId<`MemoryId`>(value, 'memoryId'),
   memorySemantic: (value: unknown): MemorySemanticId =>

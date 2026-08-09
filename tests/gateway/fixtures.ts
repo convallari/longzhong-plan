@@ -2,8 +2,8 @@ import type { AiGatewayOptions, AiGatewayProvider } from '../../apps/ai-gateway/
 import type {
   AiDialogueRequest,
   AiDialogueResponse,
-  AiIntentCandidateRequest,
-  AiIntentCandidateResponse,
+  AiInteractionCandidateRequest,
+  AiInteractionCandidateResponse,
 } from '../../packages/contracts/src/index';
 
 export const allowedOrigin = 'https://game.longzhong.test';
@@ -20,23 +20,25 @@ export function gatewayOptions(
   };
 }
 
-export function intentPayload(overrides: Record<string, unknown> = {}) {
+export function interactionPayload(overrides: Record<string, unknown> = {}) {
   return {
-    contractVersion: 1,
-    requestId: 'request.gateway.intent.001',
+    contractVersion: 2,
+    requestId: 'request.gateway.interaction.001',
     chapterId: 'longzhong',
     actId: 'act.longzhong.third-visit',
-    sceneId: 'scene.act4.gate-watch',
+    sceneId: 'scene.act4.zhangfei-question',
     speakerId: 'zhang-fei',
     playerText: '三将军是替主公不平，但主公既然下令，我们先守好门外。',
-    allowedIntents: [
+    allowedCandidates: [
       {
-        intentId: 'intent.zhangfei.restate-lord-order',
+        candidateId: 'candidate.zhangfei.restate-lord-order',
+        kind: 'expression',
         label: '先守主公之令',
         description: '承认张飞的担忧，同时重申当前命令。',
       },
       {
-        intentId: 'intent.zhangfei.redirect-to-guard-duty',
+        candidateId: 'candidate.zhangfei.redirect-to-guard-duty',
+        kind: 'expression',
         label: '先把外围守好',
         description: '把不满转成具体守卫行动。',
       },
@@ -54,13 +56,13 @@ export function intentPayload(overrides: Record<string, unknown> = {}) {
 
 export function dialoguePayload(overrides: Record<string, unknown> = {}) {
   return {
-    contractVersion: 2,
+    contractVersion: 3,
     requestId: 'request.gateway.dialogue.001',
     chapterId: 'longzhong',
     actId: 'act.longzhong.third-visit',
-    sceneId: 'scene.act4.gate-duty',
+    sceneId: 'scene.act4.zhangfei-question',
     speakerId: 'zhang-fei',
-    intentId: 'intent.zhangfei.restate-lord-order',
+    candidateId: 'candidate.zhangfei.restate-lord-order',
     visibleFacts: [
       {
         key: 'fact.act4.confirmed-zhangfei-intent',
@@ -76,7 +78,7 @@ export function dialoguePayload(overrides: Record<string, unknown> = {}) {
 
 export function dialogueResponse(overrides: Record<string, unknown> = {}) {
   return {
-    contractVersion: 2,
+    contractVersion: 3,
     requestId: 'request.gateway.dialogue.001',
     line: {
       speakerId: 'zhang-fei',
@@ -89,7 +91,7 @@ export function dialogueResponse(overrides: Record<string, unknown> = {}) {
 }
 
 export function postRequest(
-  path: '/v1/ai/dialogue' | '/v1/ai/intent',
+  path: '/v1/ai/dialogue' | '/v1/ai/interaction',
   body: unknown,
   options: { readonly origin?: string | null; readonly signal?: AbortSignal } = {},
 ): Request {
@@ -104,22 +106,22 @@ export function postRequest(
 }
 
 export class DeterministicProvider implements AiGatewayProvider {
-  intentCalls: AiIntentCandidateRequest[] = [];
+  intentCalls: AiInteractionCandidateRequest[] = [];
   dialogueCalls: AiDialogueRequest[] = [];
   intentImplementation: (
-    request: AiIntentCandidateRequest,
+    request: AiInteractionCandidateRequest,
     signal: AbortSignal,
   ) => Promise<unknown> = async (request) =>
     ({
-      contractVersion: 1,
+      contractVersion: 2,
       requestId: request.requestId,
-      candidateIntentId: request.allowedIntents[0]?.intentId ?? null,
+      candidateId: request.allowedCandidates[0]?.candidateId ?? null,
       confidence: 'high',
-    }) satisfies AiIntentCandidateResponse;
+    }) satisfies AiInteractionCandidateResponse;
   dialogueImplementation: (request: AiDialogueRequest, signal: AbortSignal) => Promise<unknown> =
     async (request) =>
       ({
-        contractVersion: 2,
+        contractVersion: 3,
         requestId: request.requestId,
         line: {
           speakerId: request.speakerId,
@@ -129,7 +131,10 @@ export class DeterministicProvider implements AiGatewayProvider {
         },
       }) satisfies AiDialogueResponse;
 
-  async classifyIntent(request: AiIntentCandidateRequest, signal: AbortSignal): Promise<unknown> {
+  async classifyInteraction(
+    request: AiInteractionCandidateRequest,
+    signal: AbortSignal,
+  ): Promise<unknown> {
     this.intentCalls.push(request);
     return this.intentImplementation(request, signal);
   }

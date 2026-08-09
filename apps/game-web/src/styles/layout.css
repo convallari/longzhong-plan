@@ -1,7 +1,7 @@
 .book-stage {
   display: grid;
   width: 100vw;
-  height: 100vh;
+  min-height: 100dvh;
   padding: 16px 56px;
   place-items: center;
 }
@@ -388,12 +388,12 @@
 }
 
 .book-tab-rail {
-  position: absolute;
-  z-index: 8;
-  top: 18%;
-  right: -3.45%;
+  position: fixed;
+  z-index: 40;
+  top: max(84px, 14vh);
+  right: 0;
   display: grid;
-  width: 4.65%;
+  width: clamp(48px, 4.65vw, 66px);
   gap: 9px;
 }
 
@@ -413,12 +413,53 @@
   writing-mode: vertical-rl;
 }
 
-.book-tab--recap {
+.book-tab--people {
   background: #a9cf7c;
+}
+
+.book-tab--history {
+  background: #8fc4d8;
 }
 
 .book-tab--system {
   background: #e9a6a0;
+}
+
+.book-tab[aria-pressed='true'] {
+  transform: translateX(-8px);
+  box-shadow: 4px 7px 12px rgb(75 48 28 / 22%);
+}
+
+.page-turner {
+  position: absolute;
+  z-index: 9;
+  right: 5.7%;
+  bottom: 2.1%;
+  left: 4.2%;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.page-turn {
+  min-height: 38px;
+  padding: 7px 18px;
+  border: 2px solid #dec39e;
+  color: #654b37;
+  background: #fff2d6;
+}
+
+.page-turn--previous {
+  justify-self: start;
+  border-radius: 18px 8px 8px 18px;
+}
+
+.page-turn--next {
+  justify-self: end;
+  border-radius: 8px 18px 18px 8px;
 }
 
 .centered-spread {
@@ -447,5 +488,165 @@
 
   .action-dock {
     padding-top: 12px;
+  }
+}
+
+@media (max-width: 900px), (orientation: portrait) {
+  .book-stage {
+    display: block;
+    min-height: 100dvh;
+    padding: 8px 64px 8px 8px;
+  }
+
+  .book-spread {
+    display: grid;
+    width: 100%;
+    min-height: calc(100dvh - 16px);
+    overflow: hidden;
+    border-radius: 20px;
+    aspect-ratio: auto;
+    background:
+      repeating-linear-gradient(0deg, rgb(95 71 42 / 1.6%) 0 1px, transparent 1px 9px),
+      linear-gradient(#fffdf7, #fffaf0);
+    box-shadow:
+      var(--shadow),
+      -5px 5px 0 #75a6b0,
+      -9px 9px 0 #efb34a;
+  }
+
+  .book-spread::after {
+    display: none;
+  }
+
+  .directory-spread {
+    grid-template: auto auto auto auto / 1fr;
+    padding: 18px 18px 72px;
+    gap: 14px;
+  }
+
+  .directory-toolbar,
+  .directory-hero,
+  .directory-intro,
+  .directory-saves,
+  .directory-actions {
+    grid-column: 1;
+    grid-row: auto;
+    padding: 0;
+  }
+
+  .directory-hero {
+    height: min(250px, 27vh);
+    margin: 0;
+  }
+
+  .directory-intro,
+  .directory-saves {
+    overflow: visible;
+  }
+
+  .directory-actions {
+    position: sticky;
+    bottom: 10px;
+    justify-self: stretch;
+  }
+
+  .directory-actions .start-button {
+    width: 100%;
+  }
+
+  .scene-spread {
+    grid-template: auto auto auto / 1fr;
+    padding: 14px 14px 72px;
+    gap: 10px;
+  }
+
+  .book-toolbar {
+    position: relative;
+    top: auto;
+    right: auto;
+    left: auto;
+    height: auto;
+    grid-column: 1;
+    grid-row: 1;
+    grid-template-columns: auto 1fr;
+    padding-bottom: 10px;
+    gap: 10px;
+  }
+
+  .scene-heading {
+    text-align: right;
+  }
+
+  .role-chip {
+    display: none;
+  }
+
+  .left-page,
+  .right-page {
+    padding: 0;
+  }
+
+  .left-page {
+    grid-column: 1;
+    grid-row: 2;
+    grid-template-rows: auto auto;
+  }
+
+  .left-page .media-slot {
+    max-height: 260px;
+  }
+
+  .right-page {
+    grid-column: 1;
+    grid-row: 3;
+    min-height: 0;
+  }
+
+  .opening-layout {
+    display: grid;
+    grid-column: 1;
+    grid-row: 2 / 4;
+    grid-template: auto auto auto / 1fr;
+    gap: 12px;
+  }
+
+  .opening-layout .media-slot,
+  .opening-story,
+  .opening-layout .page-visual__cards,
+  .opening-actions {
+    grid-column: 1;
+    grid-row: auto;
+    padding: 0;
+  }
+
+  .opening-layout .media-slot {
+    height: min(250px, 26vh);
+  }
+
+  .opening-story .story-scroll {
+    height: auto;
+  }
+
+  .story-scroll,
+  .action-dock {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .page-turner {
+    right: 14px;
+    bottom: 14px;
+    left: 14px;
+  }
+
+  .book-tab-rail {
+    top: 76px;
+    width: 56px;
+    gap: 7px;
+  }
+
+  .book-tab {
+    min-height: 70px;
+    font-size: 12px;
   }
 }

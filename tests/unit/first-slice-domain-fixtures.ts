@@ -14,8 +14,6 @@ import {
   decideFirstSliceAction,
 } from '../../packages/game-domain/src/index';
 
-type ActionInput = Record<string, unknown>;
-
 export interface IntentFixture {
   readonly actionId: ActionId;
   readonly intentId: IntentId;
@@ -38,64 +36,89 @@ export const INTENT_FIXTURES = {
     actionId: FIRST_SLICE_ACTION_IDS.confirmEchoImpatience,
     intentId: FIRST_SLICE_INTENT_IDS.echoImpatience,
   },
+  silence: {
+    actionId: FIRST_SLICE_ACTION_IDS.confirmSilence,
+    intentId: FIRST_SLICE_INTENT_IDS.remainSilent,
+  },
+  future: {
+    actionId: FIRST_SLICE_ACTION_IDS.confirmFutureOrigin,
+    intentId: FIRST_SLICE_INTENT_IDS.claimFutureOrigin,
+  },
+  ask: {
+    actionId: FIRST_SLICE_ACTION_IDS.confirmAskWorthWaiting,
+    intentId: FIRST_SLICE_INTENT_IDS.askWorthWaiting,
+  },
 } as const satisfies Record<string, IntentFixture>;
 
-export function action(input: ActionInput, commandId: string): GameAction {
-  return parseGameAction({ ...input, clientActionId: commandId });
-}
-
 export function choose(actionId: ActionId, commandId: string): GameAction {
-  return action({ type: 'choose', actionId }, commandId);
+  return parseGameAction({ type: 'choose', clientActionId: commandId, actionId });
 }
 
 export function confirmIntent(fixture: IntentFixture, commandId: string): GameAction {
-  return action(
-    {
-      type: 'confirm_intent',
-      actionId: fixture.actionId,
-      intentId: fixture.intentId,
-    },
-    commandId,
-  );
+  return parseGameAction({
+    type: 'confirm_intent',
+    clientActionId: commandId,
+    actionId: fixture.actionId,
+    intentId: fixture.intentId,
+  });
 }
 
 export function applyAccepted(state: GameState, nextAction: GameAction): DomainDecision {
   const decision = decideFirstSliceAction(state, nextAction);
   if (!decision.accepted || decision.events.length === 0) {
-    throw new Error(`Fixture action was rejected or deduplicated: ${nextAction.type}`);
+    throw new Error(`Fixture action was rejected: ${nextAction.type}`);
   }
   return decision;
 }
 
-export function buildGateWatchState(): GameState {
-  const initial = createFirstSliceInitialState(FIRST_SLICE_CONTENT_VERSION);
+export function buildQuestionState(prefix = 'command.fixture'): GameState {
+  let state = createFirstSliceInitialState(FIRST_SLICE_CONTENT_VERSION);
+  state = applyAccepted(
+    state,
+    choose(FIRST_SLICE_ACTION_IDS.awakenIntoHistory, `${prefix}.awaken`),
+  ).state;
+  state = applyAccepted(
+    state,
+    choose(FIRST_SLICE_ACTION_IDS.continueToOuterOrder, `${prefix}.approach`),
+  ).state;
   return applyAccepted(
-    initial,
-    choose(FIRST_SLICE_ACTION_IDS.takeGateDuty, 'command.fixture.take-gate-duty'),
+    state,
+    choose(FIRST_SLICE_ACTION_IDS.acceptOuterOrder, `${prefix}.outer-order`),
   ).state;
 }
 
 export function buildGateDutyState(fixture: IntentFixture = INTENT_FIXTURES.order): GameState {
   return applyAccepted(
-    buildGateWatchState(),
+    buildQuestionState(`command.fixture.${fixture.intentId}`),
     confirmIntent(fixture, `command.fixture.confirm.${fixture.intentId}`),
+  ).state;
+}
+
+export function buildIncidentState(
+  fixture: IntentFixture = INTENT_FIXTURES.order,
+  dutyActionId: ActionId = FIRST_SLICE_ACTION_IDS.keepFollowersQuiet,
+): GameState {
+  return applyAccepted(
+    buildGateDutyState(fixture),
+    choose(dutyActionId, `command.fixture.duty.${dutyActionId}`),
   ).state;
 }
 
 export function completeFirstSlice(
   fixture: IntentFixture = INTENT_FIXTURES.order,
   dutyActionId: ActionId = FIRST_SLICE_ACTION_IDS.keepFollowersQuiet,
+  incidentActionId: ActionId = FIRST_SLICE_ACTION_IDS.quietCalmByHand,
 ): GameState {
-  const afterDuty = applyAccepted(
-    buildGateDutyState(fixture),
-    choose(dutyActionId, `command.fixture.duty.${dutyActionId}`),
+  let state = applyAccepted(
+    buildIncidentState(fixture, dutyActionId),
+    choose(incidentActionId, `command.fixture.incident.${incidentActionId}`),
   ).state;
-  const afterAwakening = applyAccepted(
-    afterDuty,
+  state = applyAccepted(
+    state,
     choose(FIRST_SLICE_ACTION_IDS.continueToAwakening, 'command.fixture.awakening'),
   ).state;
   return applyAccepted(
-    afterAwakening,
+    state,
     choose(FIRST_SLICE_ACTION_IDS.continueToDeparture, 'command.fixture.departure'),
   ).state;
 }

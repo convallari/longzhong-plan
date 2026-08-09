@@ -1,32 +1,47 @@
-import { FIRST_SLICE_CONTENT_VERSION } from '@longzhong/chapter-content';
+import { FIRST_SLICE_CONTENT_VERSION, type ContentSpreadId } from '@longzhong/chapter-content';
 import {
-  AI_INTENT_CONTRACT_VERSION,
+  AI_INTERACTION_CONTRACT_VERSION,
   migrateSaveEnvelope,
-  parseAiIntentCandidateRequest,
+  parseAiInteractionCandidateRequest,
   parseGameAction,
   parseSaveEnvelope,
   stableId,
+  type AiInteractionCandidateRequest,
   type Clock,
-  type AiIntentCandidateRequest,
   type GameAction,
   type SaveEnvelope,
   type SavePort,
   type SaveSlotId,
 } from '@longzhong/contracts';
-import { createFirstSliceInitialState, decideFirstSliceAction } from '@longzhong/game-domain';
-import { FIRST_SLICE_FACT_IDS } from '@longzhong/game-domain';
+import {
+  FIRST_SLICE_FACT_IDS,
+  createFirstSliceInitialState,
+  decideFirstSliceAction,
+} from '@longzhong/game-domain';
 
-import { projectFirstSliceView } from './presentation';
+import {
+  eligibleFirstSlicePhases,
+  firstSpreadIdForState,
+  projectFirstSliceView,
+} from './presentation';
+import {
+  MemoryPresentationCursorPort,
+  parseFirstSlicePresentationCursor,
+} from './presentation-cursor';
 import type {
-  FirstSliceDispatchResult,
   FirstSliceAiExpression,
+  FirstSliceDispatchResult,
+  FirstSlicePresentationCursor,
   FirstSliceRuntimeView,
   FirstSliceSaveSlotSummary,
+  PresentationCursorPort,
 } from './types';
+import { PRESENTATION_CURSOR_SCHEMA_VERSION } from './types';
 
 export interface FirstSliceRuntimeDependencies {
   readonly savePort: SavePort;
   readonly clock: Clock;
+  readonly cursorPort?: PresentationCursorPort;
 }
 
 function validateCompatibility(save: SaveEnvelope, requestedSlotId: SaveSlotId): void {
@@ -46,56 +61,98 @@ function validateCompatibility(save: SaveEnvelope, requestedSlotId: SaveSlotId):
   projectFirstSliceView(save.state);
 }
 
+function cursorFor(
+  envelope: SaveEnvelope,
+  spreadId: ContentSpreadId,
+): FirstSlicePresentationCursor {
+  return {
+    schemaVersion: PRESENTATION_CURSOR_SCHEMA_VERSION,
+    slotId: envelope.slotId,
+    contentVersion: envelope.contentVersion,
+    sceneId: envelope.state.sceneId,
+    spreadId,
+  };
+}
+
 export class FirstSliceRuntime {
   private envelope: SaveEnvelope | null = null;
+  private spreadId: ContentSpreadId | null = null;
   private queue: Promise<void> = Promise.resolve();
+  private readonly cursorPort: PresentationCursorPort;
 
-  constructor(private readonly dependencies: FirstSliceRuntimeDependencies) {}
+  constructor(private readonly dependencies: FirstSliceRuntimeDependencies) {
+    this.cursorPort = dependencies.cursorPort ?? new MemoryPresentationCursorPort();
+  }
 
   snapshot(): FirstSliceRuntimeView {
     if (this.envelope === null) throw new Error('First-slice runtime has not loaded a save');
-    return projectFirstSliceView(this.envelope.state);
+    return projectFirstSliceView(this.envelope.state, this.spreadId ?? undefined);
   }
 
-  buildIntentCandidateRequest(
+  buildInteractionCandidateRequest(
     requestIdInput: unknown,
     playerText: string,
-  ): AiIntentCandidateRequest {
+  ): AiInteractionCandidateRequest {
     if (this.envelope === null) throw new Error('First-slice runtime has not loaded a save');
     const state = this.envelope.state;
-    const view = projectFirstSliceView(this.envelope.state);
-    const allowedIntents = view.options.flatMap((option) =>
-      option.kind === 'intent' && option.selectionId !== null
-        ? [
-            {
-              intentId: stableId.intent(option.selectionId),
-              label: option.label,
-              description: option.summary ?? option.label,
-            },
-          ]
-        : [],
-    );
-    if (allowedIntents.length === 0 || view.freeText === null) {
-      throw new Error('The current first-slice scene does not accept AI intent classification');
+    const view = this.snapshot();
+    if (view.interaction.freeText === null) {
+      throw new Error('The current page does not accept free interaction');
     }
-    const visibleFacts = [
-      FIRST_SLICE_FACT_IDS.fireThreatRestrainedByGuanyu,
-      FIRST_SLICE_FACT_IDS.noFire,
-    ].map((factId) => {
-      const value = state.confirmedFacts[factId];
-      if (value === undefined) throw new Error(`AI intent context requires ${factId}`);
-      return { key: factId, value, disclosure: 'confirmed_result' as const };
-    });
-    return parseAiIntentCandidateRequest({
-      contractVersion: AI_INTENT_CONTRACT_VERSION,
+    const allowedCandidates = view.options
+      .filter((option) => option.kind !== 'continue')
+      .map((option) => ({
+        candidateId: option.candidateId,
+        kind: option.kind === 'continue' ? ('action' as const) : option.kind,
+        label: option.label,
+        description: option.summary ?? option.label,
+      }));
+    if (allowedCandidates.length === 0) {
+      throw new Error('The current page has no classifiable interaction candidate');
+    }
+    const phase = eligibleFirstSlicePhases(state).find(
+      (candidate) => candidate.spreadId === view.pagination.spreadId,
+    );
+    const speakerId = phase?.interactionWindow.audibleSpeakerIds[0];
+    if (speakerId === undefined)
+      throw new Error('Free interaction requires a responding character');
+    return parseAiInteractionCandidateRequest({
+      contractVersion: AI_INTERACTION_CONTRACT_VERSION,
       requestId: stableId.request(requestIdInput),
       chapterId: state.chapterId,
       actId: state.actId,
       sceneId: state.sceneId,
-      speakerId: 'zhang-fei',
+      speakerId,
       playerText,
-      allowedIntents,
-      visibleFacts,
+      allowedCandidates,
+      visibleFacts: this.visibleFactsForAi(state),
+    });
+  }
+
+  private visibleFactsForAi(state: SaveEnvelope['state']) {
+    const factIds = [
+      FIRST_SLICE_FACT_IDS.thirdVisitStarted,
+      FIRST_SLICE_FACT_IDS.fireThreatRestrainedByGuanyu,
+      FIRST_SLICE_FACT_IDS.noFire,
+      FIRST_SLICE_FACT_IDS.confirmedZhangfeiIntent,
+      FIRST_SLICE_FACT_IDS.playerClaimedFutureOrigin,
+      FIRST_SLICE_FACT_IDS.gateDutyAction,
+      FIRST_SLICE_FACT_IDS.gateIncident,
+    ];
+    return factIds.flatMap((factId) => {
+      const value = state.confirmedFacts[factId];
+      if (value === undefined) return [];
+      const playerSupplied =
+        factId === FIRST_SLICE_FACT_IDS.confirmedZhangfeiIntent ||
+        factId === FIRST_SLICE_FACT_IDS.playerClaimedFutureOrigin ||
+        factId === FIRST_SLICE_FACT_IDS.gateDutyAction;
+      return [
+        {
+          key: factId,
+          value,
+          disclosure: playerSupplied ? ('player_supplied' as const) : ('confirmed_result' as const),
+        },
+      ];
     });
   }
 
@@ -114,9 +171,12 @@ export class FirstSliceRuntime {
         updatedAtMs: now,
         state: createFirstSliceInitialState(FIRST_SLICE_CONTENT_VERSION),
       });
-      const view = projectFirstSliceView(envelope.state);
+      const spreadId = firstSpreadIdForState(envelope.state);
+      const view = projectFirstSliceView(envelope.state, spreadId);
       await this.dependencies.savePort.write(envelope);
       this.envelope = envelope;
+      this.spreadId = spreadId;
+      await this.persistCursorBestEffort();
       return view;
     });
   }
@@ -128,19 +188,60 @@ export class FirstSliceRuntime {
       if (raw === null) throw new Error(`Save slot ${slotId} does not exist`);
       const envelope = migrateSaveEnvelope(raw);
       validateCompatibility(envelope, slotId);
-      const view = projectFirstSliceView(envelope.state);
+      const spreadId = await this.readCompatibleSpread(envelope);
+      const view = projectFirstSliceView(envelope.state, spreadId);
       this.envelope = envelope;
+      this.spreadId = view.pagination.spreadId;
+      await this.persistCursorBestEffort();
       return view;
+    });
+  }
+
+  private async readCompatibleSpread(envelope: SaveEnvelope): Promise<ContentSpreadId> {
+    const fallback = firstSpreadIdForState(envelope.state);
+    let raw: unknown | null;
+    try {
+      raw = await this.cursorPort.read(envelope.slotId);
+    } catch {
+      return fallback;
+    }
+    if (raw === null) return fallback;
+    try {
+      const cursor = parseFirstSlicePresentationCursor(raw);
+      if (
+        cursor.slotId !== envelope.slotId ||
+        cursor.contentVersion !== envelope.contentVersion ||
+        cursor.sceneId !== envelope.state.sceneId ||
+        !eligibleFirstSlicePhases(envelope.state).some(
+          (phase) => phase.spreadId === cursor.spreadId,
+        )
+      )
+        return fallback;
+      return cursor.spreadId;
+    } catch {
+      return fallback;
+    }
+  }
+
+  async turnPage(direction: 'previous' | 'next'): Promise<FirstSliceRuntimeView> {
+    return this.enqueue(async () => {
+      if (this.envelope === null) throw new Error('First-slice runtime has not loaded a save');
+      const view = this.snapshot();
+      const targetIndex = view.pagination.index + (direction === 'next' ? 1 : -1);
+      const phases = eligibleFirstSlicePhases(this.envelope.state);
+      const target = phases[targetIndex];
+      if (target === undefined) return view;
+      this.spreadId = target.spreadId;
+      await this.persistCursorBestEffort();
+      return this.snapshot();
     });
   }
 
   async listSlots(): Promise<readonly FirstSliceSaveSlotSummary[]> {
     return this.enqueue(async () => {
-      const slotIds = await this.dependencies.savePort.listSlots();
-      const summaries: FirstSliceSaveSlotSummary[] = [];
-      for (const slotId of slotIds) {
-        summaries.push(await this.summarizeSlot(slotId));
-      }
+      const summaries = await Promise.all(
+        (await this.dependencies.savePort.listSlots()).map((slotId) => this.summarizeSlot(slotId)),
+      );
       return summaries.sort((left, right) => {
         if (left.status !== right.status) return left.status === 'ready' ? -1 : 1;
         if (left.status === 'ready' && right.status === 'ready') {
@@ -155,7 +256,15 @@ export class FirstSliceRuntime {
     const slotId = stableId.saveSlot(slotIdInput);
     return this.enqueue(async () => {
       await this.dependencies.savePort.delete(slotId);
-      if (this.envelope?.slotId === slotId) this.envelope = null;
+      try {
+        await this.cursorPort.delete(slotId);
+      } catch {
+        // A stale reading cursor is harmless and will be rejected if the slot is reused.
+      }
+      if (this.envelope?.slotId === slotId) {
+        this.envelope = null;
+        this.spreadId = null;
+      }
     });
   }
 
@@ -166,7 +275,7 @@ export class FirstSliceRuntime {
 
   private async dispatchParsed(action: GameAction): Promise<FirstSliceDispatchResult> {
     if (this.envelope === null) throw new Error('First-slice runtime has not loaded a save');
-    const previousView = projectFirstSliceView(this.envelope.state);
+    const previousView = this.snapshot();
     const decision = decideFirstSliceAction(this.envelope.state, action);
     if (decision.events.length === 0) {
       return {
@@ -176,16 +285,18 @@ export class FirstSliceRuntime {
         aiExpression: null,
       };
     }
-    if (!('actionId' in action)) {
-      throw new Error('First-slice eventful actions must declare an ActionId');
+    if (!('actionId' in action)) throw new Error('Eventful actions must declare an ActionId');
+    const selectedOption = previousView.options.find(
+      (option) => option.actionId === action.actionId,
+    );
+    if (selectedOption === undefined) {
+      throw new Error('That interaction is not available on the current page');
     }
-    if (!previousView.options.some((option) => option.actionId === action.actionId)) {
-      throw new Error(
-        `Action ${action.actionId} was not available in the current presentation phase`,
-      );
-    }
-
-    const nextView = projectFirstSliceView(decision.state);
+    const nextSpreadId =
+      decision.state.sceneId === this.envelope.state.sceneId
+        ? previousView.pagination.spreadId
+        : firstSpreadIdForState(decision.state);
+    const nextView = projectFirstSliceView(decision.state, nextSpreadId);
     const now = Math.max(this.dependencies.clock.nowMs(), this.envelope.updatedAtMs + 1);
     const nextEnvelope = parseSaveEnvelope({
       ...this.envelope,
@@ -194,7 +305,8 @@ export class FirstSliceRuntime {
     });
     await this.dependencies.savePort.write(nextEnvelope);
     this.envelope = nextEnvelope;
-
+    this.spreadId = nextView.pagination.spreadId;
+    await this.persistCursorBestEffort();
     return {
       status: 'applied',
       view: nextView,
@@ -202,7 +314,12 @@ export class FirstSliceRuntime {
       aiExpression:
         decision.aiCue === null
           ? null
-          : this.expressionFromCue(decision.aiCue, this.envelope.state, previousView),
+          : this.expressionFromCue(
+              decision.aiCue,
+              nextEnvelope.state,
+              previousView,
+              selectedOption.candidateId,
+            ),
     };
   }
 
@@ -210,6 +327,7 @@ export class FirstSliceRuntime {
     cue: NonNullable<ReturnType<typeof decideFirstSliceAction>['aiCue']>,
     state: SaveEnvelope['state'],
     previousView: FirstSliceRuntimeView,
+    candidateId: FirstSliceAiExpression['candidateId'],
   ): FirstSliceAiExpression {
     const visibleFacts = cue.visibleFactIds.map((factId) => {
       const value = state.confirmedFacts[factId];
@@ -218,7 +336,8 @@ export class FirstSliceRuntime {
         key: factId,
         value,
         disclosure:
-          factId === FIRST_SLICE_FACT_IDS.confirmedZhangfeiIntent
+          factId === FIRST_SLICE_FACT_IDS.confirmedZhangfeiIntent ||
+          factId === FIRST_SLICE_FACT_IDS.playerClaimedFutureOrigin
             ? ('player_supplied' as const)
             : ('confirmed_result' as const),
       };
@@ -228,10 +347,19 @@ export class FirstSliceRuntime {
       actId: state.actId,
       sceneId: previousView.sceneId,
       speakerId: cue.speakerId,
-      intentId: cue.intentId,
+      candidateId,
       visibleFacts,
-      maxCharacters: 140,
+      maxCharacters: 180,
     };
+  }
+
+  private async persistCursorBestEffort(): Promise<void> {
+    if (this.envelope === null || this.spreadId === null) return;
+    try {
+      await this.cursorPort.write(cursorFor(this.envelope, this.spreadId));
+    } catch {
+      // The domain save remains valid; a later load safely falls back to the first spread.
+    }
   }
 
   private async summarizeSlot(slotId: SaveSlotId): Promise<FirstSliceSaveSlotSummary> {
@@ -245,13 +373,13 @@ export class FirstSliceRuntime {
     let envelope: SaveEnvelope;
     try {
       envelope = migrateSaveEnvelope(raw);
-    } catch {
-      return { status: 'unavailable', slotId, reason: 'invalid' };
-    }
-    try {
       validateCompatibility(envelope, slotId);
-    } catch {
-      return { status: 'unavailable', slotId, reason: 'incompatible' };
+    } catch (error) {
+      return {
+        status: 'unavailable',
+        slotId,
+        reason: error instanceof RangeError ? 'incompatible' : 'invalid',
+      };
     }
     const view = projectFirstSliceView(envelope.state);
     return {

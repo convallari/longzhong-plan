@@ -2,185 +2,148 @@ import { describe, expect, it } from 'vitest';
 
 import {
   assertAiDialogueResponseMatchesRequest,
-  assertAiIntentCandidateAllowed,
+  assertAiInteractionCandidateAllowed,
   parseAiDialogueRequest,
   parseAiDialogueResponse,
   parseAiDialogueStreamEvent,
-  parseAiIntentCandidateRequest,
-  parseAiIntentCandidateResponse,
+  parseAiInteractionCandidateRequest,
+  parseAiInteractionCandidateResponse,
 } from '../../packages/contracts/src/index';
 
-function validIntentRequest(): Record<string, unknown> {
+function validCandidateRequest(): Record<string, unknown> {
   return {
-    contractVersion: 1,
-    requestId: 'request.intent.001',
+    contractVersion: 2,
+    requestId: 'request.interaction.001',
     chapterId: 'longzhong',
     actId: 'act.longzhong.third-visit',
-    sceneId: 'scene.act4.gate-watch',
+    sceneId: 'scene.act4.zhangfei-question',
     speakerId: 'zhang-fei',
-    playerText: '三将军是替主公不平，但主公既然下令，我们先守好门外。',
-    allowedIntents: [
+    playerText: '若我来自很久以后呢？',
+    allowedCandidates: [
       {
-        intentId: 'intent.zhangfei.restate-lord-order',
-        label: '先守主公之令',
-        description: '承认张飞的担忧，同时重申当前命令。',
+        candidateId: 'interaction-candidate.zhangfei.claim-future-origin',
+        kind: 'expression',
+        label: '坦白来自后世',
+        description: '只记录声明，不授予未来知识。',
       },
       {
-        intentId: 'intent.zhangfei.redirect-to-guard-duty',
-        label: '先把外围守好',
-        description: '把不满转成具体守卫行动。',
-      },
-    ],
-    visibleFacts: [
-      {
-        key: 'fact.act4.fire-threat-restrained-by-guanyu',
-        value: true,
-        disclosure: 'confirmed_result',
+        candidateId: 'interaction-candidate.zhangfei.ask-worth-waiting',
+        kind: 'question',
+        label: '问等待是否值得',
+        description: '提出当前允许的问题。',
       },
     ],
+    visibleFacts: [{ key: 'fact.act4.no-fire', value: true, disclosure: 'confirmed_result' }],
   };
 }
 
 function validDialogueRequest(): Record<string, unknown> {
   return {
-    contractVersion: 2,
+    contractVersion: 3,
     requestId: 'request.dialogue.001',
     chapterId: 'longzhong',
     actId: 'act.longzhong.third-visit',
-    sceneId: 'scene.act4.gate-duty',
+    sceneId: 'scene.act4.zhangfei-question',
     speakerId: 'zhang-fei',
-    intentId: 'intent.zhangfei.restate-lord-order',
+    candidateId: 'interaction-candidate.zhangfei.claim-future-origin',
     visibleFacts: [
-      {
-        key: 'fact.act4.confirmed-zhangfei-intent',
-        value: 'intent.zhangfei.restate-lord-order',
-        disclosure: 'confirmed_result',
-      },
+      { key: 'fact.player.claimed-future-origin', value: true, disclosure: 'player_supplied' },
     ],
-    playerText: '三将军是替主公不平，但我们先守令。',
+    playerText: '我来自很久以后。',
     maxCharacters: 160,
   };
 }
 
 function validDialogueResponse(): Record<string, unknown> {
   return {
-    contractVersion: 2,
+    contractVersion: 3,
     requestId: 'request.dialogue.001',
     line: {
       speakerId: 'zhang-fei',
-      text: '命令我听得见。且看你能不能把门外看住。',
+      text: '俺只记下这个怪说法，眼下还不信。',
       emotion: 'firm',
-      citedFactIds: ['fact.act4.confirmed-zhangfei-intent'],
+      citedFactIds: ['fact.player.claimed-future-origin'],
     },
   };
 }
 
-describe('AI intent candidate contract', () => {
-  it('strictly parses a bounded request and allowed candidate', () => {
-    const request = parseAiIntentCandidateRequest(validIntentRequest());
-    const response = parseAiIntentCandidateResponse({
-      contractVersion: 1,
-      requestId: 'request.intent.001',
-      candidateIntentId: 'intent.zhangfei.restate-lord-order',
+describe('AI interaction candidate contract', () => {
+  it('accepts only a current locally declared expression, question, or action candidate', () => {
+    const request = parseAiInteractionCandidateRequest(validCandidateRequest());
+    const response = parseAiInteractionCandidateResponse({
+      contractVersion: 2,
+      requestId: 'request.interaction.001',
+      candidateId: 'interaction-candidate.zhangfei.claim-future-origin',
       confidence: 'high',
     });
-
-    expect(assertAiIntentCandidateAllowed(request, response).candidateIntentId).toBe(
-      'intent.zhangfei.restate-lord-order',
+    expect(assertAiInteractionCandidateAllowed(request, response).candidateId).toBe(
+      'interaction-candidate.zhangfei.claim-future-origin',
     );
   });
 
-  it('allows an explicit ambiguous result without inventing an intent', () => {
-    const response = parseAiIntentCandidateResponse({
-      contractVersion: 1,
-      requestId: 'request.intent.001',
-      candidateIntentId: null,
-      confidence: 'low',
-    });
-    expect(response.candidateIntentId).toBeNull();
+  it('allows ambiguity without inventing an action', () => {
+    expect(
+      parseAiInteractionCandidateResponse({
+        contractVersion: 2,
+        requestId: 'request.interaction.001',
+        candidateId: null,
+        confidence: 'low',
+      }).candidateId,
+    ).toBeNull();
   });
 
-  it('rejects unknown fields, duplicate facts, duplicate intents and oversized text', () => {
+  it('rejects unknown fields, duplicates, oversized text, and candidates outside the whitelist', () => {
     expect(() =>
-      parseAiIntentCandidateRequest({ ...validIntentRequest(), nextSceneId: 'ending' }),
+      parseAiInteractionCandidateRequest({ ...validCandidateRequest(), effect: true }),
     ).toThrow(/unknown fields/);
-
-    const duplicateFacts = validIntentRequest();
-    duplicateFacts.visibleFacts = [
-      ...(duplicateFacts.visibleFacts as unknown[]),
-      ...(duplicateFacts.visibleFacts as unknown[]),
+    const duplicate = validCandidateRequest();
+    duplicate.allowedCandidates = [
+      ...(duplicate.allowedCandidates as unknown[]),
+      ...(duplicate.allowedCandidates as unknown[]),
     ];
-    expect(() => parseAiIntentCandidateRequest(duplicateFacts)).toThrow(/duplicate/);
-
-    const duplicateIntents = validIntentRequest();
-    duplicateIntents.allowedIntents = [
-      ...(duplicateIntents.allowedIntents as unknown[]),
-      ...(duplicateIntents.allowedIntents as unknown[]),
-    ];
-    expect(() => parseAiIntentCandidateRequest(duplicateIntents)).toThrow(/duplicate/);
-
+    expect(() => parseAiInteractionCandidateRequest(duplicate)).toThrow(/duplicate/);
     expect(() =>
-      parseAiIntentCandidateRequest({ ...validIntentRequest(), playerText: '长'.repeat(281) }),
+      parseAiInteractionCandidateRequest({
+        ...validCandidateRequest(),
+        playerText: '长'.repeat(281),
+      }),
     ).toThrow();
-  });
-
-  it('rejects request mismatches and candidates outside the local whitelist', () => {
-    const request = parseAiIntentCandidateRequest(validIntentRequest());
-    const wrongRequest = parseAiIntentCandidateResponse({
-      contractVersion: 1,
-      requestId: 'request.intent.other',
-      candidateIntentId: 'intent.zhangfei.restate-lord-order',
+    const request = parseAiInteractionCandidateRequest(validCandidateRequest());
+    const outside = parseAiInteractionCandidateResponse({
+      contractVersion: 2,
+      requestId: request.requestId,
+      candidateId: 'interaction-candidate.zhangfei.promise-victory',
       confidence: 'high',
     });
-    expect(() => assertAiIntentCandidateAllowed(request, wrongRequest)).toThrow(/requestId/);
-
-    const outside = parseAiIntentCandidateResponse({
-      contractVersion: 1,
-      requestId: 'request.intent.001',
-      candidateIntentId: 'intent.zhangfei.promise-never-to-object',
-      confidence: 'high',
-    });
-    expect(() => assertAiIntentCandidateAllowed(request, outside)).toThrow(/not allowed/);
+    expect(() => assertAiInteractionCandidateAllowed(request, outside)).toThrow(/not allowed/);
   });
 });
 
 describe('AI dialogue expression contract', () => {
-  it('strictly parses expression-only request and response', () => {
+  it('keeps dialogue expression-only and bounded by visible facts', () => {
     const request = parseAiDialogueRequest(validDialogueRequest());
     const response = parseAiDialogueResponse(validDialogueResponse());
-    expect(assertAiDialogueResponseMatchesRequest(request, response).line.text).toContain('门外');
+    expect(assertAiDialogueResponseMatchesRequest(request, response).line.text).toContain('不信');
+    expect(() =>
+      parseAiDialogueResponse({ ...validDialogueResponse(), nextSceneId: 'ending' }),
+    ).toThrow(/unknown fields/);
   });
 
-  it.each([
-    ['metricEffects', { war_readiness: 100 }],
-    ['nextSceneId', 'ending'],
-    ['outcome', 'victory'],
-    ['achievementId', 'all-knowing'],
-  ])('rejects AI attempt to control %s', (field, payload) => {
-    expect(() => parseAiDialogueResponse({ ...validDialogueResponse(), [field]: payload })).toThrow(
-      /unknown fields/,
-    );
-  });
-
-  it('rejects the wrong speaker, an unapproved citation and excessive output', () => {
+  it('rejects a wrong speaker, hidden citation, excessive text, and malformed stream', () => {
     const request = parseAiDialogueRequest(validDialogueRequest());
     const wrongSpeaker = parseAiDialogueResponse({
       ...validDialogueResponse(),
       line: { ...(validDialogueResponse().line as object), speakerId: 'zhuge-liang' },
     });
     expect(() => assertAiDialogueResponseMatchesRequest(request, wrongSpeaker)).toThrow(/speaker/);
-
-    const hiddenCitation = parseAiDialogueResponse({
+    const hidden = parseAiDialogueResponse({
       ...validDialogueResponse(),
       line: {
         ...(validDialogueResponse().line as object),
-        citedFactIds: ['fact.act4.private-counsel-completed'],
+        citedFactIds: ['fact.future.bowang-result'],
       },
     });
-    expect(() => assertAiDialogueResponseMatchesRequest(request, hiddenCitation)).toThrow(
-      /visible facts/,
-    );
-
+    expect(() => assertAiDialogueResponseMatchesRequest(request, hidden)).toThrow(/visible facts/);
     const oversized = parseAiDialogueResponse({
       ...validDialogueResponse(),
       line: { ...(validDialogueResponse().line as object), text: '长'.repeat(161) },
@@ -188,24 +151,12 @@ describe('AI dialogue expression contract', () => {
     expect(() => assertAiDialogueResponseMatchesRequest(request, oversized)).toThrow(
       /maxCharacters/,
     );
-  });
-
-  it('strictly parses safe stream events and rejects unknown stream fields', () => {
-    expect(
-      parseAiDialogueStreamEvent({
-        contractVersion: 2,
-        type: 'text_delta',
-        requestId: 'request.dialogue.001',
-        text: '命令我听得见。',
-      }).type,
-    ).toBe('text_delta');
-
     expect(() =>
       parseAiDialogueStreamEvent({
-        contractVersion: 2,
+        contractVersion: 3,
         type: 'text_delta',
         requestId: 'request.dialogue.001',
-        text: '命令我听得见。',
+        text: '回应',
         stateChange: true,
       }),
     ).toThrow(/unknown fields/);

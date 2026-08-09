@@ -7,7 +7,7 @@ import {
   dialoguePayload,
   dialogueResponse,
   gatewayOptions,
-  intentPayload,
+  interactionPayload,
   postRequest,
   readJson,
 } from './fixtures';
@@ -17,23 +17,23 @@ afterEach(() => {
 });
 
 describe('AI gateway provider validation', () => {
-  it('rejects an intent outside the request whitelist without echoing provider data', async () => {
+  it('rejects a candidate outside the request whitelist without echoing provider data', async () => {
     const provider = new DeterministicProvider();
     provider.intentImplementation = async (request) => ({
-      contractVersion: 1,
+      contractVersion: 2,
       requestId: request.requestId,
-      candidateIntentId: 'intent.hidden.overreach',
+      candidateId: 'candidate.hidden.overreach',
       confidence: 'high',
       providerSecret: 'should-never-escape',
     });
     const handler = createAiGatewayHandler(gatewayOptions(provider));
 
-    const response = await handler(postRequest('/v1/ai/intent', intentPayload()));
+    const response = await handler(postRequest('/v1/ai/interaction', interactionPayload()));
     const text = await response.text();
 
     expect(response.status).toBe(502);
     expect(text).toContain('invalid_provider_response');
-    expect(text).not.toContain('intent.hidden.overreach');
+    expect(text).not.toContain('candidate.hidden.overreach');
     expect(text).not.toContain('should-never-escape');
   });
 
@@ -64,9 +64,9 @@ describe('AI gateway provider validation', () => {
       .fn()
       .mockRejectedValueOnce(new Error('temporary provider failure'))
       .mockImplementation(async (request) => ({
-        contractVersion: 1,
+        contractVersion: 2,
         requestId: request.requestId,
-        candidateIntentId: null,
+        candidateId: null,
         confidence: 'low',
       }));
     const retryHandler = createAiGatewayHandler(
@@ -74,14 +74,16 @@ describe('AI gateway provider validation', () => {
         maxProviderAttempts: 2,
       }),
     );
-    expect((await retryHandler(postRequest('/v1/ai/intent', intentPayload()))).status).toBe(200);
+    expect(
+      (await retryHandler(postRequest('/v1/ai/interaction', interactionPayload()))).status,
+    ).toBe(200);
     expect(retrying.intentImplementation).toHaveBeenCalledTimes(2);
 
     const invalid = new DeterministicProvider();
     invalid.intentImplementation = vi.fn(async (request) => ({
-      contractVersion: 1,
+      contractVersion: 2,
       requestId: request.requestId,
-      candidateIntentId: 'intent.not.allowed',
+      candidateId: 'candidate.not.allowed',
       confidence: 'high',
     }));
     const invalidHandler = createAiGatewayHandler(
@@ -89,7 +91,9 @@ describe('AI gateway provider validation', () => {
         maxProviderAttempts: 3,
       }),
     );
-    expect((await invalidHandler(postRequest('/v1/ai/intent', intentPayload()))).status).toBe(502);
+    expect(
+      (await invalidHandler(postRequest('/v1/ai/interaction', interactionPayload()))).status,
+    ).toBe(502);
     expect(invalid.intentImplementation).toHaveBeenCalledTimes(1);
   });
 });
@@ -99,7 +103,7 @@ describe('AI gateway timeout and cancellation', () => {
     vi.useFakeTimers();
     const provider = new DeterministicProvider();
     const body = new ReadableStream<Uint8Array>({ start: () => undefined });
-    const request = new Request('https://gateway.longzhong.test/v1/ai/intent', {
+    const request = new Request('https://gateway.longzhong.test/v1/ai/interaction', {
       method: 'POST',
       headers: { 'content-type': 'application/json', origin: allowedOrigin },
       body,
@@ -124,7 +128,7 @@ describe('AI gateway timeout and cancellation', () => {
     const provider = new DeterministicProvider();
     const abort = new AbortController();
     const body = new ReadableStream<Uint8Array>({ start: () => undefined });
-    const request = new Request('https://gateway.longzhong.test/v1/ai/intent', {
+    const request = new Request('https://gateway.longzhong.test/v1/ai/interaction', {
       method: 'POST',
       headers: { 'content-type': 'application/json', origin: allowedOrigin },
       body,
@@ -156,7 +160,7 @@ describe('AI gateway timeout and cancellation', () => {
       }),
     );
 
-    const pending = handler(postRequest('/v1/ai/intent', intentPayload()));
+    const pending = handler(postRequest('/v1/ai/interaction', interactionPayload()));
     await vi.advanceTimersByTimeAsync(50);
     const response = await pending;
 
@@ -170,7 +174,9 @@ describe('AI gateway timeout and cancellation', () => {
     provider.intentImplementation = () => new Promise(() => undefined);
     const handler = createAiGatewayHandler(gatewayOptions(provider));
     const abort = new AbortController();
-    const request = postRequest('/v1/ai/intent', intentPayload(), { signal: abort.signal });
+    const request = postRequest('/v1/ai/interaction', interactionPayload(), {
+      signal: abort.signal,
+    });
 
     const pending = handler(request);
     abort.abort();
@@ -191,19 +197,19 @@ describe('AI gateway RequestId idempotency', () => {
     provider.intentImplementation = async (request) => {
       await gate;
       return {
-        contractVersion: 1,
+        contractVersion: 2,
         requestId: request.requestId,
-        candidateIntentId: null,
+        candidateId: null,
         confidence: 'low',
       };
     };
     const handler = createAiGatewayHandler(gatewayOptions(provider));
 
-    const first = handler(postRequest('/v1/ai/intent', intentPayload()));
-    const concurrent = handler(postRequest('/v1/ai/intent', intentPayload()));
+    const first = handler(postRequest('/v1/ai/interaction', interactionPayload()));
+    const concurrent = handler(postRequest('/v1/ai/interaction', interactionPayload()));
     release();
     const [firstResponse, concurrentResponse] = await Promise.all([first, concurrent]);
-    const sequential = await handler(postRequest('/v1/ai/intent', intentPayload()));
+    const sequential = await handler(postRequest('/v1/ai/interaction', interactionPayload()));
 
     expect(await firstResponse.text()).toBe(await concurrentResponse.text());
     expect(sequential.status).toBe(200);
@@ -216,17 +222,24 @@ describe('AI gateway RequestId idempotency', () => {
       .fn()
       .mockRejectedValueOnce(new Error('first call failed'))
       .mockImplementation(async (request) => ({
-        contractVersion: 1,
+        contractVersion: 2,
         requestId: request.requestId,
-        candidateIntentId: null,
+        candidateId: null,
         confidence: 'low',
       }));
     const handler = createAiGatewayHandler(gatewayOptions(provider));
 
-    expect((await handler(postRequest('/v1/ai/intent', intentPayload()))).status).toBe(502);
-    expect((await handler(postRequest('/v1/ai/intent', intentPayload()))).status).toBe(200);
+    expect((await handler(postRequest('/v1/ai/interaction', interactionPayload()))).status).toBe(
+      502,
+    );
+    expect((await handler(postRequest('/v1/ai/interaction', interactionPayload()))).status).toBe(
+      200,
+    );
     const conflict = await handler(
-      postRequest('/v1/ai/intent', intentPayload({ playerText: '同一个请求号却换了文本。' })),
+      postRequest(
+        '/v1/ai/interaction',
+        interactionPayload({ playerText: '同一个请求号却换了文本。' }),
+      ),
     );
 
     expect(conflict.status).toBe(409);
@@ -246,7 +259,7 @@ describe('AI gateway RequestId idempotency', () => {
       }),
     );
 
-    const response = await handler(postRequest('/v1/ai/intent', intentPayload()));
+    const response = await handler(postRequest('/v1/ai/interaction', interactionPayload()));
     const evidence = `${await response.text()}\n${JSON.stringify(events)}`;
 
     expect(response.status).toBe(502);
@@ -256,7 +269,7 @@ describe('AI gateway RequestId idempotency', () => {
       event: 'request_rejected',
       code: 'provider_unavailable',
       status: 502,
-      requestId: 'request.gateway.intent.001',
+      requestId: 'request.gateway.interaction.001',
     });
   });
 });

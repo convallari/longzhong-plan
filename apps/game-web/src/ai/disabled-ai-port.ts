@@ -1,19 +1,19 @@
 import type {
   AiDialogueRequest,
   AiDialogueStreamEvent,
-  AiIntentCandidateRequest,
-  AiIntentCandidateResponse,
+  AiInteractionCandidateRequest,
+  AiInteractionCandidateResponse,
   AiPort,
 } from '@longzhong/contracts';
 
 export class DisabledAiPort implements AiPort {
-  classifyIntent(
-    request: AiIntentCandidateRequest,
+  classifyInteraction(
+    request: AiInteractionCandidateRequest,
     signal?: AbortSignal,
-  ): Promise<AiIntentCandidateResponse> {
+  ): Promise<AiInteractionCandidateResponse> {
     void request;
     void signal;
-    return Promise.reject(new Error('AI intent classification is disabled'));
+    return Promise.reject(new Error('AI interaction classification is disabled'));
   }
 
   streamDialogue(

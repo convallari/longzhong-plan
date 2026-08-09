@@ -1,11 +1,11 @@
 import {
   AI_DIALOGUE_CONTRACT_VERSION,
-  assertAiIntentCandidateAllowed,
+  assertAiInteractionCandidateAllowed,
   parseAiDialogueRequest,
-  parseAiIntentCandidateResponse,
+  parseAiInteractionCandidateResponse,
   stableId,
   type AiDialogueRequest,
-  type AiIntentCandidateRequest,
+  type AiInteractionCandidateRequest,
 } from '@longzhong/contracts';
 
 import type {
@@ -14,22 +14,19 @@ import type {
   FirstSliceRuntimeView,
 } from './types';
 
-export function matchFirstSliceIntentCandidate(
-  request: AiIntentCandidateRequest,
+export function matchFirstSliceInteractionCandidate(
+  request: AiInteractionCandidateRequest,
   responseInput: unknown,
   view: FirstSliceRuntimeView,
 ): FirstSliceRuntimeOption | null {
-  const response = assertAiIntentCandidateAllowed(
+  const response = assertAiInteractionCandidateAllowed(
     request,
-    parseAiIntentCandidateResponse(responseInput),
+    parseAiInteractionCandidateResponse(responseInput),
   );
-  if (response.candidateIntentId === null || response.confidence === 'low') return null;
-  const option = view.options.find(
-    (candidate) =>
-      candidate.kind === 'intent' && candidate.selectionId === response.candidateIntentId,
-  );
+  if (response.candidateId === null || response.confidence === 'low') return null;
+  const option = view.options.find((candidate) => candidate.candidateId === response.candidateId);
   if (option === undefined) {
-    throw new TypeError('AI intent candidate is no longer available in the current view');
+    throw new TypeError('AI interaction candidate is no longer available on the current page');
   }
   return option;
 }
@@ -46,7 +43,7 @@ export function buildFirstSliceDialogueRequest(
     actId: expression.actId,
     sceneId: expression.sceneId,
     speakerId: expression.speakerId,
-    intentId: expression.intentId,
+    candidateId: expression.candidateId,
     visibleFacts: expression.visibleFacts,
     ...(playerText === undefined ? {} : { playerText }),
     maxCharacters: expression.maxCharacters,

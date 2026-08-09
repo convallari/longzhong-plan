@@ -6,7 +6,6 @@ import { AiDialogue } from './ai-dialogue';
 import { BookFrame } from './book-frame';
 import { PageVisual } from './page-visual';
 import { SceneLines } from './scene-lines';
-import { TabRail } from './tab-rail';
 
 interface ScenePageProps {
   readonly view: FirstSliceRuntimeView;
@@ -20,60 +19,26 @@ interface ScenePageProps {
   readonly onDraftChange: (value: string) => void;
   readonly onSelectOption: (option: FirstSliceRuntimeOption) => void;
   readonly onClassifyDraft: () => void;
-  readonly onConfirmIntent: () => void;
+  readonly onConfirmInteraction: () => void;
   readonly onCancelAi: () => void;
   readonly onAcknowledgeAi: () => void;
   readonly onRetry: () => void;
-  readonly onOpenDuties: () => void;
-  readonly onOpenRecap: () => void;
-  readonly onOpenSystem: () => void;
+  readonly onTurnPage: (direction: 'previous' | 'next') => void;
   readonly onReturn: () => void;
-}
-function OptionList({
-  options,
-  busy,
-  onSelectOption,
-}: Pick<ScenePageProps, 'busy' | 'onSelectOption'> & {
-  readonly options: readonly FirstSliceRuntimeOption[];
-}) {
-  const single = options.length === 1;
-  return (
-    <div className={`option-list ${single ? 'option-list--single' : ''}`} aria-label="可选行动">
-      {options.map((option, index) => (
-        <button
-          className={single ? 'choice-button choice-button--primary' : 'choice-button'}
-          type="button"
-          key={option.actionId}
-          disabled={busy}
-          onClick={() => onSelectOption(option)}
-        >
-          {!single && (
-            <span className="choice-number" aria-hidden="true">
-              {String(index + 1).padStart(2, '0')}
-            </span>
-          )}
-          <span className="choice-copy">
-            <strong>{option.label}</strong>
-            {option.summary !== null && <small>{option.summary}</small>}
-          </span>
-        </button>
-      ))}
-    </div>
-  );
 }
 
 function SceneToolbar({ view, onReturn }: Pick<ScenePageProps, 'view' | 'onReturn'>) {
   const sceneTitle = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     sceneTitle.current?.focus();
-  }, [view.sequence]);
+  }, [view.pagination.spreadId, view.sequence]);
   return (
     <header className="book-toolbar">
       <button className="toolbar-button toolbar-button--return" type="button" onClick={onReturn}>
         <span aria-hidden="true">←</span> 章节目录
       </button>
       <div className="scene-heading">
-        <span>{view.page.progressLabel ?? '章一 · 新野'}</span>
+        <span>{view.page.progressLabel ?? view.chapterSummary.subtitle}</span>
         <h1 ref={sceneTitle} className="scene-title" tabIndex={-1}>
           {view.sceneTitle}
         </h1>
@@ -98,9 +63,9 @@ function StoryPanel({
       <SceneLines lines={view.lines} />
       {view.completion !== null && (
         <section className="completion-card" aria-labelledby="completionTitle">
-          <p className="eyebrow">本段完成</p>
-          <h2 id="completionTitle">第三顾随行已经记入册中</h2>
-          <p>进度已写入本地自动存档，可以安全回到章节目录。</p>
+          <p className="eyebrow">这一页写完了</p>
+          <h2 id="completionTitle">孔明出山，你的经历仍会继续</h2>
+          <p>史页留下大势，人物留下对你的判断；未决的说法与新职责会在后续延续。</p>
         </section>
       )}
     </div>
@@ -119,7 +84,7 @@ function SaveError(props: Pick<ScenePageProps, 'message' | 'retryAvailable' | 'b
           disabled={props.busy}
           onClick={props.onRetry}
         >
-          重试同一次保存
+          重试
         </button>
       )}
     </div>
@@ -127,8 +92,10 @@ function SaveError(props: Pick<ScenePageProps, 'message' | 'retryAvailable' | 'b
 }
 
 function ActionDock(props: ScenePageProps) {
-  const hasAiSession = props.aiInteraction.kind !== 'idle';
-  const isDialogueEntry = props.view.freeText !== null || hasAiSession;
+  const hasInteraction =
+    props.view.options.length > 0 ||
+    props.view.interaction.freeText !== null ||
+    props.aiInteraction.kind !== 'idle';
   return (
     <div className={`action-dock action-dock--${props.view.page.template}`}>
       <SaveError {...props} />
@@ -138,31 +105,54 @@ function ActionDock(props: ScenePageProps) {
           disabled={props.busy}
           onClick={props.onReturn}
         >
-          返回章节目录
+          回到章节目录
         </button>
-      ) : isDialogueEntry ? (
+      ) : hasInteraction ? (
         <AiDialogue
           view={props.view}
           interaction={props.aiInteraction}
           capability={props.aiCapability}
           busy={props.busy}
-          retryAvailable={props.retryAvailable}
           draft={props.draft}
           onDraftChange={props.onDraftChange}
           onSelectOption={props.onSelectOption}
           onClassifyDraft={props.onClassifyDraft}
-          onConfirmIntent={props.onConfirmIntent}
+          onConfirmInteraction={props.onConfirmInteraction}
           onCancelAi={props.onCancelAi}
           onAcknowledgeAi={props.onAcknowledgeAi}
         />
-      ) : (
-        <OptionList
-          options={props.view.options}
-          busy={props.busy}
-          onSelectOption={props.onSelectOption}
-        />
-      )}
+      ) : null}
     </div>
+  );
+}
+
+function PageTurner({
+  view,
+  busy,
+  onTurnPage,
+}: Pick<ScenePageProps, 'view' | 'busy' | 'onTurnPage'>) {
+  return (
+    <nav className="page-turner" aria-label="当前场景分页">
+      <button
+        className="page-turn page-turn--previous"
+        type="button"
+        disabled={busy || !view.pagination.canPrevious}
+        onClick={() => onTurnPage('previous')}
+      >
+        上一页
+      </button>
+      <span>
+        {view.pagination.index + 1} / {view.pagination.count}
+      </span>
+      <button
+        className="page-turn page-turn--next"
+        type="button"
+        disabled={busy || !view.pagination.canNext}
+        onClick={() => onTurnPage('next')}
+      >
+        下一页
+      </button>
+    </nav>
   );
 }
 
@@ -195,7 +185,7 @@ function StandardSpread(props: ScenePageProps) {
 export function ScenePage(props: ScenePageProps) {
   return (
     <BookFrame
-      label={`当前场景：${props.view.sceneTitle}`}
+      label={`当前位置：${props.view.sceneTitle}`}
       className={`scene-spread scene-spread--${props.view.page.template}`}
     >
       <SceneToolbar view={props.view} onReturn={props.onReturn} />
@@ -204,11 +194,7 @@ export function ScenePage(props: ScenePageProps) {
       ) : (
         <StandardSpread {...props} />
       )}
-      <TabRail
-        onOpenDuties={props.onOpenDuties}
-        onOpenRecap={props.onOpenRecap}
-        onOpenSystem={props.onOpenSystem}
-      />
+      <PageTurner view={props.view} busy={props.busy} onTurnPage={props.onTurnPage} />
     </BookFrame>
   );
 }

@@ -4,7 +4,7 @@ import { FIRST_SLICE_LINES } from './lines';
 import { FIRST_SLICE_PRESENTATION } from './presentation-manifest';
 import { FIRST_SLICE_VARIANTS } from './variants';
 
-export const FIRST_SLICE_CONTENT_VERSION = 'draft-003';
+export const FIRST_SLICE_CONTENT_VERSION = 'draft-004';
 
 function lineIdsFor(...prefixes: readonly string[]) {
   return FIRST_SLICE_LINES.filter((line) =>
@@ -13,12 +13,12 @@ function lineIdsFor(...prefixes: readonly string[]) {
 }
 
 const rawBundle = {
-  schemaVersion: 2,
+  schemaVersion: 3,
   contentVersion: FIRST_SLICE_CONTENT_VERSION,
   chapterId: 'longzhong',
-  entrySceneId: 'scene.act4.third-visit-approach',
+  entrySceneId: 'scene.act4.memory-awakening',
   speakers: [
-    { speakerId: 'player', displayName: '亲卫' },
+    { speakerId: 'player', displayName: '你' },
     { speakerId: 'liu-bei', displayName: '刘备' },
     { speakerId: 'zhang-fei', displayName: '张飞' },
     { speakerId: 'zhuge-liang', displayName: '诸葛亮' },
@@ -26,19 +26,35 @@ const rawBundle = {
   lines: FIRST_SLICE_LINES,
   scenes: [
     {
-      sceneId: 'scene.act4.third-visit-approach',
+      sceneId: 'scene.act4.memory-awakening',
       actId: 'act.longzhong.third-visit',
-      title: '新春第三顾',
-      lineIds: lineIdsFor('line.act4.approach.', 'line.act4.context.'),
-      choiceSetIds: ['choice-set.act4.approach.gate-duty'],
+      title: '陌生记忆中醒来',
+      lineIds: lineIdsFor('line.act4.awakening.'),
+      choiceSetIds: ['choice-set.act4.awakening.enter'],
       variantIds: [],
     },
     {
-      sceneId: 'scene.act4.gate-watch',
+      sceneId: 'scene.act4.third-visit-approach',
       actId: 'act.longzhong.third-visit',
-      title: '门首候见',
-      lineIds: lineIdsFor('line.act4.gate.'),
-      choiceSetIds: ['choice-set.act4.zhangfei.intent'],
+      title: '随队前往隆中',
+      lineIds: lineIdsFor('line.act4.approach.', 'line.act4.context.'),
+      choiceSetIds: ['choice-set.act4.approach.interactions'],
+      variantIds: [],
+    },
+    {
+      sceneId: 'scene.act4.outer-order',
+      actId: 'act.longzhong.third-visit',
+      title: '留在外侧候命',
+      lineIds: lineIdsFor('line.act4.order.'),
+      choiceSetIds: ['choice-set.act4.outer-order.accept'],
+      variantIds: [],
+    },
+    {
+      sceneId: 'scene.act4.zhangfei-question',
+      actId: 'act.longzhong.third-visit',
+      title: '张飞问你',
+      lineIds: lineIdsFor('line.act4.question.'),
+      choiceSetIds: ['choice-set.act4.zhangfei.response'],
       variantIds: [],
     },
     {
@@ -46,13 +62,29 @@ const rawBundle = {
       actId: 'act.longzhong.third-visit',
       title: '把话落到行动',
       lineIds: lineIdsFor('line.act4.duty.'),
-      choiceSetIds: ['choice-set.act4.gate.duty'],
+      choiceSetIds: ['choice-set.act4.duty.select'],
       variantIds: [],
+    },
+    {
+      sceneId: 'scene.act4.gate-incident',
+      actId: 'act.longzhong.third-visit',
+      title: '外侧小状况',
+      lineIds: lineIdsFor('line.act4.incident.'),
+      choiceSetIds: [
+        'choice-set.act4.incident.quiet',
+        'choice-set.act4.incident.perimeter',
+        'choice-set.act4.incident.hold',
+      ],
+      variantIds: [
+        'variant.act4.incident.quiet',
+        'variant.act4.incident.perimeter',
+        'variant.act4.incident.hold',
+      ],
     },
     {
       sceneId: 'scene.act4.kongming-awakens',
       actId: 'act.longzhong.third-visit',
-      title: '一时辰后',
+      title: '孔明自然醒来',
       lineIds: lineIdsFor('line.act4.awakens.'),
       choiceSetIds: ['choice-set.act4.wait.awakening'],
       variantIds: [],
@@ -68,13 +100,14 @@ const rawBundle = {
     {
       sceneId: 'scene.act4.departure-echo',
       actId: 'act.longzhong.third-visit',
-      title: '孔明出山',
+      title: '史页之外',
       lineIds: lineIdsFor('line.act4.departure.'),
       choiceSetIds: [],
       variantIds: [
         'variant.act4.departure.reliable',
         'variant.act4.departure.steady',
         'variant.act4.departure.repairing',
+        'variant.act4.departure.wary',
       ],
     },
   ],
@@ -82,27 +115,81 @@ const rawBundle = {
   variants: FIRST_SLICE_VARIANTS,
   presentation: FIRST_SLICE_PRESENTATION,
   playerContext: {
-    roleDisplays: [{ roleId: 'role.liu-bei-household-guard', label: '刘备帐下亲卫' }],
+    chapterSummary: {
+      title: '史页之外',
+      subtitle: '第三顾 · 隆中',
+      premise:
+        '你从后世记忆中醒来，已是刘备帐下一名没有留名的亲卫。历史会记住孔明出山；人物只会记住你真正说过和做过的事。',
+      startLabel: '在山道上醒来',
+    },
+    roleDisplays: [{ roleId: 'role.time-displaced-household-guard', label: '没有留名的刘备亲卫' }],
     dutyDisplays: [
       {
-        dutyId: 'duty.routine-guard',
-        label: '随行护卫',
-        summary: '随侍刘备，护卫、传令并在职责范围内观察和行动。',
+        dutyId: 'duty.routine-retinue',
+        label: '随队候命',
+        summary: '随刘备一行照看人马，在自己的位置上观察和行动。',
       },
       {
-        dutyId: 'duty.third-visit-gate-watch',
-        label: '门首当值',
-        summary: '看好马匹、随从与外围声息，不擅入草堂。',
+        dutyId: 'duty.third-visit-outer-duty',
+        label: '照看外侧人马',
+        summary: '约束随从声息、照看马匹与外围，不靠近草堂私谈。',
       },
       {
-        dutyId: 'duty.return-escort-rear-watch',
-        label: '回程后队',
-        summary: '随张飞看住回程后队，避免随从踩田扰民；尚未履行。',
+        dutyId: 'duty.return-escort-rear-order',
+        label: '回程后队秩序',
+        summary: '同张飞看住后队，避免随从踩田扰民。',
+      },
+      {
+        dutyId: 'duty.return-escort-route-watch',
+        label: '回程通路照看',
+        summary: '提前检查山路与马匹，保证队伍安全回程。',
+      },
+      {
+        dutyId: 'duty.return-escort-close-post',
+        label: '回程近身位置',
+        summary: '守住队伍近侧，不让无关人等靠近。',
+      },
+    ],
+    matterDisplays: [
+      {
+        matterId: 'matter.zhangfei.future-origin-claim',
+        label: '一个尚未被相信的说法',
+        summary: '张飞听过你声称来自后世；只有未来出现真实证据，才可能改变他的判断。',
+      },
+    ],
+    historyEntries: [
+      {
+        historyEntryId: 'history-entry.third-visit.departure',
+        title: '第三顾启程',
+        recordedText: '刘备择吉斋戒，带关羽、张飞与从者第三次前往隆中。',
+        playerMarginText: '你在山道上醒来，发现自己已经是同行亲卫。',
+        unlockedByFactId: 'fact.act4.third-visit-started',
+      },
+      {
+        historyEntryId: 'history-entry.third-visit.waiting',
+        title: '关羽劝住张飞',
+        recordedText: '张飞欲往屋后放火，被关羽再三劝住；草庐无火，刘备继续等候。',
+        playerMarginText: '你留在外侧照看人马，随后直接面对张飞的质问。',
+        unlockedByFactId: 'fact.act4.no-fire',
+      },
+      {
+        historyEntryId: 'history-entry.third-visit.awakening',
+        title: '孔明自然醒来',
+        recordedText: '刘备又候一时辰，孔明自然醒来、整衣出迎。',
+        playerMarginText: '在等待中，你完成了自己选择的外侧职责。',
+        unlockedByFactId: 'fact.act4.kongming-awoke-naturally',
+      },
+      {
+        historyEntryId: 'history-entry.third-visit.service',
+        title: '孔明出山',
+        recordedText: '刘备与孔明屏人定策，再请出山；孔明应允。',
+        playerMarginText: '草堂重开后，张飞回收了你的原话与行动。',
+        unlockedByFactId: 'fact.act4.kongming-agreed-to-serve',
       },
     ],
     recap: {
       sceneId: 'scene.act4.third-visit-approach',
-      availableWhenFactId: 'fact.act4.third-visit-started',
+      availableWhenFactId: 'fact.player.awoke-in-history',
       leadingLineIds: ['line.act4.context.leading'],
       selectors: [
         {
@@ -116,7 +203,7 @@ const rawBundle = {
             },
             {
               value: 'intent.zhangfei.redirect-to-guard-duty',
-              lineIds: ['line.act4.context.intent-guard'],
+              lineIds: ['line.act4.context.intent-duty'],
             },
             {
               value: 'intent.zhangfei.reserve-judgment',
@@ -126,6 +213,18 @@ const rawBundle = {
               value: 'intent.zhangfei.echo-impatience',
               lineIds: ['line.act4.context.intent-echo'],
             },
+            {
+              value: 'intent.zhangfei.remain-silent',
+              lineIds: ['line.act4.context.intent-silence'],
+            },
+            {
+              value: 'intent.zhangfei.claim-future-origin',
+              lineIds: ['line.act4.context.intent-future'],
+            },
+            {
+              value: 'intent.zhangfei.ask-worth-waiting',
+              lineIds: ['line.act4.context.intent-ask'],
+            },
           ],
         },
         {
@@ -133,18 +232,12 @@ const rawBundle = {
           source: 'player_knowledge',
           absentLineIds: ['line.act4.context.duty-pending'],
           selections: [
-            {
-              value: 'gate-duty.keep-followers-quiet',
-              lineIds: ['line.act4.context.duty-quiet'],
-            },
+            { value: 'gate-duty.keep-followers-quiet', lineIds: ['line.act4.context.duty-quiet'] },
             {
               value: 'gate-duty.check-horses-and-perimeter',
               lineIds: ['line.act4.context.duty-perimeter'],
             },
-            {
-              value: 'gate-duty.hold-position',
-              lineIds: ['line.act4.context.duty-hold'],
-            },
+            { value: 'gate-duty.hold-position', lineIds: ['line.act4.context.duty-hold'] },
           ],
         },
       ],

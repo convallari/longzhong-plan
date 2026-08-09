@@ -1,12 +1,12 @@
 import {
   assertAiDialogueResponseMatchesRequest,
-  assertAiIntentCandidateAllowed,
+  assertAiInteractionCandidateAllowed,
   parseAiDialogueStreamEvent,
-  parseAiIntentCandidateResponse,
+  parseAiInteractionCandidateResponse,
   type AiDialogueRequest,
   type AiDialogueStreamEvent,
-  type AiIntentCandidateRequest,
-  type AiIntentCandidateResponse,
+  type AiInteractionCandidateRequest,
+  type AiInteractionCandidateResponse,
   type AiPort,
 } from '@longzhong/contracts';
 
@@ -43,17 +43,17 @@ export class HttpAiPort implements AiPort {
     private readonly fetcher: typeof fetch = fetch,
   ) {}
 
-  async classifyIntent(
-    request: AiIntentCandidateRequest,
+  async classifyInteraction(
+    request: AiInteractionCandidateRequest,
     signal?: AbortSignal,
-  ): Promise<AiIntentCandidateResponse> {
+  ): Promise<AiInteractionCandidateResponse> {
     const response = await this.fetcher(
-      `${this.gatewayUrl}/v1/ai/intent`,
+      `${this.gatewayUrl}/v1/ai/interaction`,
       requestInit(request, signal),
     );
-    return assertAiIntentCandidateAllowed(
+    return assertAiInteractionCandidateAllowed(
       request,
-      parseAiIntentCandidateResponse(await checkedJson(response)),
+      parseAiInteractionCandidateResponse(await checkedJson(response)),
     );
   }
 

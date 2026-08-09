@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { FirstSliceRuntimeOption, FirstSliceRuntimeView } from '@longzhong/game-runtime';
 
 import type { GameWebAiInteraction } from '../use-game-web-session';
@@ -7,32 +8,31 @@ interface AiDialogueProps {
   readonly interaction: GameWebAiInteraction;
   readonly capability: 'available' | 'disabled';
   readonly busy: boolean;
-  readonly retryAvailable: boolean;
   readonly draft: string;
   readonly onDraftChange: (value: string) => void;
   readonly onSelectOption: (option: FirstSliceRuntimeOption) => void;
   readonly onClassifyDraft: () => void;
-  readonly onConfirmIntent: () => void;
+  readonly onConfirmInteraction: () => void;
   readonly onCancelAi: () => void;
   readonly onAcknowledgeAi: () => void;
 }
 
-function IntentOptions({
+function OptionList({
   options,
   disabled,
   onSelectOption,
-}: Pick<AiDialogueProps, 'onSelectOption'> & {
+}: {
   readonly options: readonly FirstSliceRuntimeOption[];
   readonly disabled: boolean;
+  readonly onSelectOption: (option: FirstSliceRuntimeOption) => void;
 }) {
   return (
-    <div className="intent-options" aria-label="也可以直接选择最接近的意思">
-      <p className="intent-options__label">也可以直接选择意思</p>
+    <div className="intent-options" aria-label="可以直接选择">
       {options.map((option, index) => (
         <button
           className="intent-option"
           type="button"
-          key={option.actionId}
+          key={option.candidateId}
           disabled={disabled}
           onClick={() => onSelectOption(option)}
         >
@@ -46,118 +46,91 @@ function IntentOptions({
 }
 
 function DraftComposer(props: AiDialogueProps) {
-  const limit = Math.min(props.view.freeText?.maxLength ?? 280, 280);
-  const canClassify =
-    props.capability === 'available' && props.draft.trim().length > 0 && !props.busy;
+  const [composing, setComposing] = useState(false);
+  const maxLength = props.view.interaction.freeText?.maxLength ?? 0;
+  if (props.capability === 'disabled' || props.view.interaction.freeText === null) return null;
+  const canSubmit = !props.busy && !composing && props.draft.trim().length > 0;
   return (
     <div className="intent-composer">
-      <label htmlFor="playerDraft">你想怎样回应张飞？</label>
+      <label htmlFor="playerDraft">用自己的话介入</label>
       <textarea
         id="playerDraft"
         value={props.draft}
-        maxLength={limit}
-        disabled={props.busy}
-        aria-describedby="playerDraftHelp playerDraftCount"
+        maxLength={maxLength}
+        placeholder="可以说一句话、提出问题，或描述准备采取的行动。"
         onChange={(event) => props.onDraftChange(event.target.value)}
+        onCompositionStart={() => setComposing(true)}
+        onCompositionEnd={() => setComposing(false)}
       />
       <div className="draft-meta">
-        <span id="playerDraftHelp">
-          {props.capability === 'available'
-            ? '先理解你的意思，再由你亲自确认；未确认不会改变剧情。'
-            : '当前不能理解自由表达，草稿仍保留；可从固定意思中继续。'}
+        <span>
+          {props.draft.length}/{maxLength}
         </span>
-        <span id="playerDraftCount">
-          {props.draft.length}/{limit}
-        </span>
+        <button
+          className="secondary-button composer-action"
+          type="button"
+          disabled={!canSubmit}
+          onClick={props.onClassifyDraft}
+        >
+          说出或行动
+        </button>
       </div>
-      <button
-        className="primary-button composer-action"
-        type="button"
-        disabled={!canClassify}
-        aria-disabled={!canClassify}
-        onClick={props.onClassifyDraft}
-      >
-        理解这句话
+    </div>
+  );
+}
+
+function Progress({ text, onCancel }: { readonly text: string; readonly onCancel: () => void }) {
+  return (
+    <div className="ai-progress" role="status">
+      <span className="progress-mark" aria-hidden="true" />
+      <p>{text}</p>
+      <button className="text-button" type="button" onClick={onCancel}>
+        取消
       </button>
     </div>
   );
 }
 
-function CandidateCard(props: AiDialogueProps) {
-  if (props.interaction.kind !== 'candidate') return null;
-  return (
-    <section className="intent-confirmation" aria-labelledby="intentConfirmationTitle">
-      <p className="eyebrow">待你确认</p>
-      <h3 id="intentConfirmationTitle">我会把你的意思理解为</h3>
-      <blockquote>{props.interaction.confirmationText}</blockquote>
-      <p>只有按下确认后，这个意思才会进入人物记忆与自动存档。</p>
-      <div className="confirmation-actions">
-        <button
-          className="text-button"
-          type="button"
-          disabled={props.busy}
-          onClick={props.onCancelAi}
-        >
-          返回修改
-        </button>
-        <button
-          className="primary-button"
-          type="button"
-          disabled={props.busy || props.retryAvailable}
-          onClick={props.onConfirmIntent}
-        >
-          按此意思说
-        </button>
-      </div>
-    </section>
-  );
-}
-
-function ProgressCard(props: AiDialogueProps) {
+function InteractionState(props: AiDialogueProps) {
   const interaction = props.interaction;
   if (interaction.kind === 'classifying') {
-    return (
-      <div className="ai-waiting-stack">
-        <section className="ai-progress" aria-live="polite" aria-busy="true">
-          <span className="progress-mark" aria-hidden="true" />
-          <div>
-            <p className="eyebrow">正在理解</p>
-            <p>{interaction.statusText}</p>
-          </div>
-          <button className="text-button" type="button" onClick={props.onCancelAi}>
-            取消等待
-          </button>
-        </section>
-        <IntentOptions
-          options={props.view.options.filter((option) => option.kind === 'intent')}
-          disabled={false}
-          onSelectOption={props.onSelectOption}
-        />
-      </div>
-    );
+    return <Progress text={interaction.statusText} onCancel={props.onCancelAi} />;
   }
-  if (interaction.kind === 'saving') {
+  if (interaction.kind === 'candidate') {
     return (
-      <section className="ai-progress" aria-live="polite" aria-busy="true">
-        <span className="progress-mark" aria-hidden="true" />
-        <div>
-          <p className="eyebrow">正在确认行动</p>
-          <p>正在先保存“{interaction.confirmationText}”……</p>
+      <section className="intent-confirmation">
+        <p className="eyebrow">我理解为</p>
+        <blockquote>{interaction.confirmationText}</blockquote>
+        <div className="confirmation-actions">
+          <button className="text-button" type="button" onClick={props.onCancelAi}>
+            改一改
+          </button>
+          <button className="primary-button" type="button" onClick={props.onConfirmInteraction}>
+            就这样
+          </button>
         </div>
       </section>
     );
   }
+  if (interaction.kind === 'saving') {
+    return <Progress text="这句话正在成为你的行动…" onCancel={props.onCancelAi} />;
+  }
   if (interaction.kind === 'expressing') {
+    return <Progress text={interaction.statusText} onCancel={props.onCancelAi} />;
+  }
+  if (interaction.kind === 'complete') {
     return (
-      <section className="ai-expression" aria-live="polite" aria-busy="true">
-        <p className="eyebrow">行动已经保存</p>
-        <p className="confirmed-meaning">你表达的是：{interaction.confirmationText}</p>
-        <div className="ai-progress ai-progress--inline">
-          <span className="progress-mark" aria-hidden="true" />
-          <p>{interaction.statusText}</p>
+      <section className="ai-expression" aria-live="polite">
+        <div className="speaker-response">
+          <strong>{interaction.speakerName}</strong>
+          <p>{interaction.text}</p>
         </div>
-        <button className="secondary-button" type="button" onClick={props.onCancelAi}>
-          采用固定回应
+        <button
+          className="primary-button expression-continue"
+          type="button"
+          onClick={props.onAcknowledgeAi}
+        >
+          继续
         </button>
       </section>
     );
@@ -165,56 +138,28 @@ function ProgressCard(props: AiDialogueProps) {
   return null;
 }
 
-function CompletedExpression(props: AiDialogueProps) {
-  if (props.interaction.kind !== 'complete') return null;
-  return (
-    <section className="ai-expression" aria-labelledby="aiExpressionTitle" aria-live="polite">
-      <div className="expression-source">
-        <span>{props.interaction.source === 'fixed' ? '固定回应' : '生成表达'}</span>
-      </div>
-      <p className="confirmed-meaning">你刚才表达的是：{props.interaction.confirmationText}</p>
-      <div className="speaker-response">
-        <strong id="aiExpressionTitle">{props.interaction.speakerName}</strong>
-        <p>{props.interaction.text}</p>
-      </div>
-      {props.interaction.notice !== null && (
-        <p className="expression-notice">{props.interaction.notice}</p>
-      )}
-      <button
-        className="primary-button expression-continue"
-        type="button"
-        onClick={props.onAcknowledgeAi}
-      >
-        继续门首职责
-      </button>
-    </section>
-  );
-}
-
 export function AiDialogue(props: AiDialogueProps) {
-  const interaction = props.interaction;
-  if (interaction.kind === 'candidate') return <CandidateCard {...props} />;
-  if (
-    interaction.kind === 'classifying' ||
-    interaction.kind === 'saving' ||
-    interaction.kind === 'expressing'
-  ) {
-    return <ProgressCard {...props} />;
-  }
-  if (interaction.kind === 'complete') return <CompletedExpression {...props} />;
+  const active =
+    props.interaction.kind !== 'idle' && props.interaction.kind !== 'classification_failed';
   return (
     <div className="intent-entry">
-      {interaction.kind === 'classification_failed' && (
-        <div className="status-message status-message--error" role="alert">
-          {interaction.message}
-        </div>
+      {active ? (
+        <InteractionState {...props} />
+      ) : (
+        <>
+          {props.interaction.kind === 'classification_failed' && (
+            <p className="status-message status-message--error" role="alert">
+              {props.interaction.message}
+            </p>
+          )}
+          <DraftComposer {...props} />
+          <OptionList
+            options={props.view.options}
+            disabled={props.busy}
+            onSelectOption={props.onSelectOption}
+          />
+        </>
       )}
-      <DraftComposer {...props} />
-      <IntentOptions
-        options={props.view.options.filter((option) => option.kind === 'intent')}
-        disabled={props.busy}
-        onSelectOption={props.onSelectOption}
-      />
     </div>
   );
 }

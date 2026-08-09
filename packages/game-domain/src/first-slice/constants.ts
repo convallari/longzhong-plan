@@ -1,25 +1,47 @@
 import { stableId } from '@longzhong/contracts';
 
 export const FIRST_SLICE_ACTION_IDS = {
-  takeGateDuty: stableId.action('action.act4.approach.take-gate-duty'),
+  awakenIntoHistory: stableId.action('action.act4.awakening.enter-history'),
+  observeLongzhongRoad: stableId.action('action.act4.approach.observe-road'),
+  askWhyThirdVisit: stableId.action('action.act4.approach.ask-why-third-visit'),
+  continueToOuterOrder: stableId.action('action.act4.approach.continue-to-outer-order'),
+  acceptOuterOrder: stableId.action('action.act4.outer-order.accept-duty'),
   confirmOrder: stableId.action('action.act4.zhangfei.confirm-order'),
   confirmGuardDuty: stableId.action('action.act4.zhangfei.confirm-guard-duty'),
   confirmReserveJudgment: stableId.action('action.act4.zhangfei.confirm-reserve-judgment'),
   confirmEchoImpatience: stableId.action('action.act4.zhangfei.confirm-echo-impatience'),
-  keepFollowersQuiet: stableId.action('action.act4.gate.keep-followers-quiet'),
-  checkHorsesAndPerimeter: stableId.action('action.act4.gate.check-horses-and-perimeter'),
-  holdPosition: stableId.action('action.act4.gate.hold-position'),
+  confirmSilence: stableId.action('action.act4.zhangfei.confirm-silence'),
+  confirmFutureOrigin: stableId.action('action.act4.zhangfei.confirm-future-origin'),
+  confirmAskWorthWaiting: stableId.action('action.act4.zhangfei.confirm-ask-worth-waiting'),
+  keepFollowersQuiet: stableId.action('action.act4.duty.keep-followers-quiet'),
+  checkHorsesAndPerimeter: stableId.action('action.act4.duty.check-horses-and-perimeter'),
+  holdPosition: stableId.action('action.act4.duty.hold-position'),
+  quietCalmByHand: stableId.action('action.act4.incident.quiet-calm-by-hand'),
+  quietSplitFollowers: stableId.action('action.act4.incident.quiet-split-followers'),
+  perimeterLeadRestlessHorse: stableId.action('action.act4.incident.perimeter-lead-horse'),
+  perimeterCheckTrail: stableId.action('action.act4.incident.perimeter-check-trail'),
+  holdStopCuriousServant: stableId.action('action.act4.incident.hold-stop-servant'),
+  holdRepositionSilently: stableId.action('action.act4.incident.hold-reposition-silently'),
   continueToAwakening: stableId.action('action.act4.wait.continue-to-awakening'),
   continueToDeparture: stableId.action('action.act4.counsel.continue-to-departure'),
 } as const;
 
 export const FIRST_SLICE_FACT_IDS = {
+  playerAwokeInHistory: stableId.fact('fact.player.awoke-in-history'),
+  fragmentedFutureMemory: stableId.fact('fact.player.fragmented-future-memory'),
   thirdVisitStarted: stableId.fact('fact.act4.third-visit-started'),
-  playerAtGate: stableId.fact('fact.act4.player-at-gate'),
+  observedLongzhongRoad: stableId.fact('fact.act4.observed-longzhong-road'),
+  askedWhyThirdVisit: stableId.fact('fact.act4.asked-why-third-visit'),
+  playerAtOuterPost: stableId.fact('fact.act4.player-at-outer-post'),
+  outerOrderAccepted: stableId.fact('fact.act4.outer-order-accepted'),
   fireThreatRestrainedByGuanyu: stableId.fact('fact.act4.fire-threat-restrained-by-guanyu'),
   noFire: stableId.fact('fact.act4.no-fire'),
   confirmedZhangfeiIntent: stableId.fact('fact.act4.confirmed-zhangfei-intent'),
+  playerClaimedFutureOrigin: stableId.fact('fact.player.claimed-future-origin'),
+  playerAskedWorthWaiting: stableId.fact('fact.act4.player-asked-worth-waiting'),
   gateDutyAction: stableId.fact('fact.act4.gate-duty-action'),
+  gateIncident: stableId.fact('fact.act4.gate-incident'),
+  gateIncidentMethod: stableId.fact('fact.act4.gate-incident-method'),
   gateDutyCompleted: stableId.fact('fact.act4.gate-duty-completed'),
   zhangfeiEvaluation: stableId.fact('fact.act4.zhangfei-evaluation'),
   kongmingAwokeNaturally: stableId.fact('fact.act4.kongming-awoke-naturally'),
@@ -30,10 +52,14 @@ export const FIRST_SLICE_FACT_IDS = {
 } as const;
 
 export const FIRST_SLICE_INTENT_IDS = {
+  askWhyThirdVisit: stableId.intent('intent.player.ask-why-third-visit'),
   restateLordOrder: stableId.intent('intent.zhangfei.restate-lord-order'),
   redirectToGuardDuty: stableId.intent('intent.zhangfei.redirect-to-guard-duty'),
   reserveJudgment: stableId.intent('intent.zhangfei.reserve-judgment'),
   echoImpatience: stableId.intent('intent.zhangfei.echo-impatience'),
+  remainSilent: stableId.intent('intent.zhangfei.remain-silent'),
+  claimFutureOrigin: stableId.intent('intent.zhangfei.claim-future-origin'),
+  askWorthWaiting: stableId.intent('intent.zhangfei.ask-worth-waiting'),
 } as const;
 
 export const FIRST_SLICE_GATE_DUTIES = {
@@ -42,23 +68,35 @@ export const FIRST_SLICE_GATE_DUTIES = {
   holdPosition: 'gate-duty.hold-position',
 } as const;
 
+export const FIRST_SLICE_GATE_INCIDENTS = {
+  restlessFollowers: 'gate-incident.restless-followers',
+  startledHorse: 'gate-incident.startled-horse',
+  curiousServant: 'gate-incident.curious-servant',
+} as const;
+
 export const FIRST_SLICE_EVALUATION_LEVEL_IDS = {
   unproven: stableId.evaluationLevel('evaluation-level.zhangfei.unproven'),
   steady: stableId.evaluationLevel('evaluation-level.zhangfei.steady'),
   reliable: stableId.evaluationLevel('evaluation-level.zhangfei.reliable'),
   repairing: stableId.evaluationLevel('evaluation-level.zhangfei.repairing'),
+  wary: stableId.evaluationLevel('evaluation-level.zhangfei.wary'),
 } as const;
 
 export const FIRST_SLICE_DUTY_IDS = {
-  routineGuard: stableId.duty('duty.routine-guard'),
-  thirdVisitGateWatch: stableId.duty('duty.third-visit-gate-watch'),
-  returnEscortRearWatch: stableId.duty('duty.return-escort-rear-watch'),
+  routineRetinue: stableId.duty('duty.routine-retinue'),
+  thirdVisitOuterDuty: stableId.duty('duty.third-visit-outer-duty'),
+  returnEscortRearOrder: stableId.duty('duty.return-escort-rear-order'),
+  returnEscortRouteWatch: stableId.duty('duty.return-escort-route-watch'),
+  returnEscortClosePost: stableId.duty('duty.return-escort-close-post'),
 } as const;
 
 export const FIRST_SLICE_SCENE_IDS = {
+  memoryAwakening: stableId.scene('scene.act4.memory-awakening'),
   thirdVisitApproach: stableId.scene('scene.act4.third-visit-approach'),
-  gateWatch: stableId.scene('scene.act4.gate-watch'),
+  outerOrder: stableId.scene('scene.act4.outer-order'),
+  zhangfeiQuestion: stableId.scene('scene.act4.zhangfei-question'),
   gateDuty: stableId.scene('scene.act4.gate-duty'),
+  gateIncident: stableId.scene('scene.act4.gate-incident'),
   kongmingAwakens: stableId.scene('scene.act4.kongming-awakens'),
   privateCounsel: stableId.scene('scene.act4.private-counsel'),
   departureEcho: stableId.scene('scene.act4.departure-echo'),
@@ -71,6 +109,10 @@ export const FIRST_SLICE_ACT_IDS = {
 export const FIRST_SLICE_EVALUATION_ID = stableId.evaluation(
   'evaluation.zhangfei.player-composure',
 );
-export const FIRST_SLICE_RELIABILITY_TOPIC_ID = stableId.topic('topic.player.gate-reliability');
+export const FIRST_SLICE_RELIABILITY_TOPIC_ID = stableId.topic('topic.player.outer-reliability');
 export const FIRST_SLICE_CONCERN_TOPIC_ID = stableId.topic('topic.zhangfei.concern-for-lord');
 export const FIRST_SLICE_COMMAND_TOPIC_ID = stableId.topic('topic.player.command-discipline');
+export const FIRST_SLICE_FUTURE_CLAIM_TOPIC_ID = stableId.topic('topic.player.future-origin-claim');
+export const FIRST_SLICE_FUTURE_CLAIM_MATTER_ID = stableId.matter(
+  'matter.zhangfei.future-origin-claim',
+);

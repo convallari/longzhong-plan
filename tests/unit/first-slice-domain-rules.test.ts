@@ -14,101 +14,97 @@ import {
   INTENT_FIXTURES,
   applyAccepted,
   buildGateDutyState,
-  buildGateWatchState,
+  buildIncidentState,
+  buildQuestionState,
   choose,
   confirmIntent,
 } from './first-slice-domain-fixtures';
 
-function zhangfeiEvaluation(state: GameState): string | null {
+function evaluation(state: GameState): string | null {
   return (
     state.characterStates
       .find((character) => character.characterId === 'zhang-fei')
-      ?.evaluations.find((evaluation) => evaluation.evaluationId === FIRST_SLICE_EVALUATION_ID)
-      ?.levelId ?? null
+      ?.evaluations.find((item) => item.evaluationId === FIRST_SLICE_EVALUATION_ID)?.levelId ?? null
   );
 }
 
 describe('third-visit fixed history chain', () => {
-  it('assigns the player to the gate without replacing Guan Yu in the fire-threat vignette', () => {
-    const state = buildGateWatchState();
-
-    expect(state.sceneId).toBe(FIRST_SLICE_SCENE_IDS.gateWatch);
+  it('embeds the player as a time-displaced unnamed retainer without replacing Guan Yu', () => {
+    const state = buildQuestionState();
+    expect(state.sceneId).toBe(FIRST_SLICE_SCENE_IDS.zhangfeiQuestion);
+    expect(state.playerState.roleId).toBe('role.time-displaced-household-guard');
     expect(state.confirmedFacts).toMatchObject({
-      [FIRST_SLICE_FACT_IDS.thirdVisitStarted]: true,
-      [FIRST_SLICE_FACT_IDS.playerAtGate]: true,
+      [FIRST_SLICE_FACT_IDS.playerAwokeInHistory]: true,
       [FIRST_SLICE_FACT_IDS.fireThreatRestrainedByGuanyu]: true,
       [FIRST_SLICE_FACT_IDS.noFire]: true,
     });
-    expect(state.playerState.dutyIds).toContain(FIRST_SLICE_DUTY_IDS.thirdVisitGateWatch);
-    const playerFacts = state.knowledge
-      .filter((record) => record.knower.kind === 'player')
-      .map((record) => record.factId);
-    expect(playerFacts).toEqual([
-      FIRST_SLICE_FACT_IDS.thirdVisitStarted,
-      FIRST_SLICE_FACT_IDS.playerAtGate,
-    ]);
+    expect(state.playerState.dutyIds).toContain(FIRST_SLICE_DUTY_IDS.thirdVisitOuterDuty);
   });
 
-  it('keeps the fixed history facts invariant across all four confirmed intents', () => {
+  it('keeps Guan Yu restraint and no fire invariant across every response including silence', () => {
     Object.values(INTENT_FIXTURES).forEach((fixture) => {
       const state = applyAccepted(
-        buildGateWatchState(),
-        confirmIntent(fixture, `command.rules.intent.${fixture.intentId}`),
+        buildQuestionState(`command.rules.${fixture.intentId}`),
+        confirmIntent(fixture, `command.rules.confirm.${fixture.intentId}`),
       ).state;
-
       expect(state.confirmedFacts[FIRST_SLICE_FACT_IDS.fireThreatRestrainedByGuanyu]).toBe(true);
       expect(state.confirmedFacts[FIRST_SLICE_FACT_IDS.noFire]).toBe(true);
-      expect(state.confirmedFacts[FIRST_SLICE_FACT_IDS.confirmedZhangfeiIntent]).toBe(
-        fixture.intentId,
-      );
     });
   });
 });
 
-describe('Zhang Fei intent and gate-duty evaluation', () => {
+describe('free response, future claim, and duty incidents', () => {
+  it('records a future-origin claim as Zhang Fei memory and an unresolved matter, not future knowledge', () => {
+    const state = buildGateDutyState(INTENT_FIXTURES.future);
+    expect(state.confirmedFacts[FIRST_SLICE_FACT_IDS.playerClaimedFutureOrigin]).toBe(true);
+    expect(state.openMatters.map((matter) => matter.matterId)).toEqual([
+      'matter.zhangfei.future-origin-claim',
+    ]);
+    expect(state.knowledge.some((record) => record.factId.includes('bowang'))).toBe(false);
+    expect(evaluation(state)).toBe(FIRST_SLICE_EVALUATION_LEVEL_IDS.wary);
+  });
+
   it.each([
-    [INTENT_FIXTURES.order, FIRST_SLICE_ACTION_IDS.keepFollowersQuiet],
-    [INTENT_FIXTURES.guard, FIRST_SLICE_ACTION_IDS.checkHorsesAndPerimeter],
-    [INTENT_FIXTURES.reserve, FIRST_SLICE_ACTION_IDS.holdPosition],
-  ])('marks aligned intent and action as reliable', (fixture, dutyActionId) => {
-    const decision = applyAccepted(
-      buildGateDutyState(fixture),
-      choose(dutyActionId, `command.rules.aligned.${dutyActionId}`),
-    );
-
-    expect(decision.state.confirmedFacts[FIRST_SLICE_FACT_IDS.zhangfeiEvaluation]).toBe(
-      FIRST_SLICE_EVALUATION_LEVEL_IDS.reliable,
-    );
-    expect(zhangfeiEvaluation(decision.state)).toBe(FIRST_SLICE_EVALUATION_LEVEL_IDS.reliable);
-    expect(decision.state.playerState.dutyIds).toContain(
-      FIRST_SLICE_DUTY_IDS.returnEscortRearWatch,
-    );
+    [FIRST_SLICE_ACTION_IDS.keepFollowersQuiet, FIRST_SLICE_GATE_DUTIES.keepFollowersQuiet],
+    [
+      FIRST_SLICE_ACTION_IDS.checkHorsesAndPerimeter,
+      FIRST_SLICE_GATE_DUTIES.checkHorsesAndPerimeter,
+    ],
+    [FIRST_SLICE_ACTION_IDS.holdPosition, FIRST_SLICE_GATE_DUTIES.holdPosition],
+  ])('turns each chosen duty into a matching local incident', (actionId, duty) => {
+    const state = applyAccepted(
+      buildGateDutyState(),
+      choose(actionId, `command.rules.${actionId}`),
+    ).state;
+    expect(state.sceneId).toBe(FIRST_SLICE_SCENE_IDS.gateIncident);
+    expect(state.confirmedFacts[FIRST_SLICE_FACT_IDS.gateDutyAction]).toBe(duty);
   });
 
-  it('keeps a non-aligned but disciplined combination steady', () => {
-    const decision = applyAccepted(
-      buildGateDutyState(INTENT_FIXTURES.order),
-      choose(FIRST_SLICE_ACTION_IDS.holdPosition, 'command.rules.steady'),
-    );
-
-    expect(decision.state.confirmedFacts[FIRST_SLICE_FACT_IDS.gateDutyAction]).toBe(
-      FIRST_SLICE_GATE_DUTIES.holdPosition,
-    );
-    expect(zhangfeiEvaluation(decision.state)).toBe(FIRST_SLICE_EVALUATION_LEVEL_IDS.steady);
-    expect(decision.state.playerState.dutyIds).not.toContain(
-      FIRST_SLICE_DUTY_IDS.returnEscortRearWatch,
-    );
+  it.each([
+    [FIRST_SLICE_ACTION_IDS.quietCalmByHand, FIRST_SLICE_ACTION_IDS.keepFollowersQuiet],
+    [FIRST_SLICE_ACTION_IDS.quietSplitFollowers, FIRST_SLICE_ACTION_IDS.keepFollowersQuiet],
+    [
+      FIRST_SLICE_ACTION_IDS.perimeterLeadRestlessHorse,
+      FIRST_SLICE_ACTION_IDS.checkHorsesAndPerimeter,
+    ],
+    [FIRST_SLICE_ACTION_IDS.perimeterCheckTrail, FIRST_SLICE_ACTION_IDS.checkHorsesAndPerimeter],
+    [FIRST_SLICE_ACTION_IDS.holdStopCuriousServant, FIRST_SLICE_ACTION_IDS.holdPosition],
+    [FIRST_SLICE_ACTION_IDS.holdRepositionSilently, FIRST_SLICE_ACTION_IDS.holdPosition],
+  ])('accepts each of the six reasonable incident methods', (methodAction, dutyAction) => {
+    const state = applyAccepted(
+      buildIncidentState(INTENT_FIXTURES.order, dutyAction),
+      choose(methodAction, `command.rules.method.${methodAction}`),
+    ).state;
+    expect(state.confirmedFacts[FIRST_SLICE_FACT_IDS.gateDutyCompleted]).toBe(true);
+    expect(evaluation(state)).toBe(FIRST_SLICE_EVALUATION_LEVEL_IDS.reliable);
   });
 
-  it('caps impatient agreement at repairing even when the later action is disciplined', () => {
-    const decision = applyAccepted(
-      buildGateDutyState(INTENT_FIXTURES.echo),
-      choose(FIRST_SLICE_ACTION_IDS.keepFollowersQuiet, 'command.rules.repairing'),
-    );
-
-    expect(zhangfeiEvaluation(decision.state)).toBe(FIRST_SLICE_EVALUATION_LEVEL_IDS.repairing);
-    expect(decision.state.playerState.dutyIds).not.toContain(
-      FIRST_SLICE_DUTY_IDS.returnEscortRearWatch,
-    );
+  it('preserves an impatient response while allowing later action to repair rather than erase it', () => {
+    const state = applyAccepted(
+      buildIncidentState(INTENT_FIXTURES.echo),
+      choose(FIRST_SLICE_ACTION_IDS.quietCalmByHand, 'command.rules.repair'),
+    ).state;
+    expect(evaluation(state)).toBe(FIRST_SLICE_EVALUATION_LEVEL_IDS.repairing);
+    expect(state.playerState.dutyIds).not.toContain(FIRST_SLICE_DUTY_IDS.returnEscortRearOrder);
   });
 });

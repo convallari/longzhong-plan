@@ -433,6 +433,52 @@ button:disabled {
     0 7px 0 rgb(216 158 82 / 25%);
 }
 
+.drawer-card--current {
+  border-left: 8px solid var(--coral);
+  background: #fff1d8;
+}
+
+.person-drawer blockquote {
+  margin: 18px 0;
+  padding: 14px 16px;
+  border-left: 7px solid var(--leaf);
+  background: var(--panel);
+  line-height: 1.7;
+}
+
+.person-drawer li,
+.history-entry p {
+  line-height: 1.7;
+}
+
+.history-list {
+  display: grid;
+  gap: 18px;
+}
+
+.history-entry {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fffaf0;
+}
+
+.history-entry p {
+  display: grid;
+  margin-bottom: 10px;
+  gap: 4px;
+}
+
+.history-entry strong {
+  color: var(--action);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+}
+
+.system-drawer h3 {
+  margin: 20px 0 8px;
+}
+
 .overlay-panel--modal {
   align-self: center;
   justify-self: center;
@@ -1052,5 +1098,64 @@ button:disabled {
   .progress-mark {
     animation: none;
     border-color: var(--progress);
+  }
+}
+
+@media (max-width: 900px), (orientation: portrait) {
+  h1 {
+    font-size: clamp(34px, 9vw, 54px);
+  }
+
+  .lead-copy {
+    font-size: 16px;
+  }
+
+  .slot-card {
+    grid-template-columns: 1fr;
+  }
+
+  .slot-actions {
+    align-items: stretch;
+  }
+
+  .scene-line,
+  .scene-line--narration,
+  .scene-line--thought,
+  .scene-spread--opening .scene-line,
+  .scene-spread--opening .scene-line--narration,
+  .scene-spread--opening .scene-line--thought {
+    font-size: 16px;
+    line-height: 1.7;
+  }
+
+  .scene-spread--dialogue .right-page {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .scene-spread--dialogue .story-scroll .scene-line {
+    grid-template-columns: 1fr;
+    font-size: 15px;
+  }
+
+  .scene-spread--dialogue .intent-options {
+    grid-template-columns: 1fr;
+  }
+
+  .overlay-backdrop {
+    padding-right: 56px;
+  }
+
+  .overlay-panel,
+  .overlay-panel--modal {
+    width: min(100%, 520px);
+    height: 100%;
+    border-radius: 18px 0 0 18px;
+  }
+
+  .confirmation-actions,
+  .modal-actions {
+    align-items: stretch;
+    flex-direction: column-reverse;
   }
 }

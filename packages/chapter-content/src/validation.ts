@@ -58,13 +58,13 @@ function parseSelectionId(
   context: string,
   kind: ContentChoiceOption['kind'],
 ): ContentSelectionId | null {
-  if (kind === 'action') {
+  if (kind === 'action' || kind === 'continue') {
     if (value !== null) {
       throw new TypeError(`${context} must be null for an action option`);
     }
     return null;
   }
-  return parsePrefixedId<'ContentSelectionId'>(value, context, `${kind}.`);
+  return parsePrefixedId<'ContentSelectionId'>(value, context, 'intent.');
 }
 
 function parseVariantId(value: unknown, context: string): ContentVariantId {
@@ -123,11 +123,12 @@ function parseOption(value: unknown, context: string): ContentChoiceOption {
   const object = readObject(value, context);
   assertExactKeys(
     object,
-    ['actionId', 'kind', 'selectionId', 'label', 'summary', 'lineIds'],
+    ['candidateId', 'actionId', 'kind', 'selectionId', 'label', 'summary', 'lineIds'],
     context,
   );
   const kind = readEnum(object.kind, CONTENT_OPTION_KINDS, `${context}.kind`);
   return {
+    candidateId: stableId.interactionCandidate(object.candidateId),
     actionId: stableId.action(object.actionId),
     kind,
     selectionId: parseSelectionId(object.selectionId, `${context}.selectionId`, kind),
@@ -293,12 +294,17 @@ function assertLineBelongsToScene(
 
 function assertChoiceReferences(bundle: ContentCatalog, index: ReferenceIndex): void {
   const actionIds = new Set<string>();
+  const candidateIds = new Set<string>();
   for (const choiceSet of bundle.choiceSets) {
     const scene = index.scenes.get(choiceSet.sceneId);
     if (!scene) {
       throw new TypeError(`${choiceSet.choiceSetId} references an unknown scene`);
     }
     for (const option of choiceSet.options) {
+      if (candidateIds.has(option.candidateId)) {
+        throw new TypeError(`${option.candidateId} must be globally unique in the content bundle`);
+      }
+      candidateIds.add(option.candidateId);
       if (actionIds.has(option.actionId)) {
         throw new TypeError(`${option.actionId} must be globally unique in the content bundle`);
       }

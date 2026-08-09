@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react';
 import type { SaveSlotId } from '@longzhong/contracts';
-import type { FirstSliceSaveSlotSummary } from '@longzhong/game-runtime';
+import {
+  FIRST_SLICE_CHAPTER_SUMMARY,
+  type FirstSliceSaveSlotSummary,
+} from '@longzhong/game-runtime';
 
 interface ChapterDirectoryProps {
   readonly slots: readonly FirstSliceSaveSlotSummary[];
@@ -75,8 +78,8 @@ function SlotCard({
 function DirectoryToolbar() {
   return (
     <header className="directory-toolbar">
-      <span>第三十五回—第三十九回</span>
-      <strong>序章 · 新野</strong>
+      <span>{FIRST_SLICE_CHAPTER_SUMMARY.subtitle}</span>
+      <strong>{FIRST_SLICE_CHAPTER_SUMMARY.title}</strong>
     </header>
   );
 }
@@ -89,8 +92,7 @@ function DirectoryHero() {
         <span>中</span>
       </div>
       <figcaption>
-        <span className="eyebrow">序言建立图</span>
-        <span>正式插图未交付时，保留已确认的大图安全区。</span>
+        <span>新春山道通往隆中。史页已经写下大势，你的位置仍在空白处。</span>
       </figcaption>
     </figure>
   );
@@ -116,11 +118,9 @@ export function ChapterDirectory({
         <DirectoryToolbar />
         <DirectoryHero />
         <div className="directory-intro">
-          <p className="chapter-number">章一 · 新野</p>
-          <h1 id="chapterTitle">隆中对</h1>
-          <p className="lead-copy">
-            天下纷争未定，第三次访贤将近。你会从一项明确交办开始，让人物记住你真正做过的事。
-          </p>
+          <p className="chapter-number">{FIRST_SLICE_CHAPTER_SUMMARY.subtitle}</p>
+          <h1 id="chapterTitle">{FIRST_SLICE_CHAPTER_SUMMARY.title}</h1>
+          <p className="lead-copy">{FIRST_SLICE_CHAPTER_SUMMARY.premise}</p>
         </div>
         <div className="directory-saves" aria-label="已有进度">
           <header>
@@ -136,7 +136,7 @@ export function ChapterDirectory({
           )}
           <div className="slot-list">
             {slots.length === 0 ? (
-              <p className="empty-state">这里还没有进度。开始后，每次有效行动都会自动保存。</p>
+              <p className="empty-state">这里还没有你的亲历。</p>
             ) : (
               slots.map((slot) => (
                 <SlotCard
@@ -157,7 +157,7 @@ export function ChapterDirectory({
             disabled={busy}
             onClick={onStart}
           >
-            {busy ? '正在准备…' : '进入新野'}
+            {busy ? '正在翻开…' : FIRST_SLICE_CHAPTER_SUMMARY.startLabel}
           </button>
         </div>
       </section>

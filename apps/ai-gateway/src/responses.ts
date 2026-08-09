@@ -1,4 +1,8 @@
-import type { AiDialogueResponse, AiDialogueStreamEvent } from '@longzhong/contracts';
+import {
+  AI_DIALOGUE_CONTRACT_VERSION,
+  type AiDialogueResponse,
+  type AiDialogueStreamEvent,
+} from '@longzhong/contracts';
 
 import { corsHeaders } from './cors';
 import { errorBody, type GatewayError } from './errors';
@@ -19,18 +23,18 @@ export function dialogueResult(
   providerAttempts: number,
 ): GatewayHttpResult {
   const events: AiDialogueStreamEvent[] = [
-    { contractVersion: 2, type: 'start', requestId: response.requestId },
+    { contractVersion: AI_DIALOGUE_CONTRACT_VERSION, type: 'start', requestId: response.requestId },
   ];
   for (let offset = 0; offset < response.line.text.length; offset += chunkCharacters) {
     events.push({
-      contractVersion: 2,
+      contractVersion: AI_DIALOGUE_CONTRACT_VERSION,
       type: 'text_delta',
       requestId: response.requestId,
       text: response.line.text.slice(offset, offset + chunkCharacters),
     });
   }
   events.push({
-    contractVersion: 2,
+    contractVersion: AI_DIALOGUE_CONTRACT_VERSION,
     type: 'complete',
     requestId: response.requestId,
     response,

@@ -33,6 +33,7 @@ export interface MemorySpec {
   readonly knowledgeSource?: KnowledgeSource;
   readonly evaluationLevelId?: EvaluationLevelId;
   readonly matterChange?: MatterChange;
+  readonly matterTopicId?: TopicId;
   readonly relationKind?: MemoryRelationKind;
 }
 
@@ -129,6 +130,7 @@ function updateOpenMatters(
   characterId: ReturnType<typeof stableId.character>,
   newMemoryId: ReturnType<typeof stableId.memory>,
   matterChange: MatterChange | undefined,
+  topicId: TopicId,
 ) {
   if (matterChange === undefined) return state.openMatters;
   if (matterChange.kind === 'resolve') {
@@ -143,7 +145,7 @@ function updateOpenMatters(
       matterId: matterChange.matterId,
       characterId,
       kind: 'follow_up' as const,
-      topicId: FIRST_SLICE_RELIABILITY_TOPIC_ID,
+      topicId,
       openedByMemoryId: newMemoryId,
       dueSceneId: matterChange.dueSceneId ?? null,
     },
@@ -201,6 +203,12 @@ export function appendCharacterMemory(
       event.sequence,
     ),
     memories: [...state.memories, memory],
-    openMatters: updateOpenMatters(state, characterId, newMemoryId, spec.matterChange),
+    openMatters: updateOpenMatters(
+      state,
+      characterId,
+      newMemoryId,
+      spec.matterChange,
+      spec.matterTopicId ?? FIRST_SLICE_RELIABILITY_TOPIC_ID,
+    ),
   };
 }

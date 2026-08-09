@@ -8,51 +8,43 @@ import {
   createFirstSliceInitialState,
 } from '../../packages/game-domain/src/index';
 import {
-  INTENT_FIXTURES,
   applyAccepted,
   buildGateDutyState,
-  buildGateWatchState,
+  buildIncidentState,
+  buildQuestionState,
   choose,
-  confirmIntent,
 } from './first-slice-domain-fixtures';
 
-describe('persisted third-visit presentation scenes', () => {
-  it('persists the gate-watch AI interaction boundary across JSON roundtrip', () => {
-    const reloaded = parseGameState(JSON.parse(JSON.stringify(buildGateWatchState())));
-
-    expect(reloaded.sceneId).toBe(FIRST_SLICE_SCENE_IDS.gateWatch);
-    const confirmed = applyAccepted(
-      reloaded,
-      confirmIntent(INTENT_FIXTURES.reserve, 'command.presentation.intent'),
-    );
-    expect(confirmed.state.sceneId).toBe(FIRST_SLICE_SCENE_IDS.gateDuty);
+describe('persisted third-visit scene boundaries', () => {
+  it('restores the required Zhang Fei response window after JSON roundtrip', () => {
+    const reloaded = parseGameState(JSON.parse(JSON.stringify(buildQuestionState())));
+    expect(reloaded.sceneId).toBe(FIRST_SLICE_SCENE_IDS.zhangfeiQuestion);
   });
 
-  it('persists each original-grounded transition as an explicit scene', () => {
-    const duty = applyAccepted(
-      buildGateDutyState(INTENT_FIXTURES.order),
-      choose(FIRST_SLICE_ACTION_IDS.keepFollowersQuiet, 'command.presentation.duty'),
-    );
-    expect(duty.state.sceneId).toBe(FIRST_SLICE_SCENE_IDS.kongmingAwakens);
-
+  it('persists duty selection, local incident, natural waking, counsel, and departure', () => {
+    expect(buildGateDutyState().sceneId).toBe(FIRST_SLICE_SCENE_IDS.gateDuty);
+    const incident = buildIncidentState();
+    expect(incident.sceneId).toBe(FIRST_SLICE_SCENE_IDS.gateIncident);
+    const waking = applyAccepted(
+      incident,
+      choose(FIRST_SLICE_ACTION_IDS.quietCalmByHand, 'command.presentation.incident'),
+    ).state;
+    expect(waking.sceneId).toBe(FIRST_SLICE_SCENE_IDS.kongmingAwakens);
     const counsel = applyAccepted(
-      parseGameState(JSON.parse(JSON.stringify(duty.state))),
+      waking,
       choose(FIRST_SLICE_ACTION_IDS.continueToAwakening, 'command.presentation.awakening'),
-    );
-    expect(counsel.state.sceneId).toBe(FIRST_SLICE_SCENE_IDS.privateCounsel);
-
+    ).state;
+    expect(counsel.sceneId).toBe(FIRST_SLICE_SCENE_IDS.privateCounsel);
     const departure = applyAccepted(
-      parseGameState(JSON.parse(JSON.stringify(counsel.state))),
+      counsel,
       choose(FIRST_SLICE_ACTION_IDS.continueToDeparture, 'command.presentation.departure'),
-    );
-    expect(departure.state.sceneId).toBe(FIRST_SLICE_SCENE_IDS.departureEcho);
+    ).state;
+    expect(departure.sceneId).toBe(FIRST_SLICE_SCENE_IDS.departureEcho);
   });
 
-  it('starts directly at the historically grounded Third Visit', () => {
+  it('starts at the time-displacement awakening rather than pretending the role is ordinary', () => {
     const initial = createFirstSliceInitialState(FIRST_SLICE_CONTENT_VERSION);
-
-    expect(initial.actId).toBe('act.longzhong.third-visit');
-    expect(initial.sceneId).toBe(FIRST_SLICE_SCENE_IDS.thirdVisitApproach);
-    expect(initial.confirmedFacts).toEqual({});
+    expect(initial.sceneId).toBe(FIRST_SLICE_SCENE_IDS.memoryAwakening);
+    expect(initial.playerState.roleId).toBe('role.time-displaced-household-guard');
   });
 });
