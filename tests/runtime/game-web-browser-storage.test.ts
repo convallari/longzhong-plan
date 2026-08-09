@@ -197,7 +197,7 @@ describe('game-web controller save retry', () => {
     const commandId = vi.fn(() => 'command.game-web.fixed-retry');
     const controller = new GameWebController(savePort, { nowMs: () => 200 }, commandId);
     const view = await controller.startNew(slotId);
-    const accept = view.options.find((option) => option.label === '属下领命。')!;
+    const accept = view.options[0]!;
     savePort.failWrites = true;
 
     await expect(controller.dispatchOption(accept)).rejects.toMatchObject({ code: 'quota' });
@@ -275,7 +275,7 @@ describe('game-web controller save retry', () => {
     expect(createGameWebConfig('preview')).toMatchObject({
       environment: 'preview',
       saveNamespace: 'longzhong:preview:game-web',
-      ai: { mode: 'disabled' },
+      ai: { mode: 'mock' },
       community: { enabled: false },
     });
   });

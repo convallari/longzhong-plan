@@ -10,19 +10,18 @@ import {
   firstSliceRuleActionIds,
 } from '../../packages/game-domain/src/index';
 import {
-  action,
+  INTENT_FIXTURES,
   applyAccepted,
-  buildAct4EntryFixture,
-  courtyardAction,
+  buildGateDutyState,
+  buildGateWatchState,
+  choose,
+  confirmIntent,
 } from './first-slice-domain-fixtures';
 
-describe('first-slice command and action idempotency', () => {
+describe('third-visit command and action idempotency', () => {
   it('acknowledges an already processed CommandId without producing effects', () => {
-    const state = buildAct4EntryFixture('f2');
-    const command = courtyardAction(
-      'command.idempotency.courtyard.1',
-      FIRST_SLICE_ACTION_IDS.courtyardHoldPosition,
-    );
+    const state = buildGateDutyState();
+    const command = choose(FIRST_SLICE_ACTION_IDS.keepFollowersQuiet, 'command.idempotency.duty');
     const first = applyAccepted(state, command);
     const retry = decideFirstSliceAction(first.state, command);
 
@@ -32,44 +31,40 @@ describe('first-slice command and action idempotency', () => {
     expect(retry.aiCue).toBeNull();
   });
 
-  it('does not let a reused CommandId execute a different action', () => {
-    const state = buildAct4EntryFixture('f2');
+  it('does not execute a changed payload under a reused CommandId', () => {
+    const state = buildGateDutyState();
     const first = applyAccepted(
       state,
-      courtyardAction('command.idempotency.reused.1', FIRST_SLICE_ACTION_IDS.courtyardHoldPosition),
+      choose(FIRST_SLICE_ACTION_IDS.keepFollowersQuiet, 'command.idempotency.reused'),
     );
-    const changedPayload = decideFirstSliceAction(
+    const changed = decideFirstSliceAction(
       first.state,
-      action(
-        { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.acceptSealedScroll },
-        'command.idempotency.reused.1',
-      ),
+      choose(FIRST_SLICE_ACTION_IDS.holdPosition, 'command.idempotency.reused'),
     );
 
-    expect(changedPayload.accepted).toBe(true);
-    expect(changedPayload.state).toBe(first.state);
-    expect(changedPayload.events).toEqual([]);
+    expect(changed.accepted).toBe(true);
+    expect(changed.state).toBe(first.state);
+    expect(changed.events).toEqual([]);
   });
 
   it('rejects a consumed ActionId replayed under a new CommandId', () => {
-    const state = buildAct4EntryFixture('f2');
-    const originalActionId = FIRST_SLICE_ACTION_IDS.reportReceiptOnly;
+    const first = applyAccepted(
+      buildGateWatchState(),
+      confirmIntent(INTENT_FIXTURES.order, 'command.idempotency.intent.first'),
+    );
     const replay = decideFirstSliceAction(
-      state,
-      action({ type: 'choose', actionId: originalActionId }, 'command.idempotency.action-replay.1'),
+      first.state,
+      confirmIntent(INTENT_FIXTURES.order, 'command.idempotency.intent.replay'),
     );
 
-    expect(state.consumedActionIds).toContain(originalActionId);
     expect(replay.accepted).toBe(false);
-    expect(replay.state).toBe(state);
+    expect(replay.state).toBe(first.state);
+    expect(replay.events).toEqual([]);
   });
 
-  it('preserves duplicate-command behavior after a JSON save roundtrip', () => {
-    const state = buildAct4EntryFixture('f3-candidate');
-    const command = courtyardAction(
-      'command.idempotency.reload.1',
-      FIRST_SLICE_ACTION_IDS.courtyardGuanyuSupport,
-    );
+  it('preserves duplicate-command behavior after a JSON roundtrip', () => {
+    const state = buildGateDutyState(INTENT_FIXTURES.reserve);
+    const command = choose(FIRST_SLICE_ACTION_IDS.holdPosition, 'command.idempotency.reload');
     const first = applyAccepted(state, command);
     const reloaded = parseGameState(JSON.parse(JSON.stringify(first.state)));
     const retry = decideFirstSliceAction(reloaded, command);
@@ -81,68 +76,36 @@ describe('first-slice command and action idempotency', () => {
 });
 
 describe('deterministic events and source references', () => {
-  it('produces the same decision from the same state and action', () => {
-    const state = buildAct4EntryFixture('f3-candidate');
-    const command = courtyardAction(
-      'command.determinism.courtyard.1',
-      FIRST_SLICE_ACTION_IDS.courtyardDirectDeescalation,
-    );
+  it('produces the same intent decision from the same state and action', () => {
+    const state = buildGateWatchState();
+    const command = confirmIntent(INTENT_FIXTURES.guard, 'command.determinism.intent');
 
     expect(decideFirstSliceAction(state, command)).toEqual(decideFirstSliceAction(state, command));
   });
 
-  it('links every newly added memory and knowledge record to this decision events', () => {
-    const before = buildAct4EntryFixture('f3-candidate');
+  it('links every new Zhang Fei memory and knowledge record to the emitted event', () => {
+    const before = buildGateWatchState();
     const decision = applyAccepted(
       before,
-      courtyardAction(
-        'command.references.courtyard.1',
-        FIRST_SLICE_ACTION_IDS.courtyardHoldPosition,
-      ),
+      confirmIntent(INTENT_FIXTURES.guard, 'command.references.intent'),
     );
     const eventIds = new Set(decision.events.map((event) => event.eventId));
     const newMemories = decision.state.memories.slice(before.memories.length);
     const newKnowledge = decision.state.knowledge.slice(before.knowledge.length);
 
-    expect(newMemories.length).toBeGreaterThan(0);
-    expect(newKnowledge.length).toBeGreaterThan(0);
+    expect(newMemories).toHaveLength(1);
+    expect(newMemories[0]?.characterId).toBe('zhang-fei');
     expect(newMemories.every((memory) => eventIds.has(memory.sourceEventId))).toBe(true);
     expect(newKnowledge.every((record) => eventIds.has(record.sourceEventId))).toBe(true);
-    expect(newKnowledge.map((record) => record.factId)).toEqual(
-      expect.arrayContaining([
-        FIRST_SLICE_FACT_IDS.courtyardReliability,
-        FIRST_SLICE_FACT_IDS.courtyardAction,
-        FIRST_SLICE_FACT_IDS.identityRevealed,
-      ]),
-    );
-    expect(decision.state.confirmedFacts[FIRST_SLICE_FACT_IDS.courtyardReliability]).toBe(true);
-  });
-
-  it('records told authorization separately from witnessed player actions', () => {
-    const initial = createFirstSliceInitialState(FIRST_VERTICAL_SLICE_CONTENT.contentVersion);
-    const accepted = applyAccepted(
-      initial,
-      action(
-        { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.acceptDelivery },
-        'command.references.authorization',
-      ),
-    );
-    const playerKnowledge = accepted.state.knowledge.filter(
-      (record) => record.knower.kind === 'player',
-    );
-
-    expect(playerKnowledge).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          factId: FIRST_SLICE_FACT_IDS.deliveryAuthorized,
-          source: 'told',
-        }),
-        expect.objectContaining({
-          factId: FIRST_SLICE_FACT_IDS.deliveryBoundaryChoice,
-          source: 'witnessed',
-        }),
-      ]),
-    );
+    expect(decision.aiCue).toEqual({
+      speakerId: 'zhang-fei',
+      intentId: INTENT_FIXTURES.guard.intentId,
+      visibleFactIds: [
+        FIRST_SLICE_FACT_IDS.fireThreatRestrainedByGuanyu,
+        FIRST_SLICE_FACT_IDS.noFire,
+        FIRST_SLICE_FACT_IDS.confirmedZhangfeiIntent,
+      ],
+    });
   });
 
   it('covers exactly the content-declared ActionIds', () => {
@@ -151,5 +114,11 @@ describe('deterministic events and source references', () => {
       .sort();
 
     expect([...firstSliceRuleActionIds].sort()).toEqual(contentActionIds);
+  });
+
+  it('starts from the content version used by the bundle', () => {
+    expect(
+      createFirstSliceInitialState(FIRST_VERTICAL_SLICE_CONTENT.contentVersion).contentVersion,
+    ).toBe(FIRST_VERTICAL_SLICE_CONTENT.contentVersion);
   });
 });

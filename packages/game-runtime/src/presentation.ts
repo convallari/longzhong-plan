@@ -11,7 +11,7 @@ import {
   parseGameAction,
   parseGameState,
   stableId,
-  MAX_GAME_ACTION_PLAYER_TEXT_LENGTH,
+  MAX_AI_PLAYER_TEXT_LENGTH,
   type CommandId,
   type GameAction,
   type GameState,
@@ -164,6 +164,41 @@ function runtimeLines(lineIds: readonly ContentLineId[]): FirstSliceRuntimeLine[
   });
 }
 
+function runtimePage(phase: ContentPresentationPhase): FirstSliceRuntimeView['page'] {
+  const character = phase.page.character;
+  const speaker =
+    character === null
+      ? null
+      : FIRST_VERTICAL_SLICE_CONTENT.speakers.find(
+          (candidate) => candidate.speakerId === character.speakerId,
+        );
+  if (character !== null && speaker === undefined) {
+    throw new Error(`No player-safe speaker display declares ${character.speakerId}`);
+  }
+  return {
+    template: phase.page.template,
+    progressLabel: phase.page.progressLabel,
+    media:
+      phase.page.media === null
+        ? null
+        : {
+            ...phase.page.media,
+            status: phase.page.media.assetId === null ? 'placeholder' : 'ready',
+          },
+    objective: phase.page.objective,
+    character:
+      character === null || speaker === undefined || speaker === null
+        ? null
+        : {
+            displayName: speaker.displayName,
+            surfaceIdentity: character.surfaceIdentity,
+            relationshipText: character.relationshipText,
+            knownItems: character.knownItems,
+            knowledgeBoundary: character.knowledgeBoundary,
+          },
+  };
+}
+
 function previewCommandId(state: GameState, index: number): CommandId {
   let suffix = index;
   while (true) {
@@ -221,16 +256,16 @@ function completionFor(
   options: readonly FirstSliceRuntimeOption[],
 ): FirstSliceRuntimeView['completion'] {
   if (options.length > 0) return null;
-  if (state.sceneId === FIRST_SLICE_SCENE_IDS.sliceReward) {
-    return 'ordinary_route_complete';
-  }
   if (
-    state.sceneId === FIRST_SLICE_SCENE_IDS.newyeHandover &&
-    state.confirmedFacts[FIRST_SLICE_FACT_IDS.sealedScrollDelivered] === true
+    state.sceneId === FIRST_SLICE_SCENE_IDS.departureEcho &&
+    state.confirmedFacts[FIRST_SLICE_FACT_IDS.kongmingAgreedToServe] === true
   ) {
-    return 'sealed_scroll_complete';
+    return 'third_visit_complete';
   }
-  throw new Error(`First-slice scene ${state.sceneId} has no available action or completion`);
+  throw new Error(
+    `First-slice scene ${state.sceneId} has no available action or completion; ` +
+      `${FIRST_SLICE_FACT_IDS.kongmingAgreedToServe} must be confirmed at departure`,
+  );
 }
 
 export function projectFirstSliceView(input: GameState): FirstSliceRuntimeView {
@@ -274,6 +309,7 @@ export function projectFirstSliceView(input: GameState): FirstSliceRuntimeView {
     sceneId: state.sceneId,
     sceneTitle: scene.title,
     sequence: state.sequence,
+    page: runtimePage(phase),
     roleLabel: roleLabel(state),
     activeDuties: activeDuties(state),
     recapLines: recapLines(state),
@@ -281,7 +317,7 @@ export function projectFirstSliceView(input: GameState): FirstSliceRuntimeView {
     completion,
     freeText: FIRST_VERTICAL_SLICE_CONTENT.presentation.freeTextSceneIds.includes(state.sceneId)
       ? {
-          maxLength: MAX_GAME_ACTION_PLAYER_TEXT_LENGTH,
+          maxLength: MAX_AI_PLAYER_TEXT_LENGTH,
           offlineBehavior: 'keep_draft_and_use_fixed_intent',
         }
       : null,

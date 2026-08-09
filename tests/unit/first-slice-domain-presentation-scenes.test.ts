@@ -6,116 +6,53 @@ import {
   FIRST_SLICE_ACTION_IDS,
   FIRST_SLICE_SCENE_IDS,
   createFirstSliceInitialState,
-  decideFirstSliceAction,
 } from '../../packages/game-domain/src/index';
 import {
-  action,
+  INTENT_FIXTURES,
   applyAccepted,
-  buildAct4EntryFixture,
-  courtyardAction,
+  buildGateDutyState,
+  buildGateWatchState,
+  choose,
+  confirmIntent,
 } from './first-slice-domain-fixtures';
 
-function choose(actionId: string, commandId: string) {
-  return action({ type: 'choose', actionId }, commandId);
-}
+describe('persisted third-visit presentation scenes', () => {
+  it('persists the gate-watch AI interaction boundary across JSON roundtrip', () => {
+    const reloaded = parseGameState(JSON.parse(JSON.stringify(buildGateWatchState())));
 
-function preparationState() {
-  const initial = createFirstSliceInitialState(FIRST_SLICE_CONTENT_VERSION);
-  const authorized = applyAccepted(
-    initial,
-    choose(FIRST_SLICE_ACTION_IDS.acceptDelivery, 'command.presentation.authorized'),
-  );
-  return applyAccepted(
-    authorized.state,
-    choose(FIRST_SLICE_ACTION_IDS.selectLocalConditions, 'command.presentation.material'),
-  ).state;
-}
-
-describe('persisted presentation scenes', () => {
-  it('stops at receipt-only and resumes the same scene after JSON roundtrip', () => {
-    const receipt = applyAccepted(
-      preparationState(),
-      choose(FIRST_SLICE_ACTION_IDS.leaveWithServant, 'command.presentation.receipt'),
-    );
-    const reloaded = parseGameState(JSON.parse(JSON.stringify(receipt.state)));
-
-    expect(reloaded.sceneId).toBe(FIRST_SLICE_SCENE_IDS.receiptOnly);
-    const report = applyAccepted(
+    expect(reloaded.sceneId).toBe(FIRST_SLICE_SCENE_IDS.gateWatch);
+    const confirmed = applyAccepted(
       reloaded,
-      choose(FIRST_SLICE_ACTION_IDS.continueFromReceipt, 'command.presentation.receipt.continue'),
+      confirmIntent(INTENT_FIXTURES.reserve, 'command.presentation.intent'),
     );
-    expect(report.state.sceneId).toBe(FIRST_SLICE_SCENE_IDS.returnReport);
+    expect(confirmed.state.sceneId).toBe(FIRST_SLICE_SCENE_IDS.gateDuty);
   });
 
-  it('persists the act boundary checkpoint before entering the third visit', () => {
-    const encounter = applyAccepted(
-      preparationState(),
-      choose(FIRST_SLICE_ACTION_IDS.leaveWithServant, 'command.presentation.checkpoint.leave'),
+  it('persists each original-grounded transition as an explicit scene', () => {
+    const duty = applyAccepted(
+      buildGateDutyState(INTENT_FIXTURES.order),
+      choose(FIRST_SLICE_ACTION_IDS.keepFollowersQuiet, 'command.presentation.duty'),
     );
-    const report = applyAccepted(
-      encounter.state,
-      choose(FIRST_SLICE_ACTION_IDS.continueFromReceipt, 'command.presentation.checkpoint.receipt'),
-    );
-    const checkpoint = applyAccepted(
-      report.state,
-      choose(FIRST_SLICE_ACTION_IDS.reportReceiptOnly, 'command.presentation.checkpoint.report'),
-    );
+    expect(duty.state.sceneId).toBe(FIRST_SLICE_SCENE_IDS.kongmingAwakens);
 
-    expect(checkpoint.state.sceneId).toBe(FIRST_SLICE_SCENE_IDS.sliceCheckpoint);
-    expect(checkpoint.state.actId).toBe('act.longzhong.second-visit');
-    const courtyard = applyAccepted(
-      checkpoint.state,
-      choose(
-        FIRST_SLICE_ACTION_IDS.continueFromCheckpoint,
-        'command.presentation.checkpoint.continue',
-      ),
+    const counsel = applyAccepted(
+      parseGameState(JSON.parse(JSON.stringify(duty.state))),
+      choose(FIRST_SLICE_ACTION_IDS.continueToAwakening, 'command.presentation.awakening'),
     );
-    expect(courtyard.state.sceneId).toBe(FIRST_SLICE_SCENE_IDS.courtyardWait);
-    expect(courtyard.state.actId).toBe('act.longzhong.third-visit');
+    expect(counsel.state.sceneId).toBe(FIRST_SLICE_SCENE_IDS.privateCounsel);
+
+    const departure = applyAccepted(
+      parseGameState(JSON.parse(JSON.stringify(counsel.state))),
+      choose(FIRST_SLICE_ACTION_IDS.continueToDeparture, 'command.presentation.departure'),
+    );
+    expect(departure.state.sceneId).toBe(FIRST_SLICE_SCENE_IDS.departureEcho);
   });
 
-  it('persists identity reveal before reward actions become available', () => {
-    const reveal = applyAccepted(
-      buildAct4EntryFixture('f3-candidate'),
-      courtyardAction(
-        'command.presentation.identity',
-        FIRST_SLICE_ACTION_IDS.courtyardHoldPosition,
-      ),
-    );
-
-    expect(reveal.state.sceneId).toBe(FIRST_SLICE_SCENE_IDS.identityReveal);
-    expect(
-      decideFirstSliceAction(
-        reveal.state,
-        choose(FIRST_SLICE_ACTION_IDS.acceptSealedScroll, 'command.presentation.accept-too-early'),
-      ).accepted,
-    ).toBe(false);
-
-    const reward = applyAccepted(
-      reveal.state,
-      choose(
-        FIRST_SLICE_ACTION_IDS.continueFromIdentityReveal,
-        'command.presentation.identity.continue',
-      ),
-    );
-    expect(reward.state.sceneId).toBe(FIRST_SLICE_SCENE_IDS.sliceReward);
-  });
-
-  it('rejects every continue action outside its owning presentation scene', () => {
+  it('starts directly at the historically grounded Third Visit', () => {
     const initial = createFirstSliceInitialState(FIRST_SLICE_CONTENT_VERSION);
-    const actions = [
-      FIRST_SLICE_ACTION_IDS.continueFromReceipt,
-      FIRST_SLICE_ACTION_IDS.continueFromCheckpoint,
-      FIRST_SLICE_ACTION_IDS.continueFromIdentityReveal,
-    ];
 
-    actions.forEach((actionId, index) => {
-      const decision = decideFirstSliceAction(
-        initial,
-        choose(actionId, `command.presentation.invalid.${index}`),
-      );
-      expect(decision.accepted).toBe(false);
-      expect(decision.state).toBe(initial);
-    });
+    expect(initial.actId).toBe('act.longzhong.third-visit');
+    expect(initial.sceneId).toBe(FIRST_SLICE_SCENE_IDS.thirdVisitApproach);
+    expect(initial.confirmedFacts).toEqual({});
   });
 });

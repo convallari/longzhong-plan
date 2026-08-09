@@ -1,6 +1,7 @@
 import type { AppConfig } from '@longzhong/config';
 
-import { GameWebController, createBrowserCommandId } from './controller';
+import { createBrowserAiPort } from './ai';
+import { GameWebController, createBrowserCommandId, createBrowserRequestId } from './controller';
 import { createGameWebConfig } from './config';
 import { BrowserSaveError } from './storage/browser-save-error';
 import { LocalStorageSavePort } from './storage/local-storage-save-port';
@@ -49,6 +50,8 @@ function resourceBundle(
     port,
     { nowMs: () => Date.now() },
     createBrowserCommandId,
+    createBrowserRequestId,
+    createBrowserAiPort(config, target.fetch.bind(target)),
   );
   const stopWatching = watchNamespaceStorage(target, storage, port.keyPrefix, () => {
     session.invalidate();

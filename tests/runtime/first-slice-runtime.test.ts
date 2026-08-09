@@ -5,6 +5,7 @@ import type { Clock, SaveEnvelope, SavePort } from '../../packages/contracts/src
 import { parseSaveEnvelope, stableId } from '../../packages/contracts/src/index';
 import {
   FIRST_SLICE_ACTION_IDS,
+  FIRST_SLICE_INTENT_IDS,
   FIRST_SLICE_SCENE_IDS,
 } from '../../packages/game-domain/src/index';
 import {
@@ -55,33 +56,32 @@ function intent(clientActionId: string, actionId: string, intentId: string) {
   return { type: 'confirm_intent', clientActionId, actionId, intentId };
 }
 
-async function reachCheckpoint(runtime: ReturnType<typeof createFirstSliceRuntime>) {
-  await runtime.dispatch(choose('command.runtime.accept', FIRST_SLICE_ACTION_IDS.acceptDelivery));
-  await runtime.dispatch(
-    choose('command.runtime.material', FIRST_SLICE_ACTION_IDS.selectLocalConditions),
-  );
-  await runtime.dispatch(choose('command.runtime.verify', FIRST_SLICE_ACTION_IDS.verifyReceipt));
-  await runtime.dispatch(
-    intent(
-      'command.runtime.answer',
-      FIRST_SLICE_ACTION_IDS.answerGroundedObservation,
-      'intent.answer.grounded-observation',
-    ),
-  );
-  await runtime.dispatch(
-    intent(
-      'command.runtime.followup',
-      FIRST_SLICE_ACTION_IDS.followupProvideEvidence,
-      'intent.followup.provide-evidence',
-    ),
-  );
+async function reachGateDuty(
+  runtime: ReturnType<typeof createFirstSliceRuntime>,
+  prefix = 'command.runtime.route',
+) {
+  await runtime.dispatch(choose(`${prefix}.take-duty`, FIRST_SLICE_ACTION_IDS.takeGateDuty));
   return runtime.dispatch(
-    choose('command.runtime.report', FIRST_SLICE_ACTION_IDS.reportAccuratePrivate),
+    intent(
+      `${prefix}.confirm-intent`,
+      FIRST_SLICE_ACTION_IDS.confirmOrder,
+      FIRST_SLICE_INTENT_IDS.restateLordOrder,
+    ),
   );
 }
 
-describe('first-slice offline runtime', () => {
-  it('creates and immediately persists a new slot with the initial playable view', async () => {
+async function reachKongmingAwakens(
+  runtime: ReturnType<typeof createFirstSliceRuntime>,
+  prefix = 'command.runtime.route',
+) {
+  await reachGateDuty(runtime, prefix);
+  return runtime.dispatch(
+    choose(`${prefix}.perform-duty`, FIRST_SLICE_ACTION_IDS.keepFollowersQuiet),
+  );
+}
+
+describe('third-visit offline runtime', () => {
+  it('creates and immediately persists a new v2 slot with the initial playable view', async () => {
     const savePort = new MemorySavePort();
     const write = vi.spyOn(savePort, 'write');
     const runtime = createFirstSliceRuntime({ savePort, clock: new SequenceClock() });
@@ -90,15 +90,23 @@ describe('first-slice offline runtime', () => {
     const saved = await savePort.read(slotId);
 
     expect(write).toHaveBeenCalledTimes(1);
-    expect(saved?.state.sceneId).toBe(view.sceneId);
-    expect(saved?.state.sequence).toBe(view.sequence);
-    expect(view.sceneId).toBe(FIRST_SLICE_SCENE_IDS.authorizedDelivery);
-    expect(view.lines).toHaveLength(4);
-    expect(view.options).toHaveLength(4);
+    expect(saved).toMatchObject({
+      contractVersion: 2,
+      contentVersion: FIRST_SLICE_CONTENT_VERSION,
+      state: { schemaVersion: 2, sceneId: view.sceneId, sequence: view.sequence },
+    });
+    expect(view.sceneId).toBe(FIRST_SLICE_SCENE_IDS.thirdVisitApproach);
+    expect(view.lines).toHaveLength(5);
+    expect(view.options.map((option) => option.actionId)).toEqual([
+      FIRST_SLICE_ACTION_IDS.takeGateDuty,
+    ]);
     expect(view.freeText).toBeNull();
     expect(view.roleLabel).toBe('刘备帐下亲卫');
     expect(view.activeDuties).toEqual([
-      { label: '随侍护卫', summary: '随刘备行止，守卫并执行明确交办。' },
+      {
+        label: '随行护卫',
+        summary: '随侍刘备，护卫、传令并在职责范围内观察和行动。',
+      },
     ]);
     expect(view.recapLines).toEqual([]);
     expect(view).not.toHaveProperty('state');
@@ -106,36 +114,30 @@ describe('first-slice offline runtime', () => {
     expect(view).not.toHaveProperty('phaseId');
   });
 
-  it('builds a strict confirm_intent action from an intent option', async () => {
+  it('builds a strict confirm_intent action from a gate-watch option', async () => {
     const runtime = createFirstSliceRuntime({
       savePort: new MemorySavePort(),
       clock: new SequenceClock(),
     });
     await runtime.startNew(slotId);
-    await runtime.dispatch(
-      choose('command.runtime.intent.accept', FIRST_SLICE_ACTION_IDS.acceptDelivery),
-    );
-    await runtime.dispatch(
-      choose('command.runtime.intent.material', FIRST_SLICE_ACTION_IDS.selectLocalConditions),
-    );
-    const encounter = await runtime.dispatch(
-      choose('command.runtime.intent.verify', FIRST_SLICE_ACTION_IDS.verifyReceipt),
+    const gateWatch = await runtime.dispatch(
+      choose('command.runtime.intent.take-duty', FIRST_SLICE_ACTION_IDS.takeGateDuty),
     );
 
     const action = buildGameActionForOption(
-      encounter.view.options[0]!,
+      gateWatch.view.options[0]!,
       'command.runtime.intent.confirm',
     );
 
-    expect(encounter.view.freeText).toEqual({
-      maxLength: 4_096,
+    expect(gateWatch.view.freeText).toEqual({
+      maxLength: 280,
       offlineBehavior: 'keep_draft_and_use_fixed_intent',
     });
     expect(action).toEqual({
       type: 'confirm_intent',
       clientActionId: 'command.runtime.intent.confirm',
-      actionId: FIRST_SLICE_ACTION_IDS.answerGroundedObservation,
-      intentId: 'intent.answer.grounded-observation',
+      actionId: FIRST_SLICE_ACTION_IDS.confirmOrder,
+      intentId: FIRST_SLICE_INTENT_IDS.restateLordOrder,
     });
   });
 
@@ -162,7 +164,7 @@ describe('first-slice offline runtime', () => {
   });
 });
 
-describe('first-slice runtime save transaction', () => {
+describe('third-visit runtime save transaction', () => {
   it('publishes a valid transition only after its save write succeeds', async () => {
     const savePort = new DelegatingSavePort();
     const runtime = createFirstSliceRuntime({ savePort, clock: new SequenceClock() });
@@ -173,7 +175,7 @@ describe('first-slice runtime save transaction', () => {
     });
 
     const pending = runtime.dispatch(
-      choose('command.runtime.write-order', FIRST_SLICE_ACTION_IDS.acceptDelivery),
+      choose('command.runtime.write-order', FIRST_SLICE_ACTION_IDS.takeGateDuty),
     );
     await Promise.resolve();
 
@@ -184,44 +186,45 @@ describe('first-slice runtime save transaction', () => {
     expect(runtime.snapshot().sequence).toBe(1);
   });
 
-  it('keeps the published state unchanged when persistence fails', async () => {
+  it('keeps the published state unchanged when persistence fails and permits exact retry', async () => {
     const savePort = new DelegatingSavePort();
     const runtime = createFirstSliceRuntime({ savePort, clock: new SequenceClock() });
     await runtime.startNew(slotId);
     savePort.failWrites = true;
+    const command = choose('command.runtime.write-fail', FIRST_SLICE_ACTION_IDS.takeGateDuty);
 
-    await expect(
-      runtime.dispatch(choose('command.runtime.write-fail', FIRST_SLICE_ACTION_IDS.acceptDelivery)),
-    ).rejects.toThrow('disk unavailable');
+    await expect(runtime.dispatch(command)).rejects.toThrow('disk unavailable');
     expect(runtime.snapshot().sequence).toBe(0);
     expect((await savePort.read(slotId))?.state.sequence).toBe(0);
 
     savePort.failWrites = false;
-    const recovered = await runtime.dispatch(
-      choose('command.runtime.write-fail', FIRST_SLICE_ACTION_IDS.acceptDelivery),
-    );
+    const recovered = await runtime.dispatch(command);
     expect(recovered.status).toBe('applied');
     expect(recovered.view.sequence).toBe(1);
   });
 });
 
-describe('first-slice runtime dispatch boundaries', () => {
+describe('third-visit runtime dispatch boundaries', () => {
   it('does not rewrite the save for rejected actions or duplicate commands', async () => {
     const savePort = new MemorySavePort();
     const runtime = createFirstSliceRuntime({ savePort, clock: new SequenceClock() });
     await runtime.startNew(slotId);
     const write = vi.spyOn(savePort, 'write');
-    const command = choose('command.runtime.duplicate', FIRST_SLICE_ACTION_IDS.acceptDelivery);
+    const command = choose('command.runtime.duplicate', FIRST_SLICE_ACTION_IDS.takeGateDuty);
 
     const first = await runtime.dispatch(command);
     const retry = await runtime.dispatch(
-      choose('command.runtime.duplicate', FIRST_SLICE_ACTION_IDS.selectLocalConditions),
+      intent(
+        'command.runtime.duplicate',
+        FIRST_SLICE_ACTION_IDS.confirmOrder,
+        FIRST_SLICE_INTENT_IDS.restateLordOrder,
+      ),
     );
     const replay = await runtime.dispatch(
-      choose('command.runtime.action-replay', FIRST_SLICE_ACTION_IDS.acceptDelivery),
+      choose('command.runtime.action-replay', FIRST_SLICE_ACTION_IDS.takeGateDuty),
     );
     const rejected = await runtime.dispatch(
-      choose('command.runtime.rejected', FIRST_SLICE_ACTION_IDS.acceptSealedScroll),
+      choose('command.runtime.rejected', FIRST_SLICE_ACTION_IDS.continueToDeparture),
     );
 
     expect(write).toHaveBeenCalledTimes(1);
@@ -239,7 +242,7 @@ describe('first-slice runtime dispatch boundaries', () => {
 
     await expect(
       runtime.dispatch({
-        ...choose('command.runtime.malformed', FIRST_SLICE_ACTION_IDS.acceptDelivery),
+        ...choose('command.runtime.malformed', FIRST_SLICE_ACTION_IDS.takeGateDuty),
         hiddenEffect: true,
       }),
     ).rejects.toThrow(/unknown fields/);
@@ -255,92 +258,92 @@ describe('first-slice runtime dispatch boundaries', () => {
     await runtime.startNew(slotId);
 
     const first = runtime.dispatch(
-      choose('command.runtime.concurrent.1', FIRST_SLICE_ACTION_IDS.acceptDelivery),
+      choose('command.runtime.concurrent.1', FIRST_SLICE_ACTION_IDS.takeGateDuty),
     );
     const second = runtime.dispatch(
-      choose('command.runtime.concurrent.2', FIRST_SLICE_ACTION_IDS.selectLocalConditions),
+      intent(
+        'command.runtime.concurrent.2',
+        FIRST_SLICE_ACTION_IDS.confirmOrder,
+        FIRST_SLICE_INTENT_IDS.restateLordOrder,
+      ),
     );
     const [, result] = await Promise.all([first, second]);
 
     expect(result.status).toBe('applied');
     expect(result.view.sequence).toBe(2);
+    expect(result.view.sceneId).toBe(FIRST_SLICE_SCENE_IDS.gateDuty);
     expect(result.view.options.map((option) => option.actionId)).toEqual([
-      FIRST_SLICE_ACTION_IDS.leaveWithServant,
-      FIRST_SLICE_ACTION_IDS.verifyReceipt,
+      FIRST_SLICE_ACTION_IDS.keepFollowersQuiet,
+      FIRST_SLICE_ACTION_IDS.checkHorsesAndPerimeter,
+      FIRST_SLICE_ACTION_IDS.holdPosition,
     ]);
   });
 });
 
-describe('first-slice runtime restore and feedback', () => {
-  it('restores explicit checkpoint and identity-reveal views without replaying effects', async () => {
+describe('third-visit runtime restore and feedback', () => {
+  it('restores intermediate and completed views without replaying effects', async () => {
     const savePort = new MemorySavePort();
     const runtime = createFirstSliceRuntime({ savePort, clock: new SequenceClock() });
     await runtime.startNew(slotId);
-    const checkpoint = await reachCheckpoint(runtime);
-    const checkpointSequence = checkpoint.view.sequence;
+    const awakening = await reachKongmingAwakens(runtime, 'command.runtime.restore');
 
     const afterReload = createFirstSliceRuntime({ savePort, clock: new SequenceClock() });
-    const restoredCheckpoint = await afterReload.load(slotId);
-    expect(restoredCheckpoint.sceneId).toBe(FIRST_SLICE_SCENE_IDS.sliceCheckpoint);
-    expect(restoredCheckpoint.sequence).toBe(checkpointSequence);
-    expect(restoredCheckpoint.recapLines.map((line) => line.lineId)).toEqual([
-      'line.act3.checkpoint.recap.duty',
-      'line.act3.checkpoint.recap.procedure-verify',
-      'line.act3.checkpoint.recap.encounter-seen',
-      'line.act3.checkpoint.recap.report-accurate',
-      'line.act3.checkpoint.recap.unknown',
-    ]);
+    const restoredAwakening = await afterReload.load(slotId);
+    expect(restoredAwakening.sceneId).toBe(FIRST_SLICE_SCENE_IDS.kongmingAwakens);
+    expect(restoredAwakening.sequence).toBe(awakening.view.sequence);
 
     await afterReload.dispatch(
-      choose('command.runtime.checkpoint.continue', FIRST_SLICE_ACTION_IDS.continueFromCheckpoint),
+      choose(
+        'command.runtime.restore.continue-awakening',
+        FIRST_SLICE_ACTION_IDS.continueToAwakening,
+      ),
     );
-    const reveal = await afterReload.dispatch(
-      choose('command.runtime.courtyard', FIRST_SLICE_ACTION_IDS.courtyardDirectDeescalation),
+    const completion = await afterReload.dispatch(
+      choose(
+        'command.runtime.restore.continue-departure',
+        FIRST_SLICE_ACTION_IDS.continueToDeparture,
+      ),
     );
-    expect(reveal.view.sceneId).toBe(FIRST_SLICE_SCENE_IDS.identityReveal);
+    expect(completion.view.completion).toBe('third_visit_complete');
 
-    const revealReload = createFirstSliceRuntime({ savePort, clock: new SequenceClock() });
-    const restoredReveal = await revealReload.load(slotId);
-    expect(restoredReveal.sceneId).toBe(FIRST_SLICE_SCENE_IDS.identityReveal);
-    expect(restoredReveal.sequence).toBe(reveal.view.sequence);
+    const completedReload = createFirstSliceRuntime({ savePort, clock: new SequenceClock() });
+    expect((await completedReload.load(slotId)).completion).toBe('third_visit_complete');
+    expect(completedReload.snapshot()).toEqual(completion.view);
   });
 
-  it('returns action feedback separately from the next persisted view', async () => {
+  it('returns action feedback separately from the next persisted view and reloads it', async () => {
     const savePort = new MemorySavePort();
     const runtime = createFirstSliceRuntime({ savePort, clock: new SequenceClock() });
     await runtime.startNew(slotId);
-    await reachCheckpoint(runtime);
     await runtime.dispatch(
-      choose('command.runtime.feedback.checkpoint', FIRST_SLICE_ACTION_IDS.continueFromCheckpoint),
+      choose('command.runtime.feedback.take-duty', FIRST_SLICE_ACTION_IDS.takeGateDuty),
     );
-    await runtime.dispatch(
-      choose('command.runtime.feedback.courtyard', FIRST_SLICE_ACTION_IDS.courtyardHoldPosition),
+    const gateDuty = await runtime.dispatch(
+      intent(
+        'command.runtime.feedback.confirm-order',
+        FIRST_SLICE_ACTION_IDS.confirmOrder,
+        FIRST_SLICE_INTENT_IDS.restateLordOrder,
+      ),
     );
 
-    const reward = await runtime.dispatch(
-      choose('command.runtime.feedback.reveal', FIRST_SLICE_ACTION_IDS.continueFromIdentityReveal),
-    );
-
-    expect(reward.view.recentFeedbackLines.map((line) => line.lineId)).toEqual([
-      'line.act4.reveal.narration.counsel-begins',
-      'line.act4.reveal.zhuge.fragment-cao',
-      'line.act4.reveal.zhuge.fragment-sun',
-      'line.act4.reveal.narration.counsel-ends',
+    expect(gateDuty.view.recentFeedbackLines.map((line) => line.lineId)).toEqual([
+      'line.act4.gate.player.order',
+      'line.act4.gate.zhang-fei.order',
     ]);
-    expect(reward.view.sceneId).toBe(FIRST_SLICE_SCENE_IDS.sliceReward);
-    expect(reward.view.lines.map((line) => line.lineId)).not.toContain(
-      'line.act4.reveal.narration.counsel-begins',
+    expect(gateDuty.view.sceneId).toBe(FIRST_SLICE_SCENE_IDS.gateDuty);
+    expect(gateDuty.view.lines.map((line) => line.lineId)).not.toContain(
+      'line.act4.gate.player.order',
     );
 
     const restored = await createFirstSliceRuntime({
       savePort,
       clock: new SequenceClock(),
     }).load(slotId);
-    expect(restored.recentFeedbackLines).toEqual(reward.view.recentFeedbackLines);
+    expect(restored.recentFeedbackLines).toEqual(gateDuty.view.recentFeedbackLines);
   });
 });
 
-describe('first-slice runtime content compatibility', () => {
+describe('third-visit runtime content compatibility', () => {
   it('rejects a save whose content version is not the runtime content version', async () => {
     const base = new MemorySavePort();
     const runtime = createFirstSliceRuntime({ savePort: base, clock: new SequenceClock() });
@@ -369,7 +372,7 @@ describe('first-slice runtime content compatibility', () => {
   });
 });
 
-describe('first-slice runtime save identity checks', () => {
+describe('third-visit runtime save identity checks', () => {
   it('rejects mismatched slots, chapters, unknown scenes, and scene-act mismatches', async () => {
     const base = new MemorySavePort();
     const runtime = createFirstSliceRuntime({ savePort: base, clock: new SequenceClock() });
@@ -402,7 +405,7 @@ describe('first-slice runtime save identity checks', () => {
         label: 'scene-act mismatch',
         save: parseSaveEnvelope({
           ...current,
-          state: { ...current.state, actId: 'act.longzhong.third-visit' },
+          state: { ...current.state, actId: 'act.longzhong.other' },
         }),
         message: /does not belong to act/,
       },

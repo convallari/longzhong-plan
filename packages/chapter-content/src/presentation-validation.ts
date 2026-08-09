@@ -7,6 +7,7 @@ import {
   readEnum,
   readInteger,
   readObject,
+  readString,
   stableId,
 } from '@longzhong/contracts';
 
@@ -19,11 +20,16 @@ import type {
   ContentPresentationManifest,
   ContentPresentationPhase,
   ContentPresentationPhaseId,
+  ContentSpeakerId,
   ContentVariantId,
   ContentVariantSelection,
   ContentVariantSelector,
 } from './schema';
-import { CONTENT_PRESENTATION_SCHEMA_VERSION } from './schema';
+import {
+  CONTENT_MEDIA_ASPECT_RATIOS,
+  CONTENT_PAGE_TEMPLATES,
+  CONTENT_PRESENTATION_SCHEMA_VERSION,
+} from './schema';
 
 type ContentCatalog = Omit<ChapterContentBundle, 'playerContext' | 'presentation'>;
 
@@ -90,6 +96,99 @@ function parseSelector(value: unknown, index: number): ContentVariantSelector {
   };
 }
 
+function parseNullableString(value: unknown, context: string, maxLength: number): string | null {
+  return value === null ? null : readString(value, context, { minLength: 1, maxLength });
+}
+
+function parsePageMedia(
+  value: unknown,
+  context: string,
+): ContentPresentationPhase['page']['media'] {
+  if (value === null) return null;
+  const object = readObject(value, context);
+  assertExactKeys(object, ['assetId', 'aspectRatio', 'altText'], context);
+  return {
+    assetId: object.assetId === null ? null : stableId.asset(object.assetId),
+    aspectRatio: readEnum(
+      object.aspectRatio,
+      CONTENT_MEDIA_ASPECT_RATIOS,
+      `${context}.aspectRatio`,
+    ),
+    altText: readString(object.altText, `${context}.altText`, {
+      minLength: 1,
+      maxLength: 180,
+    }),
+  };
+}
+
+function parsePageObjective(
+  value: unknown,
+  context: string,
+): ContentPresentationPhase['page']['objective'] {
+  if (value === null) return null;
+  const object = readObject(value, context);
+  assertExactKeys(object, ['label', 'summary'], context);
+  return {
+    label: readString(object.label, `${context}.label`, { minLength: 1, maxLength: 40 }),
+    summary: readString(object.summary, `${context}.summary`, {
+      minLength: 1,
+      maxLength: 160,
+    }),
+  };
+}
+
+function parsePageCharacter(
+  value: unknown,
+  context: string,
+): ContentPresentationPhase['page']['character'] {
+  if (value === null) return null;
+  const object = readObject(value, context);
+  assertExactKeys(
+    object,
+    ['speakerId', 'surfaceIdentity', 'relationshipText', 'knownItems', 'knowledgeBoundary'],
+    context,
+  );
+  return {
+    speakerId: parseStableId<'ContentSpeakerId'>(object.speakerId, `${context}.speakerId`),
+    surfaceIdentity: readString(object.surfaceIdentity, `${context}.surfaceIdentity`, {
+      minLength: 1,
+      maxLength: 80,
+    }),
+    relationshipText: readString(object.relationshipText, `${context}.relationshipText`, {
+      minLength: 1,
+      maxLength: 120,
+    }),
+    knownItems: readArray(object.knownItems, `${context}.knownItems`, { maxLength: 6 }).map(
+      (item, itemIndex) =>
+        readString(item, `${context}.knownItems[${itemIndex}]`, {
+          minLength: 1,
+          maxLength: 100,
+        }),
+    ),
+    knowledgeBoundary: parseNullableString(
+      object.knowledgeBoundary,
+      `${context}.knowledgeBoundary`,
+      160,
+    ),
+  };
+}
+
+function parsePage(value: unknown, context: string): ContentPresentationPhase['page'] {
+  const object = readObject(value, context);
+  assertExactKeys(
+    object,
+    ['template', 'progressLabel', 'media', 'objective', 'character'],
+    context,
+  );
+  return {
+    template: readEnum(object.template, CONTENT_PAGE_TEMPLATES, `${context}.template`),
+    progressLabel: parseNullableString(object.progressLabel, `${context}.progressLabel`, 40),
+    media: parsePageMedia(object.media, `${context}.media`),
+    objective: parsePageObjective(object.objective, `${context}.objective`),
+    character: parsePageCharacter(object.character, `${context}.character`),
+  };
+}
+
 function parseIdArray<Name extends string>(
   value: unknown,
   context: string,
@@ -117,6 +216,7 @@ function parsePhase(value: unknown, index: number): ContentPresentationPhase {
       'choiceSetIds',
       'variantIds',
       'variantSelectors',
+      'page',
     ],
     context,
   );
@@ -150,6 +250,7 @@ function parsePhase(value: unknown, index: number): ContentPresentationPhase {
       'variant.',
     ),
     variantSelectors,
+    page: parsePage(object.page, `${context}.page`),
   };
 }
 
@@ -179,10 +280,16 @@ function validatePhaseReferences(
   const contextLines = new Set<ContentLineId>(playerContextLineIds(playerContext));
   const coveredLines = new Set<ContentLineId>(contextLines);
   const primaryLines = new Set<ContentLineId>();
+  const speakerIds = new Set<ContentSpeakerId>(
+    catalog.speakers.map((speaker) => speaker.speakerId),
+  );
 
   for (const phase of manifest.phases) {
     const scene = sceneMap.get(phase.sceneId);
     if (!scene) throw new TypeError(`${phase.phaseId} references an unknown scene`);
+    if (phase.page.character !== null && !speakerIds.has(phase.page.character.speakerId)) {
+      throw new TypeError(`${phase.phaseId} references an unknown page character`);
+    }
     for (const lineId of phase.lineIds) {
       if (!scene.lineIds.includes(lineId)) throw new TypeError(`${lineId} is outside its scene`);
       coveredLines.add(lineId);

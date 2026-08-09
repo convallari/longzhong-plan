@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { FIRST_SLICE_CONTENT_VERSION } from '../../packages/chapter-content/src/index';
 import { parseGameState, type GameState } from '../../packages/contracts/src/index';
 import {
+  FIRST_SLICE_FACT_IDS,
+  FIRST_SLICE_SCENE_IDS,
   createFirstSliceInitialState,
   decideFirstSliceAction,
 } from '../../packages/game-domain/src/index';
@@ -45,7 +47,8 @@ describe('first-slice reachable presentation graph', () => {
       expect(JSON.stringify(view)).not.toMatch(/duty\.future-question-candidate|variant\.|fact\./);
       if (view.interaction === 'complete') {
         expect(view.options).toEqual([]);
-        expect(view.completion).not.toBeNull();
+        expect(state.sceneId).toBe(FIRST_SLICE_SCENE_IDS.departureEcho);
+        expect(state.confirmedFacts[FIRST_SLICE_FACT_IDS.kongmingAgreedToServe]).toBe(true);
         completions.add(view.completion!);
         continue;
       }
@@ -61,7 +64,7 @@ describe('first-slice reachable presentation graph', () => {
       }
     }
 
-    expect(visited.size).toBeGreaterThan(50);
-    expect(completions).toEqual(new Set(['ordinary_route_complete', 'sealed_scroll_complete']));
+    expect(visited.size).toBeGreaterThan(40);
+    expect(completions).toEqual(new Set(['third_visit_complete']));
   });
 });

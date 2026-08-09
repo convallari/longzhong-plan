@@ -36,46 +36,153 @@ function documentedIds(prefix: 'line' | 'action'): string[] {
   return [...new Set(document.match(new RegExp(`${prefix}\\.[a-z0-9._-]+`, 'g')) ?? [])].sort();
 }
 
-describe('first vertical slice content bundle', () => {
-  it('loads the concrete ten-scene draft with stable display-to-action bindings', () => {
+function playerContextLineIds(): Set<string> {
+  const recap = FIRST_VERTICAL_SLICE_CONTENT.playerContext.recap;
+  return new Set([
+    ...recap.leadingLineIds,
+    ...recap.selectors.flatMap((selector) => [
+      ...selector.absentLineIds,
+      ...selector.selections.flatMap((selection) => selection.lineIds),
+    ]),
+    ...recap.trailingLineIds,
+  ]);
+}
+
+function stableIds(value: unknown): string[] {
+  if (typeof value === 'string') {
+    return /^(?:act|action|alias|choice-set|duty|evaluation-level|fact|intent|line|presentation-phase|role|scene|variant)\./.test(
+      value,
+    )
+      ? [value]
+      : [];
+  }
+  if (Array.isArray(value)) return value.flatMap(stableIds);
+  if (value !== null && typeof value === 'object') {
+    return Object.values(value).flatMap(stableIds);
+  }
+  return [];
+}
+
+describe('draft-003 third-visit content bundle', () => {
+  it('loads the concrete six-scene draft with stable display-to-action bindings', () => {
     const content = FIRST_VERTICAL_SLICE_CONTENT;
     const actionIds = content.choiceSets.flatMap((set) =>
       set.options.map((option) => option.actionId),
     );
 
     expect(content.schemaVersion).toBe(2);
-    expect(content.contentVersion).toBe('longzhong.slice-001.draft-002');
-    expect(content.scenes).toHaveLength(10);
-    expect(content.lines).toHaveLength(119);
-    expect(content.choiceSets).toHaveLength(14);
-    expect(content.variants).toHaveLength(21);
-    expect(actionIds).toHaveLength(29);
-    expect(new Set(actionIds)).toHaveLength(29);
-    expect(content.presentation.schemaVersion).toBe(1);
-    expect(content.scenes.at(-1)?.sceneId).toBe('scene.act4.newye-handover');
+    expect(content.contentVersion).toBe('draft-003');
+    expect(content.entrySceneId).toBe('scene.act4.third-visit-approach');
+    expect(content.scenes.map((scene) => scene.sceneId)).toEqual([
+      'scene.act4.third-visit-approach',
+      'scene.act4.gate-watch',
+      'scene.act4.gate-duty',
+      'scene.act4.kongming-awakens',
+      'scene.act4.private-counsel',
+      'scene.act4.departure-echo',
+    ]);
+    expect(content.lines).toHaveLength(57);
+    expect(content.choiceSets).toHaveLength(5);
+    expect(content.variants).toHaveLength(3);
+    expect(actionIds).toHaveLength(10);
+    expect(new Set(actionIds)).toHaveLength(10);
+    expect(content.presentation.schemaVersion).toBe(2);
+    expect(content.presentation.phases.map((phase) => phase.page.template)).toEqual([
+      'opening',
+      'dialogue',
+      'narrative',
+      'narrative',
+      'narrative',
+      'report',
+    ]);
   });
 
-  it('keeps the script document and loadable line/action IDs synchronized', () => {
-    const contentLineIds = FIRST_VERTICAL_SLICE_CONTENT.lines.map((line) => line.lineId).sort();
+  it('keeps scripted line/action IDs synchronized while reserving recap lines for player context', () => {
+    const contextIds = playerContextLineIds();
+    const scriptedLineIds = FIRST_VERTICAL_SLICE_CONTENT.lines
+      .map((line) => line.lineId)
+      .filter((lineId) => !contextIds.has(lineId))
+      .sort();
     const contentActionIds = FIRST_VERTICAL_SLICE_CONTENT.choiceSets
       .flatMap((set) => set.options.map((option) => option.actionId))
       .sort();
 
-    expect(contentLineIds).toEqual(documentedIds('line'));
+    expect(scriptedLineIds).toEqual(documentedIds('line'));
     expect(contentActionIds).toEqual(documentedIds('action'));
+    expect([...contextIds].every((lineId) => lineId.startsWith('line.act4.context.'))).toBe(true);
+  });
+});
+
+describe('draft-003 Zhang Fei interaction contract', () => {
+  it('declares the four confirmed Zhang Fei intents without treating AI text as an action', () => {
+    const choiceSet = FIRST_VERTICAL_SLICE_CONTENT.choiceSets.find(
+      (set) => set.choiceSetId === 'choice-set.act4.zhangfei.intent',
+    );
+    if (!choiceSet) throw new Error('Missing Zhang Fei intent choice set');
+
+    expect(choiceSet.options.map((option) => [option.actionId, option.selectionId])).toEqual([
+      ['action.act4.zhangfei.confirm-order', 'intent.zhangfei.restate-lord-order'],
+      ['action.act4.zhangfei.confirm-guard-duty', 'intent.zhangfei.redirect-to-guard-duty'],
+      ['action.act4.zhangfei.confirm-reserve-judgment', 'intent.zhangfei.reserve-judgment'],
+      ['action.act4.zhangfei.confirm-echo-impatience', 'intent.zhangfei.echo-impatience'],
+    ]);
+    expect(choiceSet.options.every((option) => option.kind === 'intent')).toBe(true);
+    expect(choiceSet.options.every((option) => option.lineIds.length === 2)).toBe(true);
   });
 
-  it('uses only the anonymous alias before the identity reveal', () => {
-    const anonymousScene = FIRST_VERTICAL_SLICE_CONTENT.scenes.find(
-      (scene) => scene.sceneId === 'scene.act3.unnamed-cultivator',
+  it('declares three equally valid gate duties as action choices', () => {
+    const choiceSet = FIRST_VERTICAL_SLICE_CONTENT.choiceSets.find(
+      (set) => set.choiceSetId === 'choice-set.act4.gate.duty',
     );
-    const anonymousLineIds = new Set(anonymousScene?.lineIds ?? []);
-    const anonymousLines = FIRST_VERTICAL_SLICE_CONTENT.lines.filter((line) =>
-      anonymousLineIds.has(line.lineId),
+    if (!choiceSet) throw new Error('Missing gate duty choice set');
+
+    expect(choiceSet.options.map((option) => option.actionId)).toEqual([
+      'action.act4.gate.keep-followers-quiet',
+      'action.act4.gate.check-horses-and-perimeter',
+      'action.act4.gate.hold-position',
+    ]);
+    expect(choiceSet.options.every((option) => option.kind === 'action')).toBe(true);
+    expect(choiceSet.options.every((option) => option.selectionId === null)).toBe(true);
+  });
+
+  it('retains none of the superseded delivery, anonymous-meeting, or courtyard IDs', () => {
+    const ids = stableIds(FIRST_VERTICAL_SLICE_CONTENT);
+    const forbiddenFragments = [
+      '.act3.',
+      'act.longzhong.second-visit',
+      'authorized-delivery',
+      'delivery-preparation',
+      'unnamed-cultivator',
+      'return-report',
+      'slice-checkpoint',
+      'courtyard',
+      'identity-reveal',
+      'slice-reward',
+      'newye-handover',
+      'sealed-scroll',
+      'mountain-guest',
+    ];
+
+    expect(ids.length).toBeGreaterThan(0);
+    for (const fragment of forbiddenFragments) {
+      expect(
+        ids.some((id) => id.includes(fragment)),
+        fragment,
+      ).toBe(false);
+    }
+  });
+
+  it('keeps Guan Yu restraint, no fire, natural waking, and recruitment fixed in content', () => {
+    const lines = new Map<string, string>(
+      FIRST_VERTICAL_SLICE_CONTENT.lines.map((line) => [line.lineId, line.text]),
     );
 
-    expect(anonymousLines.some((line) => line.speakerId === 'alias.mountain-guest')).toBe(true);
-    expect(anonymousLines.every((line) => line.speakerId !== 'zhuge-liang')).toBe(true);
+    expect(lines.get('line.act4.gate.narration.002')).toContain('关羽再三劝住');
+    expect(lines.get('line.act4.gate.narration.002')).toContain('草庐没有起火');
+    expect(lines.get('line.act4.awakens.system.001')).toContain('孔明自然醒来');
+    expect(lines.get('line.act4.counsel.narration.003')).toContain(
+      '门外的临时应答没有取代这场决定',
+    );
   });
 });
 
@@ -91,7 +198,7 @@ describe('chapter content strict parsing', () => {
 
   it('rejects malformed line IDs, speaker rules, and unknown speakers', () => {
     const badPrefix = rawBundle();
-    objectArray(badPrefix, 'lines')[0]!.lineId = 'text.act3.bad';
+    objectArray(badPrefix, 'lines')[0]!.lineId = 'text.act4.bad';
     expect(() => parseChapterContentBundle(badPrefix)).toThrow(/must start with 'line\.'/);
 
     const missingDialogueSpeaker = rawBundle();
@@ -148,19 +255,23 @@ describe('chapter content strict parsing', () => {
 });
 
 describe('choice and variant ownership', () => {
-  it('requires action choices to use null and typed choices to use matching selection IDs', () => {
+  it('requires action choices to use null and intent choices to use intent IDs', () => {
     const actionWithSelection = rawBundle();
     const choiceSets = objectArray(actionWithSelection, 'choiceSets');
-    const action = objectArray(choiceSets[0]!, 'options')[0]!;
-    action.selectionId = 'intent.not-allowed';
+    const approachAction = objectArray(choiceSets[0]!, 'options')[0]!;
+    approachAction.selectionId = 'intent.not-allowed';
     expect(() => parseChapterContentBundle(actionWithSelection)).toThrow(/must be null/);
 
-    const wrongTypedSelection = rawBundle();
-    const materialSet = objectArray(wrongTypedSelection, 'choiceSets')[1]!;
-    const material = objectArray(materialSet, 'options')[0]!;
-    material.selectionId = 'intent.wrong-prefix';
-    expect(() => parseChapterContentBundle(wrongTypedSelection)).toThrow(
-      /must start with 'material\.'/,
+    const wrongIntentSelection = rawBundle();
+    const intentSet = findById(
+      objectArray(wrongIntentSelection, 'choiceSets'),
+      'choiceSetId',
+      'choice-set.act4.zhangfei.intent',
+    );
+    const intent = objectArray(intentSet, 'options')[0]!;
+    intent.selectionId = 'material.wrong-prefix';
+    expect(() => parseChapterContentBundle(wrongIntentSelection)).toThrow(
+      /must start with 'intent\.'/,
     );
   });
 
@@ -180,31 +291,31 @@ describe('choice and variant ownership', () => {
 
     const mismatched = rawBundle();
     const secondScene = objectArray(mismatched, 'scenes')[1]!;
-    stringArray(secondScene, 'choiceSetIds').push('choice-set.act3.delivery.boundary');
+    stringArray(secondScene, 'choiceSetIds').push('choice-set.act4.gate.duty');
     expect(() => parseChapterContentBundle(mismatched)).toThrow(/invalid choice set/);
   });
 
   it('keeps option lines inside the owning scene', () => {
     const bundle = rawBundle();
-    const set = objectArray(bundle, 'choiceSets')[0]!;
-    const option = objectArray(set, 'options')[0]!;
-    stringArray(option, 'lineIds')[0] = 'line.act4.courtyard.player.direct';
+    const approachSet = objectArray(bundle, 'choiceSets')[0]!;
+    const option = objectArray(approachSet, 'options')[0]!;
+    stringArray(option, 'lineIds')[0] = 'line.act4.gate.player.order';
     expect(() => parseChapterContentBundle(bundle)).toThrow(/outside its owning scene/);
   });
 
   it('requires each variant to be owned by exactly one matching scene', () => {
     const orphan = rawBundle();
-    const anonymousScene = findById(
+    const departureScene = findById(
       objectArray(orphan, 'scenes'),
       'sceneId',
-      'scene.act3.unnamed-cultivator',
+      'scene.act4.departure-echo',
     );
-    stringArray(anonymousScene, 'variantIds').shift();
+    stringArray(departureScene, 'variantIds').shift();
     expect(() => parseChapterContentBundle(orphan)).toThrow(/exactly one scene as a variant/);
 
     const outside = rawBundle();
     const variant = objectArray(outside, 'variants')[0]!;
-    stringArray(variant, 'lineIds')[0] = 'line.act4.reveal.zhuge.f0';
+    stringArray(variant, 'lineIds')[0] = 'line.act4.gate.zhang-fei.001';
     expect(() => parseChapterContentBundle(outside)).toThrow(/outside its owning scene/);
   });
 });

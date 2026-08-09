@@ -21,7 +21,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",
-    "typecheck": "tsc --noEmit -p tsconfig.json && npm run typecheck --workspace @longzhong/game-web",
+    "typecheck": "tsc --noEmit -p tsconfig.json && npm run typecheck --workspace @longzhong/game-web && npm run typecheck --workspace @longzhong/ai-gateway",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",

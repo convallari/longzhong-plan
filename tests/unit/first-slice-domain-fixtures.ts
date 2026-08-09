@@ -1,118 +1,101 @@
 import { FIRST_SLICE_CONTENT_VERSION } from '../../packages/chapter-content/src/index';
-import type { DomainDecision, GameAction, GameState } from '../../packages/contracts/src/index';
+import type {
+  ActionId,
+  DomainDecision,
+  GameAction,
+  GameState,
+  IntentId,
+} from '../../packages/contracts/src/index';
 import { parseGameAction } from '../../packages/contracts/src/index';
 import {
   FIRST_SLICE_ACTION_IDS,
+  FIRST_SLICE_INTENT_IDS,
   createFirstSliceInitialState,
   decideFirstSliceAction,
 } from '../../packages/game-domain/src/index';
 
-export type Act4EntryFixtureId = 'f0' | 'f1' | 'f2' | 'f3-candidate' | 'repair' | 'keep-claim';
-
 type ActionInput = Record<string, unknown>;
 
-const COMMON_START = [
-  { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.acceptDelivery },
-  { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.selectLocalConditions },
-] as const;
-
-const ENCOUNTER_GROUNDED = [
-  {
-    type: 'confirm_intent',
-    actionId: FIRST_SLICE_ACTION_IDS.answerGroundedObservation,
-    intentId: 'intent.answer.grounded-observation',
-  },
-  {
-    type: 'confirm_intent',
-    actionId: FIRST_SLICE_ACTION_IDS.followupProvideEvidence,
-    intentId: 'intent.followup.provide-evidence',
-  },
-] as const;
-
-function fixtureSteps(fixtureId: Act4EntryFixtureId): readonly ActionInput[] {
-  if (fixtureId === 'f0') {
-    return [
-      ...COMMON_START,
-      { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.leaveWithServant },
-      { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.continueFromReceipt },
-      { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.reportReceiptOnly },
-      { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.continueFromCheckpoint },
-    ];
-  }
-
-  const encounterStart = [
-    ...COMMON_START,
-    { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.verifyReceipt },
-  ];
-  if (fixtureId === 'f1') {
-    return [
-      ...encounterStart,
-      {
-        type: 'confirm_intent',
-        actionId: FIRST_SLICE_ACTION_IDS.answerVirtueAffirmation,
-        intentId: 'intent.answer.virtue-affirmation',
-      },
-      {
-        type: 'confirm_intent',
-        actionId: FIRST_SLICE_ACTION_IDS.followupCloseRespectfully,
-        intentId: 'intent.followup.close-respectfully',
-      },
-      { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.reportReceiptOnly },
-      { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.continueFromCheckpoint },
-    ];
-  }
-
-  const grounded = [...encounterStart, ...ENCOUNTER_GROUNDED];
-  if (fixtureId === 'f2') {
-    return [
-      ...grounded,
-      { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.reportReceiptOnly },
-      { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.continueFromCheckpoint },
-    ];
-  }
-  if (fixtureId === 'f3-candidate') {
-    return [
-      ...grounded,
-      { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.reportAccuratePrivate },
-      { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.continueFromCheckpoint },
-    ];
-  }
-
-  return [
-    ...grounded,
-    { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.reportInflated },
-    {
-      type: 'choose',
-      actionId:
-        fixtureId === 'repair'
-          ? FIRST_SLICE_ACTION_IDS.correctInflatedReport
-          : FIRST_SLICE_ACTION_IDS.keepInflatedClaim,
-    },
-    { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.continueFromCheckpoint },
-  ];
+export interface IntentFixture {
+  readonly actionId: ActionId;
+  readonly intentId: IntentId;
 }
+
+export const INTENT_FIXTURES = {
+  order: {
+    actionId: FIRST_SLICE_ACTION_IDS.confirmOrder,
+    intentId: FIRST_SLICE_INTENT_IDS.restateLordOrder,
+  },
+  guard: {
+    actionId: FIRST_SLICE_ACTION_IDS.confirmGuardDuty,
+    intentId: FIRST_SLICE_INTENT_IDS.redirectToGuardDuty,
+  },
+  reserve: {
+    actionId: FIRST_SLICE_ACTION_IDS.confirmReserveJudgment,
+    intentId: FIRST_SLICE_INTENT_IDS.reserveJudgment,
+  },
+  echo: {
+    actionId: FIRST_SLICE_ACTION_IDS.confirmEchoImpatience,
+    intentId: FIRST_SLICE_INTENT_IDS.echoImpatience,
+  },
+} as const satisfies Record<string, IntentFixture>;
 
 export function action(input: ActionInput, commandId: string): GameAction {
   return parseGameAction({ ...input, clientActionId: commandId });
 }
 
+export function choose(actionId: ActionId, commandId: string): GameAction {
+  return action({ type: 'choose', actionId }, commandId);
+}
+
+export function confirmIntent(fixture: IntentFixture, commandId: string): GameAction {
+  return action(
+    {
+      type: 'confirm_intent',
+      actionId: fixture.actionId,
+      intentId: fixture.intentId,
+    },
+    commandId,
+  );
+}
+
 export function applyAccepted(state: GameState, nextAction: GameAction): DomainDecision {
   const decision = decideFirstSliceAction(state, nextAction);
-  if (!decision.accepted) {
-    throw new Error(`Fixture action was rejected: ${nextAction.type}`);
+  if (!decision.accepted || decision.events.length === 0) {
+    throw new Error(`Fixture action was rejected or deduplicated: ${nextAction.type}`);
   }
   return decision;
 }
 
-export function buildAct4EntryFixture(fixtureId: Act4EntryFixtureId): GameState {
-  let state = createFirstSliceInitialState(FIRST_SLICE_CONTENT_VERSION);
-  fixtureSteps(fixtureId).forEach((input, index) => {
-    const nextAction = action(input, `command.fixture.${fixtureId}.${index + 1}`);
-    state = applyAccepted(state, nextAction).state;
-  });
-  return state;
+export function buildGateWatchState(): GameState {
+  const initial = createFirstSliceInitialState(FIRST_SLICE_CONTENT_VERSION);
+  return applyAccepted(
+    initial,
+    choose(FIRST_SLICE_ACTION_IDS.takeGateDuty, 'command.fixture.take-gate-duty'),
+  ).state;
 }
 
-export function courtyardAction(commandId: string, actionId: string): GameAction {
-  return action({ type: 'choose', actionId }, commandId);
+export function buildGateDutyState(fixture: IntentFixture = INTENT_FIXTURES.order): GameState {
+  return applyAccepted(
+    buildGateWatchState(),
+    confirmIntent(fixture, `command.fixture.confirm.${fixture.intentId}`),
+  ).state;
+}
+
+export function completeFirstSlice(
+  fixture: IntentFixture = INTENT_FIXTURES.order,
+  dutyActionId: ActionId = FIRST_SLICE_ACTION_IDS.keepFollowersQuiet,
+): GameState {
+  const afterDuty = applyAccepted(
+    buildGateDutyState(fixture),
+    choose(dutyActionId, `command.fixture.duty.${dutyActionId}`),
+  ).state;
+  const afterAwakening = applyAccepted(
+    afterDuty,
+    choose(FIRST_SLICE_ACTION_IDS.continueToAwakening, 'command.fixture.awakening'),
+  ).state;
+  return applyAccepted(
+    afterAwakening,
+    choose(FIRST_SLICE_ACTION_IDS.continueToDeparture, 'command.fixture.departure'),
+  ).state;
 }

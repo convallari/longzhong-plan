@@ -1,74 +1,87 @@
 import { describe, expect, it } from 'vitest';
 
+import { parseGameState } from '../../packages/contracts/src/index';
 import {
   FIRST_SLICE_ACTION_IDS,
-  decideFirstSliceAction,
+  FIRST_SLICE_FACT_IDS,
+  FIRST_SLICE_INTENT_IDS,
+  FIRST_SLICE_SCENE_IDS,
 } from '../../packages/game-domain/src/index';
 import { projectFirstSliceView } from '../../packages/game-runtime/src/index';
-import {
-  action,
-  applyAccepted,
-  buildAct4EntryFixture,
-  courtyardAction,
-} from '../unit/first-slice-domain-fixtures';
+import { reachDepartureEcho, reachGateDuty } from './first-slice-runtime-fixtures';
 
-const routes = [
-  ['f0', 'line.act4.reveal.zhuge.f0'],
-  ['f1', 'line.act4.reveal.zhuge.f1'],
-  ['f2', 'line.act4.reveal.zhuge.f2'],
-  ['f3-candidate', 'line.act4.reveal.zhuge.f3'],
-  ['repair', 'line.act4.reveal.zhuge.repair'],
-  ['keep-claim', 'line.act4.reveal.zhuge.keep-claim'],
+const departureRoutes = [
+  {
+    name: 'aligned order and quiet duty',
+    intentActionId: FIRST_SLICE_ACTION_IDS.confirmOrder,
+    intentId: FIRST_SLICE_INTENT_IDS.restateLordOrder,
+    dutyActionId: FIRST_SLICE_ACTION_IDS.keepFollowersQuiet,
+    lineId: 'line.act4.departure.zhang-fei.reliable',
+  },
+  {
+    name: 'unaligned but disciplined duty',
+    intentActionId: FIRST_SLICE_ACTION_IDS.confirmOrder,
+    intentId: FIRST_SLICE_INTENT_IDS.restateLordOrder,
+    dutyActionId: FIRST_SLICE_ACTION_IDS.holdPosition,
+    lineId: 'line.act4.departure.zhang-fei.steady',
+  },
+  {
+    name: 'impatience repaired by action',
+    intentActionId: FIRST_SLICE_ACTION_IDS.confirmEchoImpatience,
+    intentId: FIRST_SLICE_INTENT_IDS.echoImpatience,
+    dutyActionId: FIRST_SLICE_ACTION_IDS.keepFollowersQuiet,
+    lineId: 'line.act4.departure.zhang-fei.repairing',
+  },
 ] as const;
 
-describe('first-slice presentation projection', () => {
-  it.each(routes)('selects the frozen identity-reveal variant for %s', (fixtureId, lineId) => {
-    const entry = buildAct4EntryFixture(fixtureId);
-    const reveal = applyAccepted(
-      entry,
-      courtyardAction(
-        `command.runtime.projection.${fixtureId}`,
-        FIRST_SLICE_ACTION_IDS.courtyardHoldPosition,
-      ),
+describe('third-visit presentation projection', () => {
+  it.each(departureRoutes)('selects the deterministic departure echo for $name', (route) => {
+    const state = reachDepartureEcho(
+      `command.runtime.projection.${route.name.replaceAll(' ', '-')}`,
+      route.intentActionId,
+      route.intentId,
+      route.dutyActionId,
     );
 
-    const view = projectFirstSliceView(reveal.state);
+    const view = projectFirstSliceView(state);
 
-    expect(view.lines.map((line) => line.lineId)).toContain(lineId);
-    expect(view.options.map((option) => option.actionId)).toEqual([
-      FIRST_SLICE_ACTION_IDS.continueFromIdentityReveal,
-    ]);
+    expect(view.lines.map((line) => line.lineId)).toContain(route.lineId);
+    expect(view.sceneId).toBe(FIRST_SLICE_SCENE_IDS.departureEcho);
+    expect(view.interaction).toBe('complete');
+    expect(view.completion).toBe('third_visit_complete');
+    expect(view.options).toEqual([]);
   });
 
-  it('filters content options through the domain instead of treating declarations as rules', () => {
-    const entry = buildAct4EntryFixture('f2');
-    const reveal = applyAccepted(
-      entry,
-      courtyardAction(
-        'command.runtime.projection.f2',
-        FIRST_SLICE_ACTION_IDS.courtyardHoldPosition,
-      ),
-    );
-    const reward = applyAccepted(
-      reveal.state,
-      action(
-        { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.continueFromIdentityReveal },
-        'command.runtime.projection.reward',
-      ),
-    );
+  it('does not complete an earlier scene even if a malformed save claims agreement', () => {
+    const state = reachGateDuty('command.runtime.projection.early');
+    const forgedAgreement = parseGameState({
+      ...state,
+      confirmedFacts: {
+        ...state.confirmedFacts,
+        [FIRST_SLICE_FACT_IDS.kongmingAgreedToServe]: true,
+      },
+    });
 
-    const view = projectFirstSliceView(reward.state);
+    const view = projectFirstSliceView(forgedAgreement);
 
-    expect(view.options).toEqual([]);
-    expect(view.completion).toBe('ordinary_route_complete');
-    expect(
-      decideFirstSliceAction(
-        reward.state,
-        action(
-          { type: 'choose', actionId: FIRST_SLICE_ACTION_IDS.acceptSealedScroll },
-          'command.runtime.projection.hidden',
-        ),
-      ).accepted,
-    ).toBe(false);
+    expect(view.sceneId).toBe(FIRST_SLICE_SCENE_IDS.gateDuty);
+    expect(view.interaction).toBe('awaiting_choice');
+    expect(view.completion).toBeNull();
+    expect(view.options).toHaveLength(3);
+  });
+
+  it('rejects a terminal scene that lacks the deterministic agreement fact', () => {
+    const state = reachDepartureEcho('command.runtime.projection.missing-agreement');
+    const withoutAgreement = parseGameState({
+      ...state,
+      confirmedFacts: {
+        ...state.confirmedFacts,
+        [FIRST_SLICE_FACT_IDS.kongmingAgreedToServe]: false,
+      },
+    });
+
+    expect(() => projectFirstSliceView(withoutAgreement)).toThrow(
+      FIRST_SLICE_FACT_IDS.kongmingAgreedToServe,
+    );
   });
 });

@@ -233,8 +233,9 @@ export function parseDomainEvent(value: unknown): DomainEvent {
 }
 
 export interface AiCue {
-  readonly intent: string;
-  readonly visibleFactKeys: readonly string[];
+  readonly speakerId: CharacterId;
+  readonly intentId: IntentId;
+  readonly visibleFactIds: readonly FactId[];
 }
 
 export interface DomainDecision {

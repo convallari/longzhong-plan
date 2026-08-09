@@ -2,5 +2,11 @@
   "name": "@longzhong/ai-gateway",
   "version": "0.0.0",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@longzhong/contracts": "*"
+  }
 }

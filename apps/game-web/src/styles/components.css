@@ -447,3 +447,358 @@ button:disabled {
 .completion-action {
   justify-self: end;
 }
+
+/* 正式玩家册页：页面视觉、人物信息与意图确认 */
+.page-visual__cards {
+  display: grid;
+  min-width: 0;
+  align-content: end;
+  gap: 10px;
+}
+
+.media-slot {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: linear-gradient(145deg, rgb(167 185 163 / 46%), rgb(247 241 223 / 68%));
+}
+
+.media-slot--wide-10-3 {
+  aspect-ratio: 10 / 3;
+}
+
+.media-slot--portrait-2-3 {
+  aspect-ratio: 2 / 3;
+  max-height: 100%;
+}
+
+.media-slot--inset-16-9 {
+  aspect-ratio: 16 / 9;
+}
+
+.media-slot__wash {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inset: 0;
+  color: rgb(29 81 66 / 12%);
+  font-family: KaiTi, STKaiti, SimSun, serif;
+  font-size: clamp(64px, 7.5vw, 128px);
+  letter-spacing: 0.12em;
+  transform: rotate(-3deg);
+}
+
+.media-slot figcaption {
+  z-index: 1;
+  align-self: end;
+  display: grid;
+  padding: clamp(10px, 1.2vw, 18px);
+  gap: 4px;
+  background: linear-gradient(transparent, rgb(247 241 223 / 94%) 34%);
+  font-size: clamp(12px, 0.78vw, 14px);
+  line-height: 1.5;
+}
+
+.objective-card,
+.character-card {
+  position: relative;
+  z-index: 1;
+  padding: clamp(14px, 1.5vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgb(230 234 219 / 90%);
+}
+
+.objective-card h2,
+.character-card h2 {
+  margin-bottom: 7px;
+  font-size: clamp(20px, 1.45vw, 27px);
+}
+
+.objective-card p:last-child,
+.character-card p:last-child {
+  margin-bottom: 0;
+}
+
+.objective-card p:last-child {
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.character-card {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.character-card > header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.character-card > header p,
+.character-card > header h2 {
+  margin-bottom: 2px;
+}
+
+.character-seal {
+  display: grid;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border: 1px solid var(--action);
+  border-radius: 50%;
+  color: var(--action);
+  background: var(--paper);
+  font-family: KaiTi, STKaiti, SimSun, serif;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.character-identity,
+.relationship-note,
+.knowledge-boundary {
+  color: var(--muted);
+  font-size: clamp(11px, 0.74vw, 13px);
+  line-height: 1.5;
+}
+
+.relationship-note {
+  margin: 10px 0;
+}
+
+.known-facts {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.known-facts h3 {
+  margin-bottom: 6px;
+  font-size: clamp(13px, 0.88vw, 15px);
+}
+
+.known-facts ul {
+  display: grid;
+  margin: 0;
+  padding-left: 18px;
+  gap: 4px;
+  font-size: clamp(11px, 0.75vw, 13px);
+  line-height: 1.45;
+}
+
+.knowledge-boundary {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--line);
+}
+
+.choice-button {
+  display: flex;
+  align-items: center;
+}
+
+.choice-number {
+  flex: 0 0 30px;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+}
+
+.choice-copy {
+  display: grid;
+  gap: 3px;
+}
+
+.choice-button strong {
+  font-weight: 700;
+}
+
+.intent-entry,
+.intent-composer,
+.intent-options,
+.ai-waiting-stack {
+  display: grid;
+  gap: 9px;
+}
+
+.intent-composer label,
+.intent-options__label {
+  margin: 0;
+  font-weight: 700;
+}
+
+.intent-composer textarea {
+  width: 100%;
+  min-height: 76px;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  background: rgb(255 253 243 / 78%);
+}
+
+.composer-action {
+  justify-self: end;
+}
+
+.intent-options {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.intent-option {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  min-height: 48px;
+  padding: 9px 12px;
+  gap: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  background: rgb(255 253 243 / 72%);
+  text-align: left;
+}
+
+.intent-option > span {
+  grid-row: 1 / 3;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+}
+
+.intent-option small {
+  color: var(--muted);
+}
+
+.intent-option:hover {
+  border-color: var(--action);
+  background: var(--panel);
+}
+
+.intent-confirmation,
+.ai-expression,
+.ai-progress {
+  padding: clamp(15px, 1.4vw, 22px);
+  border: 1px solid var(--panel-strong);
+  border-radius: 18px;
+  background: var(--panel);
+}
+
+.intent-confirmation h3 {
+  margin-bottom: 8px;
+}
+
+.intent-confirmation blockquote {
+  margin: 12px 0;
+  padding: 14px 16px;
+  border-left: 3px solid var(--action);
+  color: var(--ink);
+  background: rgb(247 241 223 / 72%);
+  font-family: KaiTi, STKaiti, SimSun, serif;
+  font-size: clamp(18px, 1.25vw, 22px);
+  line-height: 1.55;
+}
+
+.intent-confirmation > p:last-of-type,
+.expression-notice,
+.confirmed-meaning {
+  color: var(--muted);
+  font-size: clamp(12px, 0.78vw, 14px);
+  line-height: 1.55;
+}
+
+.confirmation-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: 16px;
+  gap: 12px;
+}
+
+.ai-progress {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+}
+
+.ai-progress p {
+  margin-bottom: 0;
+}
+
+.ai-progress--inline {
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+}
+
+.progress-mark {
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--panel-strong);
+  border-top-color: var(--progress);
+  border-radius: 50%;
+  animation: progress-turn 900ms linear infinite;
+}
+
+@keyframes progress-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.expression-source {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.expression-source span {
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  background: var(--paper);
+  font-size: 12px;
+}
+
+.speaker-response {
+  margin: 12px 0;
+  padding: 14px 16px;
+  border-left: 3px solid var(--action);
+  background: rgb(247 241 223 / 72%);
+}
+
+.speaker-response strong {
+  color: var(--action);
+}
+
+.speaker-response p {
+  margin: 7px 0 0;
+  line-height: 1.65;
+}
+
+.expression-notice {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--paper-deep);
+}
+
+.expression-continue {
+  display: block;
+  margin-left: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-mark {
+    animation: none;
+    border-color: var(--progress);
+  }
+}

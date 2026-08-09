@@ -244,6 +244,18 @@ function PlayingOverlays({
   return null;
 }
 
+function usePlayingRetry(session: Session, clearDraft: () => void): () => Promise<void> {
+  return useCallback(async () => {
+    if (await session.retry()) clearDraft();
+  }, [clearDraft, session]);
+}
+
+function useDraftClassifier(session: Session, draft: string): () => void {
+  return useCallback(() => {
+    if (draft.trim().length > 0) void session.classifyDraft(draft);
+  }, [draft, session]);
+}
+
 function PlayingView({
   session,
   view,
@@ -253,19 +265,34 @@ function PlayingView({
 }) {
   const [overlay, setOverlay] = useState<PlayingOverlay>(null);
   const [draft, setDraft] = useState('');
+  const [acknowledgedAiSequence, setAcknowledgedAiSequence] = useState<number | null>(null);
   const closeOverlay = useCallback(() => setOverlay(null), []);
   const openSystem = useCallback(() => setOverlay('system'), []);
   const leaveThroughHistory = usePlayingHistoryGuard(openSystem);
-  usePlayingShortcuts(overlay, openSystem, session.busy || draft.length > 0);
-  const choose = useCallback(
+  usePlayingShortcuts(
+    overlay,
+    openSystem,
+    session.busy || draft.length > 0 || session.aiInteraction.kind !== 'idle',
+  );
+  const selectOption = useCallback(
     async (option: FirstSliceRuntimeOption) => {
-      if (await session.dispatch(option)) setDraft('');
+      if (option.kind === 'intent' && session.aiInteraction.kind === 'classifying') {
+        session.cancelAi();
+      }
+      if ((await session.selectOption(option)) && option.kind !== 'intent') setDraft('');
     },
     [session],
   );
-  const retry = useCallback(async () => {
-    if (await session.retry()) setDraft('');
+  const classifyDraft = useDraftClassifier(session, draft);
+  const confirmIntent = useCallback(async () => {
+    if (await session.confirmIntent()) setDraft('');
   }, [session]);
+  const acknowledgeAi = useCallback(() => {
+    setAcknowledgedAiSequence(view.sequence);
+    session.acknowledgeAi();
+  }, [session, view.sequence]);
+  const clearDraft = useCallback(() => setDraft(''), []);
+  const retry = usePlayingRetry(session, clearDraft);
   const returnToDirectory = useCallback(() => {
     void leaveThroughHistory(session.returnToDirectory);
   }, [leaveThroughHistory, session]);
@@ -276,9 +303,21 @@ function PlayingView({
         busy={session.busy}
         message={session.message}
         retryAvailable={session.retryAvailable}
+        aiCapability={session.aiCapability}
+        aiInteraction={session.aiInteraction}
+        suppressRecentFeedback={
+          acknowledgedAiSequence === view.sequence ||
+          session.aiInteraction.kind === 'saving' ||
+          session.aiInteraction.kind === 'expressing' ||
+          session.aiInteraction.kind === 'complete'
+        }
         draft={draft}
         onDraftChange={setDraft}
-        onChoose={choose}
+        onSelectOption={selectOption}
+        onClassifyDraft={classifyDraft}
+        onConfirmIntent={() => void confirmIntent()}
+        onCancelAi={session.cancelAi}
+        onAcknowledgeAi={acknowledgeAi}
         onRetry={retry}
         onOpenDuties={() => setOverlay('duties')}
         onOpenRecap={() => setOverlay('recap')}

@@ -1,4 +1,9 @@
-import type { AiDialogueRequest, AiDialogueResponse } from './ai';
+import type {
+  AiDialogueRequest,
+  AiDialogueStreamEvent,
+  AiIntentCandidateRequest,
+  AiIntentCandidateResponse,
+} from './ai';
 import type { SaveEnvelope } from './save';
 import type { SaveSlotId } from './ids';
 
@@ -11,7 +16,14 @@ export interface RandomSource {
 }
 
 export interface AiPort {
-  generateDialogue(request: AiDialogueRequest): Promise<AiDialogueResponse>;
+  classifyIntent(
+    request: AiIntentCandidateRequest,
+    signal?: AbortSignal,
+  ): Promise<AiIntentCandidateResponse>;
+  streamDialogue(
+    request: AiDialogueRequest,
+    signal?: AbortSignal,
+  ): AsyncIterable<AiDialogueStreamEvent>;
 }
 
 export interface SavePort {

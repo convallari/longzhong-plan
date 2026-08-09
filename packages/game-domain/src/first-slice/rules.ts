@@ -1,10 +1,9 @@
 import type { ActionId, GameAction, GameState } from '@longzhong/contracts';
 
 import { commitTransition, unchangedDecision } from '../transition';
-import { ACT3_RULE_ENTRIES } from './rules-act3';
 import { ACT4_RULE_ENTRIES } from './rules-act4';
 
-const RULES = new Map([...ACT3_RULE_ENTRIES, ...ACT4_RULE_ENTRIES]);
+const RULES = new Map(ACT4_RULE_ENTRIES);
 
 export const firstSliceRuleActionIds: readonly ActionId[] = [...RULES.keys()];
 

@@ -1,20 +1,25 @@
 import { FIRST_SLICE_CONTENT_VERSION } from '@longzhong/chapter-content';
 import {
+  AI_INTENT_CONTRACT_VERSION,
   migrateSaveEnvelope,
+  parseAiIntentCandidateRequest,
   parseGameAction,
   parseSaveEnvelope,
   stableId,
   type Clock,
+  type AiIntentCandidateRequest,
   type GameAction,
   type SaveEnvelope,
   type SavePort,
   type SaveSlotId,
 } from '@longzhong/contracts';
 import { createFirstSliceInitialState, decideFirstSliceAction } from '@longzhong/game-domain';
+import { FIRST_SLICE_FACT_IDS } from '@longzhong/game-domain';
 
 import { projectFirstSliceView } from './presentation';
 import type {
   FirstSliceDispatchResult,
+  FirstSliceAiExpression,
   FirstSliceRuntimeView,
   FirstSliceSaveSlotSummary,
 } from './types';
@@ -50,6 +55,48 @@ export class FirstSliceRuntime {
   snapshot(): FirstSliceRuntimeView {
     if (this.envelope === null) throw new Error('First-slice runtime has not loaded a save');
     return projectFirstSliceView(this.envelope.state);
+  }
+
+  buildIntentCandidateRequest(
+    requestIdInput: unknown,
+    playerText: string,
+  ): AiIntentCandidateRequest {
+    if (this.envelope === null) throw new Error('First-slice runtime has not loaded a save');
+    const state = this.envelope.state;
+    const view = projectFirstSliceView(this.envelope.state);
+    const allowedIntents = view.options.flatMap((option) =>
+      option.kind === 'intent' && option.selectionId !== null
+        ? [
+            {
+              intentId: stableId.intent(option.selectionId),
+              label: option.label,
+              description: option.summary ?? option.label,
+            },
+          ]
+        : [],
+    );
+    if (allowedIntents.length === 0 || view.freeText === null) {
+      throw new Error('The current first-slice scene does not accept AI intent classification');
+    }
+    const visibleFacts = [
+      FIRST_SLICE_FACT_IDS.fireThreatRestrainedByGuanyu,
+      FIRST_SLICE_FACT_IDS.noFire,
+    ].map((factId) => {
+      const value = state.confirmedFacts[factId];
+      if (value === undefined) throw new Error(`AI intent context requires ${factId}`);
+      return { key: factId, value, disclosure: 'confirmed_result' as const };
+    });
+    return parseAiIntentCandidateRequest({
+      contractVersion: AI_INTENT_CONTRACT_VERSION,
+      requestId: stableId.request(requestIdInput),
+      chapterId: state.chapterId,
+      actId: state.actId,
+      sceneId: state.sceneId,
+      speakerId: 'zhang-fei',
+      playerText,
+      allowedIntents,
+      visibleFacts,
+    });
   }
 
   async startNew(slotIdInput: unknown): Promise<FirstSliceRuntimeView> {
@@ -126,6 +173,7 @@ export class FirstSliceRuntime {
         status: decision.accepted ? 'already_applied' : 'rejected',
         view: previousView,
         savedAtMs: null,
+        aiExpression: null,
       };
     }
     if (!('actionId' in action)) {
@@ -151,6 +199,38 @@ export class FirstSliceRuntime {
       status: 'applied',
       view: nextView,
       savedAtMs: now,
+      aiExpression:
+        decision.aiCue === null
+          ? null
+          : this.expressionFromCue(decision.aiCue, this.envelope.state, previousView),
+    };
+  }
+
+  private expressionFromCue(
+    cue: NonNullable<ReturnType<typeof decideFirstSliceAction>['aiCue']>,
+    state: SaveEnvelope['state'],
+    previousView: FirstSliceRuntimeView,
+  ): FirstSliceAiExpression {
+    const visibleFacts = cue.visibleFactIds.map((factId) => {
+      const value = state.confirmedFacts[factId];
+      if (value === undefined) throw new Error(`AI expression context requires ${factId}`);
+      return {
+        key: factId,
+        value,
+        disclosure:
+          factId === FIRST_SLICE_FACT_IDS.confirmedZhangfeiIntent
+            ? ('player_supplied' as const)
+            : ('confirmed_result' as const),
+      };
+    });
+    return {
+      chapterId: state.chapterId,
+      actId: state.actId,
+      sceneId: previousView.sceneId,
+      speakerId: cue.speakerId,
+      intentId: cue.intentId,
+      visibleFacts,
+      maxCharacters: 140,
     };
   }
 

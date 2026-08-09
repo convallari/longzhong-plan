@@ -1,6 +1,7 @@
 import type {
   ActionId,
   ActId,
+  AssetId,
   ChapterId,
   DutyId,
   FactId,
@@ -12,12 +13,16 @@ import type {
 type Brand<T, Name extends string> = T & { readonly __brand: Name };
 
 export const CONTENT_BUNDLE_SCHEMA_VERSION = 2 as const;
-export const CONTENT_PRESENTATION_SCHEMA_VERSION = 1 as const;
+export const CONTENT_PRESENTATION_SCHEMA_VERSION = 2 as const;
 export const CONTENT_LINE_KINDS = ['dialogue', 'narration', 'system', 'thought'] as const;
 export const CONTENT_OPTION_KINDS = ['action', 'intent', 'material', 'procedure'] as const;
+export const CONTENT_PAGE_TEMPLATES = ['opening', 'narrative', 'dialogue', 'report'] as const;
+export const CONTENT_MEDIA_ASPECT_RATIOS = ['wide-10-3', 'portrait-2-3', 'inset-16-9'] as const;
 
 export type ContentLineKind = (typeof CONTENT_LINE_KINDS)[number];
 export type ContentOptionKind = (typeof CONTENT_OPTION_KINDS)[number];
+export type ContentPageTemplate = (typeof CONTENT_PAGE_TEMPLATES)[number];
+export type ContentMediaAspectRatio = (typeof CONTENT_MEDIA_ASPECT_RATIOS)[number];
 export type ContentLineId = Brand<string, 'ContentLineId'>;
 export type ContentSpeakerId = Brand<string, 'ContentSpeakerId'>;
 export type ContentChoiceSetId = Brand<string, 'ContentChoiceSetId'>;
@@ -50,6 +55,26 @@ export interface ContentPresentationPhase {
   readonly choiceSetIds: readonly ContentChoiceSetId[];
   readonly variantIds: readonly ContentVariantId[];
   readonly variantSelectors: readonly ContentVariantSelector[];
+  readonly page: {
+    readonly template: ContentPageTemplate;
+    readonly progressLabel: string | null;
+    readonly media: {
+      readonly assetId: AssetId | null;
+      readonly aspectRatio: ContentMediaAspectRatio;
+      readonly altText: string;
+    } | null;
+    readonly objective: {
+      readonly label: string;
+      readonly summary: string;
+    } | null;
+    readonly character: {
+      readonly speakerId: ContentSpeakerId;
+      readonly surfaceIdentity: string;
+      readonly relationshipText: string;
+      readonly knownItems: readonly string[];
+      readonly knowledgeBoundary: string | null;
+    } | null;
+  };
 }
 
 export interface ContentPresentationManifest {

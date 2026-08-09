@@ -1,6 +1,7 @@
-import type { ActId, ChapterId, CharacterId, RequestId, SceneId } from './ids';
+import type { ActId, ChapterId, CharacterId, FactId, IntentId, RequestId, SceneId } from './ids';
 import { stableId } from './ids';
 import type { JsonValue } from './json';
+import { parseJsonValue } from './json';
 import {
   assertExactKeys,
   readArray,
@@ -10,15 +11,46 @@ import {
   readString,
 } from './validation';
 
-export const AI_DIALOGUE_CONTRACT_VERSION = 1 as const;
+export const AI_INTENT_CONTRACT_VERSION = 1 as const;
+export const AI_DIALOGUE_CONTRACT_VERSION = 2 as const;
 export const AI_EMOTIONS = ['neutral', 'warm', 'firm', 'concerned', 'surprised'] as const;
+export const AI_CONFIDENCE_LEVELS = ['low', 'medium', 'high'] as const;
+export const AI_FACT_DISCLOSURES = ['public', 'player_supplied', 'confirmed_result'] as const;
+export const MAX_AI_PLAYER_TEXT_LENGTH = 280;
 
 export type AiEmotion = (typeof AI_EMOTIONS)[number];
+export type AiConfidence = (typeof AI_CONFIDENCE_LEVELS)[number];
+export type AiFactDisclosure = (typeof AI_FACT_DISCLOSURES)[number];
 
 export interface AiVisibleFact {
-  readonly key: string;
+  readonly key: FactId;
   readonly value: JsonValue;
-  readonly disclosure: 'public' | 'player_supplied' | 'confirmed_result';
+  readonly disclosure: AiFactDisclosure;
+}
+
+export interface AiAllowedIntent {
+  readonly intentId: IntentId;
+  readonly label: string;
+  readonly description: string;
+}
+
+export interface AiIntentCandidateRequest {
+  readonly contractVersion: typeof AI_INTENT_CONTRACT_VERSION;
+  readonly requestId: RequestId;
+  readonly chapterId: ChapterId;
+  readonly actId: ActId;
+  readonly sceneId: SceneId;
+  readonly speakerId: CharacterId;
+  readonly playerText: string;
+  readonly allowedIntents: readonly AiAllowedIntent[];
+  readonly visibleFacts: readonly AiVisibleFact[];
+}
+
+export interface AiIntentCandidateResponse {
+  readonly contractVersion: typeof AI_INTENT_CONTRACT_VERSION;
+  readonly requestId: RequestId;
+  readonly candidateIntentId: IntentId | null;
+  readonly confidence: AiConfidence;
 }
 
 export interface AiDialogueRequest {
@@ -28,7 +60,7 @@ export interface AiDialogueRequest {
   readonly actId: ActId;
   readonly sceneId: SceneId;
   readonly speakerId: CharacterId;
-  readonly intent: string;
+  readonly intentId: IntentId;
   readonly visibleFacts: readonly AiVisibleFact[];
   readonly playerText?: string;
   readonly maxCharacters: number;
@@ -38,59 +70,289 @@ export interface AiDialogueLine {
   readonly speakerId: CharacterId;
   readonly text: string;
   readonly emotion: AiEmotion;
+  readonly citedFactIds: readonly FactId[];
 }
 
 export interface AiDialogueResponse {
   readonly contractVersion: typeof AI_DIALOGUE_CONTRACT_VERSION;
   readonly requestId: RequestId;
-  readonly lines: readonly AiDialogueLine[];
-  readonly transitionText?: string;
+  readonly line: AiDialogueLine;
 }
 
-function parseLine(value: unknown, index: number): AiDialogueLine {
-  const context = `AiDialogueResponse.lines[${index}]`;
-  const object = readObject(value, context);
-  assertExactKeys(object, ['speakerId', 'text', 'emotion'], context);
+export type AiDialogueStreamEvent =
+  | {
+      readonly contractVersion: typeof AI_DIALOGUE_CONTRACT_VERSION;
+      readonly type: 'start';
+      readonly requestId: RequestId;
+    }
+  | {
+      readonly contractVersion: typeof AI_DIALOGUE_CONTRACT_VERSION;
+      readonly type: 'text_delta';
+      readonly requestId: RequestId;
+      readonly text: string;
+    }
+  | {
+      readonly contractVersion: typeof AI_DIALOGUE_CONTRACT_VERSION;
+      readonly type: 'complete';
+      readonly requestId: RequestId;
+      readonly response: AiDialogueResponse;
+    };
 
+function assertUnique(values: readonly string[], context: string): void {
+  if (new Set(values).size !== values.length) {
+    throw new TypeError(`${context} must not contain duplicate IDs`);
+  }
+}
+
+function parseVisibleFact(value: unknown, index: number, contextRoot: string): AiVisibleFact {
+  const context = `${contextRoot}[${index}]`;
+  const object = readObject(value, context);
+  assertExactKeys(object, ['key', 'value', 'disclosure'], context);
+  return {
+    key: stableId.fact(object.key),
+    value: parseJsonValue(object.value, `${context}.value`),
+    disclosure: readEnum(object.disclosure, AI_FACT_DISCLOSURES, `${context}.disclosure`),
+  };
+}
+
+function parseVisibleFacts(value: unknown, context: string): readonly AiVisibleFact[] {
+  const facts = readArray(value, context, { maxLength: 32 }).map((item, index) =>
+    parseVisibleFact(item, index, context),
+  );
+  assertUnique(
+    facts.map((fact) => fact.key),
+    context,
+  );
+  return facts;
+}
+
+function parseLocation(object: Record<string, unknown>, context: string) {
+  return {
+    requestId: stableId.request(object.requestId),
+    chapterId: stableId.chapter(object.chapterId),
+    actId: stableId.act(object.actId),
+    sceneId: stableId.scene(object.sceneId),
+    speakerId: stableId.character(object.speakerId),
+    visibleFacts: parseVisibleFacts(object.visibleFacts, `${context}.visibleFacts`),
+  };
+}
+
+function parseAllowedIntent(value: unknown, index: number): AiAllowedIntent {
+  const context = `AiIntentCandidateRequest.allowedIntents[${index}]`;
+  const object = readObject(value, context);
+  assertExactKeys(object, ['intentId', 'label', 'description'], context);
+  return {
+    intentId: stableId.intent(object.intentId),
+    label: readString(object.label, `${context}.label`, { minLength: 1, maxLength: 80 }),
+    description: readString(object.description, `${context}.description`, {
+      minLength: 1,
+      maxLength: 240,
+    }),
+  };
+}
+
+export function parseAiIntentCandidateRequest(value: unknown): AiIntentCandidateRequest {
+  const context = 'AiIntentCandidateRequest';
+  const object = readObject(value, context);
+  assertExactKeys(
+    object,
+    [
+      'contractVersion',
+      'requestId',
+      'chapterId',
+      'actId',
+      'sceneId',
+      'speakerId',
+      'playerText',
+      'allowedIntents',
+      'visibleFacts',
+    ],
+    context,
+  );
+  const version = readInteger(object.contractVersion, `${context}.contractVersion`);
+  if (version !== AI_INTENT_CONTRACT_VERSION) {
+    throw new RangeError(`Unsupported ${context} contract version: ${version}`);
+  }
+  const allowedIntents = readArray(object.allowedIntents, `${context}.allowedIntents`, {
+    minLength: 1,
+    maxLength: 8,
+  }).map(parseAllowedIntent);
+  assertUnique(
+    allowedIntents.map((intent) => intent.intentId),
+    `${context}.allowedIntents`,
+  );
+  return {
+    contractVersion: AI_INTENT_CONTRACT_VERSION,
+    ...parseLocation(object, context),
+    playerText: readString(object.playerText, `${context}.playerText`, {
+      minLength: 1,
+      maxLength: MAX_AI_PLAYER_TEXT_LENGTH,
+    }),
+    allowedIntents,
+  };
+}
+
+export function parseAiIntentCandidateResponse(value: unknown): AiIntentCandidateResponse {
+  const context = 'AiIntentCandidateResponse';
+  const object = readObject(value, context);
+  assertExactKeys(
+    object,
+    ['contractVersion', 'requestId', 'candidateIntentId', 'confidence'],
+    context,
+  );
+  const version = readInteger(object.contractVersion, `${context}.contractVersion`);
+  if (version !== AI_INTENT_CONTRACT_VERSION) {
+    throw new RangeError(`Unsupported ${context} contract version: ${version}`);
+  }
+  return {
+    contractVersion: AI_INTENT_CONTRACT_VERSION,
+    requestId: stableId.request(object.requestId),
+    candidateIntentId:
+      object.candidateIntentId === null ? null : stableId.intent(object.candidateIntentId),
+    confidence: readEnum(object.confidence, AI_CONFIDENCE_LEVELS, `${context}.confidence`),
+  };
+}
+
+export function assertAiIntentCandidateAllowed(
+  request: AiIntentCandidateRequest,
+  response: AiIntentCandidateResponse,
+): AiIntentCandidateResponse {
+  if (response.requestId !== request.requestId) {
+    throw new TypeError('AI intent response requestId does not match the request');
+  }
+  if (
+    response.candidateIntentId !== null &&
+    !request.allowedIntents.some((intent) => intent.intentId === response.candidateIntentId)
+  ) {
+    throw new TypeError(`AI intent candidate ${response.candidateIntentId} is not allowed`);
+  }
+  return response;
+}
+
+export function parseAiDialogueRequest(value: unknown): AiDialogueRequest {
+  const context = 'AiDialogueRequest';
+  const object = readObject(value, context);
+  assertExactKeys(
+    object,
+    [
+      'contractVersion',
+      'requestId',
+      'chapterId',
+      'actId',
+      'sceneId',
+      'speakerId',
+      'intentId',
+      'visibleFacts',
+      'playerText',
+      'maxCharacters',
+    ],
+    context,
+  );
+  const version = readInteger(object.contractVersion, `${context}.contractVersion`);
+  if (version !== AI_DIALOGUE_CONTRACT_VERSION) {
+    throw new RangeError(`Unsupported ${context} contract version: ${version}`);
+  }
+  const base = {
+    contractVersion: AI_DIALOGUE_CONTRACT_VERSION,
+    ...parseLocation(object, context),
+    intentId: stableId.intent(object.intentId),
+    maxCharacters: readInteger(object.maxCharacters, `${context}.maxCharacters`, {
+      min: 40,
+      max: 800,
+    }),
+  };
+  if (object.playerText === undefined) return base;
+  return {
+    ...base,
+    playerText: readString(object.playerText, `${context}.playerText`, {
+      minLength: 1,
+      maxLength: MAX_AI_PLAYER_TEXT_LENGTH,
+    }),
+  };
+}
+
+function parseDialogueLine(value: unknown): AiDialogueLine {
+  const context = 'AiDialogueResponse.line';
+  const object = readObject(value, context);
+  assertExactKeys(object, ['speakerId', 'text', 'emotion', 'citedFactIds'], context);
+  const citedFactIds = readArray(object.citedFactIds, `${context}.citedFactIds`, {
+    maxLength: 16,
+  }).map(stableId.fact);
+  assertUnique(citedFactIds, `${context}.citedFactIds`);
   return {
     speakerId: stableId.character(object.speakerId),
     text: readString(object.text, `${context}.text`, { minLength: 1, maxLength: 800 }),
     emotion: readEnum(object.emotion, AI_EMOTIONS, `${context}.emotion`),
+    citedFactIds,
   };
 }
 
 export function parseAiDialogueResponse(value: unknown): AiDialogueResponse {
-  const object = readObject(value, 'AiDialogueResponse');
-  assertExactKeys(
-    object,
-    ['contractVersion', 'requestId', 'lines', 'transitionText'],
-    'AiDialogueResponse',
-  );
-
-  const version = readInteger(object.contractVersion, 'AiDialogueResponse.contractVersion');
+  const context = 'AiDialogueResponse';
+  const object = readObject(value, context);
+  assertExactKeys(object, ['contractVersion', 'requestId', 'line'], context);
+  const version = readInteger(object.contractVersion, `${context}.contractVersion`);
   if (version !== AI_DIALOGUE_CONTRACT_VERSION) {
-    throw new RangeError(`Unsupported AiDialogueResponse contract version: ${version}`);
+    throw new RangeError(`Unsupported ${context} contract version: ${version}`);
   }
-
-  const lines = readArray(object.lines, 'AiDialogueResponse.lines', {
-    minLength: 1,
-    maxLength: 6,
-  }).map(parseLine);
-  const base = {
+  return {
     contractVersion: AI_DIALOGUE_CONTRACT_VERSION,
     requestId: stableId.request(object.requestId),
-    lines,
+    line: parseDialogueLine(object.line),
   };
+}
 
-  if (object.transitionText === undefined) {
-    return base;
+export function assertAiDialogueResponseMatchesRequest(
+  request: AiDialogueRequest,
+  response: AiDialogueResponse,
+): AiDialogueResponse {
+  if (response.requestId !== request.requestId) {
+    throw new TypeError('AI dialogue response requestId does not match the request');
   }
+  if (response.line.speakerId !== request.speakerId) {
+    throw new TypeError('AI dialogue response speaker does not match the request');
+  }
+  if (response.line.text.length > request.maxCharacters) {
+    throw new RangeError('AI dialogue response exceeds request maxCharacters');
+  }
+  const visibleFactIds = new Set(request.visibleFacts.map((fact) => fact.key));
+  if (response.line.citedFactIds.some((factId) => !visibleFactIds.has(factId))) {
+    throw new TypeError('AI dialogue response cites facts outside the request visible facts');
+  }
+  return response;
+}
 
+export function parseAiDialogueStreamEvent(value: unknown): AiDialogueStreamEvent {
+  const context = 'AiDialogueStreamEvent';
+  const object = readObject(value, context);
+  const type = readEnum(
+    object.type,
+    ['start', 'text_delta', 'complete'] as const,
+    `${context}.type`,
+  );
+  const version = readInteger(object.contractVersion, `${context}.contractVersion`);
+  if (version !== AI_DIALOGUE_CONTRACT_VERSION) {
+    throw new RangeError(`Unsupported ${context} contract version: ${version}`);
+  }
+  const requestId = stableId.request(object.requestId);
+  if (type === 'start') {
+    assertExactKeys(object, ['contractVersion', 'type', 'requestId'], context);
+    return { contractVersion: AI_DIALOGUE_CONTRACT_VERSION, type, requestId };
+  }
+  if (type === 'text_delta') {
+    assertExactKeys(object, ['contractVersion', 'type', 'requestId', 'text'], context);
+    return {
+      contractVersion: AI_DIALOGUE_CONTRACT_VERSION,
+      type,
+      requestId,
+      text: readString(object.text, `${context}.text`, { minLength: 1, maxLength: 160 }),
+    };
+  }
+  assertExactKeys(object, ['contractVersion', 'type', 'requestId', 'response'], context);
   return {
-    ...base,
-    transitionText: readString(object.transitionText, 'AiDialogueResponse.transitionText', {
-      minLength: 1,
-      maxLength: 1_200,
-    }),
+    contractVersion: AI_DIALOGUE_CONTRACT_VERSION,
+    type,
+    requestId,
+    response: parseAiDialogueResponse(object.response),
   };
 }
