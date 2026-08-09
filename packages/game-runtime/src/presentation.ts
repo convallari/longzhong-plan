@@ -322,11 +322,20 @@ function interactionFor(
       : FIRST_VERTICAL_SLICE_CONTENT.speakers.find((entry) => entry.speakerId === speakerId);
   const freeTextAvailable =
     phase.interactionWindow.freeText && options.some((option) => option.kind !== 'continue');
+  const naturalModes = [
+    phase.interactionWindow.modes.includes('ask') ? '想问的话' : null,
+    phase.interactionWindow.modes.includes('speak') ? '想说的话' : null,
+    phase.interactionWindow.modes.includes('act') ? '准备采取的行动' : null,
+    phase.interactionWindow.modes.includes('observe') ? '想仔细观察的地方' : null,
+  ].filter((mode): mode is string => mode !== null);
   return {
     modes: phase.interactionWindow.modes,
     participation: phase.interactionWindow.participation,
     freeText: freeTextAvailable
-      ? { maxLength: MAX_AI_PLAYER_TEXT_LENGTH, prompt: '也可以用自己的话说或做。' }
+      ? {
+          maxLength: MAX_AI_PLAYER_TEXT_LENGTH,
+          prompt: `写下${naturalModes.join('、')}；人物会先复述理解，再让它真正发生。`,
+        }
       : null,
     respondingCharacterName: speaker?.displayName ?? null,
   };

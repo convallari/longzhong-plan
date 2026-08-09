@@ -301,13 +301,6 @@
   padding: 5% 0 0 12%;
 }
 
-.opening-layout .objective-margin {
-  align-self: start;
-  grid-column: 2;
-  grid-row: 2;
-  margin: 5% 0 0 12%;
-}
-
 .opening-layout .objective-card {
   border-left: 7px solid var(--leaf);
 }
@@ -660,7 +653,6 @@
   .opening-layout .media-slot,
   .opening-story,
   .opening-layout .page-visual__cards,
-  .opening-layout .objective-margin,
   .opening-actions {
     grid-column: 1;
     grid-row: auto;

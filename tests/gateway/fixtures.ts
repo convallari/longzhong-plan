@@ -59,7 +59,7 @@ export function interactionPayload(overrides: Record<string, unknown> = {}) {
 
 export function dialoguePayload(overrides: Record<string, unknown> = {}) {
   return {
-    contractVersion: 4,
+    contractVersion: 5,
     requestId: 'request.gateway.dialogue.001',
     chapterId: 'longzhong',
     actId: 'act.longzhong.third-visit',
@@ -83,7 +83,7 @@ export function dialoguePayload(overrides: Record<string, unknown> = {}) {
 
 export function dialogueResponse(overrides: Record<string, unknown> = {}) {
   return {
-    contractVersion: 4,
+    contractVersion: 5,
     requestId: 'request.gateway.dialogue.001',
     line: {
       speakerId: 'zhang-fei',
@@ -91,6 +91,8 @@ export function dialogueResponse(overrides: Record<string, unknown> = {}) {
       emotion: 'firm',
       citedFactIds: ['fact.act4.confirmed-zhangfei-intent'],
     },
+    observableReaction: '张飞把目光压在你身上，神色仍硬。',
+    transitionText: '他朝外侧人马一抬下巴，等你把话落到行动。',
     ...overrides,
   };
 }
@@ -126,7 +128,7 @@ export class DeterministicProvider implements AiGatewayProvider {
   dialogueImplementation: (request: AiDialogueRequest, signal: AbortSignal) => Promise<unknown> =
     async (request) =>
       ({
-        contractVersion: 4,
+        contractVersion: 5,
         requestId: request.requestId,
         line: {
           speakerId: request.speakerId,
@@ -134,6 +136,8 @@ export class DeterministicProvider implements AiGatewayProvider {
           emotion: 'firm',
           citedFactIds: request.visibleFacts.map((fact) => fact.key),
         },
+        observableReaction: '张飞抱起双臂，目光仍停在这名亲卫身上。',
+        transitionText: '他朝人马聚集处一抬下巴，等着看下一步。',
       }) satisfies AiDialogueResponse;
 
   async classifyInteraction(

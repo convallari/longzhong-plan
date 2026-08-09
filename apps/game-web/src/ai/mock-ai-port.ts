@@ -67,6 +67,18 @@ function replyFor(candidateId: InteractionCandidateId): string {
   return '话俺听见了。先把眼前的事做稳，再看你是不是说到做到。';
 }
 
+function reactionFor(speakerId: AiDialogueRequest['speakerId']): string {
+  return speakerId === 'liu-bei'
+    ? '刘备放慢半步，回头看向牵着空鞍的你，神色温和而认真。'
+    : '张飞抱起双臂，目光仍停在你身上，像是在掂量这句话。';
+}
+
+function transitionFor(speakerId: AiDialogueRequest['speakerId']): string {
+  return speakerId === 'liu-bei'
+    ? '山路仍向前延伸，队伍的脚步没有停下。'
+    : '他朝外侧的人马一抬下巴，等你把话落到行动。';
+}
+
 export class MockAiPort implements AiPort {
   async classifyInteraction(
     requestInput: AiInteractionCandidateRequest,
@@ -99,6 +111,8 @@ export class MockAiPort implements AiPort {
         emotion: 'firm',
         citedFactIds: [],
       },
+      observableReaction: reactionFor(request.speakerId),
+      transitionText: transitionFor(request.speakerId),
     });
     yield {
       contractVersion: AI_DIALOGUE_CONTRACT_VERSION,

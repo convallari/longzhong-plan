@@ -62,6 +62,8 @@ describe('DeepSeek gateway provider', () => {
         text: '命令俺听见了。且看你把眼前差事做稳。',
         emotion: 'firm',
         citedFactIds: ['fact.act4.confirmed-zhangfei-intent'],
+        observableReaction: '张飞抱起双臂，目光仍停在你身上。',
+        transitionText: '他朝外侧人马一抬下巴。',
       });
     });
     const request = parseAiDialogueRequest(dialoguePayload());
@@ -71,12 +73,13 @@ describe('DeepSeek gateway provider', () => {
     );
 
     expect(response).toMatchObject({
-      contractVersion: 4,
+      contractVersion: 5,
       requestId: request.requestId,
       line: {
         speakerId: 'zhang-fei',
         emotion: 'firm',
       },
+      observableReaction: expect.stringContaining('张飞'),
     });
   });
 

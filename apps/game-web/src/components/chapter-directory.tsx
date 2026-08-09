@@ -55,9 +55,8 @@ function SlotCard({
   return (
     <article className="slot-card">
       <div>
-        <p className="eyebrow">自动存档</p>
         <h3>{summary.sceneTitle}</h3>
-        <p>上次进度：{new Date(summary.updatedAtMs).toLocaleString('zh-CN')}</p>
+        <p>停在这里：{new Date(summary.updatedAtMs).toLocaleString('zh-CN')}</p>
       </div>
       <div className="slot-actions">
         <button
@@ -124,9 +123,9 @@ export function ChapterDirectory({
         </div>
         <div className="directory-saves" aria-label="已有进度">
           <header>
-            <p className="eyebrow">已有进度</p>
+            <p className="eyebrow">已有亲历</p>
             <h2 ref={saveListHeading} tabIndex={-1}>
-              从自动存档继续
+              继续上次亲历
             </h2>
           </header>
           {message !== null && (

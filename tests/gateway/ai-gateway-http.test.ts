@@ -54,7 +54,7 @@ describe('AI gateway HTTP success paths', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toContain('application/x-ndjson');
     expect(records[0]).toMatchObject({
-      contractVersion: 4,
+      contractVersion: 5,
       type: 'start',
       requestId: 'request.gateway.dialogue.001',
     });
@@ -65,6 +65,9 @@ describe('AI gateway HTTP success paths', () => {
       .join('');
     const complete = records.at(-1);
     expect(complete?.type === 'complete' ? complete.response.line.text : null).toBe(deltas);
+    expect(complete?.type === 'complete' ? complete.response.observableReaction : null).toContain(
+      '张飞',
+    );
     expect(records.filter((event) => event.type === 'text_delta').length).toBeGreaterThan(1);
     expect(provider.dialogueCalls).toHaveLength(1);
   });

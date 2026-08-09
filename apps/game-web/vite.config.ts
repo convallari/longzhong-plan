@@ -33,7 +33,7 @@ export default defineConfig(({ mode }) => ({
     ),
   },
   build: {
-    outDir: '../../dist/game-web',
+    outDir: mode === 'preview' ? '../../dist/game-web-preview' : '../../dist/game-web',
     emptyOutDir: true,
     sourcemap: false,
   },

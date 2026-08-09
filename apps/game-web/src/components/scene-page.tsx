@@ -5,6 +5,7 @@ import type { GameWebAiInteraction } from '../use-game-web-session';
 import { AiDialogue } from './ai-dialogue';
 import { BookFrame } from './book-frame';
 import { PageVisual } from './page-visual';
+import { visiblePageTurns } from './player-interaction-policy';
 import { SceneLines } from './scene-lines';
 
 interface ScenePageProps {
@@ -106,6 +107,15 @@ function ActionDock(props: ScenePageProps) {
   return (
     <div className={`action-dock action-dock--${props.view.page.template}`}>
       <SaveError {...props} />
+      {hasInteraction &&
+        props.view.completion === null &&
+        props.view.interaction.participation === 'required' &&
+        props.view.page.objective !== null && (
+          <p className="current-prompt">
+            <span>眼下</span>
+            {props.view.page.objective.label}
+          </p>
+        )}
       {props.view.completion !== null ? (
         <button
           className="primary-button completion-action"
@@ -138,35 +148,51 @@ function PageTurner({
   busy,
   onTurnPage,
 }: Pick<ScenePageProps, 'view' | 'busy' | 'onTurnPage'>) {
+  const turns = visiblePageTurns(view.pagination);
+  if (!turns.show) return null;
   return (
     <nav className="page-turner" aria-label="当前场景分页">
-      <button
-        className="page-turn page-turn--previous"
-        type="button"
-        disabled={busy || !view.pagination.canPrevious}
-        onClick={() => onTurnPage('previous')}
-      >
-        上一页
-      </button>
+      {turns.previous ? (
+        <button
+          className="page-turn page-turn--previous"
+          type="button"
+          disabled={busy}
+          onClick={() => onTurnPage('previous')}
+        >
+          上一页
+        </button>
+      ) : (
+        <span aria-hidden="true" />
+      )}
       <span>
-        {view.pagination.index + 1} / {view.pagination.count}
+        第 {view.pagination.index + 1} / {view.pagination.count} 页
       </span>
-      <button
-        className="page-turn page-turn--next"
-        type="button"
-        disabled={busy || !view.pagination.canNext}
-        onClick={() => onTurnPage('next')}
-      >
-        下一页
-      </button>
+      {turns.next ? (
+        <button
+          className="page-turn page-turn--next"
+          type="button"
+          disabled={busy}
+          onClick={() => onTurnPage('next')}
+        >
+          下一页
+        </button>
+      ) : (
+        <span aria-hidden="true" />
+      )}
     </nav>
   );
 }
 
 function OpeningSpread(props: ScenePageProps) {
+  const transientReaction =
+    props.aiInteraction.kind === 'complete' ? props.aiInteraction.observableReaction : null;
   return (
     <section className="opening-layout">
-      <PageVisual view={props.view} onOpenCharacter={props.onOpenCharacter} />
+      <PageVisual
+        view={props.view}
+        onOpenCharacter={props.onOpenCharacter}
+        transientReaction={transientReaction}
+      />
       <div className="opening-story">
         <StoryPanel view={props.view} suppressRecentFeedback={props.suppressRecentFeedback} />
       </div>
@@ -178,9 +204,15 @@ function OpeningSpread(props: ScenePageProps) {
 }
 
 function StandardSpread(props: ScenePageProps) {
+  const transientReaction =
+    props.aiInteraction.kind === 'complete' ? props.aiInteraction.observableReaction : null;
   return (
     <>
-      <PageVisual view={props.view} onOpenCharacter={props.onOpenCharacter} />
+      <PageVisual
+        view={props.view}
+        onOpenCharacter={props.onOpenCharacter}
+        transientReaction={transientReaction}
+      />
       <section className={`right-page right-page--${props.view.page.template}`}>
         <StoryPanel view={props.view} suppressRecentFeedback={props.suppressRecentFeedback} />
         <ActionDock {...props} />

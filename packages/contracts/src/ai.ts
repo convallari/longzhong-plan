@@ -34,7 +34,7 @@ import {
 
 export const AI_INTENT_CONTRACT_VERSION = 2 as const;
 export const AI_INTERACTION_CONTRACT_VERSION = 3 as const;
-export const AI_DIALOGUE_CONTRACT_VERSION = 4 as const;
+export const AI_DIALOGUE_CONTRACT_VERSION = 5 as const;
 export const AI_EMOTIONS = ['neutral', 'warm', 'firm', 'concerned', 'surprised'] as const;
 export const AI_CONFIDENCE_LEVELS = ['low', 'medium', 'high'] as const;
 export const AI_INTERACTION_CANDIDATE_KINDS = ['expression', 'question', 'action'] as const;
@@ -121,6 +121,8 @@ export interface AiDialogueResponse {
   readonly contractVersion: typeof AI_DIALOGUE_CONTRACT_VERSION;
   readonly requestId: RequestId;
   readonly line: AiDialogueLine;
+  readonly observableReaction: string;
+  readonly transitionText: string | null;
 }
 
 export type AiDialogueStreamEvent =
@@ -410,7 +412,11 @@ function parseDialogueLine(value: unknown): AiDialogueLine {
 export function parseAiDialogueResponse(value: unknown): AiDialogueResponse {
   const context = 'AiDialogueResponse';
   const object = readObject(value, context);
-  assertExactKeys(object, ['contractVersion', 'requestId', 'line'], context);
+  assertExactKeys(
+    object,
+    ['contractVersion', 'requestId', 'line', 'observableReaction', 'transitionText'],
+    context,
+  );
   const version = readInteger(object.contractVersion, `${context}.contractVersion`);
   if (version !== AI_DIALOGUE_CONTRACT_VERSION) {
     throw new RangeError(`Unsupported ${context} contract version: ${version}`);
@@ -419,6 +425,17 @@ export function parseAiDialogueResponse(value: unknown): AiDialogueResponse {
     contractVersion: AI_DIALOGUE_CONTRACT_VERSION,
     requestId: stableId.request(object.requestId),
     line: parseDialogueLine(object.line),
+    observableReaction: readString(object.observableReaction, `${context}.observableReaction`, {
+      minLength: 1,
+      maxLength: 160,
+    }),
+    transitionText:
+      object.transitionText === null
+        ? null
+        : readString(object.transitionText, `${context}.transitionText`, {
+            minLength: 1,
+            maxLength: 240,
+          }),
   };
 }
 

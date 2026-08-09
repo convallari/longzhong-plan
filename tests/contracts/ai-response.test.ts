@@ -41,7 +41,7 @@ function validCandidateRequest(): Record<string, unknown> {
 
 function validDialogueRequest(): Record<string, unknown> {
   return {
-    contractVersion: 4,
+    contractVersion: 5,
     requestId: 'request.dialogue.001',
     chapterId: 'longzhong',
     actId: 'act.longzhong.third-visit',
@@ -64,7 +64,7 @@ function validDialogueRequest(): Record<string, unknown> {
 
 function validDialogueResponse(): Record<string, unknown> {
   return {
-    contractVersion: 4,
+    contractVersion: 5,
     requestId: 'request.dialogue.001',
     line: {
       speakerId: 'zhang-fei',
@@ -72,6 +72,8 @@ function validDialogueResponse(): Record<string, unknown> {
       emotion: 'firm',
       citedFactIds: ['fact.player.claimed-future-origin'],
     },
+    observableReaction: '张飞盯了你片刻，抱臂往山道旁让开半步。',
+    transitionText: '山风掠过拴马处，他仍等着看你接下来怎样做。',
   };
 }
 
@@ -128,10 +130,12 @@ describe('AI interaction candidate contract', () => {
 });
 
 describe('AI dialogue expression contract', () => {
-  it('keeps dialogue expression-only and bounded by visible facts', () => {
+  it('keeps the generated turn expression-only and bounded by visible facts', () => {
     const request = parseAiDialogueRequest(validDialogueRequest());
     const response = parseAiDialogueResponse(validDialogueResponse());
     expect(assertAiDialogueResponseMatchesRequest(request, response).line.text).toContain('不信');
+    expect(response.observableReaction).toContain('张飞');
+    expect(response.transitionText).toContain('山风');
     expect(() =>
       parseAiDialogueResponse({ ...validDialogueResponse(), nextSceneId: 'ending' }),
     ).toThrow(/unknown fields/);
@@ -160,8 +164,14 @@ describe('AI dialogue expression contract', () => {
       /maxCharacters/,
     );
     expect(() =>
+      parseAiDialogueResponse({
+        ...validDialogueResponse(),
+        observableReaction: '长'.repeat(161),
+      }),
+    ).toThrow();
+    expect(() =>
       parseAiDialogueStreamEvent({
-        contractVersion: 4,
+        contractVersion: 5,
         type: 'text_delta',
         requestId: 'request.dialogue.001',
         text: '回应',

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import type { FirstSliceRuntimeOption, FirstSliceRuntimeView } from '@longzhong/game-runtime';
 
 import type { GameWebAiInteraction } from '../use-game-web-session';
+import { shouldLeadWithFreeText } from './player-interaction-policy';
+import { ProgressiveText } from './progressive-text';
 
 interface AiDialogueProps {
   readonly view: FirstSliceRuntimeView;
@@ -21,20 +23,30 @@ function OptionList({
   options,
   disabled,
   onSelectOption,
+  freeTextPrimary,
 }: {
   readonly options: readonly FirstSliceRuntimeOption[];
   readonly disabled: boolean;
   readonly onSelectOption: (option: FirstSliceRuntimeOption) => void;
+  readonly freeTextPrimary: boolean;
 }) {
   const [showMore, setShowMore] = useState(false);
   const suggested = options.filter((option) => option.suggested);
   const additional = options.filter((option) => !option.suggested);
   useEffect(() => setShowMore(false), [options]);
-  const visible = showMore ? [...suggested, ...additional] : suggested;
   const onlyContinue = options.every((option) => option.kind === 'continue');
+  const visible =
+    onlyContinue || !freeTextPrimary
+      ? showMore
+        ? [...suggested, ...additional]
+        : suggested
+      : showMore
+        ? [...suggested, ...additional]
+        : [];
+  const hasHiddenDirections = !onlyContinue && freeTextPrimary;
   return (
-    <div className="intent-options" aria-label="现成表达">
-      {!onlyContinue && <p className="intent-options__label">或者借一句现成话</p>}
+    <div className="intent-options" aria-label="可选回应方向">
+      {visible.length > 0 && !onlyContinue && <p className="intent-options__label">可选回应方向</p>}
       {visible.map((option) => (
         <button
           className={`intent-option intent-option--${option.kind}`}
@@ -47,7 +59,7 @@ function OptionList({
           {showMore && option.summary !== null && <small>{option.summary}</small>}
         </button>
       ))}
-      {additional.length > 0 && (
+      {(additional.length > 0 || hasHiddenDirections) && (
         <button
           className="text-button intent-options__more"
           type="button"
@@ -55,7 +67,11 @@ function OptionList({
           aria-expanded={showMore}
           onClick={() => setShowMore((current) => !current)}
         >
-          {showMore ? '收起现成说法' : `再看 ${additional.length} 种现成说法`}
+          {showMore
+            ? '收起回应方向'
+            : freeTextPrimary
+              ? '不知道怎么回应？看看可选方向'
+              : `再看 ${additional.length} 种回应方向`}
         </button>
       )}
     </div>
@@ -69,7 +85,8 @@ function DraftComposer(props: AiDialogueProps) {
   const canSubmit = !props.busy && !composing && props.draft.trim().length > 0;
   return (
     <div className="intent-composer">
-      <label htmlFor="playerDraft">我想这样回应</label>
+      <label htmlFor="playerDraft">直接介入</label>
+      <p className="intent-composer__prompt">{props.view.interaction.freeText?.prompt}</p>
       <textarea
         id="playerDraft"
         value={props.draft}
@@ -89,7 +106,7 @@ function DraftComposer(props: AiDialogueProps) {
           disabled={!canSubmit}
           onClick={props.onClassifyDraft}
         >
-          确认我的表达
+          确认我的意思
         </button>
       </div>
     </div>
@@ -137,11 +154,27 @@ function InteractionState(props: AiDialogueProps) {
   }
   if (interaction.kind === 'complete') {
     return (
-      <section className="ai-expression" aria-live="polite">
+      <section className="ai-expression">
+        <p className="visually-hidden" aria-live="polite">
+          {interaction.observableReaction} {interaction.speakerName}：{interaction.text}
+          {interaction.transitionText}
+        </p>
+        {props.view.page.character === null && (
+          <p className="ai-observable-reaction" aria-hidden="true">
+            {interaction.observableReaction}
+          </p>
+        )}
         <div className="speaker-response">
-          <strong>{interaction.speakerName}</strong>
-          <p>{interaction.text}</p>
+          <strong aria-hidden="true">{interaction.speakerName}</strong>
+          <p>
+            <ProgressiveText text={interaction.text} />
+          </p>
         </div>
+        {interaction.transitionText !== null && (
+          <p className="scene-transition" aria-hidden="true">
+            {interaction.transitionText}
+          </p>
+        )}
         <button
           className="primary-button expression-continue"
           type="button"
@@ -158,6 +191,11 @@ function InteractionState(props: AiDialogueProps) {
 export function AiDialogue(props: AiDialogueProps) {
   const active =
     props.interaction.kind !== 'idle' && props.interaction.kind !== 'classification_failed';
+  const freeTextPrimary = shouldLeadWithFreeText(
+    props.capability,
+    props.view.interaction.freeText,
+    props.view.options,
+  );
   return (
     <div className="intent-entry">
       {active ? (
@@ -174,6 +212,7 @@ export function AiDialogue(props: AiDialogueProps) {
             options={props.view.options}
             disabled={props.busy}
             onSelectOption={props.onSelectOption}
+            freeTextPrimary={freeTextPrimary}
           />
         </>
       )}

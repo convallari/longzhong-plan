@@ -127,6 +127,8 @@ class DeferredDialoguePort implements AiPort {
         contractVersion: AI_DIALOGUE_CONTRACT_VERSION,
         requestId: request.requestId,
         line: { speakerId: 'zhang-fei', text, emotion: 'firm', citedFactIds: [] },
+        observableReaction: '张飞抱着双臂，目光仍停在你身上。',
+        transitionText: '他朝人马聚集处一抬下巴。',
       }),
     };
   }
@@ -178,6 +180,7 @@ describe('game-web AI session cancellation', () => {
     expect(session.getSnapshot().aiInteraction).toMatchObject({
       kind: 'complete',
       speakerName: '张飞',
+      observableReaction: expect.any(String),
     });
     expect(session.getSnapshot().view?.sequence).toBe(4);
     const slotIds = await savePort.listSlots();

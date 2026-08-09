@@ -24,7 +24,13 @@ export type GameWebAiInteraction =
   | { readonly kind: 'candidate'; readonly confirmationText: string }
   | { readonly kind: 'saving'; readonly confirmationText: string }
   | { readonly kind: 'expressing'; readonly speakerName: string; readonly statusText: string }
-  | { readonly kind: 'complete'; readonly speakerName: string; readonly text: string }
+  | {
+      readonly kind: 'complete';
+      readonly speakerName: string;
+      readonly text: string;
+      readonly observableReaction: string;
+      readonly transitionText: string | null;
+    }
   | { readonly kind: 'classification_failed'; readonly message: string };
 
 export interface GameWebSessionSnapshot {
@@ -311,6 +317,9 @@ export class GameWebSessionModel {
       kind: 'complete',
       speakerName: line?.speakerName ?? view?.interaction.respondingCharacterName ?? '对方',
       text: line?.text ?? '对方听见了你的话，也把它记了下来。',
+      observableReaction:
+        view?.page.character?.observableReaction ?? '对方把你的话听完，没有替你补上结论。',
+      transitionText: null,
     };
   }
 
@@ -349,7 +358,13 @@ export class GameWebSessionModel {
   }
 
   private generatedInteraction(result: GeneratedExpression): GameWebAiInteraction {
-    return { kind: 'complete', speakerName: result.speakerName, text: result.text };
+    return {
+      kind: 'complete',
+      speakerName: result.speakerName,
+      text: result.text,
+      observableReaction: result.observableReaction,
+      transitionText: result.transitionText,
+    };
   }
 
   readonly cancelAi = (): void => {

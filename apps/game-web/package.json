@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build": "npm run typecheck && vite build --mode production",
     "build:preview": "npm run typecheck && vite build --mode preview",
-    "preview": "vite preview --host 127.0.0.1"
+    "preview": "vite preview --host 127.0.0.1 --outDir ../../dist/game-web-preview",
+    "preview:production": "vite preview --host 127.0.0.1 --outDir ../../dist/game-web"
   },
   "dependencies": {
     "@longzhong/config": "*",

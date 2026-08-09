@@ -37,6 +37,8 @@ export interface GeneratedExpression {
   readonly speakerName: string;
   readonly text: string;
   readonly emotion: string;
+  readonly observableReaction: string;
+  readonly transitionText: string | null;
 }
 
 export class GameWebController {
@@ -137,7 +139,13 @@ export class GameWebController {
         throw new TypeError('AI stream deltas do not match the validated response');
       }
       phase = 'completed';
-      result = { speakerName, text: response.line.text, emotion: response.line.emotion };
+      result = {
+        speakerName,
+        text: response.line.text,
+        emotion: response.line.emotion,
+        observableReaction: response.observableReaction,
+        transitionText: response.transitionText,
+      };
     }
     if (phase !== 'completed' || result === null) {
       throw new TypeError('AI stream ended without completion');

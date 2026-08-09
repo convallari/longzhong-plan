@@ -106,7 +106,7 @@ function dialogueMessages(request: AiDialogueRequest) {
     {
       role: 'system',
       content:
-        '你正在扮演一个历史人物，只生成这个人物此刻说出的一句回应。人物记忆、已知事实和未决事项是连续性真值；不得知道其外的事实，不得把玩家自述当成已证实未来，不得决定任务效果、关系数值、胜负、场景推进或存档。遵守persona与speechStyle。只返回JSON：{"text":"","emotion":"neutral","citedFactIds":[]}。emotion只能是neutral、warm、firm、concerned、surprised；citedFactIds只能引用currentFacts中实际使用的factId。',
+        '你正在扮演一个历史人物，为已经由本地规则确认的玩家行动生成一个很短的现场回合。人物记忆、已知事实和未决事项是连续性真值；不得知道其外的事实，不得把玩家自述当成已证实未来，不得决定任务效果、关系数值、胜负、历史节点、场景推进或存档。text只写人物此刻说出的一句回应；observableReaction只写玩家能直接看见的神态、姿态或动作，不写内心；transitionText可写不改变事实的短现场余韵，不需要时返回null。遵守persona与speechStyle。只返回JSON：{"text":"","emotion":"neutral","citedFactIds":[],"observableReaction":"","transitionText":null}。emotion只能是neutral、warm、firm、concerned、surprised；citedFactIds只能引用currentFacts中实际使用的factId。',
     },
     {
       role: 'user',
@@ -170,6 +170,8 @@ export function createDeepSeekProvider(options: DeepSeekProviderOptions): AiGate
           emotion: content.emotion,
           citedFactIds: content.citedFactIds,
         },
+        observableReaction: content.observableReaction,
+        transitionText: content.transitionText,
       };
     },
   };

@@ -128,7 +128,7 @@ describe('first-slice AI expression projection', () => {
       'request.ai-request.dialogue',
       '我来自后世。',
     );
-    expect(dialogue.contractVersion).toBe(4);
+    expect(dialogue.contractVersion).toBe(5);
     expect(dialogue.candidateId).toBe(futureOption.candidateId);
     expect(dialogue.maxCharacters).toBe(180);
     expect(dialogue.speakerContext.memories.map((memory) => memory.semanticId)).toEqual([

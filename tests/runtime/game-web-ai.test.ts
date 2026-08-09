@@ -53,14 +53,14 @@ function dialogueRequest() {
 
 function ndjsonRecords(request: ReturnType<typeof dialogueRequest>, finalText: string) {
   return [
-    { contractVersion: 4, type: 'start', requestId: request.requestId },
-    { contractVersion: 4, type: 'text_delta', requestId: request.requestId, text: finalText },
+    { contractVersion: 5, type: 'start', requestId: request.requestId },
+    { contractVersion: 5, type: 'text_delta', requestId: request.requestId, text: finalText },
     {
-      contractVersion: 4,
+      contractVersion: 5,
       type: 'complete',
       requestId: request.requestId,
       response: {
-        contractVersion: 4,
+        contractVersion: 5,
         requestId: request.requestId,
         line: {
           speakerId: 'zhang-fei',
@@ -68,6 +68,8 @@ function ndjsonRecords(request: ReturnType<typeof dialogueRequest>, finalText: s
           emotion: 'firm',
           citedFactIds: [],
         },
+        observableReaction: '张飞抱起双臂，仍盯着你。',
+        transitionText: '他朝外侧空地一抬下巴。',
       },
     },
   ];
@@ -109,7 +111,7 @@ describe('game-web AI adapters', () => {
     const request = dialogueRequest();
     const records = ndjsonRecords(request, '乙');
     records[1] = {
-      contractVersion: 4,
+      contractVersion: 5,
       type: 'text_delta',
       requestId: request.requestId,
       text: '甲',
@@ -159,6 +161,7 @@ describe('game-web free interaction ordering', () => {
       candidate?.playerText,
     );
     expect(generated.text.length).toBeGreaterThan(0);
+    expect(generated.observableReaction.length).toBeGreaterThan(0);
     const slot = (await savePort.listSlots())[0]!;
     const saved = await savePort.read(slot);
     expect(question.view.sceneId).toBe('scene.act4.zhangfei-question');
