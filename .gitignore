@@ -8,6 +8,7 @@ output/playwright/
 artifacts/
 .cache/
 .runtime/
+.local/
 .work/
 
 .env

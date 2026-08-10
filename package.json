@@ -15,6 +15,8 @@
   "scripts": {
     "dev:game-web": "npm run dev --workspace @longzhong/game-web",
     "dev:ai-gateway": "tsx tools/run-ai-gateway.ts",
+    "dev:act3-live": "tsx tools/run-act3-live.ts",
+    "ai:config:import": "tsx tools/import-local-ai-config.ts",
     "build:game-web": "npm run build --workspace @longzhong/game-web",
     "build:game-web:preview": "npm run build:preview --workspace @longzhong/game-web",
     "dev:ui-graybox": "npm run dev --workspace @longzhong/dev-studio",
