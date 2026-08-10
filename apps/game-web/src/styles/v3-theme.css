@@ -155,7 +155,9 @@ h2,
 }
 
 .scene-heading .scene-title {
+  font-family: var(--font-display);
   font-size: clamp(38px, 4.1vw, 68px);
+  font-weight: 400;
   letter-spacing: 0.03em;
 }
 

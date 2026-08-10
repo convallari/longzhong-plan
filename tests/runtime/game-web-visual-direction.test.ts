@@ -96,6 +96,7 @@ describe('game-web V3 reading layout and component constraints', () => {
   it('loads the official local display font with its license while leaving body copy quiet', () => {
     const tokens = source('apps/game-web/src/styles/tokens.css');
     const components = source('apps/game-web/src/styles/components.css');
+    const theme = source('apps/game-web/src/styles/v3-theme.css');
     const license = source('apps/game-web/src/assets/fonts/OFL-1.1.txt');
     const font = statSync('apps/game-web/src/assets/fonts/SmileySans-Oblique.woff2');
     expect(font.size).toBe(1_150_924);
@@ -104,6 +105,9 @@ describe('game-web V3 reading layout and component constraints', () => {
     expect(tokens).toContain("url('../assets/fonts/SmileySans-Oblique.woff2')");
     expect(tokens).toContain('font-display: swap');
     expect(components).toMatch(/\.scene-line\s*{[^}]*font-family:\s*var\(--font-text\)/s);
+    expect(theme).toMatch(
+      /\.scene-heading \.scene-title\s*{[^}]*font-family:\s*var\(--font-display\);[^}]*font-weight:\s*400;/s,
+    );
   });
 });
 
