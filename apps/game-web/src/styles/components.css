@@ -250,6 +250,85 @@ button:disabled {
   gap: 13px;
 }
 
+.scene-sidebar {
+  color: #56483c;
+  background: linear-gradient(90deg, rgb(244 185 72 / 10%), transparent 76%);
+  border-right: 1px solid rgb(110 80 51 / 18%);
+  scrollbar-color: rgb(218 177 116 / 66%) transparent;
+}
+
+.scene-sidebar__position {
+  width: fit-content;
+  margin: 0 0 clamp(12px, 1.2vw, 18px);
+  padding: 0.12em 0.48em 0.08em;
+  border-radius: 4px 10px 5px 8px;
+  color: #604735;
+  background: rgb(243 185 66 / 38%);
+  font-family: var(--font-display);
+  font-size: clamp(13px, 0.9vw, 16px);
+  line-height: 1.35;
+}
+
+.scene-sidebar__section {
+  display: grid;
+  padding: clamp(10px, 1vw, 14px) 0;
+  gap: 5px;
+  border-top: 1px dashed rgb(102 73 47 / 18%);
+}
+
+.scene-sidebar__section:first-of-type {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.scene-sidebar__section > span {
+  color: #8a7561;
+  font-size: clamp(10px, 0.72vw, 12px);
+  letter-spacing: 0.08em;
+}
+
+.scene-sidebar__section > p,
+.scene-sidebar__section > strong {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-text);
+  font-size: clamp(13px, 0.95vw, 16px);
+  line-height: 1.65;
+}
+
+.scene-sidebar__section .eyebrow {
+  width: fit-content;
+  padding: 0;
+  color: #8a6238;
+  background: transparent;
+  font-family: var(--font-display);
+  font-size: clamp(14px, 1vw, 18px);
+  letter-spacing: 0.05em;
+  transform: none;
+}
+
+.scene-sidebar__person strong {
+  color: #b9473b;
+  font-family: var(--font-display);
+  font-size: clamp(17px, 1.25vw, 22px);
+  font-weight: 400;
+}
+
+.scene-sidebar__person button {
+  justify-self: start;
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1px solid currentcolor;
+  color: #6a5a4c;
+  background: transparent;
+  font-size: var(--type-meta);
+}
+
+.scene-sidebar__duty {
+  border-left: 3px solid rgb(128 170 92 / 58%);
+  padding-left: 9px;
+}
+
 .scene-timeline {
   display: grid;
   gap: clamp(12px, 1.25vw, 20px);
@@ -381,6 +460,16 @@ button:disabled {
 
 .live-scene-turn .expression-continue {
   margin-top: 8px;
+}
+
+.left-page--workbench .live-scene-turn {
+  margin-top: 10px;
+  padding-top: 10px;
+  gap: 8px;
+}
+
+.left-page--workbench .live-scene-turn .expression-continue {
+  margin-top: 0;
 }
 
 .scene-line {

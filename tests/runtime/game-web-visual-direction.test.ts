@@ -71,13 +71,29 @@ describe('game-web V3 reading layout and component constraints', () => {
     const page = source('apps/game-web/src/components/scene-page.tsx');
     const reading = source('apps/game-web/src/components/scene-reading-layout.tsx');
     const visual = source('apps/game-web/src/components/page-visual.tsx');
+    const layout = source('apps/game-web/src/styles/layout.css');
     expect(reading).toContain('page-story page-story--${props.side}');
     expect(page).toContain('<ReadingPage side="left"');
     expect(page).toContain('side="right"');
-    expect(page).toContain('splitReadingEntries(readableEntries)');
+    expect(page).toContain('splitWorkbenchEntries(readableEntries)');
+    expect(page).toContain('className="scene-sidebar"');
+    expect(page).toContain('scene-workbench');
+    expect(page).toContain('scene-illustration-layout--establishing');
+    expect(page).toContain('scene-illustration-layout--${mode}');
+    expect(layout).toMatch(
+      /\.left-page--workbench\s*{[^}]*grid-template-columns:\s*minmax\(150px,[^;]+minmax\(0,\s*1fr\);/s,
+    );
     expect(visual).toContain('此刻所见');
     expect(visual).not.toContain('scene-anchor__field');
     expect(visual).not.toContain('风声、脚步与人物的位置仍在这一刻延续。');
+  });
+
+  it('keeps synced source reading and optional questions out of the ordinary story stream', () => {
+    const architecture = source('docs/design/UI_CONTENT_ARCHITECTURE_V1.md');
+    expect(architecture).toContain('史页游标');
+    expect(architecture).toContain('正文不显示逐段“对应原著”标记');
+    expect(architecture).toContain('问答插卡不改变实体页码');
+    expect(architecture).toContain('试版，不是冻结基线');
   });
 
   it('keeps every side-sheet inside the browser viewport and scrolls only its body', () => {

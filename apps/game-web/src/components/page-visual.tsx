@@ -17,11 +17,10 @@ function MediaSlot({ page }: Pick<FirstSliceRuntimeView, 'page'>) {
   );
 }
 
-export function pageObservation(view: FirstSliceRuntimeView): {
+function contextualObservation(view: FirstSliceRuntimeView): {
   readonly text: string;
   readonly sourceLineId: string | null;
 } | null {
-  if (view.page.media !== null) return null;
   if (view.page.character !== null) {
     return { text: view.page.character.presenceText, sourceLineId: null };
   }
@@ -29,6 +28,20 @@ export function pageObservation(view: FirstSliceRuntimeView): {
     (line) => line.speakerName === null && line.kind === 'narration',
   );
   return narration === undefined ? null : { text: narration.text, sourceLineId: narration.lineId };
+}
+
+export function pageObservation(view: FirstSliceRuntimeView): {
+  readonly text: string;
+  readonly sourceLineId: string | null;
+} | null {
+  return view.page.media === null ? contextualObservation(view) : null;
+}
+
+export function sidebarObservation(view: FirstSliceRuntimeView): {
+  readonly text: string;
+  readonly sourceLineId: string | null;
+} | null {
+  return contextualObservation(view);
 }
 
 function SceneAnchor({

@@ -4,13 +4,15 @@ import type { FirstSliceRuntimeOption, FirstSliceRuntimeView } from '@longzhong/
 import type { GameWebAiInteraction, GameWebTranscriptEntry } from '../game-web-session-types';
 import { AiDialogue } from './ai-dialogue';
 import { BookFrame } from './book-frame';
-import { pageObservation, PageVisual } from './page-visual';
+import { PageVisual, sidebarObservation } from './page-visual';
 import { visiblePageTurns } from './player-interaction-policy';
 import {
   buildReadingTimeline,
   shouldScheduleIdleReaction,
-  splitReadingEntries,
+  splitWorkbenchEntries,
+  workbenchContinuationFitsLeft,
 } from './reading-flow-policy';
+import { sceneLayoutMode, type SceneLayoutMode } from './scene-layout-policy';
 import { ReadingPage, useReadingEntries } from './scene-reading-layout';
 
 interface ScenePageProps {
@@ -47,12 +49,52 @@ function SceneToolbar({ view, onReturn }: Pick<ScenePageProps, 'view' | 'onRetur
         <span aria-hidden="true">←</span> 返回与系统
       </button>
       <div className="scene-heading">
-        <span>{view.page.progressLabel ?? view.chapterSummary.subtitle}</span>
+        <span>{view.chapterSummary.subtitle}</span>
         <h1 ref={sceneTitle} className="scene-title" tabIndex={-1}>
           {view.sceneTitle}
         </h1>
       </div>
     </header>
+  );
+}
+
+function SceneSidebar({ view, onOpenCharacter }: Pick<ScenePageProps, 'view' | 'onOpenCharacter'>) {
+  const observation = sidebarObservation(view);
+  const objective =
+    view.page.objective?.label === view.sceneTitle ? null : (view.page.objective ?? null);
+  const duty = view.activeDuties.find((item) => item.label !== objective?.label) ?? null;
+  const character = view.page.character;
+  return (
+    <aside className="scene-sidebar" aria-label="当前现场摘要">
+      <p className="scene-sidebar__position">{view.page.progressLabel ?? '当前现场'}</p>
+      {observation !== null && (
+        <section className="scene-sidebar__section">
+          <p className="eyebrow">此刻所见</p>
+          <p>{observation.text}</p>
+        </section>
+      )}
+      {character !== null && (
+        <section className="scene-sidebar__section scene-sidebar__person">
+          <span>正在现场</span>
+          <strong>{character.displayName}</strong>
+          <button type="button" onClick={onOpenCharacter}>
+            查看已知关系
+          </button>
+        </section>
+      )}
+      {objective !== null && (
+        <section className="scene-sidebar__section">
+          <span>眼下要紧</span>
+          <strong>{objective.label}</strong>
+        </section>
+      )}
+      {duty !== null && (
+        <section className="scene-sidebar__section scene-sidebar__duty">
+          <span>手上职责</span>
+          <strong>{duty.label}</strong>
+        </section>
+      )}
+    </aside>
   );
 }
 
@@ -202,24 +244,114 @@ function useIdlePresence(props: ScenePageProps): void {
   ]);
 }
 
-function ReadingSpread(props: ScenePageProps) {
-  const { entries, leftScroll, rightScroll } = useReadingEntries(props);
-  const observationLineId = pageObservation(props.view)?.sourceLineId ?? null;
-  const readableEntries =
-    observationLineId === null
-      ? entries
-      : entries.filter((entry) => entry.entryId !== observationLineId);
-  const { left, right } = splitReadingEntries(readableEntries);
+function readingEntriesWithoutObservation(
+  view: FirstSliceRuntimeView,
+  entries: ReturnType<typeof useReadingEntries>['entries'],
+) {
+  const observationLineId = sidebarObservation(view)?.sourceLineId ?? null;
+  return observationLineId === null
+    ? entries
+    : entries.filter((entry) => entry.entryId !== observationLineId);
+}
+
+function liveInteractionEntries(interaction: GameWebAiInteraction) {
+  if (interaction.kind !== 'complete' && interaction.kind !== 'ambient') return [];
+  return [
+    { speakerName: null, text: interaction.observableReaction },
+    { speakerName: interaction.speakerName, text: interaction.text },
+    ...(interaction.transitionText === null
+      ? []
+      : [{ speakerName: null, text: interaction.transitionText }]),
+  ];
+}
+
+function WorkbenchSpread({
+  props,
+  entries,
+  leftScroll,
+  rightScroll,
+}: {
+  readonly props: ScenePageProps;
+  readonly entries: ReturnType<typeof useReadingEntries>['entries'];
+  readonly leftScroll: ReturnType<typeof useReadingEntries>['leftScroll'];
+  readonly rightScroll: ReturnType<typeof useReadingEntries>['rightScroll'];
+}) {
+  const readableEntries = readingEntriesWithoutObservation(props.view, entries);
+  const { left, right } = splitWorkbenchEntries(readableEntries);
+  const continuation = liveInteractionEntries(props.aiInteraction);
+  const interactionContinuesLeft =
+    continuation.length > 0 && workbenchContinuationFitsLeft(readableEntries, continuation);
   return (
-    <>
-      <section className={`left-page left-page--${props.view.page.template}`}>
-        <PageVisual view={props.view} onOpenCharacter={props.onOpenCharacter} />
-        <ReadingPage side="left" entries={left} scrollRef={leftScroll} />
+    <div className="scene-workbench">
+      <section className="left-page left-page--workbench">
+        <SceneSidebar view={props.view} onOpenCharacter={props.onOpenCharacter} />
+        <ReadingPage
+          side="left"
+          entries={left}
+          scrollRef={leftScroll}
+          {...(interactionContinuesLeft
+            ? { interaction: props.aiInteraction, onAcknowledge: props.onAcknowledgeAi }
+            : {})}
+        />
       </section>
       <section className={`right-page right-page--${props.view.page.template}`}>
         <ReadingPage
           side="right"
           entries={right}
+          scrollRef={rightScroll}
+          completion={props.view.completion}
+          {...(interactionContinuesLeft
+            ? {}
+            : { interaction: props.aiInteraction, onAcknowledge: props.onAcknowledgeAi })}
+        />
+        <ActionDock {...props} />
+      </section>
+    </div>
+  );
+}
+
+function EstablishingSpread({
+  props,
+  entries,
+  leftScroll,
+}: {
+  readonly props: ScenePageProps;
+  readonly entries: ReturnType<typeof useReadingEntries>['entries'];
+  readonly leftScroll: ReturnType<typeof useReadingEntries>['leftScroll'];
+}) {
+  return (
+    <section className="scene-illustration-layout scene-illustration-layout--establishing">
+      <PageVisual view={props.view} onOpenCharacter={props.onOpenCharacter} />
+      <div className="scene-illustration-layout__story">
+        <ReadingPage side="left" entries={entries} scrollRef={leftScroll} />
+      </div>
+      <div className="scene-illustration-layout__actions">
+        <ActionDock {...props} />
+      </div>
+    </section>
+  );
+}
+
+function RegisteredIllustrationSpread({
+  props,
+  entries,
+  rightScroll,
+  mode,
+}: {
+  readonly props: ScenePageProps;
+  readonly entries: ReturnType<typeof useReadingEntries>['entries'];
+  readonly rightScroll: ReturnType<typeof useReadingEntries>['rightScroll'];
+  readonly mode: Extract<SceneLayoutMode, 'portrait' | 'reference'>;
+}) {
+  return (
+    <div className={`scene-illustration-layout scene-illustration-layout--${mode}`}>
+      <section className="left-page left-page--illustration">
+        <PageVisual view={props.view} onOpenCharacter={props.onOpenCharacter} />
+      </section>
+      <section className={`right-page right-page--${props.view.page.template}`}>
+        <ReadingPage
+          side="right"
+          entries={entries}
           scrollRef={rightScroll}
           interaction={props.aiInteraction}
           completion={props.view.completion}
@@ -227,12 +359,47 @@ function ReadingSpread(props: ScenePageProps) {
         />
         <ActionDock {...props} />
       </section>
-    </>
+    </div>
+  );
+}
+
+function ReadingSpread({
+  props,
+  mode,
+}: {
+  readonly props: ScenePageProps;
+  readonly mode: SceneLayoutMode;
+}) {
+  const { entries, leftScroll, rightScroll } = useReadingEntries(props);
+  if (mode === 'establishing') {
+    return <EstablishingSpread props={props} entries={entries} leftScroll={leftScroll} />;
+  }
+  if (mode === 'portrait' || mode === 'reference') {
+    return (
+      <RegisteredIllustrationSpread
+        props={props}
+        entries={entries}
+        rightScroll={rightScroll}
+        mode={mode}
+      />
+    );
+  }
+  return (
+    <WorkbenchSpread
+      props={props}
+      entries={entries}
+      leftScroll={leftScroll}
+      rightScroll={rightScroll}
+    />
   );
 }
 
 export function ScenePage(props: ScenePageProps) {
   useIdlePresence(props);
+  const layoutMode = sceneLayoutMode({
+    mediaAspectRatio: props.view.page.media?.aspectRatio ?? null,
+    freeText: props.view.interaction.freeText !== null,
+  });
   const [turning, setTurning] = useState<'previous' | 'next' | 'arriving' | null>(null);
   const previousContinuity = useRef(props.view.page.continuityId);
   useEffect(() => {
@@ -259,10 +426,10 @@ export function ScenePage(props: ScenePageProps) {
   return (
     <BookFrame
       label={`当前位置：${props.view.sceneTitle}`}
-      className={`scene-spread scene-spread--${props.view.page.template}${turning === null ? '' : ` book-spread--turn-${turning}`}`}
+      className={`scene-spread scene-spread--${props.view.page.template} scene-spread--layout-${layoutMode}${turning === null ? '' : ` book-spread--turn-${turning}`}`}
     >
       <SceneToolbar view={props.view} onReturn={props.onReturn} />
-      <ReadingSpread {...props} />
+      <ReadingSpread props={props} mode={layoutMode} />
       <PageTurner
         view={props.view}
         busy={props.busy}

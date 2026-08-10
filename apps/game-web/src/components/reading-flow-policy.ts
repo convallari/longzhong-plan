@@ -58,10 +58,13 @@ export function readingStreamKey(input: {
 
 export function splitReadingEntries<
   T extends { readonly speakerName: string | null; readonly text: string },
->(entries: readonly T[]): { readonly left: readonly T[]; readonly right: readonly T[] } {
+>(
+  entries: readonly T[],
+  leftShare = 0.42,
+): { readonly left: readonly T[]; readonly right: readonly T[] } {
   if (entries.length < 2) return { left: [], right: entries };
   const weights = entries.map((entry) => entry.text.length + (entry.speakerName === null ? 0 : 8));
-  const target = weights.reduce((sum, weight) => sum + weight, 0) * 0.42;
+  const target = weights.reduce((sum, weight) => sum + weight, 0) * leftShare;
   let running = 0;
   let splitAt = 1;
   let closestDistance = Number.POSITIVE_INFINITY;
@@ -74,4 +77,34 @@ export function splitReadingEntries<
     }
   }
   return { left: entries.slice(0, splitAt), right: entries.slice(splitAt) };
+}
+
+export function splitWorkbenchEntries<
+  T extends { readonly speakerName: string | null; readonly text: string },
+>(entries: readonly T[]): { readonly left: readonly T[]; readonly right: readonly T[] } {
+  const charactersPerLine = 18;
+  const leftPageLineBudget = 19;
+  let usedLines = 0;
+  let splitAt = entries.length;
+
+  for (let index = 0; index < entries.length; index += 1) {
+    const entry = entries[index];
+    if (!entry) continue;
+    const textLines = Math.max(1, Math.ceil(entry.text.length / charactersPerLine));
+    const entryLines = textLines + (entry.speakerName === null ? 0.65 : 1.9);
+    if (index > 0 && usedLines + entryLines > leftPageLineBudget) {
+      splitAt = index;
+      break;
+    }
+    usedLines += entryLines;
+  }
+
+  return { left: entries.slice(0, splitAt), right: entries.slice(splitAt) };
+}
+
+export function workbenchContinuationFitsLeft<
+  T extends { readonly speakerName: string | null; readonly text: string },
+  U extends { readonly speakerName: string | null; readonly text: string },
+>(existing: readonly T[], continuation: readonly U[]): boolean {
+  return splitWorkbenchEntries([...existing, ...continuation]).right.length === 0;
 }

@@ -153,7 +153,7 @@ const rawBundle = {
   playerContext: {
     chapterSummary: {
       title: '史页之外',
-      subtitle: '第三顾 · 隆中',
+      subtitle: '第四幕 · 三顾隆中',
       premise:
         '从后世记忆中醒来，眼下已是刘备帐下一名没有留名的亲卫。历史会记住孔明出山；人物只会记住真正说过和做过的事。',
       startLabel: '在山道上醒来',

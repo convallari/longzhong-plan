@@ -12,7 +12,10 @@ import {
   readingStreamKey,
   shouldScheduleIdleReaction,
   splitReadingEntries,
+  splitWorkbenchEntries,
+  workbenchContinuationFitsLeft,
 } from '../../apps/game-web/src/components/reading-flow-policy';
+import { sceneLayoutMode } from '../../apps/game-web/src/components/scene-layout-policy';
 
 function option(kind: FirstSliceRuntimeOption['kind']): FirstSliceRuntimeOption {
   return { kind, fallback: kind !== 'continue' } as FirstSliceRuntimeOption;
@@ -139,5 +142,91 @@ describe('continuous reading policy', () => {
         spreadId: 'spread.counsel-road',
       }),
     ).toBe('spread.counsel-road');
+  });
+});
+
+describe('workbench reading policy', () => {
+  it('places a single active prompt beside the scene rail instead of leaving that column empty', () => {
+    const only = [
+      { entryId: 'only', speakerName: '张飞', text: '你也觉得这等候理所当然？' },
+    ] as const;
+    expect(splitWorkbenchEntries(only)).toEqual({ left: only, right: [] });
+  });
+
+  it('keeps short consecutive entries on the left until that reading column is used', () => {
+    const entries = [
+      { entryId: 'a', speakerName: null, text: '山路在晨光里向前。' },
+      { entryId: 'b', speakerName: '刘备', text: '今日仍往隆中。' },
+      { entryId: 'c', speakerName: null, text: '草庐已在山色深处。' },
+      { entryId: 'd', speakerName: '张飞', text: '俺也去问的是你。' },
+    ] as const;
+
+    const split = splitWorkbenchEntries(entries);
+
+    expect(split.left.map((entry) => entry.entryId)).toEqual(['a', 'b', 'c', 'd']);
+    expect(split.right).toEqual([]);
+  });
+
+  it('continues on the right only after the left reading budget is exhausted', () => {
+    const longLine =
+      '山路风声与人物神色都在缓慢变化，玩家仍能从当前现场辨认出正在发生的事。'.repeat(4);
+    const entries = [
+      { entryId: 'a', speakerName: '刘备', text: longLine },
+      { entryId: 'b', speakerName: null, text: longLine },
+      { entryId: 'c', speakerName: '张飞', text: longLine },
+    ] as const;
+
+    const split = splitWorkbenchEntries(entries);
+
+    expect(split.left.map((entry) => entry.entryId)).toEqual(['a', 'b']);
+    expect(split.right.map((entry) => entry.entryId)).toEqual(['c']);
+  });
+
+  it('keeps a live character response on the left when the remaining reading capacity can hold it', () => {
+    const existing = [
+      { speakerName: '张飞', text: '你也觉得这等候理所当然？' },
+      { speakerName: '我', text: '属下领命，外围由我照看。' },
+    ] as const;
+    const response = [
+      { speakerName: null, text: '张飞抱起双臂，仍在掂量这句话。' },
+      { speakerName: '张飞', text: '俺也去问的是你，想清楚了便直说。' },
+      { speakerName: null, text: '他等你把话落到行动。' },
+    ] as const;
+
+    expect(workbenchContinuationFitsLeft(existing, response)).toBe(true);
+  });
+
+  it('moves a complete live response to the right when existing left-page records leave too little room', () => {
+    const existing = [
+      {
+        speakerName: null,
+        text: '张飞没有再追问孔明。他看向散在山道旁的从者与马匹，等刚才那句话落到眼前。',
+      },
+      { speakerName: '张飞', text: '光说不算。挑一件你真准备负责的。' },
+      { speakerName: '我', text: '属下领命。人马和外围由我照看。' },
+      { speakerName: '张飞', text: '俺听见的是你自己的话，不替你改。接下来便看你准备怎么做。' },
+    ] as const;
+    const response = [
+      { speakerName: null, text: '张飞抱起双臂，目光仍停在你身上，像是在掂量这句话。' },
+      { speakerName: '张飞', text: '俺也去问的是你。想清楚了便直说，莫让沉默替你遮过去。' },
+      { speakerName: null, text: '他朝外侧的人马一抬下巴，等你把话落到行动。' },
+    ] as const;
+
+    expect(workbenchContinuationFitsLeft(existing, response)).toBe(false);
+  });
+});
+
+describe('scene layout policy', () => {
+  it('uses the wide illustration only as an establishing pause before free interaction opens', () => {
+    expect(sceneLayoutMode({ mediaAspectRatio: 'wide-10-3', freeText: false })).toBe(
+      'establishing',
+    );
+    expect(sceneLayoutMode({ mediaAspectRatio: 'wide-10-3', freeText: true })).toBe('workbench');
+  });
+
+  it('preserves the registered portrait and inset illustration roles', () => {
+    expect(sceneLayoutMode({ mediaAspectRatio: 'portrait-2-3', freeText: false })).toBe('portrait');
+    expect(sceneLayoutMode({ mediaAspectRatio: 'inset-16-9', freeText: false })).toBe('reference');
+    expect(sceneLayoutMode({ mediaAspectRatio: null, freeText: true })).toBe('workbench');
   });
 });
