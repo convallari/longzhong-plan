@@ -1,3 +1,11 @@
+@font-face {
+  font-family: 'Smiley Sans';
+  src: url('../assets/fonts/SmileySans-Oblique.woff2') format('woff2');
+  font-display: swap;
+  font-style: normal;
+  font-weight: 400;
+}
+
 :root {
   color: #3b332c;
   background: #f3c996;
@@ -23,6 +31,16 @@
   --shadow: 0 34px 72px rgb(102 66 32 / 25%);
   --font-text: 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif;
   --font-literary: KaiTi, STKaiti, 'FangSong', SimSun, serif;
+  --font-display: 'Smiley Sans', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif;
+  --ink-strong: #2d2520;
+  --ink-soft: #604a3a;
+  --paper-note: #fff0bd;
+  --paper-quiet: #fffaf0;
+  --metal-light: #e8dfd3;
+  --metal-mid: #958a80;
+  --metal-dark: #554a42;
+  --press-shadow: #9e3f35;
+  --outline-hand: 3px solid var(--ink-strong);
   --type-title: clamp(20px, 1.45vw, 28px);
   --type-narration: clamp(16px, 1.08vw, 19px);
   --type-dialogue: clamp(16px, 1.08vw, 19px);

@@ -1,0 +1,57 @@
+@media (max-width: 900px), (orientation: portrait) {
+  .book-spread {
+    border-radius: 25px 18px 20px 29px;
+    background:
+      repeating-linear-gradient(0deg, rgb(73 55 39 / 2.6%) 0 1px, transparent 1px 8px),
+      linear-gradient(#fffdf6, #fff8e9);
+    box-shadow:
+      0 24px 48px rgb(77 43 25 / 28%),
+      -6px 6px 0 #70a8b2,
+      -11px 11px 0 #f0b13e,
+      6px 8px 0 #df6c54;
+  }
+
+  .book-binding-ring {
+    display: none;
+  }
+
+  .book-paper-corner {
+    width: 54px;
+    height: 30px;
+  }
+
+  .directory-saves {
+    padding: 18px;
+  }
+
+  .scene-anchor {
+    margin: 0;
+    border-radius: 28% 16px 19px 13px;
+  }
+
+  .book-tab {
+    min-height: 58px;
+  }
+
+  .overlay-panel,
+  .overlay-panel--modal {
+    border-right: 0;
+    border-radius: 22px 0 0 18px;
+    transform: none;
+  }
+
+  .overlay-backdrop {
+    padding-right: 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary-button,
+  .secondary-button,
+  .book-tab,
+  .directory-hero,
+  .scene-character-link,
+  .overlay-panel--modal {
+    transform: none;
+  }
+}

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -7,15 +7,15 @@ function source(path: string): string {
   return readFileSync(join(process.cwd(), path), 'utf8');
 }
 
-describe('game-web confirmed C visual direction', () => {
-  it('keeps C as the only current product and token baseline', () => {
+describe('game-web confirmed V3 hand-drawn chronicle direction', () => {
+  it('keeps V3 as the only current product and token baseline', () => {
     const truth = source('docs/product/SOURCE_OF_TRUTH.md');
-    const tokens = source('docs/design/UI_VISUAL_TOKENS_V2.md');
-    expect(truth).toContain('C“明朗绘册”');
-    expect(truth).toContain('A“清朗册页”已撤销为历史对照');
-    expect(tokens).toContain('可复现原型');
-    expect(tokens).toContain('chapter-opening');
-    expect(tokens).toContain('direction=c');
+    const tokens = source('docs/design/UI_VISUAL_TOKENS_V3.md');
+    expect(truth).toContain('V3“风格化手绘战记册”');
+    expect(truth).toContain('V2与A“清朗册页”只作历史对照');
+    expect(tokens).toContain('状态：已确认的现行基线');
+    expect(tokens).toContain('外部内页参考只用于提炼视觉语言');
+    expect(tokens).toContain('不得复制其食谱信息架构');
   });
 
   it('uses the confirmed coral action and warm illustrated-book palette', () => {
@@ -29,13 +29,39 @@ describe('game-web confirmed C visual direction', () => {
 
   it('keeps one physical book edge, a full-height gutter, and edge-bound bookmarks', () => {
     const layout = source('apps/game-web/src/styles/layout.css');
-    expect(layout).toContain('-9px 8px 0 #75a6b0');
-    expect(layout).toContain('-14px 13px 0 #efb34a');
-    expect(layout).toContain('9px 10px 0 #df785d');
+    const theme = source('apps/game-web/src/styles/v3-theme.css');
+    expect(theme).toContain('-9px 9px 0 #70a8b2');
+    expect(theme).toContain('-16px 15px 0 #f0b13e');
+    expect(theme).toContain('10px 11px 0 #df6c54');
     expect(layout).toMatch(/\.book-spread::after\s*{[^}]*top:\s*0;[^}]*bottom:\s*0;/s);
     expect(layout).toMatch(
       /\.book-tab-rail\s*{[^}]*position:\s*absolute;[^}]*left:\s*calc\(100% - 2px\);/s,
     );
+  });
+
+  it('loads the official local display font with its license while leaving body copy quiet', () => {
+    const tokens = source('apps/game-web/src/styles/tokens.css');
+    const components = source('apps/game-web/src/styles/components.css');
+    const license = source('apps/game-web/src/assets/fonts/OFL-1.1.txt');
+    const font = statSync('apps/game-web/src/assets/fonts/SmileySans-Oblique.woff2');
+    expect(font.size).toBe(1_150_924);
+    expect(license).toContain('SIL OPEN FONT LICENSE Version 1.1');
+    expect(tokens).toMatch(/@font-face\s*{[^}]*font-family:\s*'Smiley Sans'/s);
+    expect(tokens).toContain("url('../assets/fonts/SmileySans-Oblique.woff2')");
+    expect(tokens).toContain('font-display: swap');
+    expect(components).toMatch(/\.scene-line\s*{[^}]*font-family:\s*var\(--font-text\)/s);
+  });
+
+  it('shares inert book binding decorations across the directory and scene frames', () => {
+    const frame = source('apps/game-web/src/components/book-frame.tsx');
+    const directory = source('apps/game-web/src/components/chapter-directory.tsx');
+    const theme = source('apps/game-web/src/styles/v3-theme.css');
+    expect(frame).toContain('export function BookDecorations()');
+    expect(frame).toContain('<BookDecorations />');
+    expect(directory).toContain('<BookDecorations />');
+    expect(frame).toContain('aria-hidden="true"');
+    expect(theme).toMatch(/\.book-decorations\s*{[^}]*pointer-events:\s*none;/s);
+    expect(theme).toContain('.book-binding-ring--middle');
   });
 
   it('keeps the single opening action coral when hovered', () => {

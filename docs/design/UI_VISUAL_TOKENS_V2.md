@@ -1,6 +1,6 @@
 # UI视觉令牌 v2
 
-- 状态：已确认的现行基线；不是完整视觉系统
+- 状态：已由`UI_VISUAL_TOKENS_V3.md`取代；保留为C“明朗绘册”历史基线
 - 确认时间：2026-08-09
 - 确认依据：负责人明确指定C“明朗绘册”原型的`chapter-opening`、`direction=c`、`opening-default`状态
 - 可复现原型：`npm run dev:ui-graybox`后打开`/?screen=chapter-opening&direction=c&annotations=0&focus=1&state=opening-default`

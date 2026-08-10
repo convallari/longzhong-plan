@@ -42,3 +42,5 @@
 | 2026-08-09 | 已接受 | 人物交谈为连续跨页回合；左页在场反应、右页台词与玩家回应     | ADR-0010、`docs/design/UI_FOUNDATION.md`             |
 | 2026-08-09 | 已接受 | NPC AI请求携带权威结构化连续性快照，不用聊天记录冒充记忆     | ADR-0006、ADR-0009                                   |
 | 2026-08-09 | 已接受 | 首切片用DeepSeek网关适配完成live验收，浏览器仍供应商中立     | ADR-0009、`docs/architecture/INTERFACES.md`          |
+| 2026-08-10 | 已取代 | C“明朗绘册”V2作为历史基线保留                                | `docs/design/UI_VISUAL_TOKENS_V2.md`                 |
+| 2026-08-10 | 已接受 | UI升级为V3风格化手绘战记册，标题装帧强表达、长正文保持克制   | `docs/design/UI_VISUAL_TOKENS_V3.md`                 |

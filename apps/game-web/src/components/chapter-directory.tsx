@@ -5,6 +5,8 @@ import {
   type FirstSliceSaveSlotSummary,
 } from '@longzhong/game-runtime';
 
+import { BookDecorations } from './book-frame';
+
 interface ChapterDirectoryProps {
   readonly slots: readonly FirstSliceSaveSlotSummary[];
   readonly busy: boolean;
@@ -114,6 +116,7 @@ export function ChapterDirectory({
   return (
     <main className="book-stage" aria-labelledby="chapterTitle" aria-busy={busy}>
       <section className="book-spread directory-spread">
+        <BookDecorations />
         <DirectoryToolbar />
         <DirectoryHero />
         <div className="directory-intro">
