@@ -5,10 +5,7 @@ import {
   stableId,
   type AiWorldEvolutionRequest,
 } from '../../packages/contracts/src/index';
-import {
-  MemoryWorldSavePort,
-  createAct3WorldRuntime,
-} from '../../packages/game-runtime/src/index';
+import { MemoryWorldSavePort, createAct3WorldRuntime } from '../../packages/game-runtime/src/index';
 
 function responseFor(
   request: AiWorldEvolutionRequest,
@@ -53,10 +50,7 @@ describe('Act3WorldRuntime persistence', () => {
     expect(submitted.request?.actor.characterId).toBe('liu-bei');
     expect(JSON.stringify(await port.read(slotId))).toContain('我想先问清路况');
 
-    await runtime.commitEvolution(
-      submitted.request!,
-      responseFor(submitted.request!),
-    );
+    await runtime.commitEvolution(submitted.request!, responseFor(submitted.request!));
     const restored = await createAct3WorldRuntime({
       savePort: port,
       clock: { nowMs: () => 200 },

@@ -130,7 +130,7 @@ describe('world event reducer', () => {
     expect(next.eventLog).toHaveLength(2);
   });
 
-  it('never offers meeting Kongming or writing Liu Bei\'s letter to another actor', () => {
+  it("never offers meeting Kongming or writing Liu Bei's letter to another actor", () => {
     const state = advanceWorldClock(createAct3WorldInitialState(), 400_000);
     const liuRequest = buildAct3WorldEvolutionRequest(
       state,
@@ -148,16 +148,16 @@ describe('world event reducer', () => {
     expect(zhangRequest.allowedActions.map((action) => action.actionTag)).not.toContain(
       'world-action.act3.liu-bei-write-letter',
     );
-  });
-
-  it('requires two distinct visits, Liu Bei\'s own letter, and a return-road decision', () => {
-    let state = advanceWorldClock(createAct3WorldInitialState(), 60_000);
-    state = applyAction(
-      state,
-      'liu-bei',
+    expect(zhangRequest.allowedActions.map((action) => action.actionTag)).not.toContain(
       'world-action.act3.move',
-      'location.act3.longzhong-road',
     );
+  });
+});
+
+describe('third-act history invariants', () => {
+  it("requires two distinct visits, Liu Bei's own letter, and a return-road decision", () => {
+    let state = advanceWorldClock(createAct3WorldInitialState(), 60_000);
+    state = applyAction(state, 'liu-bei', 'world-action.act3.move', 'location.act3.longzhong-road');
     state = applyAction(
       state,
       'liu-bei',
@@ -174,16 +174,14 @@ describe('world event reducer', () => {
 
     state = advanceWorldClock(state, 360_000);
     expect(
-      buildAct3WorldEvolutionRequest(state, 'request.world.no-fake-second', 'liu-bei')
-        .allowedActions.map((action) => action.actionTag),
+      buildAct3WorldEvolutionRequest(
+        state,
+        'request.world.no-fake-second',
+        'liu-bei',
+      ).allowedActions.map((action) => action.actionTag),
     ).not.toContain('world-action.act3.confirm-second-visit-absence');
 
-    state = applyAction(
-      state,
-      'liu-bei',
-      'world-action.act3.move',
-      'location.act3.return-road',
-    );
+    state = applyAction(state, 'liu-bei', 'world-action.act3.move', 'location.act3.return-road');
     state = applyAction(
       state,
       'liu-bei',
@@ -195,12 +193,7 @@ describe('world event reducer', () => {
     state = advanceWorldClock(state, 300_000);
     state = applyAction(state, 'liu-bei', 'world-action.act3.liu-bei-write-letter');
     state = applyAction(state, 'zhuge-jun', 'world-action.act3.zhuge-jun-receive-letter');
-    state = applyAction(
-      state,
-      'liu-bei',
-      'world-action.act3.move',
-      'location.act3.return-road',
-    );
+    state = applyAction(state, 'liu-bei', 'world-action.act3.move', 'location.act3.return-road');
     state = advanceWorldClock(state, 120_000);
     state = applyAction(state, 'liu-bei', 'world-action.act3.decide-third-visit');
 

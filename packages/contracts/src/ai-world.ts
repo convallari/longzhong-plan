@@ -1,9 +1,6 @@
 import type { ActId, ChapterId, CharacterId, RequestId, SceneId } from './ids';
 import { parseStableId, stableId } from './ids';
-import {
-  WORLD_TRUST_EVIDENCE_KINDS,
-  type WorldTrustEvidenceKind,
-} from './world';
+import { WORLD_TRUST_EVIDENCE_KINDS, type WorldTrustEvidenceKind } from './world';
 import {
   assertExactKeys,
   readArray,
@@ -158,12 +155,7 @@ function parseActor(value: unknown): AiWorldActorContext {
       minLength: 1,
       maxLength: 160,
     }),
-    relevantMemories: stringList(
-      object.relevantMemories,
-      `${context}.relevantMemories`,
-      20,
-      500,
-    ),
+    relevantMemories: stringList(object.relevantMemories, `${context}.relevantMemories`, 20, 500),
   };
 }
 

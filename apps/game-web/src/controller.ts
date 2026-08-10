@@ -25,6 +25,7 @@ import {
   type PresentationCursorPort,
   createAct3WorldRuntime,
   type Act3WorldRuntimeView,
+  type Act3WorldSaveSlotSummary,
 } from '@longzhong/game-runtime';
 
 import { DisabledAiPort } from './ai/disabled-ai-port';
@@ -233,7 +234,7 @@ export class Act3WorldController {
     this.runtime = createAct3WorldRuntime({ savePort, clock });
   }
 
-  listSlots(): Promise<readonly SaveSlotId[]> {
+  listSlots(): Promise<readonly Act3WorldSaveSlotSummary[]> {
     return this.runtime.listSlots();
   }
 
@@ -278,6 +279,13 @@ export class Act3WorldController {
     const step = await this.runtime.tick(elapsedMs, this.requestId());
     if (step.request === null) return { view: step.view, evolved: false };
     return { view: await this.evolveWithRepair(step.request, signal), evolved: true };
+  }
+
+  async retryEvolution(signal?: AbortSignal): Promise<Act3WorldRuntimeView> {
+    await this.runtime.resume();
+    const step = await this.runtime.tick(0, this.requestId());
+    if (step.request === null) return step.view;
+    return this.evolveWithRepair(step.request, signal);
   }
 
   private async evolveWithRepair(

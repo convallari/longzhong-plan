@@ -4,10 +4,7 @@ import {
   AI_WORLD_EVOLUTION_CONTRACT_VERSION,
   parseAiWorldEvolutionRequest,
 } from '../../packages/contracts/src/index';
-import {
-  createAiGatewayHandler,
-  type AiGatewayProvider,
-} from '../../apps/ai-gateway/src/index';
+import { createAiGatewayHandler, type AiGatewayProvider } from '../../apps/ai-gateway/src/index';
 
 const requestBody = parseAiWorldEvolutionRequest({
   contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,

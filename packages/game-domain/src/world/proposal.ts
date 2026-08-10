@@ -1,0 +1,320 @@
+import { ACT3_HISTORY_ATTRACTORS } from '@longzhong/chapter-content';
+import {
+  assertAiWorldEvolutionResponseMatchesRequest,
+  parseWorldState,
+  stableId,
+  type AiWorldEvolutionRequest,
+  type AiWorldEvolutionResponse,
+  type HistoryAttractorProgress,
+  type WorldCharacterState,
+  type WorldState,
+  type WorldTrustEvidenceKind,
+} from '@longzhong/contracts';
+
+import { ACT3_WORLD_LOCATIONS } from './act3-state';
+
+const TRUST_DELTA: Readonly<Record<WorldTrustEvidenceKind, number>> = {
+  kept_promise: 4,
+  accurate_report: 3,
+  overreach: -4,
+  deception: -8,
+  repair: 2,
+  considered_expression: 1,
+};
+
+function clamp(value: number): number {
+  return Math.max(0, Math.min(100, value));
+}
+
+function progressAtTime(
+  progress: HistoryAttractorProgress,
+  simulationTimeMs: number,
+): HistoryAttractorProgress {
+  if (progress.status === 'satisfied') return progress;
+  const definition = ACT3_HISTORY_ATTRACTORS.find(
+    (candidate) => candidate.attractorId === progress.attractorId,
+  );
+  if (definition === undefined) return progress;
+  const pressure =
+    simulationTimeMs <= definition.targetTimeMs
+      ? 0
+      : simulationTimeMs >= definition.latestTimeMs
+        ? 100
+        : Math.round(
+            ((simulationTimeMs - definition.targetTimeMs) /
+              (definition.latestTimeMs - definition.targetTimeMs)) *
+              100,
+          );
+  return { ...progress, pressure, status: pressure === 100 ? 'bridging' : 'pending' };
+}
+
+function nextEventId(state: WorldState) {
+  return stableId.domainEvent(`event.world.${state.revision + 1}`);
+}
+
+function updateBeliefs(
+  actor: WorldCharacterState,
+  response: AiWorldEvolutionResponse,
+  eventId: ReturnType<typeof stableId.domainEvent>,
+  revision: number,
+) {
+  let beliefs = [...actor.beliefs];
+  for (const update of response.beliefUpdates) {
+    const existing = beliefs.find((belief) => belief.beliefId === update.beliefId);
+    const next = {
+      beliefId: update.beliefId,
+      proposition: update.proposition,
+      confidence: update.confidence,
+      evidenceEventIds: [
+        ...(existing?.evidenceEventIds ?? []),
+        ...(update.evidenceKind === 'supports' ? [eventId] : []),
+      ],
+      contradictionEventIds: [
+        ...(existing?.contradictionEventIds ?? []),
+        ...(update.evidenceKind === 'contradicts' ? [eventId] : []),
+      ],
+      updatedRevision: revision,
+    };
+    beliefs = [...beliefs.filter((belief) => belief.beliefId !== update.beliefId), next];
+  }
+  return beliefs;
+}
+
+function updateTrust(
+  actor: WorldCharacterState,
+  response: AiWorldEvolutionResponse,
+  eventId: ReturnType<typeof stableId.domainEvent>,
+  revision: number,
+) {
+  let trust = actor.trustToPlayer;
+  const evidence = [...actor.trustEvidence];
+  response.evidence.forEach((item, index) => {
+    const delta = TRUST_DELTA[item.kind];
+    trust = clamp(trust + delta);
+    evidence.push({
+      evidenceId: `trust-evidence.${actor.characterId}.${revision}.${index + 1}`,
+      kind: item.kind,
+      sourceEventId: eventId,
+      summary: item.summary,
+      delta,
+      resultingTrust: trust,
+    });
+  });
+  return { trust, evidence };
+}
+
+function satisfyAttractor(
+  attractors: readonly HistoryAttractorProgress[],
+  attractorId: string,
+  eventId: ReturnType<typeof stableId.domainEvent>,
+) {
+  return attractors.map((item) =>
+    item.attractorId === attractorId
+      ? { ...item, status: 'satisfied' as const, pressure: 100, satisfiedByEventId: eventId }
+      : item,
+  );
+}
+
+function applyHardAction(
+  state: WorldState,
+  actionTag: string,
+  eventId: ReturnType<typeof stableId.domainEvent>,
+) {
+  let facts = { ...state.facts };
+  let attractors = [...state.attractors];
+  let sceneId: string = state.sceneId;
+  if (actionTag === 'world-action.act3.confirm-first-visit-absence') {
+    facts = { ...facts, 'fact.act3.visit-count': 1 };
+    attractors = satisfyAttractor(attractors, 'attractor.act3.first-visit-absence', eventId);
+    sceneId = 'scene.act3.between-visits';
+  } else if (actionTag === 'world-action.act3.confirm-second-visit-absence') {
+    facts = { ...facts, 'fact.act3.visit-count': 2 };
+    attractors = satisfyAttractor(attractors, 'attractor.act3.second-visit-absence', eventId);
+    sceneId = 'scene.act3.second-visit-cottage';
+  } else if (actionTag === 'world-action.act3.liu-bei-write-letter') {
+    facts = { ...facts, 'fact.act3.letter-written-by-liu-bei': true };
+  } else if (actionTag === 'world-action.act3.zhuge-jun-receive-letter') {
+    facts = { ...facts, 'fact.act3.letter-received-by-zhuge-jun': true };
+    attractors = satisfyAttractor(attractors, 'attractor.act3.liu-bei-letter', eventId);
+    sceneId = 'scene.act3.return-after-second-visit';
+  } else if (actionTag === 'world-action.act3.decide-third-visit') {
+    facts = { ...facts, 'fact.act3.third-visit-decided': true };
+    attractors = satisfyAttractor(attractors, 'attractor.act3.decide-third-visit', eventId);
+    sceneId = 'scene.act3.complete';
+  }
+  return { facts, attractors, sceneId };
+}
+
+function moveWorldGroup(state: WorldState, actor: WorldCharacterState, destination: string | null) {
+  if (destination === null) {
+    return {
+      playerState: state.playerState,
+      characters: state.characterStates,
+      facts: state.facts,
+      sceneId: state.sceneId,
+    };
+  }
+  const source = actor.locationId;
+  const leadingGroup = actor.characterId === 'liu-bei';
+  const firstVisitComplete = state.attractors[0]?.status === 'satisfied';
+  const characters = state.characterStates.map((character) => {
+    if (character.characterId === actor.characterId)
+      return { ...character, locationId: destination };
+    if (
+      leadingGroup &&
+      character.memoryDepth === 'core' &&
+      character.present &&
+      character.locationId === source
+    ) {
+      return { ...character, locationId: destination };
+    }
+    if (
+      destination === character.locationId &&
+      character.memoryDepth !== 'core' &&
+      (character.characterId !== 'zhuge-jun' || firstVisitComplete)
+    ) {
+      return { ...character, present: true };
+    }
+    return character;
+  });
+  const departedAfterFirstVisit =
+    leadingGroup &&
+    source === ACT3_WORLD_LOCATIONS.cottage &&
+    destination !== ACT3_WORLD_LOCATIONS.cottage &&
+    state.attractors[0]?.status === 'satisfied' &&
+    state.attractors[1]?.status !== 'satisfied';
+  const arrivedForSecondVisit =
+    leadingGroup &&
+    destination === ACT3_WORLD_LOCATIONS.cottage &&
+    state.facts['fact.act3.returned-after-first-visit'] === true &&
+    state.attractors[1]?.status !== 'satisfied';
+  return {
+    playerState:
+      leadingGroup && state.playerState.locationId === source
+        ? { ...state.playerState, locationId: destination }
+        : state.playerState,
+    characters,
+    facts: {
+      ...state.facts,
+      ...(departedAfterFirstVisit ? { 'fact.act3.returned-after-first-visit': true } : {}),
+      ...(arrivedForSecondVisit ? { 'fact.act3.second-visit-arrived': true } : {}),
+    },
+    sceneId: arrivedForSecondVisit ? 'scene.act3.second-visit-arrival' : state.sceneId,
+  };
+}
+
+function claimsForbiddenEarlyMeeting(text: string): boolean {
+  const normalized = text.replaceAll(/\s/gu, '');
+  return /(?:见到|见过|会见|相见)(?:了)?(?:孔明|诸葛亮)|(?:孔明|诸葛亮)(?:已经)?(?:现身|出来相见|就在眼前)/u.test(
+    normalized,
+  );
+}
+
+function validateAddressedCharacters(
+  state: WorldState,
+  actor: WorldCharacterState,
+  response: AiWorldEvolutionResponse,
+): void {
+  for (const addressedId of response.addressedCharacterIds) {
+    const addressed = state.characterStates.find(
+      (character) => character.characterId === addressedId,
+    );
+    if (
+      addressed === undefined ||
+      !addressed.present ||
+      addressed.locationId !== actor.locationId
+    ) {
+      throw new TypeError('World proposal addresses an unavailable character');
+    }
+  }
+}
+
+function updateCharactersAfterProposal(
+  characters: readonly WorldCharacterState[],
+  actor: WorldCharacterState,
+  response: AiWorldEvolutionResponse,
+  eventId: ReturnType<typeof stableId.domainEvent>,
+  revision: number,
+  occurredAtMs: number,
+) {
+  const trust = updateTrust(actor, response, eventId, revision);
+  return characters.map((character) => {
+    const observed =
+      character.characterId === actor.characterId ||
+      response.addressedCharacterIds.includes(character.characterId) ||
+      (character.present && character.locationId === actor.locationId);
+    if (character.characterId !== actor.characterId) {
+      return observed
+        ? { ...character, memoryEventIds: [...character.memoryEventIds, eventId] }
+        : character;
+    }
+    return {
+      ...character,
+      trustToPlayer: trust.trust,
+      trustEvidence: trust.evidence,
+      beliefs: updateBeliefs(character, response, eventId, revision),
+      goals: response.goalUpdate === null ? character.goals : [response.goalUpdate],
+      emotionalState: response.emotionalState,
+      memoryEventIds: [...character.memoryEventIds, eventId],
+      nextDecisionAtMs: occurredAtMs + Math.max(response.nextDecisionInMs, 45_000),
+    };
+  });
+}
+
+export function applyAct3WorldProposal(
+  state: WorldState,
+  request: AiWorldEvolutionRequest,
+  response: AiWorldEvolutionResponse,
+): WorldState {
+  if (state.paused) throw new Error('The world is paused');
+  if (state.revision !== request.worldRevision)
+    throw new TypeError('World request revision is stale');
+  assertAiWorldEvolutionResponseMatchesRequest(request, response);
+  if (claimsForbiddenEarlyMeeting(`${response.publicText}${response.observableAction}`)) {
+    throw new TypeError('World proposal claims an impossible early meeting with Kongming');
+  }
+  if (response.evidence.length > 0 && request.playerInput === undefined) {
+    throw new TypeError('Trust evidence requires a player interaction');
+  }
+  const actor = state.characterStates.find(
+    (character) => character.characterId === request.actor.characterId && character.present,
+  );
+  if (actor === undefined) throw new TypeError('World proposal actor is not present');
+  validateAddressedCharacters(state, actor, response);
+  const eventId = nextEventId(state);
+  const revision = state.revision + 1;
+  const occurredAtMs = state.simulationTimeMs + response.timeAdvanceMs;
+  const action = request.allowedActions.find((item) => item.actionTag === response.actionTag)!;
+  const event = {
+    eventId,
+    revision,
+    occurredAtMs,
+    kind: action.kind === 'speak' ? ('npc_utterance' as const) : ('npc_action' as const),
+    actorId: actor.characterId,
+    audienceCharacterIds: response.addressedCharacterIds,
+    actionTag: response.actionTag,
+    publicText: response.publicText,
+    observableAction: response.observableAction,
+  };
+  const moved = moveWorldGroup(state, actor, response.destinationLocationId);
+  const characters = updateCharactersAfterProposal(
+    moved.characters,
+    actor,
+    response,
+    eventId,
+    revision,
+    occurredAtMs,
+  );
+  const hard = applyHardAction({ ...state, facts: moved.facts }, response.actionTag, eventId);
+  return parseWorldState({
+    ...state,
+    revision,
+    simulationTimeMs: occurredAtMs,
+    sceneId: hard.sceneId === state.sceneId ? moved.sceneId : hard.sceneId,
+    playerState: moved.playerState,
+    characterStates: characters,
+    facts: hard.facts,
+    attractors: hard.attractors.map((item) => progressAtTime(item, occurredAtMs)),
+    eventLog: [...state.eventLog, event],
+  });
+}

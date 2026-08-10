@@ -1,9 +1,18 @@
 import type {
   AiWorldEvolutionRequest,
   CharacterId,
+  SaveSlotId,
   SceneId,
   WorldPauseReason,
 } from '@longzhong/contracts';
+
+export interface Act3WorldSaveSlotSummary {
+  readonly slotId: SaveSlotId;
+  readonly updatedAtMs: number;
+  readonly sceneId: SceneId;
+  readonly paused: boolean;
+  readonly completed: boolean;
+}
 
 export interface Act3WorldEventView {
   readonly eventId: string;
@@ -42,6 +51,8 @@ export interface Act3WorldRuntimeView {
   readonly events: readonly Act3WorldEventView[];
   readonly relationships: readonly Act3WorldRelationshipView[];
   readonly nextAttractor: { readonly attractorId: string; readonly pressure: number } | null;
+  readonly satisfiedAttractorIds: readonly string[];
+  readonly dutyIds: readonly string[];
   readonly completed: boolean;
 }
 

@@ -1,12 +1,4 @@
-import type {
-  ActId,
-  ChapterId,
-  CharacterId,
-  DomainEventId,
-  DutyId,
-  RoleId,
-  SceneId,
-} from './ids';
+import type { ActId, ChapterId, CharacterId, DomainEventId, DutyId, RoleId, SceneId } from './ids';
 import type { JsonValue } from './json';
 
 export const WORLD_STATE_SCHEMA_VERSION = 3 as const;

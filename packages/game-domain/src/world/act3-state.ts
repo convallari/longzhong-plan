@@ -1,4 +1,8 @@
-import { parseWorldState, type WorldCharacterMemoryDepth, type WorldState } from '@longzhong/contracts';
+import {
+  parseWorldState,
+  type WorldCharacterMemoryDepth,
+  type WorldState,
+} from '@longzhong/contracts';
 
 const LOCATION = {
   xinye: 'location.act3.xinye-residence',
@@ -18,6 +22,11 @@ function character(
   goals: readonly string[],
   emotionalState: string,
 ) {
+  const initialDecision: Readonly<Record<string, number>> = {
+    'liu-bei': 3_000,
+    'guan-yu': 20_000,
+    'zhang-fei': 35_000,
+  };
   return {
     characterId,
     locationId,
@@ -29,8 +38,144 @@ function character(
     goals,
     emotionalState,
     memoryEventIds: [],
-    nextDecisionAtMs: present ? 3_000 : 86_400_000,
+    nextDecisionAtMs: present ? (initialDecision[characterId] ?? 60_000) : 86_400_000,
   };
+}
+
+function act3Locations() {
+  return [
+    {
+      locationId: LOCATION.xinye,
+      label: '新野住处',
+      description: '徐庶已经荐举卧龙，刘备正准备第一次亲往隆中。',
+      tags: ['settlement', 'preparation'],
+    },
+    {
+      locationId: LOCATION.road,
+      label: '隆中山道',
+      description: '新野通往卧龙岗的道路，村舍、田垄与山林彼此相接。',
+      tags: ['road', 'travel'],
+    },
+    {
+      locationId: LOCATION.foothill,
+      label: '卧龙岗下',
+      description: '农人往来、山歌可闻，求访者尚未走到草庐门前。',
+      tags: ['rural', 'social'],
+    },
+    {
+      locationId: LOCATION.cottage,
+      label: '草庐外',
+      description: '柴门、松竹与田畦相邻，来访者只能依据在场人物确认主人去向。',
+      tags: ['cottage', 'history-sensitive'],
+    },
+    {
+      locationId: LOCATION.village,
+      label: '隆中村舍',
+      description: '本地人和往来名士暂歇交谈的地方。',
+      tags: ['rural', 'shelter'],
+    },
+    {
+      locationId: LOCATION.returnRoad,
+      label: '归途',
+      description: '两次拜访之间与二顾之后承接人物判断的道路。',
+      tags: ['road', 'reflection'],
+    },
+  ];
+}
+
+function coreCharacters() {
+  return [
+    character(
+      'liu-bei',
+      LOCATION.xinye,
+      true,
+      'core',
+      55,
+      ['亲往隆中求访诸葛亮', '让随行准备不失礼数'],
+      '郑重而有所期待',
+    ),
+    character(
+      'guan-yu',
+      LOCATION.xinye,
+      true,
+      'core',
+      45,
+      ['护卫兄长', '核验卧龙之名是否有实'],
+      '持重而保留判断',
+    ),
+    character(
+      'zhang-fei',
+      LOCATION.xinye,
+      true,
+      'core',
+      45,
+      ['护卫兄长', '不让求贤礼数变成对兄长的轻慢'],
+      '不耐空名但愿随行',
+    ),
+  ];
+}
+
+function localCharacters() {
+  return [
+    character(
+      'zhuge-jun',
+      LOCATION.cottage,
+      false,
+      'supporting',
+      30,
+      ['照看家中事务', '如实转达来客留下的信息'],
+      '平静',
+    ),
+    character(
+      'cui-zhouping',
+      LOCATION.foothill,
+      false,
+      'supporting',
+      30,
+      ['观察求贤者如何理解时势与治乱'],
+      '疏朗而审慎',
+    ),
+    character(
+      'shi-guangyuan',
+      LOCATION.village,
+      false,
+      'supporting',
+      30,
+      ['访友论学，不替孔明作出承诺'],
+      '从容',
+    ),
+    character(
+      'meng-gongwei',
+      LOCATION.village,
+      false,
+      'supporting',
+      30,
+      ['访友论学，不把名声当作答案'],
+      '从容',
+    ),
+    character(
+      'huang-chengyan',
+      LOCATION.returnRoad,
+      false,
+      'supporting',
+      30,
+      ['观察来客求贤是否只有急切'],
+      '旷达',
+    ),
+    character(
+      'longzhong-farmer',
+      LOCATION.foothill,
+      false,
+      'transient',
+      35,
+      ['照看田亩', '按自己所知回应来客'],
+      '平常',
+    ),
+  ];
+}
+
+function act3Characters() {
+  return [...coreCharacters(), ...localCharacters()];
 }
 
 export const ACT3_WORLD_CONTENT_VERSION = 'world-draft-001';
@@ -53,127 +198,8 @@ export function createAct3WorldInitialState(
       locationId: LOCATION.xinye,
       dutyIds: ['duty.act3.retinue-preparation'],
     },
-    locations: [
-      {
-        locationId: LOCATION.xinye,
-        label: '新野住处',
-        description: '徐庶已经荐举卧龙，刘备正准备第一次亲往隆中。',
-        tags: ['settlement', 'preparation'],
-      },
-      {
-        locationId: LOCATION.road,
-        label: '隆中山道',
-        description: '新野通往卧龙岗的道路，村舍、田垄与山林彼此相接。',
-        tags: ['road', 'travel'],
-      },
-      {
-        locationId: LOCATION.foothill,
-        label: '卧龙岗下',
-        description: '农人往来、山歌可闻，求访者尚未走到草庐门前。',
-        tags: ['rural', 'social'],
-      },
-      {
-        locationId: LOCATION.cottage,
-        label: '草庐外',
-        description: '柴门、松竹与田畦相邻，来访者只能依据在场人物确认主人去向。',
-        tags: ['cottage', 'history-sensitive'],
-      },
-      {
-        locationId: LOCATION.village,
-        label: '隆中村舍',
-        description: '本地人和往来名士暂歇交谈的地方。',
-        tags: ['rural', 'shelter'],
-      },
-      {
-        locationId: LOCATION.returnRoad,
-        label: '归途',
-        description: '两次拜访之间与二顾之后承接人物判断的道路。',
-        tags: ['road', 'reflection'],
-      },
-    ],
-    characterStates: [
-      character(
-        'liu-bei',
-        LOCATION.xinye,
-        true,
-        'core',
-        55,
-        ['亲往隆中求访诸葛亮', '让随行准备不失礼数'],
-        '郑重而有所期待',
-      ),
-      character(
-        'guan-yu',
-        LOCATION.xinye,
-        true,
-        'core',
-        45,
-        ['护卫兄长', '核验卧龙之名是否有实'],
-        '持重而保留判断',
-      ),
-      character(
-        'zhang-fei',
-        LOCATION.xinye,
-        true,
-        'core',
-        45,
-        ['护卫兄长', '不让求贤礼数变成对兄长的轻慢'],
-        '不耐空名但愿随行',
-      ),
-      character(
-        'zhuge-jun',
-        LOCATION.cottage,
-        false,
-        'supporting',
-        30,
-        ['照看家中事务', '如实转达来客留下的信息'],
-        '平静',
-      ),
-      character(
-        'cui-zhouping',
-        LOCATION.foothill,
-        false,
-        'supporting',
-        30,
-        ['观察求贤者如何理解时势与治乱'],
-        '疏朗而审慎',
-      ),
-      character(
-        'shi-guangyuan',
-        LOCATION.village,
-        false,
-        'supporting',
-        30,
-        ['访友论学，不替孔明作出承诺'],
-        '从容',
-      ),
-      character(
-        'meng-gongwei',
-        LOCATION.village,
-        false,
-        'supporting',
-        30,
-        ['访友论学，不把名声当作答案'],
-        '从容',
-      ),
-      character(
-        'huang-chengyan',
-        LOCATION.returnRoad,
-        false,
-        'supporting',
-        30,
-        ['观察来客求贤是否只有急切'],
-        '旷达',
-      ),
-      character(
-        'longzhong-farmer',
-        LOCATION.foothill,
-        false,
-        'transient',
-        35,
-        ['照看田亩', '按自己所知回应来客'],
-        '平常',
-      ),
-    ],
+    locations: act3Locations(),
+    characterStates: act3Characters(),
     facts: {
       'fact.act2.xushu-recommended-kongming': true,
       'fact.act3.visit-count': 0,

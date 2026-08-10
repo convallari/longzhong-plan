@@ -110,6 +110,62 @@ function transitionFor(request: AiDialogueRequest): string {
     : '他朝外侧的人马一抬下巴，等你把话落到行动。';
 }
 
+function mockWorldAction(request: AiWorldEvolutionRequest) {
+  const hardAction = request.allowedActions.find((action) =>
+    action.actionTag.match(/confirm-|write-letter|receive-letter|decide-third/u),
+  );
+  const moveAction = request.allowedActions.find(
+    (action) => action.actionTag === 'world-action.act3.move',
+  );
+  const waitAction = request.allowedActions.find(
+    (action) => action.actionTag === 'world-action.act3.wait',
+  );
+  const shouldWaitAtCottage =
+    request.actor.locationId === 'location.act3.cottage-exterior' &&
+    request.sceneId !== 'scene.act3.between-visits' &&
+    request.sceneId !== 'scene.act3.return-after-second-visit';
+  if (request.playerInput !== undefined) {
+    return (
+      request.allowedActions.find(
+        (candidate) => candidate.actionTag === 'world-action.act3.respond-to-player',
+      ) ?? request.allowedActions[0]!
+    );
+  }
+  return (
+    hardAction ??
+    (shouldWaitAtCottage ? waitAction : undefined) ??
+    moveAction ??
+    waitAction ??
+    request.allowedActions.at(-1)!
+  );
+}
+
+function mockWorldDestination(
+  request: AiWorldEvolutionRequest,
+  action: AiWorldEvolutionRequest['allowedActions'][number],
+): string | null {
+  if (action.actionTag !== 'world-action.act3.move') return null;
+  if (
+    request.actor.locationId === 'location.act3.cottage-exterior' &&
+    (request.sceneId === 'scene.act3.between-visits' ||
+      request.sceneId === 'scene.act3.return-after-second-visit')
+  ) {
+    return 'location.act3.return-road';
+  }
+  const route: Readonly<Record<string, string>> = {
+    'location.act3.xinye-residence': 'location.act3.longzhong-road',
+    'location.act3.longzhong-road': 'location.act3.longzhong-foothill',
+    'location.act3.longzhong-foothill': 'location.act3.cottage-exterior',
+    'location.act3.return-road': 'location.act3.cottage-exterior',
+  };
+  const desired = route[request.actor.locationId];
+  return (
+    action.allowedLocationIds.find((locationId) => locationId === desired) ??
+    action.allowedLocationIds[0] ??
+    null
+  );
+}
+
 export class MockAiPort implements AiPort, WorldAiPort {
   async classifyInteraction(
     requestInput: AiInteractionCandidateRequest,
@@ -172,24 +228,8 @@ export class MockAiPort implements AiPort, WorldAiPort {
   ): Promise<AiWorldEvolutionResponse> {
     ensureActive(signal);
     const request = parseAiWorldEvolutionRequest(requestInput);
-    const hardAction = request.allowedActions.find((action) =>
-      action.actionTag.match(/confirm-|write-letter|receive-letter|decide-third/u),
-    );
-    const moveAction = request.allowedActions.find(
-      (action) => action.actionTag === 'world-action.act3.move',
-    );
-    const action =
-      request.playerInput === undefined
-        ? (hardAction ?? moveAction ?? request.allowedActions.at(-1)!)
-        : (request.allowedActions.find(
-            (candidate) => candidate.actionTag === 'world-action.act3.respond-to-player',
-          ) ?? request.allowedActions[0]!);
-    const destinationLocationId =
-      action.actionTag === 'world-action.act3.move'
-        ? (action.allowedLocationIds.find((locationId) => locationId.endsWith('cottage-exterior')) ??
-          action.allowedLocationIds[0] ??
-          null)
-        : null;
+    const action = mockWorldAction(request);
+    const destinationLocationId = mockWorldDestination(request, action);
     const playerText = request.playerInput;
     return parseAiWorldEvolutionResponse({
       contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
@@ -203,7 +243,9 @@ export class MockAiPort implements AiPort, WorldAiPort {
       observableAction:
         destinationLocationId === null
           ? '在场人物看过眼前环境，再作出当前能够执行的动作。'
-          : '刘备整顿随行人马，带队向下一处现场行进。',
+          : request.actor.characterId === 'liu-bei'
+            ? '刘备整顿随行人马，带队向下一处现场行进。'
+            : '人物沿当前可达的道路前往下一处现场。',
       addressedCharacterIds: [],
       timeAdvanceMs: 2_000,
       evidence:
@@ -224,7 +266,7 @@ export class MockAiPort implements AiPort, WorldAiPort {
       goalUpdate: null,
       emotionalState: request.actor.emotionalState,
       destinationLocationId,
-      nextDecisionInMs: 5_000,
+      nextDecisionInMs: 45_000,
     });
   }
 }

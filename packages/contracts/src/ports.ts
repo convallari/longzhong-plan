@@ -5,10 +5,7 @@ import type {
   AiInteractionCandidateResponse,
 } from './ai';
 import type { SaveEnvelope } from './save';
-import type {
-  AiWorldEvolutionRequest,
-  AiWorldEvolutionResponse,
-} from './ai-world';
+import type { AiWorldEvolutionRequest, AiWorldEvolutionResponse } from './ai-world';
 import type { SaveSlotId } from './ids';
 
 export interface Clock {

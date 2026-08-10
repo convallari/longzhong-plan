@@ -119,13 +119,23 @@ function parseCharacter(value: unknown, index: number): WorldCharacterState {
   const beliefs = readArray(object.beliefs, `${context}.beliefs`, { maxLength: 200 }).map(
     (item, beliefIndex) => parseBelief(item, `${context}.beliefs[${beliefIndex}]`),
   );
-  unique(trustEvidence.map((item) => item.evidenceId), `${context}.trustEvidence`);
-  unique(beliefs.map((item) => item.beliefId), `${context}.beliefs`);
+  unique(
+    trustEvidence.map((item) => item.evidenceId),
+    `${context}.trustEvidence`,
+  );
+  unique(
+    beliefs.map((item) => item.beliefId),
+    `${context}.beliefs`,
+  );
   return {
     characterId: stableId.character(object.characterId),
     locationId: id(object.locationId, `${context}.locationId`),
     present: readBoolean(object.present, `${context}.present`),
-    memoryDepth: readEnum(object.memoryDepth, WORLD_CHARACTER_MEMORY_DEPTHS, `${context}.memoryDepth`),
+    memoryDepth: readEnum(
+      object.memoryDepth,
+      WORLD_CHARACTER_MEMORY_DEPTHS,
+      `${context}.memoryDepth`,
+    ),
     trustToPlayer: readInteger(object.trustToPlayer, `${context}.trustToPlayer`, {
       min: 0,
       max: 100,
@@ -174,9 +184,7 @@ function parseAttractor(value: unknown, index: number): HistoryAttractorProgress
     status: readEnum(object.status, HISTORY_ATTRACTOR_STATUSES, `${context}.status`),
     pressure: readInteger(object.pressure, `${context}.pressure`, { min: 0, max: 100 }),
     satisfiedByEventId:
-      object.satisfiedByEventId === null
-        ? null
-        : stableId.domainEvent(object.satisfiedByEventId),
+      object.satisfiedByEventId === null ? null : stableId.domainEvent(object.satisfiedByEventId),
   };
 }
 
@@ -198,16 +206,17 @@ function parseEvent(value: unknown, index: number): WorldEvent {
     ],
     context,
   );
-  const actorRaw = readString(object.actorId, `${context}.actorId`, { minLength: 1, maxLength: 80 });
+  const actorRaw = readString(object.actorId, `${context}.actorId`, {
+    minLength: 1,
+    maxLength: 80,
+  });
   return {
     eventId: stableId.domainEvent(object.eventId),
     revision: readInteger(object.revision, `${context}.revision`, { min: 1 }),
     occurredAtMs: readInteger(object.occurredAtMs, `${context}.occurredAtMs`, { min: 0 }),
     kind: readEnum(object.kind, WORLD_EVENT_KINDS, `${context}.kind`),
     actorId:
-      actorRaw === 'player' || actorRaw === 'environment'
-        ? actorRaw
-        : stableId.character(actorRaw),
+      actorRaw === 'player' || actorRaw === 'environment' ? actorRaw : stableId.character(actorRaw),
     audienceCharacterIds: stringIds(
       object.audienceCharacterIds,
       `${context}.audienceCharacterIds`,
@@ -232,8 +241,84 @@ function parseFacts(value: unknown): Readonly<Record<string, ReturnType<typeof p
   const object = readObject(value, 'WorldState.facts');
   if (Object.keys(object).length > 1_000) throw new RangeError('WorldState.facts is too large');
   return Object.fromEntries(
-    Object.entries(object).map(([key, fact]) => [id(key, 'WorldState.facts key'), parseJsonValue(fact)]),
+    Object.entries(object).map(([key, fact]) => [
+      id(key, 'WorldState.facts key'),
+      parseJsonValue(fact),
+    ]),
   );
+}
+
+function parseWorldCollections(object: Record<string, unknown>) {
+  const locations = readArray(object.locations, 'WorldState.locations', {
+    minLength: 1,
+    maxLength: 100,
+  }).map(parseLocation);
+  const characters = readArray(object.characterStates, 'WorldState.characterStates', {
+    minLength: 1,
+    maxLength: 100,
+  }).map(parseCharacter);
+  const attractors = readArray(object.attractors, 'WorldState.attractors', {
+    maxLength: 100,
+  }).map(parseAttractor);
+  const eventLog = readArray(object.eventLog, 'WorldState.eventLog', { maxLength: 10_000 }).map(
+    parseEvent,
+  );
+  unique(
+    locations.map((item) => item.locationId),
+    'WorldState.locations',
+  );
+  unique(
+    characters.map((item) => item.characterId),
+    'WorldState.characterStates',
+  );
+  unique(
+    attractors.map((item) => item.attractorId),
+    'WorldState.attractors',
+  );
+  unique(
+    eventLog.map((item) => item.eventId),
+    'WorldState.eventLog',
+  );
+  return { locations, characters, attractors, eventLog };
+}
+
+function validateWorldReferences(
+  collections: ReturnType<typeof parseWorldCollections>,
+  revision: number,
+): Set<string> {
+  const eventIds = new Set(collections.eventLog.map((item) => item.eventId));
+  const locationIds = new Set(collections.locations.map((item) => item.locationId));
+  for (const character of collections.characters) {
+    if (!locationIds.has(character.locationId))
+      throw new TypeError('Character location is unknown');
+    const references = [
+      ...character.memoryEventIds,
+      ...character.trustEvidence.map((item) => item.sourceEventId),
+      ...character.beliefs.flatMap((belief) => [
+        ...belief.evidenceEventIds,
+        ...belief.contradictionEventIds,
+      ]),
+    ];
+    if (references.some((eventId) => !eventIds.has(eventId))) {
+      throw new TypeError('WorldState has dangling event evidence');
+    }
+  }
+  if (collections.eventLog.some((event) => event.revision > revision)) {
+    throw new TypeError('WorldState event revision is in the future');
+  }
+  return locationIds;
+}
+
+function parsePause(object: Record<string, unknown>) {
+  const paused = readBoolean(object.paused, 'WorldState.paused');
+  const pauseReason =
+    object.pauseReason === null
+      ? null
+      : readEnum(object.pauseReason, WORLD_PAUSE_REASONS, 'WorldState.pauseReason');
+  if (paused !== (pauseReason !== null)) {
+    throw new TypeError('WorldState pause reason must match paused state');
+  }
+  return { paused, pauseReason };
 }
 
 export function parseWorldState(value: unknown): WorldState {
@@ -266,50 +351,10 @@ export function parseWorldState(value: unknown): WorldState {
   }
   const player = readObject(object.playerState, 'WorldState.playerState');
   assertExactKeys(player, ['roleId', 'locationId', 'dutyIds'], 'WorldState.playerState');
-  const locations = readArray(object.locations, 'WorldState.locations', { minLength: 1, maxLength: 100 }).map(
-    parseLocation,
-  );
-  const characters = readArray(object.characterStates, 'WorldState.characterStates', {
-    minLength: 1,
-    maxLength: 100,
-  }).map(parseCharacter);
-  const attractors = readArray(object.attractors, 'WorldState.attractors', {
-    maxLength: 100,
-  }).map(parseAttractor);
-  const eventLog = readArray(object.eventLog, 'WorldState.eventLog', { maxLength: 10_000 }).map(
-    parseEvent,
-  );
-  unique(locations.map((item) => item.locationId), 'WorldState.locations');
-  unique(characters.map((item) => item.characterId), 'WorldState.characterStates');
-  unique(attractors.map((item) => item.attractorId), 'WorldState.attractors');
-  unique(eventLog.map((item) => item.eventId), 'WorldState.eventLog');
-  const eventIds = new Set(eventLog.map((item) => item.eventId));
-  const locationIds = new Set(locations.map((item) => item.locationId));
-  for (const character of characters) {
-    if (!locationIds.has(character.locationId)) throw new TypeError('Character location is unknown');
-    for (const eventId of [
-      ...character.memoryEventIds,
-      ...character.trustEvidence.map((item) => item.sourceEventId),
-      ...character.beliefs.flatMap((belief) => [
-        ...belief.evidenceEventIds,
-        ...belief.contradictionEventIds,
-      ]),
-    ]) {
-      if (!eventIds.has(eventId)) throw new TypeError(`WorldState has dangling event evidence ${eventId}`);
-    }
-  }
+  const collections = parseWorldCollections(object);
   const revision = readInteger(object.revision, 'WorldState.revision', { min: 0 });
-  if (eventLog.some((event) => event.revision > revision)) {
-    throw new TypeError('WorldState event revision is in the future');
-  }
-  const paused = readBoolean(object.paused, 'WorldState.paused');
-  const pauseReason =
-    object.pauseReason === null
-      ? null
-      : readEnum(object.pauseReason, WORLD_PAUSE_REASONS, 'WorldState.pauseReason');
-  if (paused !== (pauseReason !== null)) {
-    throw new TypeError('WorldState pause reason must match paused state');
-  }
+  const locationIds = validateWorldReferences(collections, revision);
+  const pause = parsePause(object);
   const playerLocationId = id(player.locationId, 'WorldState.playerState.locationId');
   if (!locationIds.has(playerLocationId)) throw new TypeError('Player location is unknown');
   return {
@@ -325,18 +370,17 @@ export function parseWorldState(value: unknown): WorldState {
     simulationTimeMs: readInteger(object.simulationTimeMs, 'WorldState.simulationTimeMs', {
       min: 0,
     }),
-    paused,
-    pauseReason,
+    ...pause,
     playerState: {
       roleId: stableId.role(player.roleId),
       locationId: playerLocationId,
       dutyIds: stringIds(player.dutyIds, 'WorldState.playerState.dutyIds', 100).map(stableId.duty),
     },
-    locations,
-    characterStates: characters,
+    locations: collections.locations,
+    characterStates: collections.characters,
     facts: parseFacts(object.facts),
-    attractors,
-    eventLog,
+    attractors: collections.attractors,
+    eventLog: collections.eventLog,
     processedCommandIds: stringIds(
       object.processedCommandIds,
       'WorldState.processedCommandIds',

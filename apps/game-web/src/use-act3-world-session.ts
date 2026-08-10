@@ -17,7 +17,8 @@ type BootstrapGameWeb = (
 function safeWorldErrorMessage(error: unknown): string {
   const browserMessage = browserSaveMessage(error);
   if (browserMessage !== '发生了无法识别的本地错误，请重试。') return browserMessage;
-  if (error instanceof RangeError) return '这份记录不属于世界状态 v3，不能载入。你可以删除旧试玩记录。';
+  if (error instanceof RangeError)
+    return '这份记录不属于世界状态 v3，不能载入。你可以删除旧试玩记录。';
   return '世界推演没有通过校验，已停在最后一个有效现场。请重试或返回目录。';
 }
 
@@ -81,7 +82,18 @@ export class Act3WorldSessionModel {
         return;
       }
       this.resources = result.resources;
-      const slots = await this.controller(result.resources).listSlots();
+      const [worldSlots, legacySlots] = await Promise.all([
+        this.controller(result.resources).listSlots(),
+        result.resources.controller.listSlots(),
+      ]);
+      const slots = [
+        ...worldSlots.map((slot) => ({ ...slot, kind: 'world-v3' as const })),
+        ...legacySlots.map((slot) => ({
+          kind: 'legacy' as const,
+          slotId: slot.slotId,
+          legacyStatus: slot.status,
+        })),
+      ];
       this.update({
         phase: 'directory',
         slots,
@@ -202,11 +214,50 @@ export class Act3WorldSessionModel {
     }
   };
 
+  readonly retryEvolution = async (): Promise<boolean> => {
+    if (
+      this.resources === null ||
+      !this.hasLoadedWorld ||
+      this.snapshot.busy ||
+      this.snapshot.view?.pauseReason !== 'ai_failure'
+    ) {
+      return false;
+    }
+    this.update({ busy: true, message: null });
+    const abort = new AbortController();
+    this.aiAbort = abort;
+    try {
+      const view = await this.controller().retryEvolution(abort.signal);
+      this.aiAbort = null;
+      this.update({ view, busy: false });
+      return true;
+    } catch (error) {
+      this.aiAbort = null;
+      this.update({
+        view: this.controller().snapshot(),
+        busy: false,
+        message: safeWorldErrorMessage(error),
+      });
+      return false;
+    }
+  };
+
   readonly returnToDirectory = async (): Promise<boolean> => {
     if (this.resources === null) return false;
     if (this.hasLoadedWorld) await this.pause();
     try {
-      const slots = await this.controller().listSlots();
+      const [worldSlots, legacySlots] = await Promise.all([
+        this.controller().listSlots(),
+        this.resources.controller.listSlots(),
+      ]);
+      const slots = [
+        ...worldSlots.map((slot) => ({ ...slot, kind: 'world-v3' as const })),
+        ...legacySlots.map((slot) => ({
+          kind: 'legacy' as const,
+          slotId: slot.slotId,
+          legacyStatus: slot.status,
+        })),
+      ];
       this.hasLoadedWorld = false;
       this.update({ phase: 'directory', slots, view: null, busy: false, message: null });
       return true;
@@ -220,8 +271,21 @@ export class Act3WorldSessionModel {
     if (this.resources === null || this.snapshot.busy) return false;
     this.update({ busy: true, message: null });
     try {
-      await this.controller().deleteSlot(slotId);
-      const slots = await this.controller().listSlots();
+      const selected = this.snapshot.slots.find((slot) => slot.slotId === slotId);
+      if (selected?.kind === 'legacy') await this.resources.controller.deleteSlot(slotId);
+      else await this.controller().deleteSlot(slotId);
+      const [worldSlots, legacySlots] = await Promise.all([
+        this.controller().listSlots(),
+        this.resources.controller.listSlots(),
+      ]);
+      const slots = [
+        ...worldSlots.map((slot) => ({ ...slot, kind: 'world-v3' as const })),
+        ...legacySlots.map((slot) => ({
+          kind: 'legacy' as const,
+          slotId: slot.slotId,
+          legacyStatus: slot.status,
+        })),
+      ];
       this.update({ slots, busy: false });
       return true;
     } catch (error) {
@@ -268,6 +332,7 @@ export function useAct3WorldSession(target: Window) {
     tick: model.tick,
     pause: model.pause,
     resume: model.resume,
+    retryEvolution: model.retryEvolution,
     returnToDirectory: model.returnToDirectory,
     deleteSlot: model.deleteSlot,
   };

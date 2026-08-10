@@ -5,7 +5,6 @@ import {
   type AiWorldEvolutionRequest,
   type CharacterId,
   type Clock,
-  type SaveSlotId,
   type WorldSaveEnvelope,
   type WorldSavePort,
   type WorldState,
@@ -22,7 +21,7 @@ import {
   resumeWorld,
 } from '@longzhong/game-domain';
 
-import type { Act3WorldRuntimeView, Act3WorldStep } from './world-types';
+import type { Act3WorldRuntimeView, Act3WorldSaveSlotSummary, Act3WorldStep } from './world-types';
 
 const CHARACTER_NAMES: Readonly<Record<string, string>> = {
   'liu-bei': '刘备',
@@ -96,6 +95,10 @@ export function projectAct3WorldView(state: WorldState): Act3WorldRuntimeView {
       nextAttractor === undefined
         ? null
         : { attractorId: nextAttractor.attractorId, pressure: nextAttractor.pressure },
+    satisfiedAttractorIds: state.attractors
+      .filter((attractor) => attractor.status === 'satisfied')
+      .map((attractor) => attractor.attractorId),
+    dutyIds: state.playerState.dutyIds,
     completed: state.facts['fact.act3.third-visit-decided'] === true,
   };
 }
@@ -150,8 +153,24 @@ export class Act3WorldRuntime {
     });
   }
 
-  async listSlots(): Promise<readonly SaveSlotId[]> {
-    return this.dependencies.savePort.listSlots();
+  async listSlots(): Promise<readonly Act3WorldSaveSlotSummary[]> {
+    const slotIds = await this.dependencies.savePort.listSlots();
+    const summaries = await Promise.all(
+      slotIds.map(async (slotId) => {
+        const envelope = await this.dependencies.savePort.read(slotId);
+        if (envelope === null) return null;
+        return {
+          slotId,
+          updatedAtMs: envelope.updatedAtMs,
+          sceneId: envelope.state.sceneId,
+          paused: envelope.state.paused,
+          completed: envelope.state.facts['fact.act3.third-visit-decided'] === true,
+        } satisfies Act3WorldSaveSlotSummary;
+      }),
+    );
+    return summaries
+      .filter((summary): summary is Act3WorldSaveSlotSummary => summary !== null)
+      .sort((left, right) => right.updatedAtMs - left.updatedAtMs);
   }
 
   async deleteSlot(slotIdInput: unknown): Promise<void> {

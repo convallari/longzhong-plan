@@ -1,22 +1,33 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SaveSlotId } from '@longzhong/contracts';
-import type { FirstSliceRuntimeOption, FirstSliceRuntimeView } from '@longzhong/game-runtime';
+import type { Act3WorldRuntimeView } from '@longzhong/game-runtime';
 
 import { BookFrame } from './components/book-frame';
-import { ChapterDirectory } from './components/chapter-directory';
 import { Overlay } from './components/overlay';
-import { ScenePage } from './components/scene-page';
 import { TabRail, type BookTab } from './components/tab-rail';
-import { useGameWebSession } from './use-game-web-session';
+import { WorldChapterDirectory } from './components/world-chapter-directory';
+import { WorldScenePage } from './components/world-scene-page';
+import { useAct3WorldSession } from './use-act3-world-session';
 
-type Session = ReturnType<typeof useGameWebSession>;
+type Session = ReturnType<typeof useAct3WorldSession>;
+
+const HISTORY_LABELS: Readonly<Record<string, string>> = {
+  'attractor.act3.first-visit-absence': '一顾不遇',
+  'attractor.act3.second-visit-absence': '二顾不遇',
+  'attractor.act3.liu-bei-letter': '刘备亲笔留书，由诸葛均接收',
+  'attractor.act3.decide-third-visit': '刘备决定择日第三顾',
+};
+
+const DUTY_LABELS: Readonly<Record<string, string>> = {
+  'duty.act3.retinue-preparation': '随行准备与亲卫照应',
+};
 
 function LoadingBook() {
   return (
-    <BookFrame label="正在打开书册" className="centered-spread">
-      <p className="eyebrow">正在打开</p>
-      <h1>史页之外</h1>
-      <p className="lead-copy">正在寻找你的亲历。</p>
+    <BookFrame label="正在打开世界记录" className="centered-spread">
+      <p className="eyebrow">正在恢复现场</p>
+      <h1>两顾空山</h1>
+      <p className="lead-copy">正在核对最后一个有效的世界修订。</p>
     </BookFrame>
   );
 }
@@ -30,8 +41,8 @@ function BlockedBook({
 }) {
   return (
     <BookFrame label="暂时不能进入" className="centered-spread">
-      <p className="eyebrow">暂时不能进入</p>
-      <h1>书页没有被覆盖</h1>
+      <p className="eyebrow">世界没有继续流逝</p>
+      <h1>现场已安全冻结</h1>
       <p className="lead-copy">{message}</p>
       <button className="primary-button" type="button" onClick={onRetry}>
         重新检查
@@ -59,17 +70,17 @@ function DirectoryView({
   }, [deleteSlotId, session]);
   return (
     <>
-      <ChapterDirectory
+      <WorldChapterDirectory
         slots={session.slots}
         busy={session.busy}
         message={session.message}
         focusSaveListVersion={focusSaveListVersion}
-        onStart={session.startNew}
-        onLoad={session.load}
+        onStart={() => void session.startNew()}
+        onLoad={(slotId) => void session.load(slotId)}
         onDelete={setDeleteSlotId}
       />
       {deleteSlotId !== null && (
-        <Overlay title="删除这段亲历" kind="modal" onClose={closeDelete}>
+        <Overlay title="删除这段记录" kind="modal" onClose={closeDelete}>
           <p>删除后无法恢复，其他记录不会受到影响。</p>
           <div className="modal-actions">
             <button className="text-button" type="button" onClick={closeDelete}>
@@ -79,7 +90,7 @@ function DirectoryView({
               className="danger-button"
               type="button"
               disabled={session.busy}
-              onClick={confirmDelete}
+              onClick={() => void confirmDelete()}
             >
               确认删除
             </button>
@@ -90,89 +101,75 @@ function DirectoryView({
   );
 }
 
-function TaskDrawer({ view }: { readonly view: FirstSliceRuntimeView | null }) {
-  if (view === null) return <p className="empty-state">进入剧情后，这里会显示此刻要处理的事。</p>;
+function TaskDrawer({ view }: { readonly view: Act3WorldRuntimeView | null }) {
+  if (view === null) return <p className="empty-state">进入现场后，这里会显示你已承担的职责。</p>;
+  const nextLabel =
+    view.nextAttractor === null ? null : HISTORY_LABELS[view.nextAttractor.attractorId];
   return (
     <div className="drawer-list">
-      {view.page.objective !== null && (
-        <article className="drawer-card drawer-card--current">
-          <p className="eyebrow">此刻目标</p>
-          <h3>{view.page.objective.label}</h3>
-          <p>{view.page.objective.summary}</p>
-        </article>
-      )}
+      <article className="drawer-card drawer-card--current">
+        <p className="eyebrow">此刻</p>
+        <h3>{view.location.label}</h3>
+        <p>{view.location.description}</p>
+      </article>
       <section>
         <h3>当前职责</h3>
-        {view.activeDuties.map((duty) => (
-          <article className="drawer-card" key={duty.label}>
-            <h3>{duty.label}</h3>
-            <p>{duty.summary}</p>
+        {view.dutyIds.map((dutyId) => (
+          <article className="drawer-card" key={dutyId}>
+            <p>{DUTY_LABELS[dutyId] ?? '随行亲卫职责'}</p>
           </article>
         ))}
       </section>
       <section>
-        <h3>未决事项</h3>
-        {view.openMatters.length === 0 ? (
-          <p className="empty-state">眼下没有悬而未决的承诺或说法。</p>
-        ) : (
-          view.openMatters.map((matter) => (
-            <article className="drawer-card" key={matter.label}>
-              <h3>{matter.label}</h3>
-              <p>{matter.summary}</p>
-            </article>
-          ))
-        )}
+        <h3>尚未收束</h3>
+        <p>{nextLabel ?? '第三幕已经收束，等待你决定何时离开。'}</p>
       </section>
-      {view.recentFeedbackLines.length > 0 && (
-        <section>
-          <h3>最近完成</h3>
-          <p>{view.recentFeedbackLines.map((line) => line.text).join(' ')}</p>
-        </section>
-      )}
     </div>
   );
 }
 
-function PeopleDrawer({ view }: { readonly view: FirstSliceRuntimeView | null }) {
-  const character = view?.page.character;
-  if (view === null)
-    return <p className="empty-state">遇见人物后，这里会记录他们已经向你表现出的态度。</p>;
-  if (character === null || character === undefined) {
-    return <p className="empty-state">这一页没有正在与你交谈的人。</p>;
-  }
+function PeopleDrawer({ view }: { readonly view: Act3WorldRuntimeView | null }) {
+  if (view === null) return <p className="empty-state">人物见过你之后，可信证据会留在这里。</p>;
   return (
-    <article className="person-drawer">
-      <p className="eyebrow">眼前人物</p>
-      <h3>{character.displayName}</h3>
-      <p>{character.surfaceIdentity}</p>
-      <blockquote>{character.relationshipText}</blockquote>
-      <h3>已经表现出的记忆</h3>
-      <ul>
-        {character.rememberedItems.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
-    </article>
+    <div className="world-people-list">
+      {view.relationships.map((relationship) => (
+        <article className="world-person-card" key={relationship.characterId}>
+          <header>
+            <div>
+              <p className="eyebrow">{relationship.present ? '正在眼前' : '不在当前地点'}</p>
+              <h3>{relationship.characterName}</h3>
+            </div>
+            <strong>信任 {relationship.trust}/100</strong>
+          </header>
+          {relationship.recentEvidence.length === 0 ? (
+            <p className="empty-state">还没有可说明信任变化的事件。</p>
+          ) : (
+            <ul>
+              {relationship.recentEvidence.map((evidence, index) => (
+                <li key={`${relationship.characterId}.${index}.${evidence.resultingTrust}`}>
+                  {evidence.delta > 0 ? '+' : ''}
+                  {evidence.delta}：{evidence.summary}（现为 {evidence.resultingTrust}）
+                </li>
+              ))}
+            </ul>
+          )}
+        </article>
+      ))}
+    </div>
   );
 }
 
-function HistoryDrawer({ view }: { readonly view: FirstSliceRuntimeView | null }) {
-  if (view === null || view.historyEntries.length === 0) {
-    return <p className="empty-state">已经发生的原著节点会在这里出现，不会提前展示未来。</p>;
+function HistoryDrawer({ view }: { readonly view: Act3WorldRuntimeView | null }) {
+  if (view === null || view.satisfiedAttractorIds.length === 0) {
+    return <p className="empty-state">这里只记录已经发生的历史节点，不提前展示后来之事。</p>;
   }
   return (
     <div className="history-list">
-      {view.historyEntries.map((entry) => (
-        <article className="history-entry" key={entry.historyEntryId}>
-          <h3>{entry.title}</h3>
-          <p>
-            <strong>后世所记</strong>
-            {entry.recordedText}
-          </p>
-          <p>
-            <strong>你的页边</strong>
-            {entry.playerMarginText}
-          </p>
+      {view.satisfiedAttractorIds.map((attractorId) => (
+        <article className="history-entry" key={attractorId}>
+          <p className="eyebrow">已经发生</p>
+          <h3>{HISTORY_LABELS[attractorId] ?? '现场节点'}</h3>
+          <p>它如何发生，以左页连续现场中的实际记录为准。</p>
         </article>
       ))}
     </div>
@@ -188,33 +185,44 @@ function SystemDrawer({
   readonly draft: string;
   readonly onClose: () => void;
 }) {
-  const playing = session.phase === 'playing';
+  const playing = session.phase === 'playing' && session.view !== null;
   return (
     <div className="system-drawer">
-      <h3>进度</h3>
-      <p>每次真正发生的行动都会保存；只翻阅当前场景不会改变历史时间。</p>
-      {draft.length > 0 && <p className="warning-note">这段未说出口的草稿只留在当前页面。</p>}
-      <h3>AI 对话</h3>
+      <h3>世界状态</h3>
+      <p>游玩且未暂停时，现场时间持续流逝；返回目录、关闭页面或手动暂停都不会补算时间。</p>
+      {draft.length > 0 && (
+        <p className="warning-note">未提交的草稿保留在输入框中，暂停不会清空它。</p>
+      )}
+      <h3>人物推演</h3>
       <p>
         {session.aiMode === 'live'
-          ? '实时人物回应已连接。人物带着自己的结构化记忆回应，但不会替本地规则决定结果。'
+          ? '人物会提出对白和可观察行动；只有通过在场、知识、能力与历史边界校验后，事件才会进入记录。'
           : session.aiMode === 'mock'
-            ? '当前是本地审阅回应，用于离线检查流程，不代表真实模型理解能力。'
-            : '当前没有实时人物生成；你的原话仍会保存并按安全的通用语义进入现场，人物使用本地回应。'}
+            ? '当前使用离线审阅推演，用于稳定检查世界规则与连续现场。'
+            : '当前没有可用的人物推演服务。发生需要推演的时刻时，世界会自动暂停。'}
       </p>
       <div className="modal-actions">
         <button className="text-button" type="button" onClick={onClose}>
           合上书签
         </button>
         {playing && (
-          <button
-            className="primary-button"
-            type="button"
-            disabled={session.busy}
-            onClick={() => void session.returnToDirectory()}
-          >
-            返回章节目录
-          </button>
+          <>
+            <button
+              className="secondary-button"
+              type="button"
+              onClick={() => void (session.view?.paused ? session.resume() : session.pause())}
+            >
+              {session.view?.paused ? '恢复现场' : '暂停世界'}
+            </button>
+            <button
+              className="primary-button"
+              type="button"
+              disabled={session.busy}
+              onClick={() => void session.returnToDirectory()}
+            >
+              返回章节目录
+            </button>
+          </>
         )}
       </div>
     </div>
@@ -234,7 +242,7 @@ function BookDrawer({
 }) {
   if (tab === null) return null;
   const title =
-    tab === 'tasks' ? '任务' : tab === 'people' ? '人物' : tab === 'history' ? '史页' : '系统';
+    tab === 'tasks' ? '职责' : tab === 'people' ? '人物' : tab === 'history' ? '史页' : '系统';
   return (
     <Overlay title={title} onClose={onClose}>
       {tab === 'tasks' && <TaskDrawer view={session.view} />}
@@ -245,70 +253,8 @@ function BookDrawer({
   );
 }
 
-function PlayingView({
-  session,
-  view,
-  draft,
-  setDraft,
-  openSystem,
-  openPeople,
-}: {
-  readonly session: Session;
-  readonly view: FirstSliceRuntimeView;
-  readonly draft: string;
-  readonly setDraft: (value: string) => void;
-  readonly openSystem: () => void;
-  readonly openPeople: () => void;
-}) {
-  const [acknowledgedSequence, setAcknowledgedSequence] = useState<number | null>(null);
-  const selectOption = useCallback(
-    async (option: FirstSliceRuntimeOption) => {
-      if (await session.selectOption(option)) setDraft('');
-    },
-    [session, setDraft],
-  );
-  const classifyDraft = useCallback(() => {
-    if (draft.trim().length > 0) {
-      void session.classifyDraft(draft).then((accepted) => {
-        if (accepted) setDraft('');
-      });
-    }
-  }, [draft, session]);
-  const acknowledgeAi = useCallback(() => {
-    setAcknowledgedSequence(view.sequence + 1);
-    session.acknowledgeAi();
-  }, [session, view.sequence]);
-  return (
-    <ScenePage
-      view={view}
-      busy={session.busy}
-      message={session.message}
-      retryAvailable={session.retryAvailable}
-      aiCapability={session.aiCapability}
-      aiInteraction={session.aiInteraction}
-      transcript={session.transcript}
-      suppressRecentFeedback={
-        acknowledgedSequence === view.sequence ||
-        ['saving', 'expressing', 'complete'].includes(session.aiInteraction.kind)
-      }
-      draft={draft}
-      onDraftChange={setDraft}
-      onSelectOption={(option) => void selectOption(option)}
-      onClassifyDraft={classifyDraft}
-      onConfirmInteraction={() => undefined}
-      onCancelAi={session.cancelAi}
-      onAcknowledgeAi={acknowledgeAi}
-      onPlayerIdle={() => void session.playerIdle()}
-      onRetry={() => void session.retry()}
-      onTurnPage={(direction) => void session.turnPage(direction)}
-      onReturn={openSystem}
-      onOpenCharacter={openPeople}
-    />
-  );
-}
-
 export function App() {
-  const session = useGameWebSession(window);
+  const session = useAct3WorldSession(window);
   const [activeTab, setActiveTab] = useState<BookTab | null>(null);
   const [draft, setDraft] = useState('');
   const previousPhase = useRef(session.phase);
@@ -326,27 +272,36 @@ export function App() {
     window.addEventListener('keydown', keydown);
     return () => window.removeEventListener('keydown', keydown);
   }, []);
-  const openTab = useCallback(
-    (tab: BookTab) => setActiveTab((current) => (current === tab ? null : tab)),
-    [],
-  );
+  const openTab = useCallback((tab: BookTab) => {
+    setActiveTab((current) => (current === tab ? null : tab));
+  }, []);
   let page;
   if (session.phase === 'booting') page = <LoadingBook />;
-  else if (session.phase === 'blocked')
+  else if (session.phase === 'blocked') {
     page = <BlockedBook message={session.message ?? '当前无法安全打开。'} onRetry={session.boot} />;
-  else if (session.phase === 'directory' || session.view === null)
+  } else if (session.phase === 'directory' || session.view === null) {
     page = <DirectoryView session={session} focusOnMount={focusDirectory} />;
-  else
+  } else {
     page = (
-      <PlayingView
-        session={session}
+      <WorldScenePage
         view={session.view}
+        busy={session.busy}
+        message={session.message}
         draft={draft}
-        setDraft={setDraft}
-        openSystem={() => setActiveTab('system')}
-        openPeople={() => setActiveTab('people')}
+        onDraftChange={setDraft}
+        onSubmit={() => {
+          const submittedDraft = draft;
+          void session.submit(submittedDraft).then((accepted) => {
+            if (accepted) setDraft('');
+          });
+        }}
+        onPause={() => void session.pause()}
+        onResume={() => void session.resume()}
+        onRetry={() => void session.retryEvolution()}
+        onOpenSystem={() => setActiveTab('system')}
       />
     );
+  }
   return (
     <div className={`game-book-shell game-book-shell--${session.phase}`}>
       {page}

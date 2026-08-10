@@ -16,9 +16,7 @@ export class MemoryWorldSavePort implements WorldSavePort {
   async read(slotIdInput: SaveSlotId): Promise<WorldSaveEnvelope | null> {
     const slotId = stableId.saveSlot(slotIdInput);
     const value = this.saves.get(slotId);
-    return value === undefined
-      ? null
-      : parseWorldSaveEnvelope(JSON.parse(JSON.stringify(value)));
+    return value === undefined ? null : parseWorldSaveEnvelope(JSON.parse(JSON.stringify(value)));
   }
 
   async write(save: WorldSaveEnvelope): Promise<void> {
