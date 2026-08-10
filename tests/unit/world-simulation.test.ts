@@ -8,6 +8,7 @@ import {
 } from '../../packages/contracts/src/index';
 import {
   createAct3WorldInitialState,
+  advanceWorldToNextOpportunity,
   advanceWorldClock,
   applyAct3WorldProposal,
   buildAct3WorldEvolutionRequest,
@@ -75,6 +76,20 @@ describe('world simulation clock', () => {
       reason: 'character_decision',
     });
     expect(state.sceneId).toBe('scene.act3.prepare-first-visit');
+  });
+
+  it('turns a player continue action into narrative readiness without real-time waiting', () => {
+    const ready = advanceWorldToNextOpportunity(createAct3WorldInitialState());
+
+    expect(nextAct3WorldOpportunity(ready)).toMatchObject({
+      actorId: 'liu-bei',
+      reason: 'character_decision',
+    });
+    expect(
+      ready.characterStates.find((character) => character.characterId === 'liu-bei')
+        ?.nextDecisionAtMs,
+    ).toBe(0);
+    expect(ready.simulationTimeMs).toBe(0);
   });
 
   it('does not let every due companion take an unsolicited autonomous turn', () => {
@@ -338,6 +353,42 @@ describe('third-act history invariants', () => {
     });
 
     expect(() => applyAct3WorldProposal(state, request, response)).toThrow(/unavailable location/i);
+  });
+});
+
+describe('world continuation progress safety', () => {
+  it('rejects a second unchanged preparation instead of making the player wait for a paraphrase', () => {
+    let state = advanceWorldToNextOpportunity(createAct3WorldInitialState());
+    state = applyAction(state, 'liu-bei', 'world-action.act3.continue-current-goal');
+    state = advanceWorldToNextOpportunity(state);
+    const request = buildAct3WorldEvolutionRequest(
+      state,
+      'request.world.repeated-preparation',
+      'liu-bei',
+    );
+    const response = parseAiWorldEvolutionResponse({
+      contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+      requestId: request.requestId,
+      basedOnRevision: request.worldRevision,
+      actionTag: 'world-action.act3.continue-current-goal',
+      publicText: '这就启程往隆中去。',
+      observableAction: '刘备又一次整了整衣冠。',
+      addressedCharacterIds: [],
+      timeAdvanceMs: 2_000,
+      evidence: [],
+      beliefUpdates: [],
+      goalUpdate: null,
+      emotionalState: '郑重',
+      destinationLocationId: null,
+      nextDecisionInMs: 45_000,
+    });
+
+    expect(() => applyAct3WorldProposal(state, request, response)).toThrow(
+      /repeats the actor previous preparation/i,
+    );
+    expect(request.constraints).toContain(
+      '玩家刚刚主动继续现场。本轮必须产生区别于自己上一事件的新进展，不得换一种说法重复同一决定、准备或动作；若已经说要启程且move可用，应实际移动到一个可达地点。',
+    );
   });
 });
 

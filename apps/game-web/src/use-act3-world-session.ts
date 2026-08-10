@@ -129,10 +129,17 @@ export class Act3WorldSessionModel {
     try {
       const view = await this.controller().startNew(createBrowserWorldSlotId(Date.now()));
       this.hasLoadedWorld = true;
-      this.update({ phase: 'playing', view, busy: false });
+      this.update({ phase: 'playing', view, busy: true });
+      const abort = new AbortController();
+      this.aiAbort = abort;
+      const result = await this.controller().continueScene(abort.signal);
+      this.aiAbort = null;
+      this.update({ view: result.view, busy: false });
       return true;
     } catch (error) {
-      this.update({ busy: false, message: safeWorldErrorMessage(error) });
+      this.aiAbort = null;
+      const view = this.hasLoadedWorld ? this.controller().snapshot() : this.snapshot.view;
+      this.update({ view, busy: false, message: safeWorldErrorMessage(error) });
       return false;
     }
   };
@@ -196,6 +203,35 @@ export class Act3WorldSessionModel {
       this.aiAbort = null;
       const view = this.controller().snapshot();
       this.update({ view, busy: false, message: safeWorldErrorMessage(error) });
+      return false;
+    }
+  };
+
+  readonly continueScene = async (): Promise<boolean> => {
+    if (
+      this.resources === null ||
+      this.snapshot.phase !== 'playing' ||
+      this.snapshot.busy ||
+      this.snapshot.view?.paused ||
+      this.snapshot.view?.completed
+    ) {
+      return false;
+    }
+    this.update({ busy: true, message: null });
+    const abort = new AbortController();
+    this.aiAbort = abort;
+    try {
+      const result = await this.controller().continueScene(abort.signal);
+      this.aiAbort = null;
+      this.update({ view: result.view, busy: false });
+      return result.evolved;
+    } catch (error) {
+      this.aiAbort = null;
+      this.update({
+        view: this.controller().snapshot(),
+        busy: false,
+        message: safeWorldErrorMessage(error),
+      });
       return false;
     }
   };
@@ -329,11 +365,6 @@ export function useAct3WorldSession(target: Window) {
     void model.boot();
     return () => void model.close();
   }, [model]);
-  useEffect(() => {
-    if (snapshot.phase !== 'playing' || snapshot.view?.paused || snapshot.busy) return;
-    const timer = target.setInterval(() => void model.tick(1_000), 1_000);
-    return () => target.clearInterval(timer);
-  }, [model, snapshot.busy, snapshot.phase, snapshot.view?.paused, target]);
   return {
     ...snapshot,
     boot: model.boot,
@@ -341,6 +372,7 @@ export function useAct3WorldSession(target: Window) {
     load: model.load,
     submit: model.submit,
     tick: model.tick,
+    continueScene: model.continueScene,
     pause: model.pause,
     resume: model.resume,
     retryEvolution: model.retryEvolution,

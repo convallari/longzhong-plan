@@ -140,7 +140,7 @@ function worldEvolutionMessages(request: AiWorldEvolutionRequest) {
         'beliefUpdates只能是[]或{"beliefId":"belief.stable-id","proposition":"...","confidence":50,"evidenceKind":"supports"}形状的对象数组，evidenceKind只能为supports或contradicts。没有真实证据或信念变化时返回空数组，不得编造。',
         'addressedCharacterIds不得包含player，玩家不是NPC角色ID；当前请求没有给出可定向的完整NPC名单，因此必须返回[]。actor.locationId是唯一当前地点，不得描写visibleEvents中尚未出现的草庐、院门或其他场所。',
         'latestPlayerEvent若非null，其actorId固定为player，exactText是玩家本人刚说的不可改写原话。不得转述、润色或替玩家续写，也不得把其中的话、笑、询问或行动归因给刘备、兄长、actor或任何其他人；回应玩家时用“你”。',
-        'publicText是人物说出的话或本轮简短叙述，observableAction只写可观察动作。simulationTimeMs是叙事进度，不对应玩家现实等待秒数；timeAdvanceMs按故事内实际耗时估算。nextDecisionInMs只表示后台多久后再次考虑行动，不得写进剧情或对白。',
+        'publicText是人物说出的话或本轮简短叙述，observableAction只写可观察动作。simulationTimeMs是叙事进度，不对应玩家现实等待秒数；timeAdvanceMs按故事内实际耗时估算。nextDecisionInMs只表示人物下一次行动在叙事上需要多少间隔，本地会在玩家主动继续时推进，不得把它写进剧情、对白或理解为玩家现实等待。',
         '只返回JSON字段：actionTag,publicText,observableAction,addressedCharacterIds,timeAdvanceMs,evidence,beliefUpdates,goalUpdate,emotionalState,destinationLocationId,nextDecisionInMs。',
       ].join(''),
     },

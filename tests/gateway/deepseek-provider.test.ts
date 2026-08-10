@@ -166,6 +166,9 @@ describe('DeepSeek world proposal repair', () => {
       .mockImplementationOnce(async (_input, init) => {
         const body = JSON.parse(String(init?.body)) as { messages: { content: string }[] };
         expect(JSON.stringify(body.messages)).toContain('addressedCharacterIds不得包含player');
+        expect(JSON.stringify(body.messages)).toContain(
+          '不得把它写进剧情、对白或理解为玩家现实等待',
+        );
         const payload = JSON.parse(body.messages.at(-1)!.content) as Record<string, unknown>;
         expect(payload.latestPlayerEvent).toEqual({ actorId: 'player', exactText: '哈哈' });
         expect(payload).not.toHaveProperty('playerInput');

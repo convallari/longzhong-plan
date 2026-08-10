@@ -235,6 +235,22 @@ function claimsUnrecordedVisitHistory(state: WorldState, publicText: string): bo
   );
 }
 
+function repeatsUnchangedActorAction(
+  state: WorldState,
+  request: AiWorldEvolutionRequest,
+  response: AiWorldEvolutionResponse,
+): boolean {
+  if (request.playerInput !== undefined) return false;
+  const previousActorEvent = [...state.eventLog]
+    .reverse()
+    .find((event) => event.actorId === request.actor.characterId);
+  return (
+    previousActorEvent?.actionTag === 'world-action.act3.continue-current-goal' &&
+    response.actionTag === 'world-action.act3.continue-current-goal' &&
+    response.destinationLocationId === null
+  );
+}
+
 function validateAddressedCharacters(
   state: WorldState,
   actor: WorldCharacterState,
@@ -302,6 +318,9 @@ export function applyAct3WorldProposal(
   }
   if (claimsUnrecordedVisitHistory(state, response.publicText)) {
     throw new TypeError('World proposal claims unrecorded visit history');
+  }
+  if (repeatsUnchangedActorAction(state, request, response)) {
+    throw new TypeError('World proposal repeats the actor previous preparation without progress');
   }
   if (response.evidence.length > 0 && request.playerInput === undefined) {
     throw new TypeError('Trust evidence requires a player interaction');

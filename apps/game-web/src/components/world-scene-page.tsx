@@ -127,12 +127,14 @@ function WorldInputDock({
   draft,
   onDraftChange,
   onSubmit,
+  onContinue,
 }: {
   readonly view: Act3WorldRuntimeView;
   readonly busy: boolean;
   readonly draft: string;
   readonly onDraftChange: (value: string) => void;
   readonly onSubmit: () => void;
+  readonly onContinue: () => void;
 }) {
   const canSubmit = !busy && !view.paused && draft.trim().length > 0 && !view.completed;
   const submit = () => {
@@ -163,6 +165,14 @@ function WorldInputDock({
       />
       <div>
         <span>{draft.length}/1000</span>
+        <button
+          className="secondary-button"
+          type="button"
+          disabled={busy || view.paused || view.completed}
+          onClick={onContinue}
+        >
+          {busy ? '现场正在推进…' : '继续现场'}
+        </button>
         <button className="primary-button" type="submit" disabled={!canSubmit}>
           {busy ? '现场正在回应…' : '带入现场'}
         </button>
@@ -178,6 +188,7 @@ export function WorldScenePage({
   draft,
   onDraftChange,
   onSubmit,
+  onContinue,
   onPause,
   onResume,
   onRetry,
@@ -189,6 +200,7 @@ export function WorldScenePage({
   readonly draft: string;
   readonly onDraftChange: (value: string) => void;
   readonly onSubmit: () => void;
+  readonly onContinue: () => void;
   readonly onPause: () => void;
   readonly onResume: () => void;
   readonly onRetry: () => void;
@@ -212,6 +224,7 @@ export function WorldScenePage({
           draft={draft}
           onDraftChange={onDraftChange}
           onSubmit={onSubmit}
+          onContinue={onContinue}
         />
       </section>
     </main>

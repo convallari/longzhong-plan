@@ -281,6 +281,12 @@ export class Act3WorldController {
     return { view: await this.evolveWithRepair(step.request, signal), evolved: true };
   }
 
+  async continueScene(signal?: AbortSignal): Promise<Act3WorldControllerResult> {
+    const step = await this.runtime.continueScene(this.requestId());
+    if (step.request === null) return { view: step.view, evolved: false };
+    return { view: await this.evolveWithRepair(step.request, signal), evolved: true };
+  }
+
   async retryEvolution(signal?: AbortSignal): Promise<Act3WorldRuntimeView> {
     await this.runtime.resume();
     const step = await this.runtime.tick(0, this.requestId());

@@ -22,11 +22,20 @@ function testWindow(): Window {
 }
 
 class AcceptingWorldAi implements WorldAiPort {
+  readonly requests: AiWorldEvolutionRequest[] = [];
+
   evolveWorld(request: AiWorldEvolutionRequest): Promise<AiWorldEvolutionResponse> {
+    this.requests.push(request);
     const action =
       request.allowedActions.find(
         (candidate) => candidate.actionTag === 'world-action.act3.respond-to-player',
-      ) ?? request.allowedActions[0]!;
+      ) ??
+      (request.visibleEvents.length > 0
+        ? request.allowedActions.find(
+            (candidate) => candidate.actionTag === 'world-action.act3.move',
+          )
+        : undefined) ??
+      request.allowedActions[0]!;
     return Promise.resolve({
       contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
       requestId: request.requestId,
@@ -46,7 +55,7 @@ class AcceptingWorldAi implements WorldAiPort {
       beliefUpdates: [],
       goalUpdate: null,
       emotionalState: request.actor.emotionalState,
-      destinationLocationId: null,
+      destinationLocationId: action.allowedLocationIds[0] ?? null,
       nextDecisionInMs: 45_000,
     });
   }
@@ -86,6 +95,9 @@ class AlwaysIllegalWorldAi implements WorldAiPort {
 
   evolveWorld(request: AiWorldEvolutionRequest): Promise<AiWorldEvolutionResponse> {
     this.requests.push(request);
+    if (request.playerInput === undefined) {
+      return new AcceptingWorldAi().evolveWorld(request);
+    }
     return Promise.resolve({
       contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
       requestId: request.requestId,
@@ -137,6 +149,32 @@ describe('Act3WorldSessionModel', () => {
         .view?.relationships.find((relationship) => relationship.characterId === 'liu-bei'),
     ).toMatchObject({ trust: 56, recentEvidence: [{ delta: 1 }] });
   });
+});
+
+describe('Act3WorldSessionModel narrative continuation', () => {
+  it('starts the first real world evolution from the new-game click without a timer delay', async () => {
+    const ai = new AcceptingWorldAi();
+    const { session } = testSession(ai);
+    await session.boot();
+
+    expect(await session.startNew()).toBe(true);
+
+    expect(ai.requests).toHaveLength(1);
+    expect(session.getSnapshot().view?.events).toHaveLength(1);
+    expect(session.getSnapshot()).toMatchObject({ phase: 'playing', busy: false });
+  });
+
+  it('continues at the next narrative decision immediately instead of counting wall-clock seconds', async () => {
+    const ai = new AcceptingWorldAi();
+    const { session } = testSession(ai);
+    await session.boot();
+    await session.startNew();
+
+    expect(await session.continueScene()).toBe(true);
+
+    expect(ai.requests).toHaveLength(2);
+    expect(session.getSnapshot().view?.events).toHaveLength(2);
+  });
 
   it('commits one explicitly addressed reply after the player event in strict revision order', async () => {
     const { session } = testSession();
@@ -151,8 +189,8 @@ describe('Act3WorldSessionModel', () => {
         .view?.events.slice(-2)
         .map((event) => ({ revision: event.revision, actorId: event.actorId })),
     ).toEqual([
-      { revision: 1, actorId: 'player' },
-      { revision: 2, actorId: 'zhang-fei' },
+      { revision: 2, actorId: 'player' },
+      { revision: 3, actorId: 'zhang-fei' },
     ]);
   });
 
@@ -160,7 +198,7 @@ describe('Act3WorldSessionModel', () => {
     const { session } = testSession();
     await session.boot();
     await session.startNew();
-    expect(await session.tick(1_000)).toBe(true);
+    expect(await session.continueScene()).toBe(true);
     const activeRevision = session.getSnapshot().view!.revision;
 
     expect(await session.pause()).toBe(true);
@@ -170,7 +208,9 @@ describe('Act3WorldSessionModel', () => {
     expect(await session.returnToDirectory()).toBe(true);
     expect(session.getSnapshot()).toMatchObject({ phase: 'directory', view: null });
   });
+});
 
+describe('Act3WorldSessionModel failure handling', () => {
   it('repairs once, then automatically pauses without losing the accepted player event', async () => {
     const ai = new AlwaysIllegalWorldAi();
     const { session } = testSession(ai);
@@ -179,15 +219,15 @@ describe('Act3WorldSessionModel', () => {
 
     expect(await session.submit('我不会替主公写信，只先检查随行物件。')).toBe(false);
 
-    expect(ai.requests).toHaveLength(2);
-    expect(ai.requests[1]?.repairOfRequestId).toBe(ai.requests[0]?.requestId);
-    expect(ai.requests[1]?.constraints).toContain(
+    expect(ai.requests).toHaveLength(3);
+    expect(ai.requests[2]?.repairOfRequestId).toBe(ai.requests[1]?.requestId);
+    expect(ai.requests[2]?.constraints).toContain(
       '上一个提案未通过本地验证：AI world action is not allowed',
     );
     expect(session.getSnapshot().view).toMatchObject({
       paused: true,
       pauseReason: 'ai_failure',
-      revision: 1,
+      revision: 2,
     });
     expect(session.getSnapshot().view?.events.at(-1)?.text).toBe(
       '我不会替主公写信，只先检查随行物件。',

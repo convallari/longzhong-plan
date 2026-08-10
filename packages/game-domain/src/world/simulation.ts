@@ -221,6 +221,13 @@ export function nextAct3WorldOpportunity(state: WorldState): WorldOpportunity | 
     : { actorId: due.characterId, reason: 'character_decision', attractorId: null };
 }
 
+export function advanceWorldToNextOpportunity(state: WorldState): WorldState {
+  if (state.paused || nextAct3WorldOpportunity(state) !== null) return state;
+  const sceneLead = currentAttractorOwner(state);
+  if (sceneLead === undefined) return state;
+  return advanceWorldClock(state, sceneLead.nextDecisionAtMs);
+}
+
 const TRAVEL_CONNECTIONS: Readonly<Record<string, readonly string[]>> = {
   [ACT3_WORLD_LOCATIONS.xinye]: [ACT3_WORLD_LOCATIONS.road],
   [ACT3_WORLD_LOCATIONS.road]: [
@@ -408,6 +415,9 @@ export function buildAct3WorldEvolutionRequest(
     ...genericActions(state, actor, playerInput !== undefined),
     ...hardActions(state, characterId),
   ];
+  const previousActorEvent = [...relevantEvents(state, actor)]
+    .reverse()
+    .find((event) => event.actorId === characterId);
   return parseAiWorldEvolutionRequest({
     contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
     requestId,
@@ -443,6 +453,11 @@ export function buildAct3WorldEvolutionRequest(
       '不得替其他人物说话，也不得完成只属于其他人物的行动。',
       '玩家原话的说话者始终是玩家，不得把玩家的话、笑或行动归给刘备或其他人。',
       '不要提及系统、模型、吸引子、数值或未来必然事件。',
+      ...(playerInput === undefined && previousActorEvent !== undefined
+        ? [
+            '玩家刚刚主动继续现场。本轮必须产生区别于自己上一事件的新进展，不得换一种说法重复同一决定、准备或动作；若已经说要启程且move可用，应实际移动到一个可达地点。',
+          ]
+        : []),
       ...(definition?.status === 'bridging'
         ? ['当前处境需要尽快形成符合人物动机且承接已有事实的行动。']
         : []),

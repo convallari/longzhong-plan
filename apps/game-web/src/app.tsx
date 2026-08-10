@@ -294,6 +294,7 @@ export function App() {
             if (accepted) setDraft('');
           });
         }}
+        onContinue={() => void session.continueScene()}
         onPause={() => void session.pause()}
         onResume={() => void session.resume()}
         onRetry={() => void session.retryEvolution()}

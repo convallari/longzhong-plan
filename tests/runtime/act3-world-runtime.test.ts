@@ -123,4 +123,17 @@ describe('Act3WorldRuntime event persistence', () => {
     await restored.resume();
     expect(restored.snapshot().paused).toBe(false);
   });
+
+  it('prepares the next scene decision immediately when the player asks to continue', async () => {
+    const runtime = createAct3WorldRuntime({
+      savePort: new MemoryWorldSavePort(),
+      clock: { nowMs: () => 100 },
+    });
+    await runtime.startNew('slot.world.continue');
+
+    const step = await runtime.continueScene('request.world.continue.1');
+
+    expect(step.request?.actor.characterId).toBe('liu-bei');
+    expect(step.view.revision).toBe(0);
+  });
 });

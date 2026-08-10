@@ -11,6 +11,7 @@ import {
 } from '@longzhong/contracts';
 import {
   ACT3_WORLD_CONTENT_VERSION,
+  advanceWorldToNextOpportunity,
   advanceWorldClock,
   applyAct3WorldProposal,
   buildAct3WorldEvolutionRequest,
@@ -216,6 +217,21 @@ export class Act3WorldRuntime {
   async tick(elapsedMs: number, requestId: string): Promise<Act3WorldStep> {
     return this.enqueue(async () => {
       const next = advanceWorldClock(this.state(), elapsedMs);
+      if (next !== this.state()) await this.persist(next);
+      const opportunity = nextAct3WorldOpportunity(next);
+      return {
+        view: this.snapshot(),
+        request:
+          opportunity === null
+            ? null
+            : buildAct3WorldEvolutionRequest(next, requestId, opportunity.actorId),
+      };
+    });
+  }
+
+  async continueScene(requestId: string): Promise<Act3WorldStep> {
+    return this.enqueue(async () => {
+      const next = advanceWorldToNextOpportunity(this.state());
       if (next !== this.state()) await this.persist(next);
       const opportunity = nextAct3WorldOpportunity(next);
       return {
