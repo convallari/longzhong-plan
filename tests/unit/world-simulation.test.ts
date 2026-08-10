@@ -121,6 +121,24 @@ describe('world player event reducer', () => {
       reason: 'player_input',
     });
   });
+
+  it('keeps a short follow-up with the NPC who just spoke to the player', () => {
+    const afterZhang = applyAction(
+      createAct3WorldInitialState(),
+      'zhang-fei',
+      'world-action.act3.observe-situation',
+    );
+    const state = recordPlayerWorldInput(
+      afterZhang,
+      'command.world.player.follow-up-zhang',
+      '哈哈',
+    );
+
+    expect(nextAct3WorldOpportunity(state)).toMatchObject({
+      actorId: 'zhang-fei',
+      reason: 'player_input',
+    });
+  });
 });
 
 describe('world AI proposal reducer', () => {

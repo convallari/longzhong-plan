@@ -158,12 +158,31 @@ function explicitlyAddressedCharacter(
     .sort((left, right) => left.mentionIndex - right.mentionIndex)[0]?.character;
 }
 
+function recentInterlocutor(
+  state: WorldState,
+  playerEvent: WorldState['eventLog'][number],
+): WorldCharacterState | undefined {
+  const previousActorId = [...state.eventLog]
+    .slice(0, -1)
+    .reverse()
+    .find((event) => event.actorId !== 'player')?.actorId;
+  return state.characterStates.find(
+    (character) =>
+      character.characterId === previousActorId &&
+      character.present &&
+      character.locationId === state.playerState.locationId &&
+      playerEvent.audienceCharacterIds.includes(character.characterId),
+  );
+}
+
 export function nextAct3WorldOpportunity(state: WorldState): WorldOpportunity | null {
   if (state.paused) return null;
   const latestPlayerEvent = state.eventLog.at(-1);
   if (latestPlayerEvent?.actorId === 'player') {
     const actor =
-      explicitlyAddressedCharacter(state, latestPlayerEvent) ?? currentAttractorOwner(state);
+      explicitlyAddressedCharacter(state, latestPlayerEvent) ??
+      recentInterlocutor(state, latestPlayerEvent) ??
+      currentAttractorOwner(state);
     if (actor !== undefined) {
       return { actorId: actor.characterId, reason: 'player_input', attractorId: null };
     }
