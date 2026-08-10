@@ -8,6 +8,11 @@ import {
   type AiInteractionCandidateRequest,
   type AiInteractionCandidateResponse,
   type AiPort,
+  type AiWorldEvolutionRequest,
+  type AiWorldEvolutionResponse,
+  type WorldAiPort,
+  assertAiWorldEvolutionResponseMatchesRequest,
+  parseAiWorldEvolutionResponse,
 } from '@longzhong/contracts';
 
 const MAX_STREAM_BYTES = 64 * 1024;
@@ -37,7 +42,7 @@ function splitLines(buffer: string): { readonly lines: readonly string[]; readon
   return { lines: parts.slice(0, -1), rest: parts.at(-1) ?? '' };
 }
 
-export class HttpAiPort implements AiPort {
+export class HttpAiPort implements AiPort, WorldAiPort {
   constructor(
     private readonly gatewayUrl: string,
     private readonly fetcher: typeof fetch = fetch,
@@ -117,5 +122,19 @@ export class HttpAiPort implements AiPort {
     const finalEvent = parseLine(buffer);
     if (finalEvent !== null) yield finalEvent;
     if (!completed) throw new TypeError('AI gateway stream ended without completion');
+  }
+
+  async evolveWorld(
+    request: AiWorldEvolutionRequest,
+    signal?: AbortSignal,
+  ): Promise<AiWorldEvolutionResponse> {
+    const response = await this.fetcher(
+      `${this.gatewayUrl}/v1/ai/world-evolution`,
+      requestInit(request, signal),
+    );
+    return assertAiWorldEvolutionResponseMatchesRequest(
+      request,
+      parseAiWorldEvolutionResponse(await checkedJson(response)),
+    );
   }
 }

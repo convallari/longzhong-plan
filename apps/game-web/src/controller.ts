@@ -7,6 +7,9 @@ import {
   type GameAction,
   type SavePort,
   type SaveSlotId,
+  parseAiWorldEvolutionRequest,
+  type WorldAiPort,
+  type WorldSavePort,
 } from '@longzhong/contracts';
 import {
   buildFirstSliceDialogueRequest,
@@ -20,6 +23,8 @@ import {
   type FirstSliceRuntimeView,
   type FirstSliceSaveSlotSummary,
   type PresentationCursorPort,
+  createAct3WorldRuntime,
+  type Act3WorldRuntimeView,
 } from '@longzhong/game-runtime';
 
 import { DisabledAiPort } from './ai/disabled-ai-port';
@@ -210,6 +215,102 @@ export class GameWebController {
   }
 }
 
+export interface Act3WorldControllerResult {
+  readonly view: Act3WorldRuntimeView;
+  readonly evolved: boolean;
+}
+
+export class Act3WorldController {
+  private readonly runtime;
+
+  constructor(
+    savePort: WorldSavePort,
+    clock: Clock,
+    private readonly commandId: CommandIdFactory,
+    private readonly requestId: RequestIdFactory,
+    private readonly aiPort: WorldAiPort,
+  ) {
+    this.runtime = createAct3WorldRuntime({ savePort, clock });
+  }
+
+  listSlots(): Promise<readonly SaveSlotId[]> {
+    return this.runtime.listSlots();
+  }
+
+  startNew(slotId: SaveSlotId): Promise<Act3WorldRuntimeView> {
+    return this.runtime.startNew(slotId);
+  }
+
+  load(slotId: SaveSlotId): Promise<Act3WorldRuntimeView> {
+    return this.runtime.load(slotId);
+  }
+
+  deleteSlot(slotId: SaveSlotId): Promise<void> {
+    return this.runtime.deleteSlot(slotId);
+  }
+
+  snapshot(): Act3WorldRuntimeView {
+    return this.runtime.snapshot();
+  }
+
+  pause(): Promise<Act3WorldRuntimeView> {
+    return this.runtime.pause();
+  }
+
+  resume(): Promise<Act3WorldRuntimeView> {
+    return this.runtime.resume();
+  }
+
+  async submitPlayerInput(
+    playerText: string,
+    signal?: AbortSignal,
+  ): Promise<Act3WorldControllerResult> {
+    const step = await this.runtime.submitPlayerInput(
+      this.commandId(),
+      playerText,
+      this.requestId(),
+    );
+    if (step.request === null) return { view: step.view, evolved: false };
+    return { view: await this.evolveWithRepair(step.request, signal), evolved: true };
+  }
+
+  async tick(elapsedMs: number, signal?: AbortSignal): Promise<Act3WorldControllerResult> {
+    const step = await this.runtime.tick(elapsedMs, this.requestId());
+    if (step.request === null) return { view: step.view, evolved: false };
+    return { view: await this.evolveWithRepair(step.request, signal), evolved: true };
+  }
+
+  private async evolveWithRepair(
+    initialRequest: Parameters<WorldAiPort['evolveWorld']>[0],
+    signal?: AbortSignal,
+  ): Promise<Act3WorldRuntimeView> {
+    let request = initialRequest;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const response = await this.aiPort.evolveWorld(request, signal);
+        return await this.runtime.commitEvolution(request, response);
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        if (attempt === 1) {
+          await this.runtime.pauseForAiFailure();
+          throw error;
+        }
+        await this.runtime.resume();
+        const replacement = this.runtime.requestFor(
+          request.actor.characterId,
+          this.requestId(),
+          request.playerInput,
+        );
+        request = parseAiWorldEvolutionRequest({
+          ...replacement,
+          repairOfRequestId: request.requestId,
+        });
+      }
+    }
+    throw new Error('World evolution retry exhausted');
+  }
+}
+
 export function createBrowserCommandId(): string {
   return stableId.command(`command.game-web.${crypto.randomUUID()}`);
 }
@@ -220,4 +321,8 @@ export function createBrowserRequestId(): string {
 
 export function createBrowserSlotId(nowMs: number): SaveSlotId {
   return stableId.saveSlot(`slot.first-slice.${nowMs.toString(36)}`);
+}
+
+export function createBrowserWorldSlotId(nowMs: number): SaveSlotId {
+  return stableId.saveSlot(`slot.world-act3.${nowMs.toString(36)}`);
 }

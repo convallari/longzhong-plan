@@ -5,8 +5,12 @@ import {
   parseAiDialogueResponse,
   parseAiInteractionCandidateRequest,
   parseAiInteractionCandidateResponse,
+  assertAiWorldEvolutionResponseMatchesRequest,
+  parseAiWorldEvolutionRequest,
+  parseAiWorldEvolutionResponse,
   type AiDialogueRequest,
   type AiInteractionCandidateRequest,
+  type AiWorldEvolutionRequest,
   type RequestId,
 } from '@longzhong/contracts';
 
@@ -29,6 +33,7 @@ function routeFor(request: Request): GatewayRoute {
   const path = new URL(request.url).pathname;
   if (path === '/v1/ai/interaction') return 'interaction';
   if (path === '/v1/ai/dialogue') return 'dialogue';
+  if (path === '/v1/ai/world-evolution') return 'world';
   return 'unknown';
 }
 
@@ -97,6 +102,31 @@ async function dialogueHttpResult(
   }
 }
 
+async function worldHttpResult(
+  config: GatewayConfig,
+  request: AiWorldEvolutionRequest,
+  signal: AbortSignal,
+): Promise<GatewayHttpResult> {
+  if (config.provider.evolveWorld === undefined) {
+    throw new GatewayError(503, 'provider_unavailable');
+  }
+  const provider = await callProvider(
+    (providerSignal) => config.provider.evolveWorld!(request, providerSignal),
+    signal,
+    config.timeoutMs,
+    config.maxProviderAttempts,
+  );
+  try {
+    const response = assertAiWorldEvolutionResponseMatchesRequest(
+      request,
+      parseAiWorldEvolutionResponse(provider.value),
+    );
+    return jsonResult(response, provider.attempts);
+  } catch {
+    throw new GatewayError(502, 'invalid_provider_response');
+  }
+}
+
 function completedLog(
   route: GatewayRoute,
   requestId: RequestId,
@@ -154,12 +184,16 @@ export function createAiGatewayHandler(options: AiGatewayOptions): AiGatewayHand
       const parsed =
         route === 'interaction'
           ? parseAiInteractionCandidateRequest(body)
-          : parseAiDialogueRequest(body);
+          : route === 'dialogue'
+            ? parseAiDialogueRequest(body)
+            : parseAiWorldEvolutionRequest(body);
       requestId = parsed.requestId;
       const execution = await cache.execute(requestId, requestFingerprint(route, parsed), () =>
         route === 'interaction'
           ? interactionResult(config, parsed as AiInteractionCandidateRequest, request.signal)
-          : dialogueHttpResult(config, parsed as AiDialogueRequest, request.signal),
+          : route === 'dialogue'
+            ? dialogueHttpResult(config, parsed as AiDialogueRequest, request.signal)
+            : worldHttpResult(config, parsed as AiWorldEvolutionRequest, request.signal),
       );
       safeLog(config, completedLog(route, requestId, execution.result, execution.cache));
       return successResponse(execution.result, origin);

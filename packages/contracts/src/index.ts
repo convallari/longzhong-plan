@@ -1,4 +1,5 @@
 export * from './ai';
+export * from './ai-world';
 export * from './game';
 export * from './game-state';
 export * from './ids';
@@ -8,3 +9,6 @@ export * from './platform';
 export * from './ports';
 export * from './save';
 export * from './validation';
+export * from './world';
+export * from './world-state';
+export * from './world-save';

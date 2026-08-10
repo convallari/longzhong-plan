@@ -1,16 +1,22 @@
 import {
   AI_DIALOGUE_CONTRACT_VERSION,
   AI_INTERACTION_CONTRACT_VERSION,
+  AI_WORLD_EVOLUTION_CONTRACT_VERSION,
   parseAiDialogueRequest,
   parseAiDialogueResponse,
   parseAiInteractionCandidateRequest,
   parseAiInteractionCandidateResponse,
+  parseAiWorldEvolutionRequest,
+  parseAiWorldEvolutionResponse,
   type AiDialogueRequest,
   type AiDialogueStreamEvent,
   type AiInteractionCandidateRequest,
   type AiInteractionCandidateResponse,
   type AiPort,
+  type AiWorldEvolutionRequest,
+  type AiWorldEvolutionResponse,
   type InteractionCandidateId,
+  type WorldAiPort,
 } from '@longzhong/contracts';
 
 function ensureActive(signal?: AbortSignal): void {
@@ -104,7 +110,7 @@ function transitionFor(request: AiDialogueRequest): string {
     : '他朝外侧的人马一抬下巴，等你把话落到行动。';
 }
 
-export class MockAiPort implements AiPort {
+export class MockAiPort implements AiPort, WorldAiPort {
   async classifyInteraction(
     requestInput: AiInteractionCandidateRequest,
     signal?: AbortSignal,
@@ -158,5 +164,67 @@ export class MockAiPort implements AiPort {
       requestId: request.requestId,
       response,
     };
+  }
+
+  async evolveWorld(
+    requestInput: AiWorldEvolutionRequest,
+    signal?: AbortSignal,
+  ): Promise<AiWorldEvolutionResponse> {
+    ensureActive(signal);
+    const request = parseAiWorldEvolutionRequest(requestInput);
+    const hardAction = request.allowedActions.find((action) =>
+      action.actionTag.match(/confirm-|write-letter|receive-letter|decide-third/u),
+    );
+    const moveAction = request.allowedActions.find(
+      (action) => action.actionTag === 'world-action.act3.move',
+    );
+    const action =
+      request.playerInput === undefined
+        ? (hardAction ?? moveAction ?? request.allowedActions.at(-1)!)
+        : (request.allowedActions.find(
+            (candidate) => candidate.actionTag === 'world-action.act3.respond-to-player',
+          ) ?? request.allowedActions[0]!);
+    const destinationLocationId =
+      action.actionTag === 'world-action.act3.move'
+        ? (action.allowedLocationIds.find((locationId) => locationId.endsWith('cottage-exterior')) ??
+          action.allowedLocationIds[0] ??
+          null)
+        : null;
+    const playerText = request.playerInput;
+    return parseAiWorldEvolutionResponse({
+      contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+      requestId: request.requestId,
+      basedOnRevision: request.worldRevision,
+      actionTag: action.actionTag,
+      publicText:
+        playerText === undefined
+          ? '眼前的人没有等待一条预写指令，而是依照当前目标继续行动。'
+          : `“${playerText.slice(0, 80)}”——这句话已经被在场人物听见，他们只按自己所知作出回应。`,
+      observableAction:
+        destinationLocationId === null
+          ? '在场人物看过眼前环境，再作出当前能够执行的动作。'
+          : '刘备整顿随行人马，带队向下一处现场行进。',
+      addressedCharacterIds: [],
+      timeAdvanceMs: 2_000,
+      evidence:
+        playerText === undefined
+          ? []
+          : [{ kind: 'considered_expression', summary: '玩家主动表达了当前判断' }],
+      beliefUpdates:
+        playerText === undefined
+          ? []
+          : [
+              {
+                beliefId: `belief.${request.actor.characterId}.player-current-expression`,
+                proposition: `玩家刚才表示：“${playerText.slice(0, 120)}”`,
+                confidence: 50,
+                evidenceKind: 'supports',
+              },
+            ],
+      goalUpdate: null,
+      emotionalState: request.actor.emotionalState,
+      destinationLocationId,
+      nextDecisionInMs: 5_000,
+    });
   }
 }

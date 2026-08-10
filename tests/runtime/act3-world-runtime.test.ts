@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+  stableId,
+  type AiWorldEvolutionRequest,
+} from '../../packages/contracts/src/index';
+import {
+  MemoryWorldSavePort,
+  createAct3WorldRuntime,
+} from '../../packages/game-runtime/src/index';
+
+function responseFor(
+  request: AiWorldEvolutionRequest,
+  actionTag = 'world-action.act3.respond-to-player',
+  overrides: Record<string, unknown> = {},
+) {
+  return {
+    contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+    requestId: request.requestId,
+    basedOnRevision: request.worldRevision,
+    actionTag,
+    publicText: '眼前的人依照当前所知作出回应。',
+    observableAction: '他的行动发生在当前地点，没有替任何人越权。',
+    addressedCharacterIds: [],
+    timeAdvanceMs: 1_000,
+    evidence: request.playerInput
+      ? [{ kind: 'considered_expression', summary: '这句话与眼前准备有关' }]
+      : [],
+    beliefUpdates: [],
+    goalUpdate: null,
+    emotionalState: '专注于眼前事务',
+    destinationLocationId: null,
+    nextDecisionInMs: 5_000,
+    ...overrides,
+  };
+}
+
+describe('Act3WorldRuntime persistence', () => {
+  it('saves player words before AI, commits the accepted event, and restores exact history', async () => {
+    const port = new MemoryWorldSavePort();
+    const runtime = createAct3WorldRuntime({
+      savePort: port,
+      clock: { nowMs: () => 100 },
+    });
+    const slotId = stableId.saveSlot('slot.world.runtime');
+    await runtime.startNew(slotId);
+    const submitted = await runtime.submitPlayerInput(
+      'command.world.runtime.1',
+      '我想先问清路况，再决定礼物如何携带。',
+      'request.world.runtime.1',
+    );
+    expect(submitted.request?.actor.characterId).toBe('liu-bei');
+    expect(JSON.stringify(await port.read(slotId))).toContain('我想先问清路况');
+
+    await runtime.commitEvolution(
+      submitted.request!,
+      responseFor(submitted.request!),
+    );
+    const restored = await createAct3WorldRuntime({
+      savePort: port,
+      clock: { nowMs: () => 200 },
+    }).load(slotId);
+    expect(restored.events.map((event) => event.text)).toEqual([
+      '我想先问清路况，再决定礼物如何携带。',
+      '眼前的人依照当前所知作出回应。',
+    ]);
+    expect(restored.relationships.find((item) => item.characterId === 'liu-bei')?.trust).toBe(56);
+  });
+
+  it('pauses without changing the last valid revision when a proposal is stale', async () => {
+    const runtime = createAct3WorldRuntime({
+      savePort: new MemoryWorldSavePort(),
+      clock: { nowMs: () => 100 },
+    });
+    await runtime.startNew('slot.world.stale');
+    const request = runtime.requestFor('liu-bei', 'request.world.stale.1');
+    await expect(
+      runtime.commitEvolution(request, {
+        ...responseFor(request, 'world-action.act3.observe-situation'),
+        basedOnRevision: 99,
+      }),
+    ).rejects.toThrow(/revision/i);
+    expect(runtime.snapshot()).toMatchObject({ paused: true, pauseReason: 'invalid_proposal' });
+    expect(runtime.snapshot().revision).toBe(0);
+  });
+
+  it('does not add offline elapsed time on load and supports explicit pause/resume', async () => {
+    const port = new MemoryWorldSavePort();
+    const runtime = createAct3WorldRuntime({ savePort: port, clock: { nowMs: () => 100 } });
+    await runtime.startNew('slot.world.pause');
+    await runtime.tick(3_000, 'request.world.pause.tick');
+    await runtime.pause();
+    const before = runtime.snapshot().simulationTimeMs;
+    const restored = createAct3WorldRuntime({ savePort: port, clock: { nowMs: () => 999_999 } });
+    expect((await restored.load('slot.world.pause')).simulationTimeMs).toBe(before);
+    await restored.resume();
+    expect(restored.snapshot().paused).toBe(false);
+  });
+});

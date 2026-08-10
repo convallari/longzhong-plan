@@ -1,11 +1,12 @@
 import type {
   AiDialogueRequest,
   AiInteractionCandidateRequest,
+  AiWorldEvolutionRequest,
   Clock,
   RequestId,
 } from '@longzhong/contracts';
 
-export type GatewayRoute = 'dialogue' | 'interaction' | 'unknown';
+export type GatewayRoute = 'dialogue' | 'interaction' | 'world' | 'unknown';
 
 export interface AiGatewayProvider {
   classifyInteraction(
@@ -13,6 +14,7 @@ export interface AiGatewayProvider {
     signal: AbortSignal,
   ): Promise<unknown>;
   generateDialogue(request: AiDialogueRequest, signal: AbortSignal): Promise<unknown>;
+  evolveWorld?(request: AiWorldEvolutionRequest, signal: AbortSignal): Promise<unknown>;
 }
 
 export interface GatewayLogEvent {

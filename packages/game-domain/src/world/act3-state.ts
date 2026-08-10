@@ -1,0 +1,203 @@
+import { parseWorldState, type WorldCharacterMemoryDepth, type WorldState } from '@longzhong/contracts';
+
+const LOCATION = {
+  xinye: 'location.act3.xinye-residence',
+  road: 'location.act3.longzhong-road',
+  foothill: 'location.act3.longzhong-foothill',
+  cottage: 'location.act3.cottage-exterior',
+  village: 'location.act3.longzhong-village',
+  returnRoad: 'location.act3.return-road',
+} as const;
+
+function character(
+  characterId: string,
+  locationId: string,
+  present: boolean,
+  memoryDepth: WorldCharacterMemoryDepth,
+  trustToPlayer: number,
+  goals: readonly string[],
+  emotionalState: string,
+) {
+  return {
+    characterId,
+    locationId,
+    present,
+    memoryDepth,
+    trustToPlayer,
+    trustEvidence: [],
+    beliefs: [],
+    goals,
+    emotionalState,
+    memoryEventIds: [],
+    nextDecisionAtMs: present ? 3_000 : 86_400_000,
+  };
+}
+
+export const ACT3_WORLD_CONTENT_VERSION = 'world-draft-001';
+
+export function createAct3WorldInitialState(
+  contentVersion = ACT3_WORLD_CONTENT_VERSION,
+): WorldState {
+  return parseWorldState({
+    schemaVersion: 3,
+    contentVersion,
+    chapterId: 'longzhong',
+    actId: 'act3.two-visits',
+    sceneId: 'scene.act3.prepare-first-visit',
+    revision: 0,
+    simulationTimeMs: 0,
+    paused: false,
+    pauseReason: null,
+    playerState: {
+      roleId: 'role.time-displaced-household-guard',
+      locationId: LOCATION.xinye,
+      dutyIds: ['duty.act3.retinue-preparation'],
+    },
+    locations: [
+      {
+        locationId: LOCATION.xinye,
+        label: '新野住处',
+        description: '徐庶已经荐举卧龙，刘备正准备第一次亲往隆中。',
+        tags: ['settlement', 'preparation'],
+      },
+      {
+        locationId: LOCATION.road,
+        label: '隆中山道',
+        description: '新野通往卧龙岗的道路，村舍、田垄与山林彼此相接。',
+        tags: ['road', 'travel'],
+      },
+      {
+        locationId: LOCATION.foothill,
+        label: '卧龙岗下',
+        description: '农人往来、山歌可闻，求访者尚未走到草庐门前。',
+        tags: ['rural', 'social'],
+      },
+      {
+        locationId: LOCATION.cottage,
+        label: '草庐外',
+        description: '柴门、松竹与田畦相邻，来访者只能依据在场人物确认主人去向。',
+        tags: ['cottage', 'history-sensitive'],
+      },
+      {
+        locationId: LOCATION.village,
+        label: '隆中村舍',
+        description: '本地人和往来名士暂歇交谈的地方。',
+        tags: ['rural', 'shelter'],
+      },
+      {
+        locationId: LOCATION.returnRoad,
+        label: '归途',
+        description: '两次拜访之间与二顾之后承接人物判断的道路。',
+        tags: ['road', 'reflection'],
+      },
+    ],
+    characterStates: [
+      character(
+        'liu-bei',
+        LOCATION.xinye,
+        true,
+        'core',
+        55,
+        ['亲往隆中求访诸葛亮', '让随行准备不失礼数'],
+        '郑重而有所期待',
+      ),
+      character(
+        'guan-yu',
+        LOCATION.xinye,
+        true,
+        'core',
+        45,
+        ['护卫兄长', '核验卧龙之名是否有实'],
+        '持重而保留判断',
+      ),
+      character(
+        'zhang-fei',
+        LOCATION.xinye,
+        true,
+        'core',
+        45,
+        ['护卫兄长', '不让求贤礼数变成对兄长的轻慢'],
+        '不耐空名但愿随行',
+      ),
+      character(
+        'zhuge-jun',
+        LOCATION.cottage,
+        false,
+        'supporting',
+        30,
+        ['照看家中事务', '如实转达来客留下的信息'],
+        '平静',
+      ),
+      character(
+        'cui-zhouping',
+        LOCATION.foothill,
+        false,
+        'supporting',
+        30,
+        ['观察求贤者如何理解时势与治乱'],
+        '疏朗而审慎',
+      ),
+      character(
+        'shi-guangyuan',
+        LOCATION.village,
+        false,
+        'supporting',
+        30,
+        ['访友论学，不替孔明作出承诺'],
+        '从容',
+      ),
+      character(
+        'meng-gongwei',
+        LOCATION.village,
+        false,
+        'supporting',
+        30,
+        ['访友论学，不把名声当作答案'],
+        '从容',
+      ),
+      character(
+        'huang-chengyan',
+        LOCATION.returnRoad,
+        false,
+        'supporting',
+        30,
+        ['观察来客求贤是否只有急切'],
+        '旷达',
+      ),
+      character(
+        'longzhong-farmer',
+        LOCATION.foothill,
+        false,
+        'transient',
+        35,
+        ['照看田亩', '按自己所知回应来客'],
+        '平常',
+      ),
+    ],
+    facts: {
+      'fact.act2.xushu-recommended-kongming': true,
+      'fact.act3.visit-count': 0,
+      'fact.act3.player-met-kongming': false,
+      'fact.act3.returned-after-first-visit': false,
+      'fact.act3.second-visit-arrived': false,
+      'fact.act3.letter-written-by-liu-bei': false,
+      'fact.act3.letter-received-by-zhuge-jun': false,
+      'fact.act3.third-visit-decided': false,
+    },
+    attractors: [
+      'attractor.act3.first-visit-absence',
+      'attractor.act3.second-visit-absence',
+      'attractor.act3.liu-bei-letter',
+      'attractor.act3.decide-third-visit',
+    ].map((attractorId) => ({
+      attractorId,
+      status: 'pending',
+      pressure: 0,
+      satisfiedByEventId: null,
+    })),
+    eventLog: [],
+    processedCommandIds: [],
+  });
+}
+
+export const ACT3_WORLD_LOCATIONS = LOCATION;

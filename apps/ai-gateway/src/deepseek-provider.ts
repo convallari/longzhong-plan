@@ -1,8 +1,10 @@
 import {
   AI_DIALOGUE_CONTRACT_VERSION,
   AI_INTERACTION_CONTRACT_VERSION,
+  AI_WORLD_EVOLUTION_CONTRACT_VERSION,
   type AiDialogueRequest,
   type AiInteractionCandidateRequest,
+  type AiWorldEvolutionRequest,
 } from '@longzhong/contracts';
 
 import type { AiGatewayProvider } from './types';
@@ -125,6 +127,27 @@ function dialogueMessages(request: AiDialogueRequest) {
   ];
 }
 
+function worldEvolutionMessages(request: AiWorldEvolutionRequest) {
+  return [
+    {
+      role: 'system',
+      content:
+        '你是历史现场中当前人物的行动提案器，不是上帝叙事者。只能依据actor自己的记忆、信念、目标、visibleEvents和玩家原话行动；constraints不可违反。actionTag必须从allowedActions选择。不得输出关系数值或历史节点完成状态；evidence只能标注玩家行为证据类别，数值由本地计算。publicText是人物说出的话或本轮简短叙述，observableAction只写可观察动作。只返回JSON字段：actionTag,publicText,observableAction,addressedCharacterIds,timeAdvanceMs,evidence,beliefUpdates,goalUpdate,emotionalState,destinationLocationId,nextDecisionInMs。',
+    },
+    {
+      role: 'user',
+      content: JSON.stringify({
+        actor: request.actor,
+        visibleEvents: request.visibleEvents,
+        playerInput: request.playerInput ?? null,
+        allowedActions: request.allowedActions,
+        constraints: request.constraints,
+        simulationTimeMs: request.simulationTimeMs,
+      }),
+    },
+  ];
+}
+
 async function requestJson(
   config: DeepSeekConfig,
   messages: readonly { readonly role: string; readonly content: string }[],
@@ -176,6 +199,25 @@ export function createDeepSeekProvider(options: DeepSeekProviderOptions): AiGate
         },
         observableReaction: content.observableReaction,
         transitionText: content.transitionText,
+      };
+    },
+    async evolveWorld(request, signal) {
+      const content = await requestJson(config, worldEvolutionMessages(request), signal);
+      return {
+        contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+        requestId: request.requestId,
+        basedOnRevision: request.worldRevision,
+        actionTag: content.actionTag,
+        publicText: content.publicText,
+        observableAction: content.observableAction,
+        addressedCharacterIds: content.addressedCharacterIds,
+        timeAdvanceMs: content.timeAdvanceMs,
+        evidence: content.evidence,
+        beliefUpdates: content.beliefUpdates,
+        goalUpdate: content.goalUpdate,
+        emotionalState: content.emotionalState,
+        destinationLocationId: content.destinationLocationId,
+        nextDecisionInMs: content.nextDecisionInMs,
       };
     },
   };
