@@ -138,6 +138,16 @@ describe('world player event reducer', () => {
       actorId: 'zhang-fei',
       reason: 'player_input',
     });
+    const request = buildAct3WorldEvolutionRequest(
+      state,
+      'request.world.player.follow-up-attribution',
+      'zhang-fei',
+      '哈哈',
+    );
+    expect(request.constraints).toContain(
+      '玩家原话的说话者始终是玩家，不得把玩家的话、笑或行动归给刘备或其他人。',
+    );
+    expect(JSON.stringify(request.constraints)).not.toMatch(/两次拜访|亲笔写信|诸葛均接收/u);
   });
 });
 
@@ -301,5 +311,97 @@ describe('third-act history invariants', () => {
       nextDecisionInMs: 5_000,
     });
     expect(() => applyAct3WorldProposal(state, request, response)).toThrow(/early meeting/i);
+  });
+
+  it('rejects an observable cottage location while the actor is still in Xinye', () => {
+    const state = createAct3WorldInitialState();
+    const request = buildAct3WorldEvolutionRequest(
+      state,
+      'request.world.illegal-location-description',
+      'zhang-fei',
+    );
+    const response = parseAiWorldEvolutionResponse({
+      contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+      requestId: request.requestId,
+      basedOnRevision: request.worldRevision,
+      actionTag: 'world-action.act3.observe-situation',
+      publicText: '且看此行如何。',
+      observableAction: '张飞抱臂望向草庐院门。',
+      addressedCharacterIds: [],
+      timeAdvanceMs: 0,
+      evidence: [],
+      beliefUpdates: [],
+      goalUpdate: null,
+      emotionalState: '平静',
+      destinationLocationId: null,
+      nextDecisionInMs: 5_000,
+    });
+
+    expect(() => applyAct3WorldProposal(state, request, response)).toThrow(/unavailable location/i);
+  });
+});
+
+describe('world semantic provenance safety', () => {
+  it('rejects attributing the player laughter to Liu Bei', () => {
+    const state = recordPlayerWorldInput(
+      createAct3WorldInitialState(),
+      'command.world.player-laugh-attribution',
+      '哈哈',
+    );
+    const request = buildAct3WorldEvolutionRequest(
+      state,
+      'request.world.player-laugh-attribution',
+      'zhang-fei',
+      '哈哈',
+    );
+    const response = parseAiWorldEvolutionResponse({
+      contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+      requestId: request.requestId,
+      basedOnRevision: request.worldRevision,
+      actionTag: 'world-action.act3.respond-to-player',
+      publicText: '兄长笑什么？莫非觉得我说得太直？',
+      observableAction: '张飞看向你。',
+      addressedCharacterIds: [],
+      timeAdvanceMs: 2_000,
+      evidence: [],
+      beliefUpdates: [],
+      goalUpdate: null,
+      emotionalState: '直率',
+      destinationLocationId: null,
+      nextDecisionInMs: 45_000,
+    });
+
+    expect(() => applyAct3WorldProposal(state, request, response)).toThrow(
+      /attributes the player input/i,
+    );
+  });
+
+  it('rejects claiming two failed visits before either visit occurred', () => {
+    const state = createAct3WorldInitialState();
+    const request = buildAct3WorldEvolutionRequest(
+      state,
+      'request.world.unoccurred-visits',
+      'zhang-fei',
+    );
+    const response = parseAiWorldEvolutionResponse({
+      contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+      requestId: request.requestId,
+      basedOnRevision: request.worldRevision,
+      actionTag: 'world-action.act3.observe-situation',
+      publicText: '两次都扑空，我心里自然不痛快。',
+      observableAction: '张飞抱臂而立。',
+      addressedCharacterIds: [],
+      timeAdvanceMs: 2_000,
+      evidence: [],
+      beliefUpdates: [],
+      goalUpdate: null,
+      emotionalState: '不快',
+      destinationLocationId: null,
+      nextDecisionInMs: 45_000,
+    });
+
+    expect(() => applyAct3WorldProposal(state, request, response)).toThrow(
+      /unrecorded visit history/i,
+    );
   });
 });

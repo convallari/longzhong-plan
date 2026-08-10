@@ -181,6 +181,9 @@ describe('Act3WorldSessionModel', () => {
 
     expect(ai.requests).toHaveLength(2);
     expect(ai.requests[1]?.repairOfRequestId).toBe(ai.requests[0]?.requestId);
+    expect(ai.requests[1]?.constraints).toContain(
+      '上一个提案未通过本地验证：AI world action is not allowed',
+    );
     expect(session.getSnapshot().view).toMatchObject({
       paused: true,
       pauseReason: 'ai_failure',

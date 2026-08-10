@@ -210,6 +210,31 @@ function claimsForbiddenEarlyMeeting(text: string): boolean {
   );
 }
 
+function claimsUnavailableLocation(actor: WorldCharacterState, observableAction: string): boolean {
+  return (
+    actor.locationId === ACT3_WORLD_LOCATIONS.xinye &&
+    /(?:草庐|茅庐|庐门|草庐院门)/u.test(observableAction)
+  );
+}
+
+function attributesPlayerInputToAnother(
+  request: AiWorldEvolutionRequest,
+  publicText: string,
+): boolean {
+  if (request.playerInput === undefined || !/(?:哈|笑)/u.test(request.playerInput)) return false;
+  return /(?:兄长|主公|刘备).{0,6}(?:笑|发笑)|(?:笑|发笑).{0,6}(?:兄长|主公|刘备)/u.test(
+    publicText,
+  );
+}
+
+function claimsUnrecordedVisitHistory(state: WorldState, publicText: string): boolean {
+  const visitCount = Number(state.facts['fact.act3.visit-count'] ?? 0);
+  return (
+    visitCount < 2 &&
+    /(?:两次|二次|两顾).{0,12}(?:扑空|不遇|未见|没见|未能见|没能见)/u.test(publicText)
+  );
+}
+
 function validateAddressedCharacters(
   state: WorldState,
   actor: WorldCharacterState,
@@ -272,6 +297,12 @@ export function applyAct3WorldProposal(
   if (claimsForbiddenEarlyMeeting(`${response.publicText}${response.observableAction}`)) {
     throw new TypeError('World proposal claims an impossible early meeting with Kongming');
   }
+  if (attributesPlayerInputToAnother(request, response.publicText)) {
+    throw new TypeError('World proposal attributes the player input to another character');
+  }
+  if (claimsUnrecordedVisitHistory(state, response.publicText)) {
+    throw new TypeError('World proposal claims unrecorded visit history');
+  }
   if (response.evidence.length > 0 && request.playerInput === undefined) {
     throw new TypeError('Trust evidence requires a player interaction');
   }
@@ -279,6 +310,9 @@ export function applyAct3WorldProposal(
     (character) => character.characterId === request.actor.characterId && character.present,
   );
   if (actor === undefined) throw new TypeError('World proposal actor is not present');
+  if (claimsUnavailableLocation(actor, response.observableAction)) {
+    throw new TypeError('World proposal observes an unavailable location from Xinye');
+  }
   validateAddressedCharacters(state, actor, response);
   const eventId = nextEventId(state);
   const revision = state.revision + 1;

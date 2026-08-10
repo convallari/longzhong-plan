@@ -309,8 +309,11 @@ export class Act3WorldController {
           this.requestId(),
           request.playerInput,
         );
+        const feedback =
+          error instanceof Error ? error.message.slice(0, 240) : 'unknown local validation error';
         request = parseAiWorldEvolutionRequest({
           ...replacement,
+          constraints: [...replacement.constraints, `上一个提案未通过本地验证：${feedback}`],
           repairOfRequestId: request.requestId,
         });
       }

@@ -2,6 +2,8 @@ import {
   AI_DIALOGUE_CONTRACT_VERSION,
   AI_INTERACTION_CONTRACT_VERSION,
   AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+  assertAiWorldEvolutionResponseMatchesRequest,
+  parseAiWorldEvolutionResponse,
   type AiDialogueRequest,
   type AiInteractionCandidateRequest,
   type AiWorldEvolutionRequest,
@@ -131,21 +133,62 @@ function worldEvolutionMessages(request: AiWorldEvolutionRequest) {
   return [
     {
       role: 'system',
-      content:
-        '你是历史现场中当前人物的行动提案器，不是上帝叙事者。只能依据actor自己的记忆、信念、目标、visibleEvents和玩家原话行动；constraints不可违反。actionTag必须从allowedActions选择。不得输出关系数值或历史节点完成状态；evidence只能标注玩家行为证据类别，数值由本地计算。publicText是人物说出的话或本轮简短叙述，observableAction只写可观察动作。simulationTimeMs是叙事进度，不对应玩家现实等待秒数；timeAdvanceMs要按本轮事件在故事中实际耗时估算，短答可推进数十秒，准备、交谈或赶路可推进数分钟到数小时。nextDecisionInMs只表示后台多久后再次考虑行动，不得把它写进剧情或对白。只返回JSON字段：actionTag,publicText,observableAction,addressedCharacterIds,timeAdvanceMs,evidence,beliefUpdates,goalUpdate,emotionalState,destinationLocationId,nextDecisionInMs。',
+      content: [
+        '你是历史现场中当前人物的行动提案器，不是上帝叙事者。只能依据actor自己的记忆、信念、目标、visibleEvents和玩家原话行动；constraints不可违反。',
+        'actionTag必须从allowedActions选择。destinationLocationId必须与所选actionTag绑定：该动作的allowedLocationIds为空时必须返回null，只有所选动作明确列出目的地时才能返回其ID。',
+        '不得输出关系数值或历史节点完成状态。evidence只能是[]或{"kind":"considered_expression","summary":"..."}形状的对象数组，kind只能为kept_promise、accurate_report、overreach、deception、repair、considered_expression；不得使用type或其他字段。',
+        'beliefUpdates只能是[]或{"beliefId":"belief.stable-id","proposition":"...","confidence":50,"evidenceKind":"supports"}形状的对象数组，evidenceKind只能为supports或contradicts。没有真实证据或信念变化时返回空数组，不得编造。',
+        'addressedCharacterIds不得包含player，玩家不是NPC角色ID；当前请求没有给出可定向的完整NPC名单，因此必须返回[]。actor.locationId是唯一当前地点，不得描写visibleEvents中尚未出现的草庐、院门或其他场所。',
+        'latestPlayerEvent若非null，其actorId固定为player，exactText是玩家本人刚说的不可改写原话。不得转述、润色或替玩家续写，也不得把其中的话、笑、询问或行动归因给刘备、兄长、actor或任何其他人；回应玩家时用“你”。',
+        'publicText是人物说出的话或本轮简短叙述，observableAction只写可观察动作。simulationTimeMs是叙事进度，不对应玩家现实等待秒数；timeAdvanceMs按故事内实际耗时估算。nextDecisionInMs只表示后台多久后再次考虑行动，不得写进剧情或对白。',
+        '只返回JSON字段：actionTag,publicText,observableAction,addressedCharacterIds,timeAdvanceMs,evidence,beliefUpdates,goalUpdate,emotionalState,destinationLocationId,nextDecisionInMs。',
+      ].join(''),
     },
     {
       role: 'user',
       content: JSON.stringify({
         actor: request.actor,
         visibleEvents: request.visibleEvents,
-        playerInput: request.playerInput ?? null,
+        latestPlayerEvent:
+          request.playerInput === undefined
+            ? null
+            : { actorId: 'player', exactText: request.playerInput },
         allowedActions: request.allowedActions,
         constraints: request.constraints,
         simulationTimeMs: request.simulationTimeMs,
       }),
     },
   ];
+}
+
+function worldResponse(request: AiWorldEvolutionRequest, content: Record<string, unknown>) {
+  return {
+    contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+    requestId: request.requestId,
+    basedOnRevision: request.worldRevision,
+    actionTag: content.actionTag,
+    publicText: content.publicText,
+    observableAction: content.observableAction,
+    addressedCharacterIds: content.addressedCharacterIds,
+    timeAdvanceMs: content.timeAdvanceMs,
+    evidence: content.evidence,
+    beliefUpdates: content.beliefUpdates,
+    goalUpdate: content.goalUpdate,
+    emotionalState: content.emotionalState,
+    destinationLocationId: content.destinationLocationId,
+    nextDecisionInMs: content.nextDecisionInMs,
+  };
+}
+
+function validateWorldResponse(request: AiWorldEvolutionRequest, content: Record<string, unknown>) {
+  return assertAiWorldEvolutionResponseMatchesRequest(
+    request,
+    parseAiWorldEvolutionResponse(worldResponse(request, content)),
+  );
+}
+
+function safeValidationMessage(error: unknown): string {
+  return error instanceof Error ? error.message.slice(0, 240) : 'unknown contract error';
 }
 
 async function requestJson(
@@ -202,23 +245,25 @@ export function createDeepSeekProvider(options: DeepSeekProviderOptions): AiGate
       };
     },
     async evolveWorld(request, signal) {
-      const content = await requestJson(config, worldEvolutionMessages(request), signal);
-      return {
-        contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
-        requestId: request.requestId,
-        basedOnRevision: request.worldRevision,
-        actionTag: content.actionTag,
-        publicText: content.publicText,
-        observableAction: content.observableAction,
-        addressedCharacterIds: content.addressedCharacterIds,
-        timeAdvanceMs: content.timeAdvanceMs,
-        evidence: content.evidence,
-        beliefUpdates: content.beliefUpdates,
-        goalUpdate: content.goalUpdate,
-        emotionalState: content.emotionalState,
-        destinationLocationId: content.destinationLocationId,
-        nextDecisionInMs: content.nextDecisionInMs,
-      };
+      const messages = worldEvolutionMessages(request);
+      const content = await requestJson(config, messages, signal);
+      try {
+        return validateWorldResponse(request, content);
+      } catch (error) {
+        const repaired = await requestJson(
+          config,
+          [
+            ...messages,
+            { role: 'assistant', content: JSON.stringify(content) },
+            {
+              role: 'user',
+              content: `上一个提案未通过本地契约校验：${safeValidationMessage(error)}。只修正非法字段，保持当前人物、玩家原话和现场连续性，重新返回完整JSON。`,
+            },
+          ],
+          signal,
+        );
+        return validateWorldResponse(request, repaired);
+      }
     },
   };
 }
