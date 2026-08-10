@@ -12,6 +12,14 @@ import {
 } from '../../packages/contracts/src/index';
 import { MemorySavePort, MemoryWorldSavePort } from '../../packages/game-runtime/src/index';
 
+const DESTINATION_TEXT: Readonly<Record<string, string>> = {
+  'location.act3.longzhong-road': '隆中山道',
+  'location.act3.longzhong-foothill': '卧龙岗下',
+  'location.act3.cottage-exterior': '草庐外',
+  'location.act3.longzhong-village': '隆中村舍',
+  'location.act3.return-road': '归途',
+};
+
 function testWindow(): Window {
   return {
     setTimeout: globalThis.setTimeout,
@@ -36,6 +44,14 @@ class AcceptingWorldAi implements WorldAiPort {
           )
         : undefined) ??
       request.allowedActions[0]!;
+    const destination = action.allowedLocationIds[0] ?? null;
+    const progressionLabel = ['草庐外', '归途'].find((label) => action.description.includes(label));
+    const progressionText =
+      progressionLabel === '草庐外'
+        ? '人物略过寻常路程，已经抵达草庐外。'
+        : progressionLabel === '归途'
+          ? '人物离开草庐，已经踏上归途。'
+          : null;
     return Promise.resolve({
       contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
       requestId: request.requestId,
@@ -43,7 +59,11 @@ class AcceptingWorldAi implements WorldAiPort {
       actionTag: action.actionTag,
       publicText:
         request.playerInput === undefined
-          ? '人物继续观察眼前现场。'
+          ? destination === null
+            ? progressionText === null
+              ? '人物继续观察眼前现场。'
+              : progressionText
+            : `人物带队前往${DESTINATION_TEXT[destination] ?? destination}。`
           : `我听见了：${request.playerInput}`,
       observableAction: '人物只依据自己知道的事作出可观察回应。',
       addressedCharacterIds: [],
@@ -55,7 +75,7 @@ class AcceptingWorldAi implements WorldAiPort {
       beliefUpdates: [],
       goalUpdate: null,
       emotionalState: request.actor.emotionalState,
-      destinationLocationId: action.allowedLocationIds[0] ?? null,
+      destinationLocationId: destination,
       nextDecisionInMs: 45_000,
     });
   }

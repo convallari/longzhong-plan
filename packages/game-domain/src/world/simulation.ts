@@ -13,6 +13,11 @@ import {
 } from '@longzhong/contracts';
 
 import { ACT3_WORLD_LOCATIONS } from './act3-state';
+import {
+  act3StoryProgressionAction,
+  act3StoryProgressionDestination,
+  genericAct3Actions,
+} from './act3-progression';
 
 export interface WorldOpportunity {
   readonly actorId: CharacterId;
@@ -228,79 +233,12 @@ export function advanceWorldToNextOpportunity(state: WorldState): WorldState {
   return advanceWorldClock(state, sceneLead.nextDecisionAtMs);
 }
 
-const TRAVEL_CONNECTIONS: Readonly<Record<string, readonly string[]>> = {
-  [ACT3_WORLD_LOCATIONS.xinye]: [ACT3_WORLD_LOCATIONS.road],
-  [ACT3_WORLD_LOCATIONS.road]: [
-    ACT3_WORLD_LOCATIONS.xinye,
-    ACT3_WORLD_LOCATIONS.foothill,
-    ACT3_WORLD_LOCATIONS.returnRoad,
-  ],
-  [ACT3_WORLD_LOCATIONS.foothill]: [
-    ACT3_WORLD_LOCATIONS.road,
-    ACT3_WORLD_LOCATIONS.cottage,
-    ACT3_WORLD_LOCATIONS.village,
-  ],
-  [ACT3_WORLD_LOCATIONS.cottage]: [ACT3_WORLD_LOCATIONS.foothill, ACT3_WORLD_LOCATIONS.returnRoad],
-  [ACT3_WORLD_LOCATIONS.village]: [ACT3_WORLD_LOCATIONS.foothill],
-  [ACT3_WORLD_LOCATIONS.returnRoad]: [ACT3_WORLD_LOCATIONS.cottage, ACT3_WORLD_LOCATIONS.road],
-};
-
-function genericActions(
-  state: WorldState,
-  actor: WorldCharacterState,
-  hasPlayerInput: boolean,
-): AiWorldAllowedAction[] {
-  const locations = TRAVEL_CONNECTIONS[actor.locationId] ?? [];
-  const canLeadMovement = actor.characterId === 'liu-bei' || actor.memoryDepth !== 'core';
-  return [
-    ...(hasPlayerInput
-      ? [
-          {
-            actionTag: 'world-action.act3.respond-to-player',
-            kind: 'speak' as const,
-            description: '准确回应玩家刚刚表达的意思，不替玩家补充未说内容',
-            allowedLocationIds: [],
-          },
-        ]
-      : []),
-    {
-      actionTag: 'world-action.act3.continue-current-goal',
-      kind: 'act' as const,
-      description: '依据当前目标采取一项不完成硬历史节点的现场行动',
-      allowedLocationIds: [],
-    },
-    {
-      actionTag: 'world-action.act3.observe-situation',
-      kind: 'observe' as const,
-      description: '观察当前环境或在场人物，并只使用自己可知的信息',
-      allowedLocationIds: [],
-    },
-    ...(canLeadMovement
-      ? [
-          {
-            actionTag: 'world-action.act3.move',
-            kind: 'move' as const,
-            description: '在当前可达地点之间移动；刘备带队移动时随行者自然跟随',
-            allowedLocationIds: locations,
-          },
-        ]
-      : []),
-    {
-      actionTag: 'world-action.act3.wait',
-      kind: 'wait' as const,
-      description: '保持当前意图，让现场时间自然流逝',
-      allowedLocationIds: [],
-    },
-  ];
-}
-
 function liuBeiHardActions(state: WorldState): AiWorldAllowedAction[] {
   const actorId = stableId.character('liu-bei');
   {
     const first = state.attractors[0];
     if (
       first?.status !== 'satisfied' &&
-      state.simulationTimeMs >= ACT3_HISTORY_ATTRACTORS[0]!.earliestTimeMs &&
       state.characterStates.find((item) => item.characterId === actorId)?.locationId ===
         ACT3_WORLD_LOCATIONS.cottage
     ) {
@@ -319,7 +257,6 @@ function liuBeiHardActions(state: WorldState): AiWorldAllowedAction[] {
       second?.status !== 'satisfied' &&
       state.facts['fact.act3.returned-after-first-visit'] === true &&
       state.facts['fact.act3.second-visit-arrived'] === true &&
-      state.simulationTimeMs >= ACT3_HISTORY_ATTRACTORS[1]!.earliestTimeMs &&
       state.characterStates.find((item) => item.characterId === actorId)?.locationId ===
         ACT3_WORLD_LOCATIONS.cottage
     ) {
@@ -334,7 +271,6 @@ function liuBeiHardActions(state: WorldState): AiWorldAllowedAction[] {
     }
     if (
       second?.status === 'satisfied' &&
-      state.simulationTimeMs >= ACT3_HISTORY_ATTRACTORS[2]!.earliestTimeMs &&
       state.facts['fact.act3.letter-written-by-liu-bei'] !== true
     ) {
       return [
@@ -349,7 +285,6 @@ function liuBeiHardActions(state: WorldState): AiWorldAllowedAction[] {
     if (
       state.attractors[2]?.status === 'satisfied' &&
       state.attractors[3]?.status !== 'satisfied' &&
-      state.simulationTimeMs >= ACT3_HISTORY_ATTRACTORS[3]!.earliestTimeMs &&
       state.characterStates.find((item) => item.characterId === actorId)?.locationId !==
         ACT3_WORLD_LOCATIONS.cottage
     ) {
@@ -371,8 +306,7 @@ function hardActions(state: WorldState, actorId: CharacterId): AiWorldAllowedAct
   if (
     actorId === 'zhuge-jun' &&
     state.facts['fact.act3.letter-written-by-liu-bei'] === true &&
-    state.facts['fact.act3.letter-received-by-zhuge-jun'] !== true &&
-    state.simulationTimeMs >= ACT3_HISTORY_ATTRACTORS[2]!.earliestTimeMs
+    state.facts['fact.act3.letter-received-by-zhuge-jun'] !== true
   ) {
     return [
       {
@@ -401,6 +335,64 @@ function relevantEvents(
     .slice(-limit);
 }
 
+function requestActions(
+  state: WorldState,
+  actor: WorldCharacterState,
+  playerInput: string | undefined,
+  hasPreviousActorEvent: boolean,
+) {
+  const requiredActions = hardActions(state, actor.characterId);
+  if (playerInput === undefined && requiredActions.length > 0) return requiredActions;
+  const progressionAction = act3StoryProgressionAction(
+    state,
+    actor,
+    playerInput !== undefined,
+    hasPreviousActorEvent,
+  );
+  if (progressionAction !== null) return [progressionAction];
+  return [...genericAct3Actions(actor, playerInput !== undefined), ...requiredActions];
+}
+
+function requestConstraints(
+  state: WorldState,
+  actor: WorldCharacterState,
+  playerInput: string | undefined,
+  hasPreviousActorEvent: boolean,
+): string[] {
+  const currentLocation = state.locations.find(
+    (location) => location.locationId === actor.locationId,
+  );
+  const progressionDestination =
+    playerInput === undefined && hasPreviousActorEvent
+      ? act3StoryProgressionDestination(state, actor)
+      : null;
+  const progressionLocation = state.locations.find(
+    (location) => location.locationId === progressionDestination,
+  );
+  const definition = state.attractors.find((item) => item.status !== 'satisfied');
+  return [
+    '不得声称经历了visibleEvents尚未记录的拜访、会面、离开或结果，也不得预告固定拜访次数。',
+    '不得替其他人物说话，也不得完成只属于其他人物的行动。',
+    '玩家原话的说话者始终是玩家，不得把玩家的话、笑或行动归给刘备或其他人。',
+    '不要提及系统、模型、吸引子、数值或未来必然事件。',
+    ...(currentLocation === undefined
+      ? []
+      : [
+          progressionLocation === undefined
+            ? `当前地点是${currentLocation.label}（${currentLocation.locationId}）：${currentLocation.description}。台词和动作必须从这里发生，不得套用其他地点的出门、赶路或抵达描写。`
+            : `当前剧情从${currentLocation.label}开始；本轮允许一次跨越必要路途或间隔，并必须最终建立${progressionLocation.label}这一现场。不要停在出门、赶路或“往某处去”的中间状态。`,
+        ]),
+    ...(playerInput === undefined && hasPreviousActorEvent
+      ? [
+          '“继续现场”只是玩家操作界面节奏，不是玩家角色说话、同意、承诺或采取行动；不得写成“好，你既然愿意”等回应。本轮必须一次推进到allowedActions所描述的下一个有意义剧情现场，不得换一种说法重复同一决定、准备、赶路或动作。',
+        ]
+      : []),
+    ...(definition?.status === 'bridging'
+      ? ['当前处境需要尽快形成符合人物动机且承接已有事实的行动。']
+      : []),
+  ];
+}
+
 export function buildAct3WorldEvolutionRequest(
   state: WorldState,
   requestId: string,
@@ -410,14 +402,10 @@ export function buildAct3WorldEvolutionRequest(
   const characterId = stableId.character(actorId);
   const actor = state.characterStates.find((item) => item.characterId === characterId);
   if (actor === undefined || !actor.present) throw new Error('World actor is not present');
-  const definition = state.attractors.find((item) => item.status !== 'satisfied');
-  const allowedActions = [
-    ...genericActions(state, actor, playerInput !== undefined),
-    ...hardActions(state, characterId),
-  ];
   const previousActorEvent = [...relevantEvents(state, actor)]
     .reverse()
     .find((event) => event.actorId === characterId);
+  const hasPreviousActorEvent = previousActorEvent !== undefined;
   return parseAiWorldEvolutionRequest({
     contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
     requestId,
@@ -447,21 +435,8 @@ export function buildAct3WorldEvolutionRequest(
       actorId: event.actorId,
       text: event.publicText,
     })),
-    allowedActions,
-    constraints: [
-      '不得声称经历了visibleEvents尚未记录的拜访、会面、离开或结果，也不得预告固定拜访次数。',
-      '不得替其他人物说话，也不得完成只属于其他人物的行动。',
-      '玩家原话的说话者始终是玩家，不得把玩家的话、笑或行动归给刘备或其他人。',
-      '不要提及系统、模型、吸引子、数值或未来必然事件。',
-      ...(playerInput === undefined && previousActorEvent !== undefined
-        ? [
-            '玩家刚刚主动继续现场。本轮必须产生区别于自己上一事件的新进展，不得换一种说法重复同一决定、准备或动作；若已经说要启程且move可用，应实际移动到一个可达地点。',
-          ]
-        : []),
-      ...(definition?.status === 'bridging'
-        ? ['当前处境需要尽快形成符合人物动机且承接已有事实的行动。']
-        : []),
-    ],
+    allowedActions: requestActions(state, actor, playerInput, hasPreviousActorEvent),
+    constraints: requestConstraints(state, actor, playerInput, hasPreviousActorEvent),
     ...(playerInput === undefined ? {} : { playerInput }),
     repairOfRequestId: null,
   });

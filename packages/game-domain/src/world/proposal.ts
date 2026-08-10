@@ -12,6 +12,7 @@ import {
 } from '@longzhong/contracts';
 
 import { ACT3_WORLD_LOCATIONS } from './act3-state';
+import { ACT3_ADVANCE_STORY_ACTION, act3StoryProgressionDestination } from './act3-progression';
 
 const TRUST_DELTA: Readonly<Record<WorldTrustEvidenceKind, number>> = {
   kept_promise: 4,
@@ -46,6 +47,18 @@ function progressAtTime(
               100,
           );
   return { ...progress, pressure, status: pressure === 100 ? 'bridging' : 'pending' };
+}
+
+function minimumNarrativeTimeForAction(actionTag: string): number {
+  const attractorIndex: Readonly<Record<string, number>> = {
+    'world-action.act3.confirm-first-visit-absence': 0,
+    'world-action.act3.confirm-second-visit-absence': 1,
+    'world-action.act3.liu-bei-write-letter': 2,
+    'world-action.act3.zhuge-jun-receive-letter': 2,
+    'world-action.act3.decide-third-visit': 3,
+  };
+  const index = attractorIndex[actionTag];
+  return index === undefined ? 0 : ACT3_HISTORY_ATTRACTORS[index]!.earliestTimeMs;
 }
 
 function nextEventId(state: WorldState) {
@@ -210,10 +223,29 @@ function claimsForbiddenEarlyMeeting(text: string): boolean {
   );
 }
 
-function claimsUnavailableLocation(actor: WorldCharacterState, observableAction: string): boolean {
+function claimsUnavailableLocation(
+  actor: WorldCharacterState,
+  response: AiWorldEvolutionResponse,
+): boolean {
+  if (response.actionTag === ACT3_ADVANCE_STORY_ACTION) return false;
   return (
     actor.locationId === ACT3_WORLD_LOCATIONS.xinye &&
-    /(?:草庐|茅庐|庐门|草庐院门)/u.test(observableAction)
+    /(?:草庐|茅庐|庐门|草庐院门)/u.test(response.observableAction)
+  );
+}
+
+function claimsDepartureFromResidenceOutsideResidence(
+  actor: WorldCharacterState,
+  response: AiWorldEvolutionResponse,
+): boolean {
+  if (
+    actor.locationId === ACT3_WORLD_LOCATIONS.xinye ||
+    actor.locationId === ACT3_WORLD_LOCATIONS.cottage
+  ) {
+    return false;
+  }
+  return /(?:走出|离开)(?:住处|居所|府门|院门)/u.test(
+    `${response.publicText}${response.observableAction}`,
   );
 }
 
@@ -224,6 +256,16 @@ function attributesPlayerInputToAnother(
   if (request.playerInput === undefined || !/(?:哈|笑)/u.test(request.playerInput)) return false;
   return /(?:兄长|主公|刘备).{0,6}(?:笑|发笑)|(?:笑|发笑).{0,6}(?:兄长|主公|刘备)/u.test(
     publicText,
+  );
+}
+
+function claimsUnrecordedPlayerAgreement(
+  request: AiWorldEvolutionRequest,
+  response: AiWorldEvolutionResponse,
+): boolean {
+  if (request.playerInput !== undefined) return false;
+  return /(?:好[，,。！!]?你既|既然你|你既然|你已经|你已)(?:有心|愿意|愿随|肯|答应|同意|决定|准备)/u.test(
+    `${response.publicText}${response.observableAction}`,
   );
 }
 
@@ -301,20 +343,19 @@ function updateCharactersAfterProposal(
   });
 }
 
-export function applyAct3WorldProposal(
+function validateAct3ProposalSemantics(
   state: WorldState,
   request: AiWorldEvolutionRequest,
   response: AiWorldEvolutionResponse,
-): WorldState {
-  if (state.paused) throw new Error('The world is paused');
-  if (state.revision !== request.worldRevision)
-    throw new TypeError('World request revision is stale');
-  assertAiWorldEvolutionResponseMatchesRequest(request, response);
+): WorldCharacterState {
   if (claimsForbiddenEarlyMeeting(`${response.publicText}${response.observableAction}`)) {
     throw new TypeError('World proposal claims an impossible early meeting with Kongming');
   }
   if (attributesPlayerInputToAnother(request, response.publicText)) {
     throw new TypeError('World proposal attributes the player input to another character');
+  }
+  if (claimsUnrecordedPlayerAgreement(request, response)) {
+    throw new TypeError('World proposal claims unrecorded player agreement');
   }
   if (claimsUnrecordedVisitHistory(state, response.publicText)) {
     throw new TypeError('World proposal claims unrecorded visit history');
@@ -329,13 +370,32 @@ export function applyAct3WorldProposal(
     (character) => character.characterId === request.actor.characterId && character.present,
   );
   if (actor === undefined) throw new TypeError('World proposal actor is not present');
-  if (claimsUnavailableLocation(actor, response.observableAction)) {
+  if (claimsUnavailableLocation(actor, response)) {
     throw new TypeError('World proposal observes an unavailable location from Xinye');
   }
+  if (claimsDepartureFromResidenceOutsideResidence(actor, response)) {
+    throw new TypeError('World proposal departs from a residence while already on the road');
+  }
   validateAddressedCharacters(state, actor, response);
+  return actor;
+}
+
+export function applyAct3WorldProposal(
+  state: WorldState,
+  request: AiWorldEvolutionRequest,
+  response: AiWorldEvolutionResponse,
+): WorldState {
+  if (state.paused) throw new Error('The world is paused');
+  if (state.revision !== request.worldRevision)
+    throw new TypeError('World request revision is stale');
+  assertAiWorldEvolutionResponseMatchesRequest(request, response);
+  const actor = validateAct3ProposalSemantics(state, request, response);
   const eventId = nextEventId(state);
   const revision = state.revision + 1;
-  const occurredAtMs = state.simulationTimeMs + response.timeAdvanceMs;
+  const occurredAtMs = Math.max(
+    state.simulationTimeMs + response.timeAdvanceMs,
+    minimumNarrativeTimeForAction(response.actionTag),
+  );
   const action = request.allowedActions.find((item) => item.actionTag === response.actionTag)!;
   const event = {
     eventId,
@@ -348,7 +408,11 @@ export function applyAct3WorldProposal(
     publicText: response.publicText,
     observableAction: response.observableAction,
   };
-  const moved = moveWorldGroup(state, actor, response.destinationLocationId);
+  const progressionDestination =
+    response.actionTag === ACT3_ADVANCE_STORY_ACTION
+      ? act3StoryProgressionDestination(state, actor)
+      : response.destinationLocationId;
+  const moved = moveWorldGroup(state, actor, progressionDestination);
   const characters = updateCharactersAfterProposal(
     moved.characters,
     actor,

@@ -7,6 +7,8 @@ import {
   type WorldState,
 } from '../../packages/contracts/src/index';
 import {
+  ACT3_ADVANCE_STORY_ACTION,
+  act3StoryProgressionDestination,
   createAct3WorldInitialState,
   advanceWorldToNextOpportunity,
   advanceWorldClock,
@@ -19,6 +21,15 @@ import {
 } from '../../packages/game-domain/src/index';
 
 let requestSequence = 0;
+
+const LOCATION_TEXT: Readonly<Record<string, string>> = {
+  'location.act3.xinye-residence': '新野住处',
+  'location.act3.longzhong-road': '隆中山道',
+  'location.act3.longzhong-foothill': '卧龙岗下',
+  'location.act3.cottage-exterior': '草庐外',
+  'location.act3.longzhong-village': '隆中村舍',
+  'location.act3.return-road': '归途',
+};
 
 function applyAction(
   state: WorldState,
@@ -33,6 +44,10 @@ function applyAction(
     actorId,
   );
   expect(request.allowedActions.map((action) => action.actionTag)).toContain(actionTag);
+  const actor = state.characterStates.find((character) => character.characterId === actorId)!;
+  const storyDestination =
+    actionTag === ACT3_ADVANCE_STORY_ACTION ? act3StoryProgressionDestination(state, actor) : null;
+  const describedDestination = destinationLocationId ?? storyDestination;
   return applyAct3WorldProposal(
     state,
     request,
@@ -41,7 +56,7 @@ function applyAction(
       requestId: request.requestId,
       basedOnRevision: request.worldRevision,
       actionTag,
-      publicText: `现场推进：${actionTag}`,
+      publicText: `现场推进：${actionTag}${describedDestination === null ? '' : `，抵达${LOCATION_TEXT[describedDestination] ?? describedDestination}`}`,
       observableAction: '人物只在当前可达地点内完成了这项行动。',
       addressedCharacterIds: [],
       timeAdvanceMs,
@@ -240,23 +255,11 @@ describe('world action safety', () => {
 
 function completeThirdActHistory(): WorldState {
   let state = advanceWorldClock(createAct3WorldInitialState(), 60_000);
-  state = applyAction(
-    state,
-    'liu-bei',
-    'world-action.act3.move',
-    'location.act3.longzhong-road',
-    60_000,
-  );
-  state = applyAction(
-    state,
-    'liu-bei',
-    'world-action.act3.move',
-    'location.act3.longzhong-foothill',
-  );
-  state = applyAction(state, 'liu-bei', 'world-action.act3.move', 'location.act3.cottage-exterior');
+  state = applyAction(state, 'liu-bei', 'world-action.act3.continue-current-goal');
+  state = applyAction(state, 'liu-bei', ACT3_ADVANCE_STORY_ACTION, null, 120_000);
   state = applyAction(state, 'liu-bei', 'world-action.act3.confirm-first-visit-absence');
 
-  state = advanceWorldClock(state, 360_000);
+  state = applyAction(state, 'liu-bei', ACT3_ADVANCE_STORY_ACTION, null, 360_000);
   expect(
     buildAct3WorldEvolutionRequest(
       state,
@@ -265,14 +268,7 @@ function completeThirdActHistory(): WorldState {
     ).allowedActions.map((action) => action.actionTag),
   ).not.toContain('world-action.act3.confirm-second-visit-absence');
 
-  state = applyAction(
-    state,
-    'liu-bei',
-    'world-action.act3.move',
-    'location.act3.return-road',
-    360_000,
-  );
-  state = applyAction(state, 'liu-bei', 'world-action.act3.move', 'location.act3.cottage-exterior');
+  state = applyAction(state, 'liu-bei', ACT3_ADVANCE_STORY_ACTION, null, 360_000);
   state = applyAction(
     state,
     'liu-bei',
@@ -283,7 +279,7 @@ function completeThirdActHistory(): WorldState {
   state = advanceWorldClock(state, 300_000);
   state = applyAction(state, 'liu-bei', 'world-action.act3.liu-bei-write-letter', null, 300_000);
   state = applyAction(state, 'zhuge-jun', 'world-action.act3.zhuge-jun-receive-letter');
-  state = applyAction(state, 'liu-bei', 'world-action.act3.move', 'location.act3.return-road');
+  state = applyAction(state, 'liu-bei', ACT3_ADVANCE_STORY_ACTION);
   state = advanceWorldClock(state, 120_000);
   return applyAction(state, 'liu-bei', 'world-action.act3.decide-third-visit', null, 120_000);
 }
@@ -384,10 +380,40 @@ describe('world continuation progress safety', () => {
     });
 
     expect(() => applyAct3WorldProposal(state, request, response)).toThrow(
-      /repeats the actor previous preparation/i,
+      /action is not allowed/i,
     );
     expect(request.constraints).toContain(
-      '玩家刚刚主动继续现场。本轮必须产生区别于自己上一事件的新进展，不得换一种说法重复同一决定、准备或动作；若已经说要启程且move可用，应实际移动到一个可达地点。',
+      '“继续现场”只是玩家操作界面节奏，不是玩家角色说话、同意、承诺或采取行动；不得写成“好，你既然愿意”等回应。本轮必须一次推进到allowedActions所描述的下一个有意义剧情现场，不得换一种说法重复同一决定、准备、赶路或动作。',
+    );
+  });
+
+  it('rejects treating Continue as an unspoken player agreement', () => {
+    let state = advanceWorldToNextOpportunity(createAct3WorldInitialState());
+    state = applyAction(state, 'liu-bei', 'world-action.act3.continue-current-goal');
+    const request = buildAct3WorldEvolutionRequest(
+      state,
+      'request.world.unspoken-player-agreement',
+      'liu-bei',
+    );
+    const response = parseAiWorldEvolutionResponse({
+      contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+      requestId: request.requestId,
+      basedOnRevision: request.worldRevision,
+      actionTag: ACT3_ADVANCE_STORY_ACTION,
+      publicText: '好，你既有心，便随我同去。如今我们已到草庐外。',
+      observableAction: '一行人在柴门前停下。',
+      addressedCharacterIds: [],
+      timeAdvanceMs: 60_000,
+      evidence: [],
+      beliefUpdates: [],
+      goalUpdate: null,
+      emotionalState: '郑重',
+      destinationLocationId: null,
+      nextDecisionInMs: 45_000,
+    });
+
+    expect(() => applyAct3WorldProposal(state, request, response)).toThrow(
+      /unrecorded player agreement/i,
     );
   });
 });

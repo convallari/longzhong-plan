@@ -166,6 +166,10 @@ describe('DeepSeek world proposal repair', () => {
       .mockImplementationOnce(async (_input, init) => {
         const body = JSON.parse(String(init?.body)) as { messages: { content: string }[] };
         expect(JSON.stringify(body.messages)).toContain('addressedCharacterIds不得包含player');
+        expect(JSON.stringify(body.messages)).toContain('不能只说“往隆中方向去”');
+        expect(JSON.stringify(body.messages)).toContain('不得把桥接拆成多轮赶路');
+        expect(JSON.stringify(body.messages)).toContain('“继续现场”只是界面节奏控制');
+        expect(JSON.stringify(body.messages)).toContain('不得写成“好，你既有心”');
         expect(JSON.stringify(body.messages)).toContain(
           '不得把它写进剧情、对白或理解为玩家现实等待',
         );
