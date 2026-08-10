@@ -45,3 +45,4 @@
 | 2026-08-10 | 已取代 | C“明朗绘册”V2作为历史基线保留                                | `docs/design/UI_VISUAL_TOKENS_V2.md`                 |
 | 2026-08-10 | 已接受 | UI升级为V3风格化手绘战记册，标题装帧强表达、长正文保持克制   | `docs/design/UI_VISUAL_TOKENS_V3.md`                 |
 | 2026-08-10 | 已接受 | V3取消组件粗黑轮廓，固定显示双向翻页与页码，正文强制避开中缝 | `docs/design/UI_VISUAL_TOKENS_V3.md`                 |
+| 2026-08-10 | 已接受 | V3采用连续锁线书脊、书页内嵌插图，并以左右包角承担翻页       | `docs/design/UI_VISUAL_TOKENS_V3.md`                 |

@@ -70,8 +70,10 @@ describe('game-web V3 reading layout and component constraints', () => {
     expect(tokens).toContain('font-display: swap');
     expect(components).toMatch(/\.scene-line\s*{[^}]*font-family:\s*var\(--font-text\)/s);
   });
+});
 
-  it('shares inert book binding decorations across the directory and scene frames', () => {
+describe('game-web V3 physical book semantics', () => {
+  it('uses one continuous sewn-book fold without contradictory metal rings', () => {
     const frame = source('apps/game-web/src/components/book-frame.tsx');
     const directory = source('apps/game-web/src/components/chapter-directory.tsx');
     const theme = source('apps/game-web/src/styles/v3-theme.css');
@@ -79,8 +81,31 @@ describe('game-web V3 reading layout and component constraints', () => {
     expect(frame).toContain('<BookDecorations />');
     expect(directory).toContain('<BookDecorations />');
     expect(frame).toContain('aria-hidden="true"');
+    expect(frame).not.toContain('book-binding-ring');
+    expect(theme).not.toContain('.book-binding-ring');
     expect(theme).toMatch(/\.book-decorations\s*{[^}]*pointer-events:\s*none;/s);
-    expect(theme).toContain('.book-binding-ring--middle');
+  });
+
+  it('prints scene art into the page instead of floating it with tape or shadows', () => {
+    const theme = source('apps/game-web/src/styles/v3-theme.css');
+    expect(theme).toMatch(/\.media-slot\s*{[^}]*border:\s*0;[^}]*box-shadow:\s*none;/s);
+    expect(theme).toMatch(/\.media-slot::before\s*{[^}]*display:\s*none;/s);
+    expect(theme).toMatch(/\.scene-anchor\s*{[^}]*border:\s*0;[^}]*box-shadow:\s*none;/s);
+  });
+
+  it('turns the two outer paper corners into the labelled page controls', () => {
+    const layout = source('apps/game-web/src/styles/layout.css');
+    const theme = source('apps/game-web/src/styles/v3-theme.css');
+    expect(layout).toMatch(/\.page-turner\s*{[^}]*inset:\s*0;[^}]*pointer-events:\s*none;/s);
+    expect(layout).toMatch(
+      /\.page-turn\s*{[^}]*position:\s*absolute;[^}]*bottom:\s*-5px;[^}]*pointer-events:\s*auto;/s,
+    );
+    expect(layout).toMatch(/\.page-turn--previous\s*{[^}]*left:\s*-8px;/s);
+    expect(layout).toMatch(/\.page-turn--next\s*{[^}]*right:\s*-8px;/s);
+    expect(theme).toMatch(/\.scene-spread \.book-paper-corner\s*{[^}]*display:\s*none;/s);
+    expect(theme).toMatch(
+      /\.page-turn:focus-visible\s*{[^}]*outline:\s*0;[^}]*inset 0 0 0 3px var\(--focus\)/s,
+    );
   });
 
   it('keeps the single opening action coral when hovered', () => {

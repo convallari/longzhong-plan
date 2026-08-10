@@ -559,19 +559,17 @@
 
 .page-turner {
   position: absolute;
-  z-index: 9;
-  right: 5.7%;
-  bottom: 2.1%;
-  left: 4.2%;
-  display: grid;
-  align-items: center;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: 12px;
+  z-index: 38;
+  inset: 0;
+  pointer-events: none;
   color: var(--muted);
   font-size: 12px;
 }
 
 .page-turn {
+  position: absolute;
+  bottom: -5px;
+  pointer-events: auto;
   min-height: 38px;
   padding: 7px 18px;
   border: 2px solid #dec39e;
@@ -580,12 +578,16 @@
 }
 
 .page-turn__status {
+  position: absolute;
+  bottom: 1.8%;
+  left: 50%;
   min-width: 6.5em;
   color: #80684f;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-align: center;
+  transform: translateX(-50%);
 }
 
 .page-turn:disabled {
@@ -595,12 +597,12 @@
 }
 
 .page-turn--previous {
-  justify-self: start;
+  left: -8px;
   border-radius: 18px 8px 8px 18px;
 }
 
 .page-turn--next {
-  justify-self: end;
+  right: -8px;
   border-radius: 8px 18px 18px 8px;
 }
 
@@ -839,9 +841,7 @@
   }
 
   .page-turner {
-    right: 14px;
-    bottom: 14px;
-    left: 14px;
+    inset: 0;
   }
 
   .book-tab-rail {
