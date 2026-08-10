@@ -81,13 +81,16 @@ body,
 
 #root {
   display: grid;
+  height: 100dvh;
+  padding: 12px 76px 12px 12px;
+  overflow: hidden;
   place-items: center;
 }
 
 body {
   min-width: 320px;
   min-height: 100%;
-  overflow: auto;
+  overflow: hidden;
   background:
     radial-gradient(circle at 13% 18%, rgb(255 243 175 / 78%) 0 7%, transparent 23%),
     radial-gradient(circle at 86% 12%, rgb(190 231 224 / 72%) 0 8%, transparent 25%),

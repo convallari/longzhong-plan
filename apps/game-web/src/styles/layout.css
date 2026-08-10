@@ -1,7 +1,8 @@
 .game-book-shell {
   position: relative;
-  width: min(1440px, calc(100vw - 132px), calc((100svh - 24px) * 16 / 9));
-  margin: 12px auto;
+  width: min(1440px, 100%, calc((100dvh - 24px) * 16 / 9));
+  max-height: calc(100dvh - 24px);
+  margin: 0 auto;
   aspect-ratio: 16 / 9;
 }
 
@@ -253,7 +254,7 @@
 
 .scene-spread {
   grid-template: 1fr / minmax(0, 1fr) minmax(0, 1fr);
-  padding: clamp(74px, 10vh, 108px) clamp(52px, 4.5vw, 76px) clamp(50px, 7vh, 76px);
+  padding: clamp(132px, 18vh, 156px) clamp(52px, 4.5vw, 76px) clamp(50px, 7vh, 76px);
   column-gap: var(--book-gutter);
 }
 
@@ -265,7 +266,7 @@
   left: 4.2%;
   display: grid;
   align-items: center;
-  height: 7.3%;
+  height: 14%;
   grid-template-columns: minmax(0, 1fr) var(--book-gutter) minmax(0, 1fr);
   padding: 0;
 }
@@ -287,12 +288,13 @@
 }
 
 .toolbar-button--return {
-  justify-self: start;
+  grid-column: 3;
+  justify-self: end;
 }
 
 .scene-heading {
   display: grid;
-  grid-column: 3;
+  grid-column: 1;
   justify-self: start;
   text-align: left;
 }
@@ -307,7 +309,7 @@
   margin: 0;
   color: #5f4936;
   font-family: 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif;
-  font-size: clamp(20px, 1.5vw, 28px);
+  font-size: clamp(38px, 4.1vw, 68px);
   font-weight: 900;
   letter-spacing: normal;
 }
@@ -326,17 +328,17 @@
 .left-page {
   position: relative;
   display: grid;
-  align-content: start;
-  grid-template-rows: minmax(0, 1fr) auto auto;
-  padding: 3% 1% 4% 0;
+  overflow: hidden;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: 1% clamp(20px, 2.4vw, 38px) 2% 0;
   gap: clamp(10px, 1.2vw, 18px);
 }
 
 .right-page {
   display: grid;
   overflow: hidden;
-  grid-template-rows: 1fr auto;
-  padding: 3% 0 2.5% 1%;
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding: 1% 0 2% clamp(20px, 2.4vw, 38px);
 }
 
 .opening-layout {
@@ -414,6 +416,14 @@
   scrollbar-color: var(--panel-strong) transparent;
 }
 
+.page-story--left:empty {
+  display: none;
+}
+
+.left-page:has(.page-story--left:empty) {
+  grid-template-rows: minmax(0, 1fr);
+}
+
 .scene-timeline,
 .live-scene-turn,
 .scene-line {
@@ -481,16 +491,6 @@
   border: 0;
   background: transparent;
   box-shadow: none;
-}
-
-.scene-spread--dialogue .right-page::before {
-  position: absolute;
-  top: 4%;
-  bottom: 5%;
-  left: calc(var(--book-gutter) / -2);
-  width: 2px;
-  content: '';
-  background: linear-gradient(transparent, rgb(201 83 67 / 48%) 12% 88%, transparent);
 }
 
 .scene-spread--dialogue .story-scroll {
@@ -577,17 +577,24 @@
   background: #fff2d6;
 }
 
-.page-turn__status {
+.page-folio {
   position: absolute;
   bottom: 1.8%;
-  left: 50%;
-  min-width: 6.5em;
+  min-width: 2em;
   color: #80684f;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-align: center;
   transform: translateX(-50%);
+}
+
+.page-folio--left {
+  left: 25%;
+}
+
+.page-folio--right {
+  left: 75%;
 }
 
 .page-turn:disabled {
@@ -615,8 +622,8 @@
 
 @media (min-width: 901px) and (max-height: 800px) {
   .scene-spread {
-    padding-top: clamp(64px, 10vh, 74px);
-    padding-bottom: 64px;
+    padding-top: clamp(132px, 22vh, 146px);
+    padding-bottom: 52px;
   }
 
   .opening-layout {
@@ -654,12 +661,38 @@
   .opening-actions .intent-options {
     padding-top: 6px;
   }
+
+  .action-dock {
+    gap: 8px;
+  }
+
+  .intent-composer {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+
+  .intent-composer__prompt {
+    line-height: 1.4;
+  }
+
+  .intent-composer textarea {
+    min-height: 58px;
+  }
+
+  .intent-options {
+    padding-top: 6px;
+    gap: 6px;
+  }
+
+  .intent-option {
+    min-height: 44px;
+    padding-block: 7px;
+  }
 }
 
 @media (max-width: 1100px), (max-height: 650px) {
   .game-book-shell {
-    width: min(1440px, calc(100vw - 108px), calc((100svh - 16px) * 16 / 9));
-    margin-block: 8px;
+    width: min(1440px, 100%, calc((100dvh - 16px) * 16 / 9));
   }
 
   .book-toolbar {
@@ -761,7 +794,7 @@
   }
 
   .scene-spread {
-    grid-template: auto minmax(240px, 34%) minmax(0, 1fr) / 1fr;
+    grid-template: auto minmax(190px, 34%) minmax(0, 1fr) / 1fr;
     padding: 14px 14px 72px;
     gap: 10px;
   }
@@ -780,7 +813,12 @@
   }
 
   .scene-heading {
-    text-align: right;
+    grid-column: 1;
+    text-align: left;
+  }
+
+  .toolbar-button--return {
+    grid-column: 2;
   }
 
   .left-page,
@@ -842,6 +880,14 @@
 
   .page-turner {
     inset: 0;
+  }
+
+  .page-folio--left {
+    display: none;
+  }
+
+  .page-folio--right {
+    left: 50%;
   }
 
   .book-tab-rail {

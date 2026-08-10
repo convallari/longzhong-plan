@@ -1,17 +1,17 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FirstSliceRuntimeOption, FirstSliceRuntimeView } from '@longzhong/game-runtime';
 
 import type { GameWebAiInteraction, GameWebTranscriptEntry } from '../game-web-session-types';
 import { AiDialogue } from './ai-dialogue';
 import { BookFrame } from './book-frame';
-import { PageVisual } from './page-visual';
+import { pageObservation, PageVisual } from './page-visual';
 import { visiblePageTurns } from './player-interaction-policy';
 import {
   buildReadingTimeline,
-  readingStreamKey,
   shouldScheduleIdleReaction,
+  splitReadingEntries,
 } from './reading-flow-policy';
-import { ProgressiveText } from './progressive-text';
+import { ReadingPage, useReadingEntries } from './scene-reading-layout';
 
 interface ScenePageProps {
   readonly view: FirstSliceRuntimeView;
@@ -53,203 +53,6 @@ function SceneToolbar({ view, onReturn }: Pick<ScenePageProps, 'view' | 'onRetur
         </h1>
       </div>
     </header>
-  );
-}
-
-interface TimelineEntry {
-  readonly entryId: string;
-  readonly kind: 'dialogue' | 'narration' | 'system' | 'thought';
-  readonly speakerName: string | null;
-  readonly text: string;
-  readonly animate: boolean;
-}
-
-function mergeEntries(previous: readonly TimelineEntry[], next: readonly TimelineEntry[]) {
-  const seen = new Set(previous.map((entry) => entry.entryId));
-  const seenTurns = new Set(
-    previous.map((entry) => `${entry.speakerName ?? ''}\u0000${entry.text}`),
-  );
-  return [
-    ...previous,
-    ...next.filter(
-      (entry) =>
-        !seen.has(entry.entryId) && !seenTurns.has(`${entry.speakerName ?? ''}\u0000${entry.text}`),
-    ),
-  ];
-}
-
-function runtimeEntries(lines: FirstSliceRuntimeView['lines']): TimelineEntry[] {
-  return lines.map((line) => ({
-    entryId: line.lineId,
-    kind: line.kind,
-    speakerName: line.speakerName,
-    text: line.text,
-    animate: true,
-  }));
-}
-
-function transcriptEntries(
-  entries: readonly GameWebTranscriptEntry[],
-  continuityId: string,
-): TimelineEntry[] {
-  return entries
-    .filter((entry) => entry.continuityId === continuityId)
-    .map(({ entryId, kind, speakerName, text }) => ({
-      entryId,
-      kind,
-      speakerName,
-      text,
-      animate: false,
-    }));
-}
-
-function savedPlayerEntries(
-  entries: FirstSliceRuntimeView['playerTurns'],
-  continuityId: string,
-): TimelineEntry[] {
-  return entries
-    .filter((entry) => entry.continuityId === continuityId)
-    .map((entry) => ({
-      entryId: entry.turnId,
-      kind: 'dialogue',
-      speakerName: '我',
-      text: entry.text,
-      animate: false,
-    }));
-}
-
-function Timeline({ entries }: { readonly entries: readonly TimelineEntry[] }) {
-  return (
-    <div className="scene-timeline" aria-label="当前场景记录">
-      {entries.map((entry, index) => {
-        const startDelayMs = Math.min(2_400, 320 + index * 720);
-        return (
-          <p
-            className={`scene-line scene-line--${entry.kind} scene-line--${entry.speakerName === null ? 'unspoken' : 'spoken'}`}
-            key={entry.entryId}
-            style={{ '--reveal-delay': `${startDelayMs}ms` } as CSSProperties}
-          >
-            {entry.speakerName !== null && <strong>{entry.speakerName}</strong>}
-            {entry.kind === 'dialogue' && entry.animate ? (
-              <ProgressiveText text={entry.text} startDelayMs={startDelayMs} showSkip={false} />
-            ) : (
-              <span>{entry.text}</span>
-            )}
-          </p>
-        );
-      })}
-    </div>
-  );
-}
-
-function LiveTurn({
-  interaction,
-  onAcknowledge,
-}: {
-  readonly interaction: GameWebAiInteraction;
-  readonly onAcknowledge: () => void;
-}) {
-  const [speechComplete, setSpeechComplete] = useState(false);
-  useEffect(() => setSpeechComplete(false), [interaction]);
-  if (interaction.kind !== 'complete' && interaction.kind !== 'ambient') return null;
-  return (
-    <section className="live-scene-turn" aria-live="polite">
-      <p className="scene-line scene-line--narration scene-line--unspoken">
-        <span>{interaction.observableReaction}</span>
-      </p>
-      <p className="scene-line scene-line--dialogue scene-line--spoken">
-        {interaction.speakerName !== null && <strong>{interaction.speakerName}</strong>}
-        <ProgressiveText
-          text={interaction.text}
-          showSkip
-          onComplete={() => setSpeechComplete(true)}
-        />
-      </p>
-      {interaction.transitionText !== null && speechComplete && (
-        <p className="scene-line scene-line--narration scene-line--unspoken">
-          <span>{interaction.transitionText}</span>
-        </p>
-      )}
-      {interaction.kind === 'complete' && speechComplete && (
-        <button
-          className="primary-button expression-continue"
-          type="button"
-          onClick={onAcknowledge}
-        >
-          让这一刻继续
-        </button>
-      )}
-    </section>
-  );
-}
-
-function StoryPanel({
-  view,
-  transcript,
-  aiInteraction,
-  onAcknowledgeAi,
-  suppressRecentFeedback,
-}: Pick<
-  ScenePageProps,
-  'view' | 'transcript' | 'aiInteraction' | 'onAcknowledgeAi' | 'suppressRecentFeedback'
->) {
-  const storyScroll = useRef<HTMLDivElement>(null);
-  const streamKey = readingStreamKey({
-    transition: view.page.transition,
-    continuityId: view.page.continuityId,
-    spreadId: view.pagination.spreadId,
-  });
-  const continuity = useRef(streamKey);
-  const [entries, setEntries] = useState<TimelineEntry[]>(
-    mergeEntries(
-      runtimeEntries(view.lines),
-      savedPlayerEntries(view.playerTurns, view.page.continuityId),
-    ),
-  );
-  useEffect(() => {
-    const additions = transcriptEntries(transcript, view.page.continuityId);
-    setEntries((current) => mergeEntries(current, additions));
-  }, [transcript, view.page.continuityId]);
-  useEffect(() => {
-    if (continuity.current !== streamKey) {
-      continuity.current = streamKey;
-      setEntries(
-        mergeEntries(runtimeEntries(view.lines), [
-          ...savedPlayerEntries(view.playerTurns, view.page.continuityId),
-          ...transcriptEntries(transcript, view.page.continuityId),
-        ]),
-      );
-      if (storyScroll.current !== null) storyScroll.current.scrollTop = 0;
-      return;
-    }
-    const additions = [
-      ...transcriptEntries(transcript, view.page.continuityId),
-      ...savedPlayerEntries(view.playerTurns, view.page.continuityId),
-      ...(suppressRecentFeedback ? [] : runtimeEntries(view.recentFeedbackLines)),
-      ...runtimeEntries(view.lines),
-    ];
-    setEntries((current) => mergeEntries(current, additions));
-  }, [
-    streamKey,
-    suppressRecentFeedback,
-    transcript,
-    view.lines,
-    view.page.continuityId,
-    view.playerTurns,
-    view.recentFeedbackLines,
-  ]);
-  return (
-    <div ref={storyScroll} className="story-scroll" tabIndex={0}>
-      <Timeline entries={entries} />
-      <LiveTurn interaction={aiInteraction} onAcknowledge={onAcknowledgeAi} />
-      {view.completion !== null && (
-        <section className="completion-card" aria-labelledby="completionTitle">
-          <p className="eyebrow">这一页写完了</p>
-          <h2 id="completionTitle">孔明出山，你的经历仍会继续</h2>
-          <p>史页留下大势，人物留下对你的判断；未决的说法与新职责会在后续延续。</p>
-        </section>
-      )}
-    </div>
   );
 }
 
@@ -325,8 +128,17 @@ function PageTurner({
       >
         <span aria-hidden="true">←</span> 上一页
       </button>
-      <span className="page-turn__status" aria-current="page">
-        第 {view.pagination.index + 1} / {view.pagination.count} 页
+      <span
+        className="page-folio page-folio--left"
+        aria-label={`左页，第 ${view.pagination.leftFolio} 页`}
+      >
+        {view.pagination.leftFolio}
+      </span>
+      <span
+        className="page-folio page-folio--right"
+        aria-label={`右页，第 ${view.pagination.rightFolio} 页`}
+      >
+        {view.pagination.rightFolio}
       </span>
       <button
         className="page-turn page-turn--next"
@@ -390,37 +202,28 @@ function useIdlePresence(props: ScenePageProps): void {
   ]);
 }
 
-function OpeningSpread(props: ScenePageProps) {
-  return (
-    <section className="opening-layout">
-      <PageVisual view={props.view} onOpenCharacter={props.onOpenCharacter} />
-      <div className="opening-story">
-        <StoryPanel
-          view={props.view}
-          transcript={props.transcript}
-          aiInteraction={props.aiInteraction}
-          onAcknowledgeAi={props.onAcknowledgeAi}
-          suppressRecentFeedback={props.suppressRecentFeedback}
-        />
-      </div>
-      <div className="opening-actions">
-        <ActionDock {...props} />
-      </div>
-    </section>
-  );
-}
-
-function StandardSpread(props: ScenePageProps) {
+function ReadingSpread(props: ScenePageProps) {
+  const { entries, leftScroll, rightScroll } = useReadingEntries(props);
+  const observationLineId = pageObservation(props.view)?.sourceLineId ?? null;
+  const readableEntries =
+    observationLineId === null
+      ? entries
+      : entries.filter((entry) => entry.entryId !== observationLineId);
+  const { left, right } = splitReadingEntries(readableEntries);
   return (
     <>
-      <PageVisual view={props.view} onOpenCharacter={props.onOpenCharacter} />
+      <section className={`left-page left-page--${props.view.page.template}`}>
+        <PageVisual view={props.view} onOpenCharacter={props.onOpenCharacter} />
+        <ReadingPage side="left" entries={left} scrollRef={leftScroll} />
+      </section>
       <section className={`right-page right-page--${props.view.page.template}`}>
-        <StoryPanel
-          view={props.view}
-          transcript={props.transcript}
-          aiInteraction={props.aiInteraction}
-          onAcknowledgeAi={props.onAcknowledgeAi}
-          suppressRecentFeedback={props.suppressRecentFeedback}
+        <ReadingPage
+          side="right"
+          entries={right}
+          scrollRef={rightScroll}
+          interaction={props.aiInteraction}
+          completion={props.view.completion}
+          onAcknowledge={props.onAcknowledgeAi}
         />
         <ActionDock {...props} />
       </section>
@@ -459,11 +262,7 @@ export function ScenePage(props: ScenePageProps) {
       className={`scene-spread scene-spread--${props.view.page.template}${turning === null ? '' : ` book-spread--turn-${turning}`}`}
     >
       <SceneToolbar view={props.view} onReturn={props.onReturn} />
-      {props.view.page.template === 'opening' ? (
-        <OpeningSpread {...props} />
-      ) : (
-        <StandardSpread {...props} />
-      )}
+      <ReadingSpread {...props} />
       <PageTurner
         view={props.view}
         busy={props.busy}

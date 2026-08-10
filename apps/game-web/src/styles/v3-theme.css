@@ -155,7 +155,7 @@ h2,
 }
 
 .scene-heading .scene-title {
-  font-size: clamp(22px, 1.65vw, 31px);
+  font-size: clamp(38px, 4.1vw, 68px);
   letter-spacing: 0.03em;
 }
 
@@ -222,7 +222,7 @@ h2,
 }
 
 .primary-button {
-  background: linear-gradient(180deg, #f47a60, var(--action));
+  background: linear-gradient(180deg, #c64d3e, #b9473b);
   box-shadow: 0 7px 0 var(--press-shadow);
   letter-spacing: 0.05em;
   transform: rotate(-0.35deg);
@@ -256,10 +256,12 @@ h2,
 }
 
 .scene-anchor {
-  margin: 1.5% 1.5% 2% 0;
+  margin: 0 0 1.2%;
   border: 0;
-  border-radius: 34% 20px 24px 17px;
-  background: linear-gradient(168deg, rgb(255 236 160 / 18%), transparent 45%);
+  border-radius: 8px 18px 11px 15px;
+  background:
+    linear-gradient(90deg, rgb(243 185 66 / 48%) 0 7px, transparent 7px),
+    linear-gradient(168deg, rgb(255 236 160 / 27%), transparent 72%);
   box-shadow: none;
 }
 
@@ -275,14 +277,15 @@ h2,
     linear-gradient(160deg, rgb(255 218 110 / 54%), rgb(112 169 145 / 28%) 64%, transparent);
 }
 
-.scene-anchor h2 {
-  display: inline;
+.scene-anchor .eyebrow {
+  display: inline-block;
+  width: fit-content;
+  padding: 0.08em 0.5em;
+  border-radius: 5px 11px 6px 9px;
+  background: rgb(243 185 66 / 42%);
   font-family: var(--font-display);
-  font-size: clamp(34px, 2.8vw, 50px);
+  font-size: clamp(16px, 1.1vw, 21px);
   font-weight: 400;
-  background: linear-gradient(transparent 62%, rgb(115 174 190 / 28%) 63% 92%, transparent 93%);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
 }
 
 .scene-character-link {
@@ -358,7 +361,7 @@ h2,
 .composer-action {
   border-color: rgb(135 61 48 / 56%);
   color: var(--on-action);
-  background: linear-gradient(180deg, #f47a60, var(--action));
+  background: linear-gradient(180deg, #c64d3e, #b9473b);
   box-shadow: 0 5px 0 var(--press-shadow);
   font-family: var(--font-display);
   font-weight: 400;
@@ -448,10 +451,11 @@ h2,
   transform: translateY(-2px) rotate(-0.4deg);
 }
 
-.page-turn__status {
+.page-folio {
   padding: 0.15em 0.7em;
-  border-radius: 999px;
-  background: rgb(255 249 235 / 74%);
+  color: rgb(90 67 48 / 78%);
+  font-family: var(--font-literary);
+  font-size: clamp(12px, 0.82vw, 15px);
 }
 
 .overlay-backdrop {

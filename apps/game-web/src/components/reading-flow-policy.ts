@@ -55,3 +55,23 @@ export function readingStreamKey(input: {
 }): string {
   return input.transition === 'stay' ? input.continuityId : input.spreadId;
 }
+
+export function splitReadingEntries<
+  T extends { readonly speakerName: string | null; readonly text: string },
+>(entries: readonly T[]): { readonly left: readonly T[]; readonly right: readonly T[] } {
+  if (entries.length < 2) return { left: [], right: entries };
+  const weights = entries.map((entry) => entry.text.length + (entry.speakerName === null ? 0 : 8));
+  const target = weights.reduce((sum, weight) => sum + weight, 0) * 0.42;
+  let running = 0;
+  let splitAt = 1;
+  let closestDistance = Number.POSITIVE_INFINITY;
+  for (let index = 1; index < entries.length; index += 1) {
+    running += weights[index - 1] ?? 0;
+    const distance = Math.abs(target - running);
+    if (distance < closestDistance) {
+      closestDistance = distance;
+      splitAt = index;
+    }
+  }
+  return { left: entries.slice(0, splitAt), right: entries.slice(splitAt) };
+}

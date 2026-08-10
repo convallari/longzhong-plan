@@ -258,10 +258,9 @@ button:disabled {
 .scene-anchor {
   position: relative;
   display: grid;
-  min-height: 100%;
-  grid-template-rows: minmax(180px, 48%) auto 1fr;
-  padding: clamp(22px, 2.8vw, 46px) clamp(24px, 3.2vw, 52px);
-  overflow: hidden;
+  grid-template-rows: auto auto;
+  padding: clamp(12px, 1.2vw, 18px) clamp(14px, 1.5vw, 22px);
+  overflow: visible;
   background: transparent;
 }
 
@@ -321,34 +320,28 @@ button:disabled {
 .scene-anchor__copy {
   z-index: 1;
   align-self: start;
-  grid-row: 2;
-  padding-top: clamp(18px, 2vw, 30px);
-}
-
-.scene-anchor h2 {
-  margin: 0 0 0.55em;
-  color: #503d2d;
-  font-family: var(--font-literary);
-  font-size: clamp(30px, 2.55vw, 46px);
+  grid-row: auto;
+  padding: 0;
 }
 
 .scene-anchor__atmosphere {
   max-width: 25em;
+  margin: 0.45em 0 0;
   color: #6d5a47;
-  font-family: var(--font-literary);
+  font-family: var(--font-text);
   font-size: var(--type-narration);
   line-height: var(--leading-reading);
 }
 
 .scene-character-link {
   z-index: 1;
-  align-self: end;
+  align-self: start;
   display: grid;
   width: min(100%, 24em);
-  grid-row: 3;
+  grid-row: auto;
   grid-template-columns: auto 1fr auto;
   align-items: baseline;
-  margin-top: clamp(18px, 2vw, 30px);
+  margin-top: clamp(10px, 1vw, 14px);
   padding: 14px 0 4px;
   gap: 6px 12px;
   border-top: 1px solid rgb(107 78 48 / 24%);
@@ -523,14 +516,14 @@ button:disabled {
   border-color: #c95343;
   border-left-color: #c95343;
   color: var(--on-action);
-  background: linear-gradient(180deg, #f27b5e, #df5f4d);
+  background: linear-gradient(180deg, #c64d3e, #b9473b);
   box-shadow: 0 6px 0 #b9473b;
 }
 
 .choice-button--primary:hover {
   border-color: #b9473b;
   color: var(--on-action);
-  background: linear-gradient(180deg, #f27b5e, #d95747);
+  background: linear-gradient(180deg, #b9473b, #a9372f);
 }
 
 .choice-button small {
@@ -538,7 +531,7 @@ button:disabled {
 }
 
 .choice-button--primary small {
-  color: rgb(255 253 243 / 78%);
+  color: #fffdf5;
 }
 
 .draft-field {
@@ -596,6 +589,8 @@ button:disabled {
   z-index: 20;
   display: grid;
   inset: 0;
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
   place-items: stretch end;
   background: rgb(14 31 26 / 42%);
 }
@@ -613,6 +608,12 @@ button:disabled {
   box-shadow:
     -18px 0 50px rgb(100 65 33 / 28%),
     0 7px 0 rgb(216 158 82 / 25%);
+}
+
+.overlay-panel--drawer {
+  align-self: stretch;
+  min-height: 0;
+  max-height: 100dvh;
 }
 
 .drawer-card--current {
@@ -1213,14 +1214,18 @@ button:disabled {
   border-color: #c95343;
   border-left-color: #c95343;
   color: var(--on-action);
-  background: linear-gradient(180deg, #f27b5e, #df5f4d);
+  background: linear-gradient(180deg, #c64d3e, #b9473b);
   box-shadow: 0 5px 0 #b9473b;
   text-align: center;
 }
 
 .intent-option--continue:only-of-type:hover {
   border-color: #b9473b;
-  background: linear-gradient(180deg, #e96f57, #d95747);
+  background: linear-gradient(180deg, #b9473b, #a9372f);
+}
+
+.intent-option--continue:only-of-type small {
+  color: #fffdf5;
 }
 
 .intent-option:nth-of-type(3n + 2) {

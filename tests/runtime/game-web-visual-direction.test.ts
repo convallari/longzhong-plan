@@ -43,19 +43,54 @@ describe('game-web confirmed V3 hand-drawn chronicle direction', () => {
 });
 
 describe('game-web V3 reading layout and component constraints', () => {
-  it('fits the browser viewport and hard-stops body copy before the gutter', () => {
+  it('fits the real browser content viewport and hard-stops body copy before the gutter', () => {
+    const tokens = source('apps/game-web/src/styles/tokens.css');
     const layout = source('apps/game-web/src/styles/layout.css');
-    expect(layout).toMatch(/\.game-book-shell\s*{[^}]*width:\s*min\(1440px,[^}]*100svh[^}]*\);/s);
+    expect(tokens).toMatch(/body\s*{[^}]*overflow:\s*hidden;/s);
+    expect(tokens).toMatch(/#root\s*{[^}]*height:\s*100dvh;[^}]*padding:/s);
+    expect(layout).toMatch(
+      /\.game-book-shell\s*{[^}]*width:\s*min\(1440px,\s*100%,\s*calc\(\(100dvh - 24px\) \* 16 \/ 9\)\);/s,
+    );
     expect(layout).toMatch(/\.story-scroll\s*{[^}]*overflow-x:\s*hidden;/s);
     expect(layout).toMatch(/\.scene-line > span\s*{[^}]*overflow-wrap:\s*anywhere;/s);
     expect(layout).toMatch(/\.right-page\s*{[^}]*overflow:\s*hidden;/s);
   });
 
-  it('renders both labelled page directions and disables an unreachable edge', () => {
+  it('renders two physical leaf folios and disables an unreachable page corner', () => {
     const component = source('apps/game-web/src/components/scene-page.tsx');
     expect(component).toContain('disabled={busy || turning || !turns.previous}');
     expect(component).toContain('disabled={busy || turning || !turns.next}');
-    expect(component).toContain('第 {view.pagination.index + 1} / {view.pagination.count} 页');
+    expect(component).toContain('page-folio page-folio--left');
+    expect(component).toContain('{view.pagination.leftFolio}');
+    expect(component).toContain('page-folio page-folio--right');
+    expect(component).toContain('{view.pagination.rightFolio}');
+    expect(component).not.toContain('第 {view.pagination.index + 1} / {view.pagination.count} 页');
+  });
+
+  it('gives both leaves useful story content and never uses a decorative empty illustration field', () => {
+    const page = source('apps/game-web/src/components/scene-page.tsx');
+    const reading = source('apps/game-web/src/components/scene-reading-layout.tsx');
+    const visual = source('apps/game-web/src/components/page-visual.tsx');
+    expect(reading).toContain('page-story page-story--${props.side}');
+    expect(page).toContain('<ReadingPage side="left"');
+    expect(page).toContain('side="right"');
+    expect(page).toContain('splitReadingEntries(readableEntries)');
+    expect(visual).toContain('此刻所见');
+    expect(visual).not.toContain('scene-anchor__field');
+    expect(visual).not.toContain('风声、脚步与人物的位置仍在这一刻延续。');
+  });
+
+  it('keeps every side-sheet inside the browser viewport and scrolls only its body', () => {
+    const components = source('apps/game-web/src/styles/components.css');
+    const overlay = source('apps/game-web/src/components/overlay.tsx');
+    expect(components).toMatch(
+      /\.overlay-backdrop\s*{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\);[^}]*overflow:\s*hidden;/s,
+    );
+    expect(components).toMatch(
+      /\.overlay-panel--drawer\s*{[^}]*min-height:\s*0;[^}]*max-height:\s*100dvh;/s,
+    );
+    expect(components).toMatch(/\.overlay-body\s*{[^}]*min-height:\s*0;[^}]*overflow-y:\s*auto;/s);
+    expect(overlay).toContain('event.stopImmediatePropagation()');
   });
 
   it('loads the official local display font with its license while leaving body copy quiet', () => {
@@ -111,8 +146,9 @@ describe('game-web V3 physical book semantics', () => {
   it('keeps the single opening action coral when hovered', () => {
     const components = source('apps/game-web/src/styles/components.css');
     expect(components).toMatch(
-      /\.choice-button--primary:hover\s*{[^}]*background:\s*linear-gradient\([^}]*#d95747/s,
+      /\.choice-button--primary:hover\s*{[^}]*background:\s*linear-gradient\([^}]*#a9372f/s,
     );
+    expect(components).toMatch(/\.choice-button--primary small\s*{[^}]*color:\s*#fffdf5;/s);
   });
 
   it('reserves the dialogue name column for spoken lines instead of squeezing narration', () => {
@@ -129,8 +165,17 @@ describe('game-web V3 physical book semantics', () => {
 
   it('preserves the reading position while appending turns on one continuous stage', () => {
     const component = source('apps/game-web/src/components/scene-page.tsx');
-    expect(component).toContain('mergeEntries(current, additions)');
-    expect(component).toContain('view.page.continuityId');
-    expect(component).not.toContain('storyScroll.current.scrollHeight');
+    const reading = source('apps/game-web/src/components/scene-reading-layout.tsx');
+    expect(reading).toContain('mergeEntries(current, additions)');
+    expect(reading).toContain('view.page.continuityId');
+    expect(reading).not.toContain('scrollHeight');
+    expect(component).toContain('useReadingEntries(props)');
+  });
+
+  it('records that every fixed page region and every intentional blank area needs player value', () => {
+    const review = source('docs/development/PLAYER_FIRST_EXPERIENCE_REVIEW.md');
+    expect(review).toContain('页面区域价值规则');
+    expect(review).toContain('没有真实内容的区域必须折叠、让位或由正文接管');
+    expect(review).toContain('留白只能用于明确的阅读节奏、视觉焦点或中缝安全区');
   });
 });

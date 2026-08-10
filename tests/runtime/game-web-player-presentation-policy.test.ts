@@ -11,6 +11,7 @@ import {
   buildReadingTimeline,
   readingStreamKey,
   shouldScheduleIdleReaction,
+  splitReadingEntries,
 } from '../../apps/game-web/src/components/reading-flow-policy';
 
 function option(kind: FirstSliceRuntimeOption['kind']): FirstSliceRuntimeOption {
@@ -24,6 +25,8 @@ describe('player-first presentation policy', () => {
         spreadId: parseStableId<'ContentSpreadId'>('spread.test.only', 'test.spreadId'),
         index: 0,
         count: 1,
+        leftFolio: 2,
+        rightFolio: 3,
         canPrevious: false,
         canNext: false,
       }),
@@ -33,6 +36,8 @@ describe('player-first presentation policy', () => {
         spreadId: parseStableId<'ContentSpreadId'>('spread.test.first', 'test.spreadId'),
         index: 0,
         count: 2,
+        leftFolio: 8,
+        rightFolio: 9,
         canPrevious: false,
         canNext: true,
       }),
@@ -53,6 +58,27 @@ describe('player-first presentation policy', () => {
 });
 
 describe('continuous reading policy', () => {
+  it('flows whole reading entries from the left leaf to the right leaf without crossing the gutter', () => {
+    const entries = [
+      { entryId: 'a', speakerName: null, text: '山路在晨光里向前。' },
+      { entryId: 'b', speakerName: '刘备', text: '今日仍往隆中。' },
+      { entryId: 'c', speakerName: null, text: '一行人继续赶路，草庐已在山色深处。' },
+      { entryId: 'd', speakerName: '张飞', text: '俺也去问的是你。' },
+    ] as const;
+
+    const split = splitReadingEntries(entries);
+
+    expect(split.left.map((entry) => entry.entryId)).toEqual(['a', 'b']);
+    expect(split.right.map((entry) => entry.entryId)).toEqual(['c', 'd']);
+    expect([...split.left, ...split.right]).toEqual(entries);
+    expect(split.right.at(-1)?.entryId).toBe('d');
+  });
+
+  it('keeps a single newest entry on the right page beside the interaction area', () => {
+    const only = [{ entryId: 'only', speakerName: null, text: '门外安静下来。' }] as const;
+    expect(splitReadingEntries(only)).toEqual({ left: [], right: only });
+  });
+
   it('gives spoken lines readable character pacing and clear paragraph gaps', () => {
     const timeline = buildReadingTimeline([
       { kind: 'narration', text: '山风从林间吹过。' },

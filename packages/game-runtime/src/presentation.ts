@@ -30,6 +30,7 @@ import type {
   FirstSliceRuntimeOption,
   FirstSliceRuntimeView,
 } from './types';
+import { physicalFolioStart } from './presentation-folios';
 
 export const FIRST_SLICE_CHAPTER_SUMMARY =
   FIRST_VERTICAL_SLICE_CONTENT.playerContext.chapterSummary;
@@ -485,6 +486,7 @@ export function projectFirstSliceView(
               : line,
           );
   const canNext = index < phases.length - 1;
+  const leftFolio = physicalFolioStart(phase);
   return {
     actId: state.actId,
     sceneId: state.sceneId,
@@ -495,6 +497,8 @@ export function projectFirstSliceView(
       spreadId: phase.spreadId,
       index,
       count: phases.length,
+      leftFolio,
+      rightFolio: leftFolio + 1,
       canPrevious: index > 0,
       canNext,
     },

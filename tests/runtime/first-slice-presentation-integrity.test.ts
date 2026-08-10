@@ -86,6 +86,7 @@ describe('third-visit player-safe context', () => {
     const state = reachPrivateCounsel('command.integrity.counsel');
     const view = projectFirstSliceView(state);
     expect(view.pagination.count).toBe(2);
+    expect(view.pagination).toMatchObject({ leftFolio: 8, rightFolio: 9 });
     expect(view.pagination.canNext).toBe(true);
     expect(
       state.knowledge.some(
@@ -96,6 +97,20 @@ describe('third-visit player-safe context', () => {
     ).toBe(false);
     expect(view.interaction.respondingCharacterName).toBeNull();
     expect(view.options).toEqual([]);
+  });
+
+  it('numbers the two leaves as one physical spread and advances folios only on a real page turn', () => {
+    const cottage = projectFirstSliceView(reachZhangfeiQuestion('command.integrity.folio-cottage'));
+    const counselState = reachPrivateCounsel('command.integrity.folio-counsel');
+    const counsel = projectFirstSliceView(counselState);
+    const nextCounsel = projectFirstSliceView(
+      counselState,
+      eligibleFirstSlicePhases(counselState)[1]!.spreadId,
+    );
+
+    expect(cottage.pagination).toMatchObject({ leftFolio: 4, rightFolio: 5 });
+    expect(counsel.pagination).toMatchObject({ leftFolio: 8, rightFolio: 9 });
+    expect(nextCounsel.pagination).toMatchObject({ leftFolio: 10, rightFolio: 11 });
   });
 
   it('projects safe duties, history and character memory without internal identifiers', () => {

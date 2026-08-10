@@ -122,6 +122,8 @@ export interface FirstSliceRuntimeView {
     readonly spreadId: ContentSpreadId;
     readonly index: number;
     readonly count: number;
+    readonly leftFolio: number;
+    readonly rightFolio: number;
     readonly canPrevious: boolean;
     readonly canNext: boolean;
   };

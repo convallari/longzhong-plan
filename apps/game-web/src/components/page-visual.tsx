@@ -17,6 +17,20 @@ function MediaSlot({ page }: Pick<FirstSliceRuntimeView, 'page'>) {
   );
 }
 
+export function pageObservation(view: FirstSliceRuntimeView): {
+  readonly text: string;
+  readonly sourceLineId: string | null;
+} | null {
+  if (view.page.media !== null) return null;
+  if (view.page.character !== null) {
+    return { text: view.page.character.presenceText, sourceLineId: null };
+  }
+  const narration = view.lines.find(
+    (line) => line.speakerName === null && line.kind === 'narration',
+  );
+  return narration === undefined ? null : { text: narration.text, sourceLineId: narration.lineId };
+}
+
 function SceneAnchor({
   view,
   onOpenCharacter,
@@ -25,21 +39,14 @@ function SceneAnchor({
   readonly onOpenCharacter: () => void;
 }) {
   const character = view.page.character;
+  const observation = pageObservation(view);
   const directConversation = character !== null && view.interaction.freeText !== null;
-  const atmosphere = directConversation
-    ? character.presenceText
-    : '风声、脚步与人物的位置仍在这一刻延续。';
+  if (observation === null) return null;
   return (
-    <div className="scene-anchor">
-      <div className="scene-anchor__field" aria-hidden="true">
-        <span className="scene-anchor__sun" />
-        <span className="scene-anchor__ridge scene-anchor__ridge--far" />
-        <span className="scene-anchor__ridge scene-anchor__ridge--near" />
-      </div>
+    <section className="scene-anchor" aria-label="此刻所见">
       <div className="scene-anchor__copy">
-        <p className="eyebrow">此刻所在</p>
-        <h2>{view.sceneTitle}</h2>
-        <p className="scene-anchor__atmosphere">{atmosphere}</p>
+        <p className="eyebrow">此刻所见</p>
+        <p className="scene-anchor__atmosphere">{observation.text}</p>
       </div>
       {directConversation && (
         <div className="scene-character-link">
@@ -50,7 +57,7 @@ function SceneAnchor({
           </button>
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -62,12 +69,12 @@ export function PageVisual({
   readonly onOpenCharacter: () => void;
 }) {
   return (
-    <section className={`left-page page-visual page-visual--${view.page.template}`}>
+    <div className={`page-visual page-visual--${view.page.template}`}>
       {view.page.media === null ? (
         <SceneAnchor view={view} onOpenCharacter={onOpenCharacter} />
       ) : (
         <MediaSlot page={view.page} />
       )}
-    </section>
+    </div>
   );
 }

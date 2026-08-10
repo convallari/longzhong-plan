@@ -25,6 +25,7 @@ export function Overlay({ title, kind = 'drawer', children, onClose }: OverlayPr
     focusableElements(initialFocusRoot ?? current ?? document.body)[0]?.focus();
     const keydown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !event.isComposing) {
+        event.stopImmediatePropagation();
         event.preventDefault();
         onClose();
         return;
