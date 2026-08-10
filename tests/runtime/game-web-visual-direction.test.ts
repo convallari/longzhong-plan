@@ -87,6 +87,20 @@ describe('game-web V3 reading layout and component constraints', () => {
     expect(visual).not.toContain('scene-anchor__field');
     expect(visual).not.toContain('风声、脚步与人物的位置仍在这一刻延续。');
   });
+});
+
+describe('game-web V3 reading overflow and auxiliary surfaces', () => {
+  it('keeps the scene heading in the first toolbar row and bounds establishing-page copy', () => {
+    const layout = source('apps/game-web/src/styles/layout.css');
+    expect(layout).toMatch(/\.toolbar-button--return\s*{[^}]*grid-row:\s*1;/s);
+    expect(layout).toMatch(/\.scene-heading\s*{[^}]*grid-row:\s*1;/s);
+    expect(layout).toMatch(
+      /\.scene-illustration-layout--establishing\s*{[^}]*grid-template-rows:\s*minmax\(0,\s*44%\)\s+minmax\(0,\s*1fr\);/s,
+    );
+    expect(layout).toMatch(
+      /\.scene-illustration-layout__story\s*{[^}]*display:\s*grid;[^}]*overflow:\s*hidden;/s,
+    );
+  });
 
   it('keeps synced source reading and optional questions out of the ordinary story stream', () => {
     const architecture = source('docs/design/UI_CONTENT_ARCHITECTURE_V1.md');

@@ -289,12 +289,14 @@
 
 .toolbar-button--return {
   grid-column: 3;
+  grid-row: 1;
   justify-self: end;
 }
 
 .scene-heading {
   display: grid;
   grid-column: 1;
+  grid-row: 1;
   justify-self: start;
   text-align: left;
 }
@@ -368,7 +370,7 @@
 }
 
 .scene-illustration-layout--establishing {
-  grid-template-rows: minmax(0, 58%) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 44%) minmax(0, 1fr);
 }
 
 .scene-illustration-layout--establishing > .page-visual {
@@ -384,11 +386,29 @@
 }
 
 .scene-illustration-layout__story {
+  display: grid;
   min-width: 0;
   min-height: 0;
+  overflow: hidden;
   padding: clamp(12px, 1.4vw, 20px) clamp(20px, 2.4vw, 38px) 0 0;
   grid-column: 1;
   grid-row: 2;
+}
+
+.scene-illustration-layout__story > .story-scroll {
+  height: 100%;
+}
+
+.scene-illustration-layout--establishing .scene-timeline {
+  gap: clamp(8px, 0.8vw, 12px);
+}
+
+.scene-illustration-layout--establishing .scene-illustration-layout__story {
+  padding-top: clamp(8px, 1vw, 14px);
+}
+
+.scene-illustration-layout--establishing .scene-illustration-layout__story > .story-scroll {
+  padding-block: 0;
 }
 
 .scene-illustration-layout__actions {
@@ -708,7 +728,7 @@
 
 @media (min-width: 901px) and (max-height: 800px) {
   .scene-spread {
-    padding-top: clamp(132px, 22vh, 146px);
+    padding-top: 120px;
     padding-bottom: 52px;
   }
 
