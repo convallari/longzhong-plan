@@ -41,6 +41,11 @@ export const FIRST_SLICE_LINES = [
     'liu-bei',
     '因为我要请的不是一时应急之人。若连这一程都不肯走，何谈以诚待贤。',
   ),
+  dialogue(
+    'line.act4.approach.liu-bei.free',
+    'liu-bei',
+    '我听见了。此行不必急着替后事下结论，先把眼前的路看清。',
+  ),
 
   dialogue(
     'line.act4.order.narration.001',
@@ -131,12 +136,22 @@ export const FIRST_SLICE_LINES = [
     'zhang-fei',
     '俺正想问这个。可哥哥已经选了等——你呢，准备怎么把自己的位置站住？',
   ),
+  dialogue(
+    'line.act4.question.zhang-fei.free',
+    'zhang-fei',
+    '俺听见的是你自己的话，不替你改。接下来便看你准备怎么做。',
+  ),
 
   narration(
     'line.act4.duty.narration.001',
     '张飞没有再追问孔明。他看向散在山道旁的从者与马匹，等刚才那句话落到眼前。',
   ),
   dialogue('line.act4.duty.zhang-fei.001', 'zhang-fei', '光说不算。挑一件你真准备负责的。'),
+  dialogue(
+    'line.act4.duty.zhang-fei.free',
+    'zhang-fei',
+    '照你说的去做。外侧有了变化，也由你接着收住。',
+  ),
   dialogue('line.act4.duty.player.quiet', 'player', '我去约束随从，把门前的声息压下来。'),
   dialogue('line.act4.duty.player.perimeter', 'player', '我检查马匹和外围，留出回程通路。'),
   dialogue('line.act4.duty.player.hold', 'player', '我守在原位，不探、不问，也不让人靠近。'),
@@ -152,6 +167,10 @@ export const FIRST_SLICE_LINES = [
   narration(
     'line.act4.incident.hold.001',
     '童子从门内经过，一名好奇的从者忍不住往前挪，想听清里面的动静。',
+  ),
+  narration(
+    'line.act4.incident.free.001',
+    '你的做法让外侧重新动了起来。人、马与山路给出各自的回应，一处小小的不协调正等你收住。',
   ),
   thought(
     'line.act4.incident.player.quiet-hand',
@@ -205,6 +224,11 @@ export const FIRST_SLICE_LINES = [
     '我不声张，只调整马匹和从者的位置，让门前自然空出一段距离。',
   ),
   dialogue('line.act4.incident.zhang-fei.reposition', 'zhang-fei', '没把小事闹大，也守住了线。'),
+  dialogue(
+    'line.act4.incident.zhang-fei.free',
+    'zhang-fei',
+    '这办法是你自己出的，结果也接住了。俺也去记下。',
+  ),
 
   dialogue('line.act4.awakens.narration.001', 'servant-boy', '先生已经醒了，正在整衣。'),
   narration(
@@ -294,9 +318,11 @@ export const FIRST_SLICE_LINES = [
   system('line.act4.context.intent-silence', '你选择沉默，张飞仍把它当作一种回应。'),
   system('line.act4.context.intent-future', '你声称来自后世；张飞只记住了这个说法，并未相信它。'),
   system('line.act4.context.intent-ask', '你反问等待是否值得，张飞把问题推回你的行动。'),
+  system('line.act4.context.intent-free', '张飞听见并记住了你亲口说出的那句话。'),
   system('line.act4.context.duty-pending', '你尚未选定外侧职责。'),
   system('line.act4.context.duty-quiet', '你负责约束随从声息。'),
   system('line.act4.context.duty-perimeter', '你负责检查人马与外围。'),
   system('line.act4.context.duty-hold', '你负责守位并阻止旁人靠近。'),
+  system('line.act4.context.duty-free', '你按自己说出的办法照看外侧。'),
   system('line.act4.context.trailing', '刘备与孔明的完整私谈不属于你的亲历。'),
 ] as const;

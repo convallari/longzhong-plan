@@ -10,13 +10,13 @@ function rawBundle(): Record<string, unknown> {
   return JSON.parse(JSON.stringify(FIRST_VERTICAL_SLICE_CONTENT)) as Record<string, unknown>;
 }
 
-describe('draft-004 third-visit content bundle', () => {
+describe('draft-005 player-led third-visit content bundle', () => {
   it('declares the time-displaced player, nine domain scenes, and versioned interaction content', () => {
     const content = FIRST_VERTICAL_SLICE_CONTENT;
-    expect(content.schemaVersion).toBe(4);
-    expect(content.presentation.schemaVersion).toBe(5);
-    expect(content.contentVersion).toBe('draft-004');
-    expect(FIRST_SLICE_CONTENT_VERSION).toBe('draft-004');
+    expect(content.schemaVersion).toBe(5);
+    expect(content.presentation.schemaVersion).toBe(6);
+    expect(content.contentVersion).toBe('draft-005');
+    expect(FIRST_SLICE_CONTENT_VERSION).toBe('draft-005');
     expect(content.entrySceneId).toBe('scene.act4.memory-awakening');
     expect(content.scenes).toHaveLength(9);
     expect(content.playerContext.roleDisplays).toEqual([
@@ -42,7 +42,12 @@ describe('draft-004 third-visit content bundle', () => {
     ).toBe(true);
     expect(
       options.filter((option) => option.actionId.startsWith('action.act4.incident.')),
-    ).toHaveLength(6);
+    ).toHaveLength(7);
+    expect(
+      FIRST_VERTICAL_SLICE_CONTENT.presentation.phases
+        .filter((phase) => phase.interactionWindow.freeText)
+        .every((phase) => phase.interactionWindow.fallbackCandidateId !== null),
+    ).toBe(true);
   });
 
   it('keeps the original fixed chain and the player outside Liu Bei and Kongming private counsel', () => {

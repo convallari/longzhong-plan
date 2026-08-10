@@ -105,9 +105,9 @@ describe('third-visit offline runtime', () => {
     });
     await runtime.startNew(slotId);
     const question = await reachQuestion(runtime, 'command.runtime.fixed');
-    const option = question.view.options.find(
-      (candidate) => candidate.actionId === FIRST_SLICE_ACTION_IDS.confirmOrder,
-    )!;
+    const option = runtime
+      .currentInteractionOptions()
+      .find((candidate) => candidate.actionId === FIRST_SLICE_ACTION_IDS.confirmOrder)!;
 
     expect(question.view.interaction).toMatchObject({
       participation: 'required',

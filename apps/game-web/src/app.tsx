@@ -200,7 +200,7 @@ function SystemDrawer({
           ? '实时人物回应已连接。人物带着自己的结构化记忆回应，但不会替本地规则决定结果。'
           : session.aiMode === 'mock'
             ? '当前是本地审阅回应，用于离线检查流程，不代表真实模型理解能力。'
-            : '当前使用完整固定路线；不可提交的自由输入已隐藏。'}
+            : '当前没有实时人物生成；你的原话仍会保存并按安全的通用语义进入现场，人物使用本地回应。'}
       </p>
       <div className="modal-actions">
         <button className="text-button" type="button" onClick={onClose}>
@@ -268,13 +268,14 @@ function PlayingView({
     [session, setDraft],
   );
   const classifyDraft = useCallback(() => {
-    if (draft.trim().length > 0) void session.classifyDraft(draft);
+    if (draft.trim().length > 0) {
+      void session.classifyDraft(draft).then((accepted) => {
+        if (accepted) setDraft('');
+      });
+    }
   }, [draft, session]);
-  const confirmInteraction = useCallback(async () => {
-    if (await session.confirmInteraction()) setDraft('');
-  }, [session, setDraft]);
   const acknowledgeAi = useCallback(() => {
-    setAcknowledgedSequence(view.sequence);
+    setAcknowledgedSequence(view.sequence + 1);
     session.acknowledgeAi();
   }, [session, view.sequence]);
   return (
@@ -285,6 +286,7 @@ function PlayingView({
       retryAvailable={session.retryAvailable}
       aiCapability={session.aiCapability}
       aiInteraction={session.aiInteraction}
+      transcript={session.transcript}
       suppressRecentFeedback={
         acknowledgedSequence === view.sequence ||
         ['saving', 'expressing', 'complete'].includes(session.aiInteraction.kind)
@@ -293,7 +295,7 @@ function PlayingView({
       onDraftChange={setDraft}
       onSelectOption={(option) => void selectOption(option)}
       onClassifyDraft={classifyDraft}
-      onConfirmInteraction={() => void confirmInteraction()}
+      onConfirmInteraction={() => undefined}
       onCancelAi={session.cancelAi}
       onAcknowledgeAi={acknowledgeAi}
       onPlayerIdle={() => void session.playerIdle()}

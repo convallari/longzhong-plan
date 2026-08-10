@@ -22,6 +22,7 @@ import {
 import {
   eligibleFirstSlicePhases,
   firstSpreadIdForState,
+  projectFirstSliceInteractionOptions,
   projectFirstSliceView,
 } from './presentation';
 import {
@@ -90,6 +91,16 @@ export class FirstSliceRuntime {
     return projectFirstSliceView(this.envelope.state, this.spreadId ?? undefined);
   }
 
+  currentInteractionOptions() {
+    if (this.envelope === null) throw new Error('First-slice runtime has not loaded a save');
+    const view = this.snapshot();
+    const phase = eligibleFirstSlicePhases(this.envelope.state).find(
+      (candidate) => candidate.spreadId === view.pagination.spreadId,
+    );
+    if (phase === undefined) throw new Error('Current first-slice spread is unavailable');
+    return projectFirstSliceInteractionOptions(this.envelope.state, phase);
+  }
+
   buildInteractionCandidateRequest(
     requestIdInput: unknown,
     playerText: string,
@@ -100,7 +111,7 @@ export class FirstSliceRuntime {
     if (view.interaction.freeText === null) {
       throw new Error('The current page does not accept free interaction');
     }
-    const allowedCandidates = view.options
+    const allowedCandidates = this.currentInteractionOptions()
       .filter((option) => option.kind !== 'continue')
       .map((option) => ({
         candidateId: option.candidateId,
@@ -165,20 +176,28 @@ export class FirstSliceRuntime {
   private visibleFactsForAi(state: SaveEnvelope['state']) {
     const factIds = [
       FIRST_SLICE_FACT_IDS.thirdVisitStarted,
+      FIRST_SLICE_FACT_IDS.playerApproachText,
       FIRST_SLICE_FACT_IDS.fireThreatRestrainedByGuanyu,
       FIRST_SLICE_FACT_IDS.noFire,
       FIRST_SLICE_FACT_IDS.confirmedZhangfeiIntent,
+      FIRST_SLICE_FACT_IDS.playerZhangfeiText,
       FIRST_SLICE_FACT_IDS.playerClaimedFutureOrigin,
       FIRST_SLICE_FACT_IDS.gateDutyAction,
+      FIRST_SLICE_FACT_IDS.playerDutyText,
       FIRST_SLICE_FACT_IDS.gateIncident,
+      FIRST_SLICE_FACT_IDS.playerIncidentText,
     ];
     return factIds.flatMap((factId) => {
       const value = state.confirmedFacts[factId];
       if (value === undefined) return [];
       const playerSupplied =
         factId === FIRST_SLICE_FACT_IDS.confirmedZhangfeiIntent ||
+        factId === FIRST_SLICE_FACT_IDS.playerApproachText ||
+        factId === FIRST_SLICE_FACT_IDS.playerZhangfeiText ||
         factId === FIRST_SLICE_FACT_IDS.playerClaimedFutureOrigin ||
-        factId === FIRST_SLICE_FACT_IDS.gateDutyAction;
+        factId === FIRST_SLICE_FACT_IDS.gateDutyAction ||
+        factId === FIRST_SLICE_FACT_IDS.playerDutyText ||
+        factId === FIRST_SLICE_FACT_IDS.playerIncidentText;
       return [
         visibleFactForAi(state, factId, playerSupplied ? 'player_supplied' : 'confirmed_result'),
       ];
@@ -315,7 +334,7 @@ export class FirstSliceRuntime {
       };
     }
     if (!('actionId' in action)) throw new Error('Eventful actions must declare an ActionId');
-    const selectedOption = previousView.options.find(
+    const selectedOption = this.currentInteractionOptions().find(
       (option) => option.actionId === action.actionId,
     );
     if (selectedOption === undefined) {
@@ -363,7 +382,11 @@ export class FirstSliceRuntime {
         state,
         factId,
         factId === FIRST_SLICE_FACT_IDS.confirmedZhangfeiIntent ||
-          factId === FIRST_SLICE_FACT_IDS.playerClaimedFutureOrigin
+          factId === FIRST_SLICE_FACT_IDS.playerClaimedFutureOrigin ||
+          factId === FIRST_SLICE_FACT_IDS.playerApproachText ||
+          factId === FIRST_SLICE_FACT_IDS.playerZhangfeiText ||
+          factId === FIRST_SLICE_FACT_IDS.playerDutyText ||
+          factId === FIRST_SLICE_FACT_IDS.playerIncidentText
           ? 'player_supplied'
           : 'confirmed_result',
       ),

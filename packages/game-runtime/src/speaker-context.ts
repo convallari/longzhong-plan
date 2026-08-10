@@ -22,6 +22,15 @@ export function visibleFactForAi(
   const display = FIRST_VERTICAL_SLICE_CONTENT.aiContext.factDisplays.find(
     (candidate) => candidate.factId === factId,
   );
+  if (display?.kind === 'player_text') {
+    if (typeof value !== 'string') throw new Error(`AI player text ${factId} must be a string`);
+    return {
+      key: factId,
+      value,
+      disclosure,
+      statement: `${display.prefix}“${value}”`,
+    };
+  }
   const selection = display?.selections.find((candidate) => jsonEquals(candidate.value, value));
   if (selection === undefined) throw new Error(`AI context has no safe statement for ${factId}`);
   return { key: factId, value, disclosure, statement: selection.statement };

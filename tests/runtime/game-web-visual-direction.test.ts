@@ -59,7 +59,7 @@ describe('game-web confirmed C visual direction', () => {
 
   it('preserves the reading position while appending turns on one continuous stage', () => {
     const component = source('apps/game-web/src/components/scene-page.tsx');
-    expect(component).toContain('mergeLines(current, view.lines)');
+    expect(component).toContain('mergeEntries(current, additions)');
     expect(component).toContain('view.page.continuityId');
     expect(component).not.toContain('storyScroll.current.scrollHeight');
   });

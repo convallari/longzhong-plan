@@ -18,6 +18,12 @@ export const FIRST_SLICE_VARIANTS = [
     lineIds: ['line.act4.incident.hold.001'],
   },
   {
+    variantId: 'variant.act4.incident.free',
+    sceneId: 'scene.act4.gate-incident',
+    label: '现场回应玩家行动',
+    lineIds: ['line.act4.incident.free.001'],
+  },
+  {
     variantId: 'variant.act4.departure.reliable',
     sceneId: 'scene.act4.departure-echo',
     label: '说到做到',

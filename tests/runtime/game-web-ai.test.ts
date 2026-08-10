@@ -92,6 +92,30 @@ describe('game-web AI adapters', () => {
     expect(events.map((event) => event.type)).toEqual(['start', 'text_delta', 'complete']);
   });
 
+  it('lets the offline response acknowledge a resolved incident instead of asking for action again', async () => {
+    const request = parseAiDialogueRequest({
+      ...dialogueRequest(),
+      requestId: 'request.web-ai.completed-incident',
+      sceneId: 'scene.act4.gate-incident',
+      candidateId: 'interaction-candidate.incident.free-action',
+      visibleFacts: [
+        {
+          key: 'fact.act4.gate-duty-completed',
+          value: true,
+          disclosure: 'confirmed_result',
+          statement: '这名亲卫已经完成自己选择的外侧职责。',
+        },
+      ],
+    });
+    const events = [];
+    for await (const event of new MockAiPort().streamDialogue(request)) events.push(event);
+    const completed = events.at(-1);
+    expect(completed?.type).toBe('complete');
+    if (completed?.type !== 'complete') throw new Error('missing completed mock response');
+    expect(completed.response.line.text).toContain('已经收住');
+    expect(completed.response.transitionText).not.toContain('等你把话落到行动');
+  });
+
   it('strictly validates an NDJSON stream before publishing completion', async () => {
     const request = dialogueRequest();
     const records = ndjsonRecords(request, '俺只记下这个怪说法，眼下还没有真凭据。');
@@ -140,7 +164,7 @@ async function reachQuestion(controller: GameWebController) {
 }
 
 describe('game-web free interaction ordering', () => {
-  it('classifies, confirms, saves, then expresses without persisting verbatim text', async () => {
+  it('classifies, saves the original turn, then expresses from the updated memory', async () => {
     const savePort = new MemorySavePort();
     let command = 0;
     let request = 0;
@@ -168,7 +192,7 @@ describe('game-web free interaction ordering', () => {
     const saved = await savePort.read(slot);
     expect(question.view.sceneId).toBe('scene.act4.zhangfei-question');
     expect(saved?.state.consumedActionIds).toContain(FIRST_SLICE_ACTION_IDS.confirmFutureOrigin);
-    expect(JSON.stringify(saved)).not.toContain('我像是从后世来的');
+    expect(JSON.stringify(saved)).toContain('我像是从后世来的');
     expect(JSON.stringify(saved)).not.toContain(generated.text);
   });
 });

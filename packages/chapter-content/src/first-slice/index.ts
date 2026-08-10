@@ -5,7 +5,7 @@ import { FIRST_SLICE_LINES } from './lines';
 import { FIRST_SLICE_PRESENTATION } from './presentation-manifest';
 import { FIRST_SLICE_VARIANTS } from './variants';
 
-export const FIRST_SLICE_CONTENT_VERSION = 'draft-004';
+export const FIRST_SLICE_CONTENT_VERSION = 'draft-005';
 
 function lineIdsFor(...prefixes: readonly string[]) {
   return FIRST_SLICE_LINES.filter((line) =>
@@ -14,7 +14,7 @@ function lineIdsFor(...prefixes: readonly string[]) {
 }
 
 const rawBundle = {
-  schemaVersion: 4,
+  schemaVersion: 5,
   contentVersion: FIRST_SLICE_CONTENT_VERSION,
   chapterId: 'longzhong',
   entrySceneId: 'scene.act4.memory-awakening',
@@ -107,11 +107,13 @@ const rawBundle = {
         'choice-set.act4.incident.quiet',
         'choice-set.act4.incident.perimeter',
         'choice-set.act4.incident.hold',
+        'choice-set.act4.incident.free',
       ],
       variantIds: [
         'variant.act4.incident.quiet',
         'variant.act4.incident.perimeter',
         'variant.act4.incident.hold',
+        'variant.act4.incident.free',
       ],
     },
     {
@@ -259,6 +261,10 @@ const rawBundle = {
               value: 'intent.zhangfei.ask-worth-waiting',
               lineIds: ['line.act4.context.intent-ask'],
             },
+            {
+              value: 'intent.zhangfei.free-expression',
+              lineIds: ['line.act4.context.intent-free'],
+            },
           ],
         },
         {
@@ -272,6 +278,7 @@ const rawBundle = {
               lineIds: ['line.act4.context.duty-perimeter'],
             },
             { value: 'gate-duty.hold-position', lineIds: ['line.act4.context.duty-hold'] },
+            { value: 'gate-duty.player-described', lineIds: ['line.act4.context.duty-free'] },
           ],
         },
       ],

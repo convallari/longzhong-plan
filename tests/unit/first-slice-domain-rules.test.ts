@@ -19,6 +19,7 @@ import {
   choose,
   confirmIntent,
 } from './first-slice-domain-fixtures';
+import { parseGameAction } from '../../packages/contracts/src/index';
 
 function evaluation(state: GameState): string | null {
   return (
@@ -53,7 +54,67 @@ describe('third-visit fixed history chain', () => {
   });
 });
 
-describe('free response, future claim, and duty incidents', () => {
+describe('free response and natural-language duty incidents', () => {
+  it('accepts unmatched free speech as an effective remembered turn instead of rejecting it', () => {
+    const playerText = '这山风让我想起很久以后的事，不过我也说不清。';
+    const decision = applyAccepted(
+      buildQuestionState('command.rules.free'),
+      parseGameAction({
+        type: 'submit_free_text',
+        clientActionId: 'command.rules.free.response',
+        actionId: FIRST_SLICE_ACTION_IDS.freeZhangfeiResponse,
+        playerText,
+      }),
+    );
+
+    expect(decision.state.sceneId).toBe(FIRST_SLICE_SCENE_IDS.gateDuty);
+    expect(decision.state.confirmedFacts[FIRST_SLICE_FACT_IDS.playerZhangfeiText]).toBe(playerText);
+    expect(
+      decision.state.memories.some(
+        (memory) =>
+          memory.characterId === 'zhang-fei' &&
+          memory.semanticId === 'memory-semantic.zhangfei-heard-player-free-expression',
+      ),
+    ).toBe(true);
+  });
+
+  it('lets natural-language duty and incident actions drive the local blank-space plot', () => {
+    const response = applyAccepted(
+      buildQuestionState('command.rules.free-chain'),
+      parseGameAction({
+        type: 'submit_free_text',
+        clientActionId: 'command.rules.free-chain.response',
+        actionId: FIRST_SLICE_ACTION_IDS.freeZhangfeiResponse,
+        playerText: '先看眼前，我去外侧照看。',
+      }),
+    ).state;
+    const duty = applyAccepted(
+      response,
+      parseGameAction({
+        type: 'submit_free_text',
+        clientActionId: 'command.rules.free-chain.duty',
+        actionId: FIRST_SLICE_ACTION_IDS.freeDutyAction,
+        playerText: '我沿马队走一圈，也提醒后排别高声说话。',
+      }),
+    ).state;
+    const resolved = applyAccepted(
+      duty,
+      parseGameAction({
+        type: 'submit_free_text',
+        clientActionId: 'command.rules.free-chain.resolve',
+        actionId: FIRST_SLICE_ACTION_IDS.freeIncidentAction,
+        playerText: '我先牵住最躁的马，再让两个人把路沿清开。',
+      }),
+    ).state;
+
+    expect(duty.confirmedFacts[FIRST_SLICE_FACT_IDS.playerDutyText]).toContain('马队');
+    expect(resolved.confirmedFacts[FIRST_SLICE_FACT_IDS.playerIncidentText]).toContain('牵住');
+    expect(resolved.confirmedFacts[FIRST_SLICE_FACT_IDS.gateDutyCompleted]).toBe(true);
+    expect(resolved.sceneId).toBe(FIRST_SLICE_SCENE_IDS.kongmingAwakens);
+  });
+});
+
+describe('future claim and authored duty variants', () => {
   it('records a future-origin claim as Zhang Fei memory and an unresolved matter, not future knowledge', () => {
     const state = buildGateDutyState(INTENT_FIXTURES.future);
     expect(state.confirmedFacts[FIRST_SLICE_FACT_IDS.playerClaimedFutureOrigin]).toBe(true);

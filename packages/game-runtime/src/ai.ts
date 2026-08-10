@@ -8,23 +8,21 @@ import {
   type AiInteractionCandidateRequest,
 } from '@longzhong/contracts';
 
-import type {
-  FirstSliceAiExpression,
-  FirstSliceRuntimeOption,
-  FirstSliceRuntimeView,
-} from './types';
+import type { FirstSliceAiExpression, FirstSliceRuntimeOption } from './types';
 
 export function matchFirstSliceInteractionCandidate(
   request: AiInteractionCandidateRequest,
   responseInput: unknown,
-  view: FirstSliceRuntimeView,
+  options: readonly FirstSliceRuntimeOption[],
 ): FirstSliceRuntimeOption | null {
   const response = assertAiInteractionCandidateAllowed(
     request,
     parseAiInteractionCandidateResponse(responseInput),
   );
-  if (response.candidateId === null || response.confidence === 'low') return null;
-  const option = view.options.find((candidate) => candidate.candidateId === response.candidateId);
+  if (response.candidateId === null || response.confidence === 'low') {
+    return options.find((candidate) => candidate.fallback) ?? null;
+  }
+  const option = options.find((candidate) => candidate.candidateId === response.candidateId);
   if (option === undefined) {
     throw new TypeError('AI interaction candidate is no longer available on the current page');
   }

@@ -41,6 +41,7 @@ export interface FirstSliceRuntimeOption {
   readonly summary: string | null;
   readonly confirmationText: string;
   readonly suggested: boolean;
+  readonly fallback: boolean;
 }
 
 export interface FirstSliceRuntimeDuty {
@@ -58,6 +59,12 @@ export interface FirstSliceRuntimeHistoryEntry {
   readonly title: string;
   readonly recordedText: string;
   readonly playerMarginText: string;
+}
+
+export interface FirstSliceRuntimePlayerTurn {
+  readonly turnId: string;
+  readonly continuityId: string;
+  readonly text: string;
 }
 
 export interface FirstSliceRuntimePage {
@@ -124,6 +131,7 @@ export interface FirstSliceRuntimeView {
   readonly openMatters: readonly FirstSliceRuntimeMatter[];
   readonly recapLines: readonly FirstSliceRuntimeLine[];
   readonly historyEntries: readonly FirstSliceRuntimeHistoryEntry[];
+  readonly playerTurns: readonly FirstSliceRuntimePlayerTurn[];
   readonly interaction: FirstSliceRuntimeInteraction;
   readonly completion: null | 'third_visit_complete';
   readonly recentFeedbackLines: readonly FirstSliceRuntimeLine[];

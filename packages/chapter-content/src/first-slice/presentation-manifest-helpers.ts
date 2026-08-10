@@ -27,12 +27,14 @@ export function interactionWindow(
   maxAiResponses = 0,
   suggestedCandidates: readonly string[] = candidates.slice(0, 4),
   idleReaction: ReturnType<typeof idle> | null = null,
+  fallbackCandidateId: string | null = freeText ? (candidates.at(-1) ?? null) : null,
 ) {
   return {
     windowId: id,
     modes,
     audibleSpeakerIds: speakers,
     candidateIds: candidates,
+    fallbackCandidateId,
     suggestedCandidateIds: suggestedCandidates,
     participation,
     resume: 'stay' as const,

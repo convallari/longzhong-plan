@@ -1,5 +1,9 @@
 function display(factId: string, selections: readonly { value: unknown; statement: string }[]) {
-  return { factId, selections };
+  return { factId, kind: 'selection', selections };
+}
+
+function playerText(factId: string, prefix: string) {
+  return { factId, kind: 'player_text', prefix };
 }
 
 export const FIRST_SLICE_AI_CONTEXT = {
@@ -7,6 +11,7 @@ export const FIRST_SLICE_AI_CONTEXT = {
     display('fact.act4.third-visit-started', [
       { value: true, statement: '刘备一行正在第三次前往隆中拜访孔明。' },
     ]),
+    playerText('fact.act4.player-approach-text', '这名亲卫在山路上的原话是：'),
     display('fact.act4.asked-why-third-visit', [
       { value: true, statement: '这名亲卫问过刘备为何仍要亲自第三顾。' },
     ]),
@@ -46,6 +51,10 @@ export const FIRST_SLICE_AI_CONTEXT = {
         value: 'intent.zhangfei.ask-worth-waiting',
         statement: '这名亲卫反问张飞：这样的等待是否值得。',
       },
+      {
+        value: 'intent.zhangfei.free-expression',
+        statement: '这名亲卫没有套用现成说法，而是直接说出了自己的意思。',
+      },
     ]),
     display('fact.player.claimed-future-origin', [
       { value: true, statement: '这名亲卫自称来自后世；此说法尚无证据。' },
@@ -53,6 +62,7 @@ export const FIRST_SLICE_AI_CONTEXT = {
     display('fact.act4.player-asked-worth-waiting', [
       { value: true, statement: '这名亲卫问过张飞此次等待是否值得。' },
     ]),
+    playerText('fact.act4.player-zhangfei-text', '这名亲卫刚才原话是：'),
     display('fact.act4.gate-duty-action', [
       {
         value: 'gate-duty.keep-followers-quiet',
@@ -63,7 +73,9 @@ export const FIRST_SLICE_AI_CONTEXT = {
         statement: '这名亲卫选择检查马匹、外围和回程通路。',
       },
       { value: 'gate-duty.hold-position', statement: '这名亲卫选择守位不探。' },
+      { value: 'gate-duty.player-described', statement: '这名亲卫主动说出了自己的外侧做法。' },
     ]),
+    playerText('fact.act4.player-duty-text', '这名亲卫描述的外侧行动是：'),
     display('fact.act4.gate-incident', [
       {
         value: 'gate-incident.restless-followers',
@@ -73,6 +85,10 @@ export const FIRST_SLICE_AI_CONTEXT = {
       {
         value: 'gate-incident.curious-servant',
         statement: '一名好奇的从者试图靠近草堂听动静。',
+      },
+      {
+        value: 'gate-incident.responsive-outer-disturbance',
+        statement: '这名亲卫的行动让外侧出现了一处需要继续处理的现场变化。',
       },
     ]),
     display('fact.act4.gate-incident-method', [
@@ -100,7 +116,12 @@ export const FIRST_SLICE_AI_CONTEXT = {
         value: 'incident-method.reposition-silently',
         statement: '这名亲卫安静调整人马位置，让门前自然空出距离。',
       },
+      {
+        value: 'incident-method.player-described',
+        statement: '这名亲卫按自己描述的办法收住了外侧变化。',
+      },
     ]),
+    playerText('fact.act4.player-incident-text', '这名亲卫处理现场时的原话是：'),
     display('fact.act4.gate-duty-completed', [
       { value: true, statement: '这名亲卫已经完成自己选择的外侧职责。' },
     ]),
@@ -114,12 +135,20 @@ export const FIRST_SLICE_AI_CONTEXT = {
       summary: '记得这名亲卫在山路上认真问过第三顾的缘由。',
     },
     {
+      semanticId: 'memory-semantic.liu-bei-heard-player-on-road',
+      summary: '记得这名亲卫在往隆中的山路上主动说过一句话。',
+    },
+    {
       semanticId: 'memory-semantic.zhangfei-restrained-at-cottage',
       summary: '记得自己在草庐门内说过放火，随后被关羽再三劝住并回到外侧。',
     },
     {
       semanticId: 'memory-semantic.zhangfei-heard-player-response',
       summary: '记得这名亲卫面对质问给过明确回应。',
+    },
+    {
+      semanticId: 'memory-semantic.zhangfei-heard-player-free-expression',
+      summary: '记得这名亲卫没有套用现成说法，而是亲口给了一个回应。',
     },
     {
       semanticId: 'memory-semantic.zhangfei-heard-future-origin-claim',

@@ -10,6 +10,7 @@ import {
 } from '@longzhong/contracts';
 import {
   buildFirstSliceDialogueRequest,
+  buildGameActionForFreeText,
   buildGameActionForOption,
   createFirstSliceRuntime,
   matchFirstSliceInteractionCandidate,
@@ -29,7 +30,6 @@ export type RequestIdFactory = () => string;
 
 export interface PreparedInteraction {
   readonly option: FirstSliceRuntimeOption;
-  readonly confirmationText: string;
   readonly playerText: string;
 }
 
@@ -86,23 +86,34 @@ export class GameWebController {
     return this.dispatchRuntimeOption(option);
   }
 
-  async classifyDraft(
+  async prepareDraft(
     playerText: string,
+    useAi: boolean,
     signal?: AbortSignal,
-  ): Promise<PreparedInteraction | null> {
+  ): Promise<PreparedInteraction> {
     const request = this.runtime.buildInteractionCandidateRequest(this.requestId(), playerText);
-    const response = await this.aiPort.classifyInteraction(request, signal);
-    const option = matchFirstSliceInteractionCandidate(request, response, this.runtime.snapshot());
-    if (option === null) return null;
-    return {
-      option,
-      confirmationText: option.confirmationText,
-      playerText,
-    };
+    let option: FirstSliceRuntimeOption | null = null;
+    if (useAi) {
+      const response = await this.aiPort.classifyInteraction(request, signal);
+      option = matchFirstSliceInteractionCandidate(
+        request,
+        response,
+        this.runtime.currentInteractionOptions(),
+      );
+    }
+    option ??= this.runtime.snapshot().options.find((candidate) => candidate.fallback) ?? null;
+    if (option === null) throw new Error('The current interaction has no safe free-text fallback');
+    return { option, playerText };
+  }
+
+  classifyDraft(playerText: string, signal?: AbortSignal): Promise<PreparedInteraction> {
+    return this.prepareDraft(playerText, true, signal);
   }
 
   dispatchPreparedInteraction(interaction: PreparedInteraction): Promise<FirstSliceDispatchResult> {
-    return this.dispatchRuntimeOption(interaction.option);
+    return this.dispatchRuntimeAction(
+      buildGameActionForFreeText(interaction.option, this.commandId(), interaction.playerText),
+    );
   }
 
   async generateAmbientExpression(signal?: AbortSignal): Promise<GeneratedExpression | null> {
@@ -163,10 +174,13 @@ export class GameWebController {
   private async dispatchRuntimeOption(
     option: FirstSliceRuntimeOption,
   ): Promise<FirstSliceDispatchResult> {
+    return this.dispatchRuntimeAction(buildGameActionForOption(option, this.commandId()));
+  }
+
+  private async dispatchRuntimeAction(action: GameAction): Promise<FirstSliceDispatchResult> {
     if (this.retryAction !== null) {
       throw new Error('Resolve the pending save retry before dispatching another action');
     }
-    const action = buildGameActionForOption(option, this.commandId());
     try {
       return await this.runtime.dispatch(action);
     } catch (error) {

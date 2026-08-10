@@ -8,7 +8,11 @@ import {
   FIRST_SLICE_INTENT_IDS,
   FIRST_SLICE_SCENE_IDS,
 } from '../../packages/game-domain/src/index';
-import { projectFirstSliceView } from '../../packages/game-runtime/src/index';
+import {
+  eligibleFirstSlicePhases,
+  projectFirstSliceInteractionOptions,
+  projectFirstSliceView,
+} from '../../packages/game-runtime/src/index';
 import {
   reachDepartureEcho,
   reachGateDuty,
@@ -19,7 +23,9 @@ import {
 
 describe('third-visit interaction presentation', () => {
   it('makes Zhang Fei response required while preserving silence, questions and free text', () => {
-    const view = projectFirstSliceView(reachZhangfeiQuestion('command.integrity.question'));
+    const state = reachZhangfeiQuestion('command.integrity.question');
+    const view = projectFirstSliceView(state);
+    const options = projectFirstSliceInteractionOptions(state, eligibleFirstSlicePhases(state)[0]!);
 
     expect(view.lines.map((line) => line.lineId)).toEqual(['line.act4.question.zhang-fei.001']);
     expect(view.interaction).toMatchObject({
@@ -28,7 +34,8 @@ describe('third-visit interaction presentation', () => {
       freeText: { maxLength: 280 },
       respondingCharacterName: '张飞',
     });
-    expect(view.options.map((option) => option.actionId)).toEqual([
+    expect(view.options).toEqual([]);
+    expect(options.map((option) => option.actionId)).toEqual([
       FIRST_SLICE_ACTION_IDS.confirmOrder,
       FIRST_SLICE_ACTION_IDS.confirmGuardDuty,
       FIRST_SLICE_ACTION_IDS.confirmReserveJudgment,
@@ -36,14 +43,19 @@ describe('third-visit interaction presentation', () => {
       FIRST_SLICE_ACTION_IDS.confirmSilence,
       FIRST_SLICE_ACTION_IDS.confirmFutureOrigin,
       FIRST_SLICE_ACTION_IDS.confirmAskWorthWaiting,
+      FIRST_SLICE_ACTION_IDS.freeZhangfeiResponse,
     ]);
   });
 
   it('shows only the incident choices belonging to the selected duty', () => {
-    const view = projectFirstSliceView(reachIncident('command.integrity.incident'));
-    expect(view.options.map((option) => option.actionId)).toEqual([
+    const state = reachIncident('command.integrity.incident');
+    const view = projectFirstSliceView(state);
+    const options = projectFirstSliceInteractionOptions(state, eligibleFirstSlicePhases(state)[0]!);
+    expect(view.options).toEqual([]);
+    expect(options.map((option) => option.actionId)).toEqual([
       FIRST_SLICE_ACTION_IDS.quietCalmByHand,
       FIRST_SLICE_ACTION_IDS.quietSplitFollowers,
+      FIRST_SLICE_ACTION_IDS.freeIncidentAction,
     ]);
     expect(view.page.objective?.summary).toContain('两种处理都合理');
   });

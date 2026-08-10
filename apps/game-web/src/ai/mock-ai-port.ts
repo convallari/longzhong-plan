@@ -54,6 +54,10 @@ function candidateFor(request: AiInteractionCandidateRequest): InteractionCandid
   );
 }
 
+function hasFact(request: AiDialogueRequest, key: string): boolean {
+  return request.visibleFacts.some((fact) => fact.key === key);
+}
+
 function replyFor(request: AiDialogueRequest): string {
   if (request.turnKind === 'ambient_idle') {
     return request.speakerId === 'liu-bei'
@@ -70,17 +74,32 @@ function replyFor(request: AiDialogueRequest): string {
   if (candidateId === 'interaction-candidate.approach.ask-why-third-visit') {
     return '若连这一程都不肯走，何谈以诚待贤。';
   }
+  if (request.speakerId === 'liu-bei') {
+    return '你的话我听见了。先把眼前的路看清，走完这一程，再谈后来。';
+  }
+  if (hasFact(request, 'fact.act4.gate-duty-completed')) {
+    return '这件事你已经收住了。俺看的是你肯不肯做，也看你究竟怎样做。';
+  }
+  if (hasFact(request, 'fact.act4.gate-duty-action')) {
+    return '做法俺也去听清了。眼前若有变化，你便照自己说的把它收住。';
+  }
   return '话俺听见了。先把眼前的事做稳，再看你是不是说到做到。';
 }
 
-function reactionFor(speakerId: AiDialogueRequest['speakerId']): string {
-  return speakerId === 'liu-bei'
+function reactionFor(request: AiDialogueRequest): string {
+  if (hasFact(request, 'fact.act4.gate-duty-completed')) {
+    return '张飞先看了看重新安静下来的随从，又把目光落回你身上。';
+  }
+  return request.speakerId === 'liu-bei'
     ? '刘备放慢半步，回头看向牵着空鞍的你，神色温和而认真。'
     : '张飞抱起双臂，目光仍停在你身上，像是在掂量这句话。';
 }
 
-function transitionFor(speakerId: AiDialogueRequest['speakerId']): string {
-  return speakerId === 'liu-bei'
+function transitionFor(request: AiDialogueRequest): string {
+  if (hasFact(request, 'fact.act4.gate-duty-completed')) {
+    return '草庐外重新安静下来，屋内仍没有人催醒孔明。';
+  }
+  return request.speakerId === 'liu-bei'
     ? '山路仍向前延伸，队伍的脚步没有停下。'
     : '他朝外侧的人马一抬下巴，等你把话落到行动。';
 }
@@ -117,8 +136,8 @@ export class MockAiPort implements AiPort {
         emotion: 'firm',
         citedFactIds: [],
       },
-      observableReaction: reactionFor(request.speakerId),
-      transitionText: transitionFor(request.speakerId),
+      observableReaction: reactionFor(request),
+      transitionText: transitionFor(request),
     });
     yield {
       contractVersion: AI_DIALOGUE_CONTRACT_VERSION,

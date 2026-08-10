@@ -9,8 +9,10 @@ import {
   decideFirstSliceAction,
 } from '../../packages/game-domain/src/index';
 import {
+  buildGameActionForFreeText,
   buildGameActionForOption,
   eligibleFirstSlicePhases,
+  projectFirstSliceInteractionOptions,
   projectFirstSliceView,
 } from '../../packages/game-runtime/src/index';
 
@@ -25,7 +27,7 @@ function semanticStateKey(state: GameState): string {
   });
 }
 
-describe('draft-004 reachable presentation graph', () => {
+describe('draft-005 reachable presentation graph', () => {
   it('projects every spread and exposes only locally accepted candidates', () => {
     const queue = [createFirstSliceInitialState(FIRST_SLICE_CONTENT_VERSION)];
     const visited = new Set<string>();
@@ -60,12 +62,25 @@ describe('draft-004 reachable presentation graph', () => {
       }
 
       const uniqueOptions = new Map(
-        views.flatMap((view) => view.options).map((option) => [option.actionId, option]),
+        eligibleFirstSlicePhases(state)
+          .flatMap((phase) =>
+            projectFirstSliceInteractionOptions(state, phase).map((option) => ({
+              option,
+              freeText: phase.interactionWindow.freeText && option.kind !== 'continue',
+            })),
+          )
+          .map((entry) => [entry.option.actionId, entry]),
       );
       expect(uniqueOptions.size).toBeGreaterThan(0);
-      for (const option of uniqueOptions.values()) {
+      for (const { option, freeText } of uniqueOptions.values()) {
         commandIndex += 1;
-        const action = buildGameActionForOption(option, `command.graph.${commandIndex}`);
+        const action = freeText
+          ? buildGameActionForFreeText(
+              option,
+              `command.graph.${commandIndex}`,
+              `图遍历原话${commandIndex}`,
+            )
+          : buildGameActionForOption(option, `command.graph.${commandIndex}`);
         const decision = decideFirstSliceAction(state, action);
         expect(decision.accepted).toBe(true);
         expect(decision.events).toHaveLength(1);

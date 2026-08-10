@@ -66,7 +66,8 @@ describe('third-visit presentation projection', () => {
     expect(view.sceneId).toBe(FIRST_SLICE_SCENE_IDS.gateDuty);
     expect(view.interaction.participation).toBe('required');
     expect(view.completion).toBeNull();
-    expect(view.options).toHaveLength(3);
+    expect(view.interaction.freeText).toEqual(expect.objectContaining({ maxLength: 280 }));
+    expect(view.options).toEqual([]);
   });
 
   it('rejects a terminal scene that lacks the deterministic agreement fact', () => {

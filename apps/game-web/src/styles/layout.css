@@ -410,6 +410,26 @@
   scrollbar-color: var(--panel-strong) transparent;
 }
 
+.scene-spread--dialogue .left-page,
+.scene-spread--narrative .left-page,
+.scene-spread--report .left-page {
+  padding-right: clamp(20px, 2.4vw, 38px);
+}
+
+.scene-spread--dialogue .right-page,
+.scene-spread--narrative .right-page,
+.scene-spread--report .right-page {
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding-left: clamp(20px, 2.4vw, 38px);
+}
+
+.scene-spread--dialogue .action-dock {
+  max-height: 38vh;
+  padding-top: clamp(10px, 1.2vw, 18px);
+  border-top: 1px solid rgb(107 78 48 / 18%);
+  background: linear-gradient(180deg, rgb(249 240 214 / 16%), rgb(249 240 214 / 72%) 24%);
+}
+
 .action-dock {
   display: grid;
   max-height: 55vh;
@@ -584,13 +604,17 @@
 @media (max-width: 900px), (orientation: portrait) {
   #root {
     display: block;
+    box-sizing: border-box;
+    height: 100dvh;
+    padding: 8px 64px 32px 8px;
+    overflow: hidden;
   }
 
   .game-book-shell {
-    width: calc(100vw - 72px);
-    height: calc(100dvh - 40px);
+    width: 100%;
+    height: 100%;
     min-height: 0;
-    margin: 8px 64px 8px 8px;
+    margin: 0;
     aspect-ratio: auto;
   }
 

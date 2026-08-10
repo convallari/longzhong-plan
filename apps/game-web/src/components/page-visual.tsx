@@ -17,63 +17,56 @@ function MediaSlot({ page }: Pick<FirstSliceRuntimeView, 'page'>) {
   );
 }
 
-function CharacterStage({
-  page,
+function SceneAnchor({
+  view,
   onOpenCharacter,
-  transientReaction,
-}: Pick<FirstSliceRuntimeView, 'page'> & {
+}: {
+  readonly view: FirstSliceRuntimeView;
   readonly onOpenCharacter: () => void;
-  readonly transientReaction: string | null;
 }) {
-  if (page.character === null) return null;
+  const character = view.page.character;
+  const directConversation = character !== null && view.interaction.freeText !== null;
+  const atmosphere = directConversation
+    ? character.presenceText
+    : '风声、脚步与人物的位置仍在这一刻延续。';
   return (
-    <button
-      className="character-stage"
-      type="button"
-      aria-label={`查看${page.character.displayName}的人物志`}
-      onClick={onOpenCharacter}
-    >
-      <span className="character-stage__portrait" aria-hidden="true">
-        <span>{page.character.displayName.slice(0, 1)}</span>
-      </span>
-      <span className="character-stage__identity">
-        <small>眼前人物</small>
-        <strong>{page.character.displayName}</strong>
-        <span>{page.character.surfaceIdentity}</span>
-      </span>
-      <span className="character-stage__presence">{page.character.presenceText}</span>
-      <span
-        className={`character-stage__reaction${transientReaction === null ? '' : ' character-stage__reaction--live'}`}
-      >
-        {transientReaction ?? page.character.observableReaction}
-      </span>
-      <span className="character-stage__open">查看人物志</span>
-    </button>
+    <div className="scene-anchor">
+      <div className="scene-anchor__field" aria-hidden="true">
+        <span className="scene-anchor__sun" />
+        <span className="scene-anchor__ridge scene-anchor__ridge--far" />
+        <span className="scene-anchor__ridge scene-anchor__ridge--near" />
+      </div>
+      <div className="scene-anchor__copy">
+        <p className="eyebrow">此刻所在</p>
+        <h2>{view.sceneTitle}</h2>
+        <p className="scene-anchor__atmosphere">{atmosphere}</p>
+      </div>
+      {directConversation && (
+        <div className="scene-character-link">
+          <span>正在与你说话</span>
+          <strong>{character.displayName}</strong>
+          <button type="button" onClick={onOpenCharacter}>
+            查看已知关系
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
 export function PageVisual({
   view,
   onOpenCharacter,
-  transientReaction,
 }: {
   readonly view: FirstSliceRuntimeView;
   readonly onOpenCharacter: () => void;
-  readonly transientReaction: string | null;
 }) {
-  const dialogue = view.page.character !== null;
   return (
     <section className={`left-page page-visual page-visual--${view.page.template}`}>
-      {dialogue ? (
-        <CharacterStage
-          page={view.page}
-          onOpenCharacter={onOpenCharacter}
-          transientReaction={transientReaction}
-        />
+      {view.page.media === null ? (
+        <SceneAnchor view={view} onOpenCharacter={onOpenCharacter} />
       ) : (
-        <>
-          <MediaSlot page={view.page} />
-        </>
+        <MediaSlot page={view.page} />
       )}
     </section>
   );

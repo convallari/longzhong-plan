@@ -9,6 +9,7 @@ import {
 import {
   MemorySavePort,
   buildFirstSliceDialogueRequest,
+  buildGameActionForFreeText,
   buildGameActionForOption,
   createFirstSliceRuntime,
   matchFirstSliceInteractionCandidate,
@@ -48,6 +49,35 @@ async function reachZhangfeiQuestion() {
 }
 
 describe('first-slice AI candidate projection', () => {
+  it('keeps the approach fallback executable and closes that free turn after the original words apply', async () => {
+    const { runtime, port } = runtimeWith();
+    await runtime.startNew(slotId);
+    await runtime.dispatch({
+      type: 'choose',
+      clientActionId: 'command.ai-request.approach.awaken',
+      actionId: FIRST_SLICE_ACTION_IDS.awakenIntoHistory,
+    });
+    const fallback = runtime.currentInteractionOptions().find((option) => option.fallback);
+    expect(fallback?.actionId).toBe(FIRST_SLICE_ACTION_IDS.freeApproachInteraction);
+    const playerText = '我问主公：若先生仍不肯见，主公还会再来吗？';
+
+    const result = await runtime.dispatch(
+      buildGameActionForFreeText(fallback!, 'command.ai-request.approach.free', playerText),
+    );
+
+    expect(result.status).toBe('applied');
+    expect(result.aiExpression?.speakerContext.knownFacts.map((fact) => fact.statement)).toContain(
+      `这名亲卫在山路上的原话是：“${playerText}”`,
+    );
+    expect(result.view.playerTurns).toContainEqual({
+      turnId: 'player-turn.approach',
+      continuityId: 'continuity.act4.introduction',
+      text: playerText,
+    });
+    expect(result.view.interaction.freeText).toBeNull();
+    expect(JSON.stringify(await port.read(slotId))).toContain(playerText);
+  });
+
   it('builds a strict, minimal request from the current interaction window', async () => {
     const { runtime } = await reachZhangfeiQuestion();
     const request = runtime.buildInteractionCandidateRequest(
@@ -57,7 +87,7 @@ describe('first-slice AI candidate projection', () => {
 
     expect(request.contractVersion).toBe(3);
     expect(request.speakerId).toBe('zhang-fei');
-    expect(request.allowedCandidates).toHaveLength(7);
+    expect(request.allowedCandidates).toHaveLength(8);
     expect(request.allowedCandidates.map((candidate) => candidate.kind)).toContain('question');
     expect(request.visibleFacts.map((fact) => fact.key)).toEqual([
       FIRST_SLICE_FACT_IDS.thirdVisitStarted,
@@ -75,7 +105,8 @@ describe('first-slice AI candidate projection', () => {
   });
 
   it('maps only a confident whitelisted candidate that is still visible', async () => {
-    const { runtime, view } = await reachZhangfeiQuestion();
+    const { runtime } = await reachZhangfeiQuestion();
+    const options = runtime.currentInteractionOptions();
     const request = runtime.buildInteractionCandidateRequest(
       'request.ai-request.candidate',
       '我来自后世。',
@@ -87,17 +118,18 @@ describe('first-slice AI candidate projection', () => {
       confidence: 'high',
     };
 
-    expect(matchFirstSliceInteractionCandidate(request, response, view)?.actionId).toBe(
+    expect(matchFirstSliceInteractionCandidate(request, response, options)?.actionId).toBe(
       FIRST_SLICE_ACTION_IDS.confirmFutureOrigin,
     );
     expect(
-      matchFirstSliceInteractionCandidate(request, { ...response, confidence: 'low' }, view),
-    ).toBeNull();
+      matchFirstSliceInteractionCandidate(request, { ...response, confidence: 'low' }, options)
+        ?.actionId,
+    ).toBe(FIRST_SLICE_ACTION_IDS.freeZhangfeiResponse);
     expect(() =>
       matchFirstSliceInteractionCandidate(
         request,
         { ...response, candidateId: 'interaction-candidate.hidden-future-answer' },
-        view,
+        options,
       ),
     ).toThrow(/not allowed/);
   });
@@ -105,10 +137,10 @@ describe('first-slice AI candidate projection', () => {
 
 describe('first-slice AI expression projection', () => {
   it('creates dialogue context only after the local rule saves the confirmed candidate', async () => {
-    const { runtime, port, view } = await reachZhangfeiQuestion();
-    const futureOption = view.options.find(
-      (option) => option.actionId === FIRST_SLICE_ACTION_IDS.confirmFutureOrigin,
-    )!;
+    const { runtime, port } = await reachZhangfeiQuestion();
+    const futureOption = runtime
+      .currentInteractionOptions()
+      .find((option) => option.actionId === FIRST_SLICE_ACTION_IDS.confirmFutureOrigin)!;
     const result = await runtime.dispatch(
       buildGameActionForOption(futureOption, 'command.ai-request.confirm-future'),
     );
@@ -144,6 +176,31 @@ describe('first-slice AI expression projection', () => {
     );
     expect(JSON.stringify(await port.read(slotId))).not.toContain('我来自后世');
     expect(result.view.openMatters).toHaveLength(1);
+  });
+});
+
+describe('first-slice saved player words', () => {
+  it('saves the exact submitted words and gives Zhang Fei that memory before he replies', async () => {
+    const { runtime, port } = await reachZhangfeiQuestion();
+    const fallback = runtime
+      .currentInteractionOptions()
+      .find((option) => option.actionId === FIRST_SLICE_ACTION_IDS.freeZhangfeiResponse)!;
+    const playerText = '我只记得后世说这次等待很要紧，但眼下先把人马看稳。';
+    const result = await runtime.dispatch(
+      buildGameActionForFreeText(fallback, 'command.ai-request.free-response', playerText),
+    );
+
+    expect(result.status).toBe('applied');
+    expect(result.aiExpression?.speakerContext.knownFacts.map((fact) => fact.statement)).toContain(
+      `这名亲卫刚才原话是：“${playerText}”`,
+    );
+    expect(JSON.stringify(await port.read(slotId))).toContain(playerText);
+    const restored = await runtimeWith(port).runtime.load(slotId);
+    expect(restored.playerTurns).toContainEqual({
+      turnId: 'player-turn.zhangfei-response',
+      continuityId: 'continuity.act4.cottage-outside',
+      text: playerText,
+    });
   });
 
   it('rejects free text outside declared windows and text over the resource limit', async () => {

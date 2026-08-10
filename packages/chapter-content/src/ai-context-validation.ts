@@ -20,7 +20,20 @@ function parseFactDisplays(value: unknown): ContentAiContext['factDisplays'] {
   const displays = readArray(value, context, { maxLength: 100 }).map((item, index) => {
     const itemContext = `${context}[${index}]`;
     const object = readObject(item, itemContext);
-    assertExactKeys(object, ['factId', 'selections'], itemContext);
+    const kind = readString(object.kind, `${itemContext}.kind`, { minLength: 1, maxLength: 20 });
+    if (kind === 'player_text') {
+      assertExactKeys(object, ['factId', 'kind', 'prefix'], itemContext);
+      return {
+        factId: stableId.fact(object.factId),
+        kind: 'player_text' as const,
+        prefix: readString(object.prefix, `${itemContext}.prefix`, {
+          minLength: 1,
+          maxLength: 80,
+        }),
+      };
+    }
+    if (kind !== 'selection') throw new TypeError(`${itemContext}.kind is unsupported`);
+    assertExactKeys(object, ['factId', 'kind', 'selections'], itemContext);
     const selections = readArray(object.selections, `${itemContext}.selections`, {
       minLength: 1,
       maxLength: 30,
@@ -40,7 +53,7 @@ function parseFactDisplays(value: unknown): ContentAiContext['factDisplays'] {
       selections.map((selection) => JSON.stringify(selection.value)),
       `${itemContext}.selections`,
     );
-    return { factId: stableId.fact(object.factId), selections };
+    return { factId: stableId.fact(object.factId), kind: 'selection' as const, selections };
   });
   assertUnique(
     displays.map((display) => display.factId),

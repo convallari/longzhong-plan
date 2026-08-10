@@ -19,6 +19,7 @@ import {
   type JsonValue,
 } from '@longzhong/contracts';
 import {
+  FIRST_SLICE_ACTION_IDS,
   FIRST_SLICE_FACT_IDS,
   FIRST_SLICE_SCENE_IDS,
   decideFirstSliceAction,
@@ -32,6 +33,86 @@ import type {
 
 export const FIRST_SLICE_CHAPTER_SUMMARY =
   FIRST_VERTICAL_SLICE_CONTENT.playerContext.chapterSummary;
+
+const PLAYER_TURN_FACTS = [
+  {
+    factId: FIRST_SLICE_FACT_IDS.playerApproachText,
+    turnId: 'player-turn.approach',
+    continuityId: 'continuity.act4.introduction',
+  },
+  {
+    factId: FIRST_SLICE_FACT_IDS.playerZhangfeiText,
+    turnId: 'player-turn.zhangfei-response',
+    continuityId: 'continuity.act4.cottage-outside',
+  },
+  {
+    factId: FIRST_SLICE_FACT_IDS.playerDutyText,
+    turnId: 'player-turn.outer-duty',
+    continuityId: 'continuity.act4.cottage-outside',
+  },
+  {
+    factId: FIRST_SLICE_FACT_IDS.playerIncidentText,
+    turnId: 'player-turn.incident-response',
+    continuityId: 'continuity.act4.cottage-outside',
+  },
+] as const;
+
+function playerTurns(state: GameState) {
+  return PLAYER_TURN_FACTS.flatMap(({ factId, turnId, continuityId }) => {
+    const value = state.confirmedFacts[factId];
+    return typeof value === 'string' ? [{ turnId, continuityId, text: value }] : [];
+  });
+}
+
+function savedPlayerTextForAction(state: GameState, actionId: string): string | null {
+  const groups = [
+    {
+      actions: [
+        FIRST_SLICE_ACTION_IDS.observeLongzhongRoad,
+        FIRST_SLICE_ACTION_IDS.askWhyThirdVisit,
+        FIRST_SLICE_ACTION_IDS.freeApproachInteraction,
+      ],
+      factId: FIRST_SLICE_FACT_IDS.playerApproachText,
+    },
+    {
+      actions: [
+        FIRST_SLICE_ACTION_IDS.confirmOrder,
+        FIRST_SLICE_ACTION_IDS.confirmGuardDuty,
+        FIRST_SLICE_ACTION_IDS.confirmReserveJudgment,
+        FIRST_SLICE_ACTION_IDS.confirmEchoImpatience,
+        FIRST_SLICE_ACTION_IDS.confirmSilence,
+        FIRST_SLICE_ACTION_IDS.confirmFutureOrigin,
+        FIRST_SLICE_ACTION_IDS.confirmAskWorthWaiting,
+        FIRST_SLICE_ACTION_IDS.freeZhangfeiResponse,
+      ],
+      factId: FIRST_SLICE_FACT_IDS.playerZhangfeiText,
+    },
+    {
+      actions: [
+        FIRST_SLICE_ACTION_IDS.keepFollowersQuiet,
+        FIRST_SLICE_ACTION_IDS.checkHorsesAndPerimeter,
+        FIRST_SLICE_ACTION_IDS.holdPosition,
+        FIRST_SLICE_ACTION_IDS.freeDutyAction,
+      ],
+      factId: FIRST_SLICE_FACT_IDS.playerDutyText,
+    },
+    {
+      actions: [
+        FIRST_SLICE_ACTION_IDS.quietCalmByHand,
+        FIRST_SLICE_ACTION_IDS.quietSplitFollowers,
+        FIRST_SLICE_ACTION_IDS.perimeterLeadRestlessHorse,
+        FIRST_SLICE_ACTION_IDS.perimeterCheckTrail,
+        FIRST_SLICE_ACTION_IDS.holdStopCuriousServant,
+        FIRST_SLICE_ACTION_IDS.holdRepositionSilently,
+        FIRST_SLICE_ACTION_IDS.freeIncidentAction,
+      ],
+      factId: FIRST_SLICE_FACT_IDS.playerIncidentText,
+    },
+  ];
+  const group = groups.find(({ actions }) => actions.includes(actionId as never));
+  const value = group === undefined ? undefined : state.confirmedFacts[group.factId];
+  return typeof value === 'string' ? value : null;
+}
 
 function hasFact(state: GameState, factId: string): boolean {
   return Object.prototype.hasOwnProperty.call(state.confirmedFacts, factId);
@@ -248,7 +329,20 @@ export function buildGameActionForOption(
   return parseGameAction({ type: 'choose', clientActionId, actionId: option.actionId });
 }
 
-function runtimeOptions(
+export function buildGameActionForFreeText(
+  option: FirstSliceRuntimeOption | ContentChoiceOption,
+  clientActionId: unknown,
+  playerText: string,
+): GameAction {
+  return parseGameAction({
+    type: 'submit_free_text',
+    clientActionId,
+    actionId: option.actionId,
+    playerText: playerText.trim(),
+  });
+}
+
+export function projectFirstSliceInteractionOptions(
   state: GameState,
   phase: ContentPresentationPhase,
 ): FirstSliceRuntimeOption[] {
@@ -260,7 +354,11 @@ function runtimeOptions(
     .flatMap((choiceSetId) => choiceMap.get(choiceSetId)?.options ?? [])
     .filter((option) => candidateIds.has(option.candidateId))
     .filter((option, index) => {
-      const preview = buildGameActionForOption(option, previewCommandId(state, index));
+      const commandId = previewCommandId(state, index);
+      const preview =
+        phase.interactionWindow.freeText && option.kind !== 'continue'
+          ? buildGameActionForFreeText(option, commandId, '此刻的自由介入')
+          : buildGameActionForOption(option, commandId);
       const decision = decideFirstSliceAction(state, preview);
       return decision.accepted && decision.events.length > 0;
     })
@@ -273,6 +371,7 @@ function runtimeOptions(
       summary,
       confirmationText: summary ?? label,
       suggested: phase.interactionWindow.suggestedCandidateIds.includes(candidateId),
+      fallback: phase.interactionWindow.fallbackCandidateId === candidateId,
     }));
 }
 
@@ -323,7 +422,8 @@ function interactionFor(
       ? undefined
       : FIRST_VERTICAL_SLICE_CONTENT.speakers.find((entry) => entry.speakerId === speakerId);
   const freeTextAvailable =
-    phase.interactionWindow.freeText && options.some((option) => option.kind !== 'continue');
+    phase.interactionWindow.freeText &&
+    options.some((option) => option.fallback && option.kind !== 'continue');
   const naturalModes = [
     phase.interactionWindow.modes.includes('ask') ? '想问的话' : null,
     phase.interactionWindow.modes.includes('speak') ? '想说的话' : null,
@@ -336,7 +436,7 @@ function interactionFor(
     freeText: freeTextAvailable
       ? {
           maxLength: MAX_AI_PLAYER_TEXT_LENGTH,
-          prompt: `写下${naturalModes.join('、')}；人物会先复述理解，再让它真正发生。`,
+          prompt: `直接写下${naturalModes.join('、')}。原话会进入现场，人物和后续变化会接着它回应。`,
         }
       : null,
     respondingCharacterName: speaker?.displayName ?? null,
@@ -367,12 +467,23 @@ export function projectFirstSliceView(
   const index = phases.findIndex((candidate) => candidate.spreadId === phase.spreadId);
   const orderedLineIds = orderedLines(state, phase);
   const activeLineIds = new Set(orderedLineIds);
-  const options = runtimeOptions(state, phase);
+  const interactionOptions = projectFirstSliceInteractionOptions(state, phase);
+  const options = phase.interactionWindow.freeText
+    ? interactionOptions.filter((option) => option.kind === 'continue')
+    : interactionOptions;
   const lastActionId = state.consumedActionIds.at(-1);
+  const savedPlayerText =
+    lastActionId === undefined ? null : savedPlayerTextForAction(state, lastActionId);
   const recentFeedbackLines =
     lastActionId === undefined
       ? []
-      : optionFeedbackLines(lastActionId).filter((line) => !activeLineIds.has(line.lineId));
+      : optionFeedbackLines(lastActionId)
+          .filter((line) => !activeLineIds.has(line.lineId))
+          .map((line) =>
+            line.speakerId === 'player' && savedPlayerText !== null
+              ? { ...line, text: savedPlayerText }
+              : line,
+          );
   const canNext = index < phases.length - 1;
   return {
     actId: state.actId,
@@ -393,8 +504,9 @@ export function projectFirstSliceView(
     openMatters: openMatters(state),
     recapLines: recapLines(state),
     historyEntries: historyEntries(state),
-    interaction: interactionFor(phase, options),
-    completion: completionFor(state, canNext, options),
+    playerTurns: playerTurns(state),
+    interaction: interactionFor(phase, interactionOptions),
+    completion: completionFor(state, canNext, interactionOptions),
     recentFeedbackLines,
     lines: runtimeLines(orderedLineIds),
     options,

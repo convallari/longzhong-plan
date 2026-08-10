@@ -41,7 +41,7 @@ export const FIRST_SLICE_ENDING_PHASES = [
       transition: 'turn',
       template: 'narrative',
       progressLabel: '第三顾 · 自然醒来',
-      media: media('wide-10-3', '一个时辰后，孔明自然醒来并出迎刘备。'),
+      media: null,
       objective: objective('继续留在外侧', '刘备即将与孔明私谈。'),
       character: noCharacter,
     },
@@ -154,7 +154,7 @@ export const FIRST_SLICE_ENDING_PHASES = [
       transition: 'turn',
       template: 'report',
       progressLabel: '第三顾 · 史页与亲历',
-      media: media('wide-10-3', '孔明答应出山，众人准备同归新野。'),
+      media: null,
       objective: objective(
         '看清历史与自己的结果',
         '后世所记稳定；你的言行、关系和延续职责属于你自己。',

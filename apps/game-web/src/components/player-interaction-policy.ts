@@ -13,13 +13,11 @@ export function visiblePageTurns(pagination: FirstSliceRuntimeView['pagination']
 }
 
 export function shouldLeadWithFreeText(
-  capability: 'available' | 'disabled',
+  _capability: 'available' | 'disabled',
   freeText: FirstSliceRuntimeView['interaction']['freeText'],
   options: readonly FirstSliceRuntimeOption[],
 ): boolean {
   return (
-    capability === 'available' &&
-    freeText !== null &&
-    options.some((option) => option.kind !== 'continue')
+    freeText !== null && options.some((option) => option.fallback && option.kind !== 'continue')
   );
 }

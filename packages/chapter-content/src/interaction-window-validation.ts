@@ -17,6 +17,20 @@ import {
   CONTENT_INTERACTION_RESUME,
 } from './schema';
 
+const INTERACTION_WINDOW_KEYS = [
+  'windowId',
+  'modes',
+  'audibleSpeakerIds',
+  'candidateIds',
+  'fallbackCandidateId',
+  'suggestedCandidateIds',
+  'participation',
+  'resume',
+  'maxAiResponses',
+  'freeText',
+  'idle',
+] as const;
+
 function interactionWindowId(value: unknown, context: string) {
   const id = parseStableId<'ContentInteractionWindowId'>(value, context);
   if (!id.startsWith('interaction-window.')) {
@@ -67,22 +81,7 @@ export function parseContentInteractionWindow(
   context: string,
 ): ContentInteractionWindow {
   const object = readObject(value, context);
-  assertExactKeys(
-    object,
-    [
-      'windowId',
-      'modes',
-      'audibleSpeakerIds',
-      'candidateIds',
-      'suggestedCandidateIds',
-      'participation',
-      'resume',
-      'maxAiResponses',
-      'freeText',
-      'idle',
-    ],
-    context,
-  );
+  assertExactKeys(object, INTERACTION_WINDOW_KEYS, context);
   const modes = readArray(object.modes, `${context}.modes`, {
     minLength: 1,
     maxLength: CONTENT_INTERACTION_MODES.length,
@@ -100,6 +99,10 @@ export function parseContentInteractionWindow(
     `${context}.suggestedCandidateIds`,
     { maxLength: 4 },
   ).map((candidateId) => stableId.interactionCandidate(candidateId));
+  const fallbackCandidateId =
+    object.fallbackCandidateId === null
+      ? null
+      : stableId.interactionCandidate(object.fallbackCandidateId);
   assertUnique(modes, `${context}.modes`);
   assertUnique(audibleSpeakerIds, `${context}.audibleSpeakerIds`);
   assertUnique(candidateIds, `${context}.candidateIds`);
@@ -113,6 +116,12 @@ export function parseContentInteractionWindow(
   if (freeText && audibleSpeakerIds.length === 0) {
     throw new TypeError(`${context}.freeText requires at least one audible speaker`);
   }
+  if (
+    (freeText && (fallbackCandidateId === null || !candidateIds.includes(fallbackCandidateId))) ||
+    (!freeText && fallbackCandidateId !== null)
+  ) {
+    throw new TypeError(`${context}.fallbackCandidateId must name the free-text fallback`);
+  }
   const idle = parseIdle(object.idle, `${context}.idle`, audibleSpeakerIds);
   if (idle !== null && idle.candidateId !== null && candidateIds.includes(idle.candidateId)) {
     throw new TypeError(`${context}.idle candidate must not be an executable candidate`);
@@ -122,6 +131,7 @@ export function parseContentInteractionWindow(
     modes,
     audibleSpeakerIds,
     candidateIds,
+    fallbackCandidateId,
     suggestedCandidateIds,
     participation: readEnum(
       object.participation,

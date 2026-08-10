@@ -16,7 +16,6 @@ import {
   type AiInteractionCandidateResponse,
   type AiPort,
 } from '../../packages/contracts/src/index';
-import { FIRST_SLICE_ACTION_IDS } from '../../packages/game-domain/src/index';
 import { MemorySavePort } from '../../packages/game-runtime/src/index';
 
 function testWindow(): Window {
@@ -181,17 +180,37 @@ describe('game-web AI session cancellation', () => {
     expect(session.getSnapshot().view?.sequence).toBe(3);
   });
 
-  it('keeps the saved fixed response and uses local text when expression is cancelled', async () => {
+  it('accepts low-confidence free speech, saves the original words, and holds the next beat for the reply', async () => {
     const port = new DeferredDialoguePort();
     const { savePort, session } = testSession(port);
     await reachZhangfeiQuestion(session);
-    const option = session
-      .getSnapshot()
-      .view?.options.find(
-        (candidate) => candidate.actionId === FIRST_SLICE_ACTION_IDS.confirmOrder,
-      );
-    if (option === undefined) throw new Error('missing fixed expression');
-    await session.selectOption(option);
+    const playerText = '我说不清这是什么感觉，但俺也去不想让主公白等。';
+
+    expect(await session.classifyDraft(playerText)).toBe(true);
+    expect(session.getSnapshot().aiInteraction.kind).toBe('expressing');
+    expect(session.getSnapshot().view?.sequence).toBe(3);
+    expect(session.getSnapshot().transcript.at(-1)).toMatchObject({
+      speakerName: '我',
+      text: playerText,
+    });
+    const slotId = (await savePort.listSlots())[0]!;
+    expect(JSON.stringify(await savePort.read(slotId))).toContain(playerText);
+
+    port.release();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(session.getSnapshot().aiInteraction.kind).toBe('complete');
+    session.acknowledgeAi();
+    expect(session.getSnapshot().view?.sceneId).toBe('scene.act4.gate-duty');
+    expect(session.getSnapshot().transcript.some((entry) => entry.speakerName === '张飞')).toBe(
+      true,
+    );
+  });
+
+  it('keeps the saved free response and uses local text when expression is cancelled', async () => {
+    const port = new DeferredDialoguePort();
+    const { savePort, session } = testSession(port);
+    await reachZhangfeiQuestion(session);
+    await session.classifyDraft('先听主公之命，我去把外侧看稳。');
     expect(session.getSnapshot().aiInteraction.kind).toBe('expressing');
 
     session.cancelAi();
@@ -203,8 +222,10 @@ describe('game-web AI session cancellation', () => {
       speakerName: '张飞',
       observableReaction: expect.any(String),
     });
-    expect(session.getSnapshot().view?.sequence).toBe(4);
+    expect(session.getSnapshot().view?.sequence).toBe(3);
     const slotIds = await savePort.listSlots();
     expect((await savePort.read(slotIds[0]!))?.state.sequence).toBe(4);
+    session.acknowledgeAi();
+    expect(session.getSnapshot().view?.sequence).toBe(4);
   });
 });

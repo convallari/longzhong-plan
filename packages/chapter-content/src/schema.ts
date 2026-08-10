@@ -16,8 +16,8 @@ import type {
 
 type Brand<T, Name extends string> = T & { readonly __brand: Name };
 
-export const CONTENT_BUNDLE_SCHEMA_VERSION = 4 as const;
-export const CONTENT_PRESENTATION_SCHEMA_VERSION = 5 as const;
+export const CONTENT_BUNDLE_SCHEMA_VERSION = 5 as const;
+export const CONTENT_PRESENTATION_SCHEMA_VERSION = 6 as const;
 export const CONTENT_LINE_KINDS = ['dialogue', 'narration', 'system', 'thought'] as const;
 export const CONTENT_OPTION_KINDS = ['expression', 'question', 'action', 'continue'] as const;
 export const CONTENT_PAGE_TEMPLATES = ['opening', 'narrative', 'dialogue', 'report'] as const;
@@ -104,6 +104,7 @@ export interface ContentInteractionWindow {
   readonly modes: readonly ContentInteractionMode[];
   readonly audibleSpeakerIds: readonly ContentSpeakerId[];
   readonly candidateIds: readonly InteractionCandidateId[];
+  readonly fallbackCandidateId: InteractionCandidateId | null;
   readonly suggestedCandidateIds: readonly InteractionCandidateId[];
   readonly participation: ContentInteractionParticipation;
   readonly resume: ContentInteractionResume;
@@ -191,10 +192,17 @@ export interface ContentAiFactSelection {
   readonly statement: string;
 }
 
-export interface ContentAiFactDisplay {
-  readonly factId: FactId;
-  readonly selections: readonly ContentAiFactSelection[];
-}
+export type ContentAiFactDisplay =
+  | {
+      readonly factId: FactId;
+      readonly kind: 'selection';
+      readonly selections: readonly ContentAiFactSelection[];
+    }
+  | {
+      readonly factId: FactId;
+      readonly kind: 'player_text';
+      readonly prefix: string;
+    };
 
 export interface ContentAiMemoryDisplay {
   readonly semanticId: MemorySemanticId;

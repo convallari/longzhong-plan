@@ -1,5 +1,7 @@
 # L2任务简报：第三顾张飞AI正式切片
 
+> 历史任务记录：其确认式对白流程已由`player-led-continuous-scene-20260809`与ADR-0011取代；原著固定节点与张飞记忆边界继续有效。
+
 - 日期：2026-08-08
 - 分支：`feat/third-visit-ai-slice-20260808`
 - 起始提交：`66e9d0d feat(game-web): 建立首切片离线玩家入口`

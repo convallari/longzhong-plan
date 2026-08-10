@@ -14,7 +14,7 @@ import {
 } from '../../apps/game-web/src/components/reading-flow-policy';
 
 function option(kind: FirstSliceRuntimeOption['kind']): FirstSliceRuntimeOption {
-  return { kind } as FirstSliceRuntimeOption;
+  return { kind, fallback: kind !== 'continue' } as FirstSliceRuntimeOption;
 }
 
 describe('player-first presentation policy', () => {
@@ -42,7 +42,11 @@ describe('player-first presentation policy', () => {
   it('leads with free text only when the player can really submit it', () => {
     const freeText = { maxLength: 280, prompt: '写下想说或想做的事。' };
     expect(shouldLeadWithFreeText('available', freeText, [option('expression')])).toBe(true);
-    expect(shouldLeadWithFreeText('disabled', freeText, [option('expression')])).toBe(false);
+    expect(
+      shouldLeadWithFreeText('disabled', freeText, [
+        { kind: 'expression', fallback: true } as FirstSliceRuntimeOption,
+      ]),
+    ).toBe(true);
     expect(shouldLeadWithFreeText('available', freeText, [option('continue')])).toBe(false);
     expect(shouldLeadWithFreeText('available', null, [option('expression')])).toBe(false);
   });

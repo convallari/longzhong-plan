@@ -24,6 +24,14 @@ export type GameWebAiInteraction =
     }
   | { readonly kind: 'classification_failed'; readonly message: string };
 
+export interface GameWebTranscriptEntry {
+  readonly entryId: string;
+  readonly continuityId: string;
+  readonly kind: 'dialogue' | 'narration';
+  readonly speakerName: string | null;
+  readonly text: string;
+}
+
 export interface GameWebSessionSnapshot {
   readonly phase: GameWebPhase;
   readonly slots: readonly FirstSliceSaveSlotSummary[];
@@ -34,6 +42,7 @@ export interface GameWebSessionSnapshot {
   readonly aiCapability: 'available' | 'disabled';
   readonly aiMode: 'live' | 'mock' | 'disabled';
   readonly aiInteraction: GameWebAiInteraction;
+  readonly transcript: readonly GameWebTranscriptEntry[];
 }
 
 export const INITIAL_SESSION_SNAPSHOT: GameWebSessionSnapshot = {
@@ -46,4 +55,5 @@ export const INITIAL_SESSION_SNAPSHOT: GameWebSessionSnapshot = {
   aiCapability: 'disabled',
   aiMode: 'disabled',
   aiInteraction: { kind: 'idle' },
+  transcript: [],
 };

@@ -1,5 +1,7 @@
 # 玩家优先自由交互与柔性叙事升级交接
 
+> 历史任务记录：固定候选展开和自由输入复述确认已由`player-led-continuous-scene-20260809`与ADR-0011取代。
+
 - 任务ID：`player-first-flexible-story-ui-20260809`
 - 级别：L2
 - 基线提交：`bc3a47b feat(slice): 完善人物交谈与记忆AI链路`

@@ -17,14 +17,14 @@ import {
   FIRST_SLICE_FUTURE_CLAIM_MATTER_ID,
   FIRST_SLICE_FUTURE_CLAIM_TOPIC_ID,
   FIRST_SLICE_GATE_DUTIES,
-  FIRST_SLICE_GATE_INCIDENTS,
   FIRST_SLICE_INTENT_IDS,
   FIRST_SLICE_RELIABILITY_TOPIC_ID,
   FIRST_SLICE_SCENE_IDS,
 } from './constants';
 import { appendCharacterMemory } from './memory';
 import type { FirstSliceRule, FirstSliceRuleEntries } from './rule-types';
-import { addPlayerDuty, removePlayerDuty } from './state';
+import { resolveIncidentRule, selectDutyRule } from './rules-act4-duty';
+import { addPlayerDuty } from './state';
 
 function chooseInScene(
   state: GameState,
@@ -43,6 +43,23 @@ function confirmInScene(
   return (
     action.type === 'confirm_intent' && action.intentId === intentId && state.sceneId === sceneId
   );
+}
+
+function submittedTextInScene(
+  state: GameState,
+  action: GameAction,
+  sceneId: SceneId,
+): action is Extract<GameAction, { readonly type: 'submit_free_text' }> {
+  return (
+    action.type === 'submit_free_text' &&
+    state.sceneId === sceneId &&
+    action.playerText.trim().length > 0 &&
+    action.playerText.length <= 280
+  );
+}
+
+function playerTextFact(action: GameAction, factId: string) {
+  return action.type === 'submit_free_text' ? { [factId]: action.playerText.trim() } : {};
 }
 
 const awakenIntoHistoryRule: FirstSliceRule = (state, action) => {
@@ -66,18 +83,40 @@ const awakenIntoHistoryRule: FirstSliceRule = (state, action) => {
 
 function optionalApproachRule(kind: 'observe' | 'ask'): FirstSliceRule {
   return (state, action) => {
+    if (state.confirmedFacts[FIRST_SLICE_FACT_IDS.playerApproachText] !== undefined) return null;
+    const submitted = submittedTextInScene(state, action, FIRST_SLICE_SCENE_IDS.thirdVisitApproach);
     if (kind === 'observe') {
-      if (!chooseInScene(state, action, FIRST_SLICE_SCENE_IDS.thirdVisitApproach)) return null;
+      if (!chooseInScene(state, action, FIRST_SLICE_SCENE_IDS.thirdVisitApproach) && !submitted)
+        return null;
       return {
         eventType: 'longzhong-road-observed',
         payload: { actionId: action.actionId },
-        factChanges: { [FIRST_SLICE_FACT_IDS.observedLongzhongRoad]: true },
+        factChanges: {
+          [FIRST_SLICE_FACT_IDS.observedLongzhongRoad]: true,
+          ...playerTextFact(action, FIRST_SLICE_FACT_IDS.playerApproachText),
+        },
         playerKnowledge: [
           { factId: FIRST_SLICE_FACT_IDS.observedLongzhongRoad, source: 'witnessed' },
+          ...(submitted
+            ? [{ factId: FIRST_SLICE_FACT_IDS.playerApproachText, source: 'witnessed' as const }]
+            : []),
         ],
+        ...(submitted
+          ? {
+              aiCue: {
+                speakerId: stableId.character('liu-bei'),
+                intentId: FIRST_SLICE_INTENT_IDS.freeApproachExpression,
+                visibleFactIds: [
+                  FIRST_SLICE_FACT_IDS.observedLongzhongRoad,
+                  FIRST_SLICE_FACT_IDS.playerApproachText,
+                ],
+              },
+            }
+          : {}),
       };
     }
     if (
+      !submitted &&
       !confirmInScene(
         state,
         action,
@@ -88,20 +127,34 @@ function optionalApproachRule(kind: 'observe' | 'ask'): FirstSliceRule {
       return null;
     return {
       eventType: 'player-asked-about-third-visit',
-      payload: { actionId: action.actionId, intentId: action.intentId },
-      factChanges: { [FIRST_SLICE_FACT_IDS.askedWhyThirdVisit]: true },
-      playerKnowledge: [{ factId: FIRST_SLICE_FACT_IDS.askedWhyThirdVisit, source: 'witnessed' }],
+      payload: { actionId: action.actionId, intentId: FIRST_SLICE_INTENT_IDS.askWhyThirdVisit },
+      factChanges: {
+        [FIRST_SLICE_FACT_IDS.askedWhyThirdVisit]: true,
+        ...playerTextFact(action, FIRST_SLICE_FACT_IDS.playerApproachText),
+      },
+      playerKnowledge: [
+        { factId: FIRST_SLICE_FACT_IDS.askedWhyThirdVisit, source: 'witnessed' },
+        ...(submitted
+          ? [{ factId: FIRST_SLICE_FACT_IDS.playerApproachText, source: 'witnessed' as const }]
+          : []),
+      ],
       aiCue: {
         speakerId: stableId.character('liu-bei'),
-        intentId: action.intentId,
-        visibleFactIds: [FIRST_SLICE_FACT_IDS.thirdVisitStarted],
+        intentId: FIRST_SLICE_INTENT_IDS.askWhyThirdVisit,
+        visibleFactIds: [
+          FIRST_SLICE_FACT_IDS.thirdVisitStarted,
+          ...(submitted ? [FIRST_SLICE_FACT_IDS.playerApproachText] : []),
+        ],
       },
       transform: (nextState, event, sourceState) =>
         appendCharacterMemory(nextState, event, sourceState, {
           characterId: 'liu-bei',
           semanticId: stableId.memorySemantic('memory-semantic.liu-bei-heard-third-visit-question'),
           topicIds: [FIRST_SLICE_COMMAND_TOPIC_ID],
-          knowledgeFactIds: [FIRST_SLICE_FACT_IDS.askedWhyThirdVisit],
+          knowledgeFactIds: [
+            FIRST_SLICE_FACT_IDS.askedWhyThirdVisit,
+            ...(submitted ? [FIRST_SLICE_FACT_IDS.playerApproachText] : []),
+          ],
           salience: 'normal',
         }),
     };
@@ -116,6 +169,32 @@ const continueToOuterOrderRule: FirstSliceRule = (state, action) => {
     factChanges: { [FIRST_SLICE_FACT_IDS.playerAtOuterPost]: true },
     playerKnowledge: [{ factId: FIRST_SLICE_FACT_IDS.playerAtOuterPost, source: 'witnessed' }],
     sceneId: FIRST_SLICE_SCENE_IDS.outerOrder,
+  };
+};
+
+const freeApproachInteractionRule: FirstSliceRule = (state, action) => {
+  if (!submittedTextInScene(state, action, FIRST_SLICE_SCENE_IDS.thirdVisitApproach)) return null;
+  return {
+    eventType: 'player-spoke-on-longzhong-road',
+    payload: { actionId: action.actionId, playerText: action.playerText },
+    factChanges: { [FIRST_SLICE_FACT_IDS.playerApproachText]: action.playerText.trim() },
+    playerKnowledge: [{ factId: FIRST_SLICE_FACT_IDS.playerApproachText, source: 'witnessed' }],
+    aiCue: {
+      speakerId: stableId.character('liu-bei'),
+      intentId: FIRST_SLICE_INTENT_IDS.freeApproachExpression,
+      visibleFactIds: [
+        FIRST_SLICE_FACT_IDS.thirdVisitStarted,
+        FIRST_SLICE_FACT_IDS.playerApproachText,
+      ],
+    },
+    transform: (nextState, event, sourceState) =>
+      appendCharacterMemory(nextState, event, sourceState, {
+        characterId: 'liu-bei',
+        semanticId: stableId.memorySemantic('memory-semantic.liu-bei-heard-player-on-road'),
+        topicIds: [FIRST_SLICE_COMMAND_TOPIC_ID],
+        knowledgeFactIds: [FIRST_SLICE_FACT_IDS.playerApproachText],
+        salience: 'normal',
+      }),
   };
 };
 
@@ -165,10 +244,40 @@ function initialEvaluation(intentId: IntentId): EvaluationLevelId {
   return FIRST_SLICE_EVALUATION_LEVEL_IDS.steady;
 }
 
+function zhangfeiPlayerKnowledge(
+  action: GameAction,
+  claimedFuture: boolean,
+  askedWorthWaiting: boolean,
+) {
+  return [
+    { factId: FIRST_SLICE_FACT_IDS.confirmedZhangfeiIntent, source: 'witnessed' as const },
+    ...(action.type === 'submit_free_text'
+      ? [{ factId: FIRST_SLICE_FACT_IDS.playerZhangfeiText, source: 'witnessed' as const }]
+      : []),
+    ...(claimedFuture
+      ? [{ factId: FIRST_SLICE_FACT_IDS.playerClaimedFutureOrigin, source: 'witnessed' as const }]
+      : []),
+    ...(askedWorthWaiting
+      ? [{ factId: FIRST_SLICE_FACT_IDS.playerAskedWorthWaiting, source: 'witnessed' as const }]
+      : []),
+  ];
+}
+
+function zhangfeiResponseFacts(action: GameAction, claimedFuture: boolean) {
+  return [
+    FIRST_SLICE_FACT_IDS.confirmedZhangfeiIntent,
+    ...(action.type === 'submit_free_text' ? [FIRST_SLICE_FACT_IDS.playerZhangfeiText] : []),
+    ...(claimedFuture ? [FIRST_SLICE_FACT_IDS.playerClaimedFutureOrigin] : []),
+  ];
+}
+
 function confirmZhangfeiIntentRule(intentId: IntentId): FirstSliceRule {
   return (state, action) => {
     if (
-      !confirmInScene(state, action, FIRST_SLICE_SCENE_IDS.zhangfeiQuestion, intentId) ||
+      !(
+        confirmInScene(state, action, FIRST_SLICE_SCENE_IDS.zhangfeiQuestion, intentId) ||
+        submittedTextInScene(state, action, FIRST_SLICE_SCENE_IDS.zhangfeiQuestion)
+      ) ||
       state.confirmedFacts[FIRST_SLICE_FACT_IDS.confirmedZhangfeiIntent] !== undefined
     )
       return null;
@@ -179,23 +288,11 @@ function confirmZhangfeiIntentRule(intentId: IntentId): FirstSliceRule {
       payload: { actionId: action.actionId, intentId },
       factChanges: {
         [FIRST_SLICE_FACT_IDS.confirmedZhangfeiIntent]: intentId,
+        ...playerTextFact(action, FIRST_SLICE_FACT_IDS.playerZhangfeiText),
         ...(claimedFuture ? { [FIRST_SLICE_FACT_IDS.playerClaimedFutureOrigin]: true } : {}),
         ...(askedWorthWaiting ? { [FIRST_SLICE_FACT_IDS.playerAskedWorthWaiting]: true } : {}),
       },
-      playerKnowledge: [
-        { factId: FIRST_SLICE_FACT_IDS.confirmedZhangfeiIntent, source: 'witnessed' },
-        ...(claimedFuture
-          ? [
-              {
-                factId: FIRST_SLICE_FACT_IDS.playerClaimedFutureOrigin,
-                source: 'witnessed' as const,
-              },
-            ]
-          : []),
-        ...(askedWorthWaiting
-          ? [{ factId: FIRST_SLICE_FACT_IDS.playerAskedWorthWaiting, source: 'witnessed' as const }]
-          : []),
-      ],
+      playerKnowledge: zhangfeiPlayerKnowledge(action, claimedFuture, askedWorthWaiting),
       sceneId: FIRST_SLICE_SCENE_IDS.gateDuty,
       aiCue: {
         speakerId: stableId.character('zhang-fei'),
@@ -203,8 +300,7 @@ function confirmZhangfeiIntentRule(intentId: IntentId): FirstSliceRule {
         visibleFactIds: [
           FIRST_SLICE_FACT_IDS.fireThreatRestrainedByGuanyu,
           FIRST_SLICE_FACT_IDS.noFire,
-          FIRST_SLICE_FACT_IDS.confirmedZhangfeiIntent,
-          ...(claimedFuture ? [FIRST_SLICE_FACT_IDS.playerClaimedFutureOrigin] : []),
+          ...zhangfeiResponseFacts(action, claimedFuture),
         ],
       },
       transform: (nextState, event, sourceState) =>
@@ -212,14 +308,13 @@ function confirmZhangfeiIntentRule(intentId: IntentId): FirstSliceRule {
           characterId: 'zhang-fei',
           semanticId: claimedFuture
             ? stableId.memorySemantic('memory-semantic.zhangfei-heard-future-origin-claim')
-            : stableId.memorySemantic('memory-semantic.zhangfei-heard-player-response'),
+            : intentId === FIRST_SLICE_INTENT_IDS.freeExpression
+              ? stableId.memorySemantic('memory-semantic.zhangfei-heard-player-free-expression')
+              : stableId.memorySemantic('memory-semantic.zhangfei-heard-player-response'),
           topicIds: claimedFuture
             ? [FIRST_SLICE_FUTURE_CLAIM_TOPIC_ID]
             : [FIRST_SLICE_CONCERN_TOPIC_ID, FIRST_SLICE_COMMAND_TOPIC_ID],
-          knowledgeFactIds: [
-            FIRST_SLICE_FACT_IDS.confirmedZhangfeiIntent,
-            ...(claimedFuture ? [FIRST_SLICE_FACT_IDS.playerClaimedFutureOrigin] : []),
-          ],
+          knowledgeFactIds: zhangfeiResponseFacts(action, claimedFuture),
           evaluationLevelId: initialEvaluation(intentId),
           ...(claimedFuture
             ? {
@@ -232,108 +327,6 @@ function confirmZhangfeiIntentRule(intentId: IntentId): FirstSliceRule {
             : {}),
           salience: 'high',
         }),
-    };
-  };
-}
-
-function incidentForDuty(duty: string): string {
-  if (duty === FIRST_SLICE_GATE_DUTIES.keepFollowersQuiet) {
-    return FIRST_SLICE_GATE_INCIDENTS.restlessFollowers;
-  }
-  if (duty === FIRST_SLICE_GATE_DUTIES.checkHorsesAndPerimeter) {
-    return FIRST_SLICE_GATE_INCIDENTS.startledHorse;
-  }
-  return FIRST_SLICE_GATE_INCIDENTS.curiousServant;
-}
-
-function selectDutyRule(duty: string): FirstSliceRule {
-  return (state, action) => {
-    if (!chooseInScene(state, action, FIRST_SLICE_SCENE_IDS.gateDuty)) return null;
-    return {
-      eventType: 'outer-duty-selected',
-      payload: { actionId: action.actionId, duty },
-      factChanges: {
-        [FIRST_SLICE_FACT_IDS.gateDutyAction]: duty,
-        [FIRST_SLICE_FACT_IDS.gateIncident]: incidentForDuty(duty),
-      },
-      playerKnowledge: [
-        { factId: FIRST_SLICE_FACT_IDS.gateDutyAction, source: 'witnessed' },
-        { factId: FIRST_SLICE_FACT_IDS.gateIncident, source: 'witnessed' },
-      ],
-      sceneId: FIRST_SLICE_SCENE_IDS.gateIncident,
-    };
-  };
-}
-
-function finalEvaluation(state: GameState): EvaluationLevelId {
-  const intent = state.confirmedFacts[FIRST_SLICE_FACT_IDS.confirmedZhangfeiIntent];
-  if (intent === FIRST_SLICE_INTENT_IDS.echoImpatience) {
-    return FIRST_SLICE_EVALUATION_LEVEL_IDS.repairing;
-  }
-  if (intent === FIRST_SLICE_INTENT_IDS.claimFutureOrigin) {
-    return FIRST_SLICE_EVALUATION_LEVEL_IDS.wary;
-  }
-  if (intent === FIRST_SLICE_INTENT_IDS.remainSilent) {
-    return FIRST_SLICE_EVALUATION_LEVEL_IDS.steady;
-  }
-  return FIRST_SLICE_EVALUATION_LEVEL_IDS.reliable;
-}
-
-function continuationDuty(state: GameState) {
-  const duty = state.confirmedFacts[FIRST_SLICE_FACT_IDS.gateDutyAction];
-  if (duty === FIRST_SLICE_GATE_DUTIES.keepFollowersQuiet) {
-    return FIRST_SLICE_DUTY_IDS.returnEscortRearOrder;
-  }
-  if (duty === FIRST_SLICE_GATE_DUTIES.checkHorsesAndPerimeter) {
-    return FIRST_SLICE_DUTY_IDS.returnEscortRouteWatch;
-  }
-  return FIRST_SLICE_DUTY_IDS.returnEscortClosePost;
-}
-
-function resolveIncidentRule(requiredDuty: string, method: string): FirstSliceRule {
-  return (state, action) => {
-    if (
-      !chooseInScene(state, action, FIRST_SLICE_SCENE_IDS.gateIncident) ||
-      state.confirmedFacts[FIRST_SLICE_FACT_IDS.gateDutyAction] !== requiredDuty
-    )
-      return null;
-    const evaluationLevelId = finalEvaluation(state);
-    return {
-      eventType: 'outer-duty-incident-resolved',
-      payload: { actionId: action.actionId, duty: requiredDuty, method, evaluationLevelId },
-      factChanges: {
-        [FIRST_SLICE_FACT_IDS.gateIncidentMethod]: method,
-        [FIRST_SLICE_FACT_IDS.gateDutyCompleted]: true,
-        [FIRST_SLICE_FACT_IDS.zhangfeiEvaluation]: evaluationLevelId,
-      },
-      playerKnowledge: [
-        { factId: FIRST_SLICE_FACT_IDS.gateIncidentMethod, source: 'witnessed' },
-        { factId: FIRST_SLICE_FACT_IDS.gateDutyCompleted, source: 'witnessed' },
-      ],
-      sceneId: FIRST_SLICE_SCENE_IDS.kongmingAwakens,
-      transform: (nextState, event, sourceState) => {
-        const withoutOuterDuty = removePlayerDuty(
-          nextState,
-          FIRST_SLICE_DUTY_IDS.thirdVisitOuterDuty,
-        );
-        const withContinuation =
-          evaluationLevelId === FIRST_SLICE_EVALUATION_LEVEL_IDS.repairing
-            ? withoutOuterDuty
-            : addPlayerDuty(withoutOuterDuty, continuationDuty(state));
-        return appendCharacterMemory(withContinuation, event, sourceState, {
-          characterId: 'zhang-fei',
-          semanticId: stableId.memorySemantic('memory-semantic.zhangfei-observed-outer-duty'),
-          topicIds: [FIRST_SLICE_RELIABILITY_TOPIC_ID],
-          knowledgeFactIds: [
-            FIRST_SLICE_FACT_IDS.gateDutyAction,
-            FIRST_SLICE_FACT_IDS.gateIncidentMethod,
-            FIRST_SLICE_FACT_IDS.gateDutyCompleted,
-          ],
-          evaluationLevelId,
-          relationKind: 'supplements',
-          salience: 'high',
-        });
-      },
     };
   };
 }
@@ -390,11 +383,16 @@ export const ACT4_RULE_ENTRIES: FirstSliceRuleEntries = [
   [FIRST_SLICE_ACTION_IDS.awakenIntoHistory, awakenIntoHistoryRule],
   [FIRST_SLICE_ACTION_IDS.observeLongzhongRoad, optionalApproachRule('observe')],
   [FIRST_SLICE_ACTION_IDS.askWhyThirdVisit, optionalApproachRule('ask')],
+  [FIRST_SLICE_ACTION_IDS.freeApproachInteraction, freeApproachInteractionRule],
   [FIRST_SLICE_ACTION_IDS.continueToOuterOrder, continueToOuterOrderRule],
   [FIRST_SLICE_ACTION_IDS.acceptOuterOrder, acceptOuterOrderRule],
   [
     FIRST_SLICE_ACTION_IDS.confirmOrder,
     confirmZhangfeiIntentRule(FIRST_SLICE_INTENT_IDS.restateLordOrder),
+  ],
+  [
+    FIRST_SLICE_ACTION_IDS.freeZhangfeiResponse,
+    confirmZhangfeiIntentRule(FIRST_SLICE_INTENT_IDS.freeExpression),
   ],
   [
     FIRST_SLICE_ACTION_IDS.confirmGuardDuty,
@@ -429,9 +427,14 @@ export const ACT4_RULE_ENTRIES: FirstSliceRuleEntries = [
     selectDutyRule(FIRST_SLICE_GATE_DUTIES.checkHorsesAndPerimeter),
   ],
   [FIRST_SLICE_ACTION_IDS.holdPosition, selectDutyRule(FIRST_SLICE_GATE_DUTIES.holdPosition)],
+  [FIRST_SLICE_ACTION_IDS.freeDutyAction, selectDutyRule(FIRST_SLICE_GATE_DUTIES.playerDescribed)],
   [
     FIRST_SLICE_ACTION_IDS.quietCalmByHand,
     resolveIncidentRule(FIRST_SLICE_GATE_DUTIES.keepFollowersQuiet, 'incident-method.calm-by-hand'),
+  ],
+  [
+    FIRST_SLICE_ACTION_IDS.freeIncidentAction,
+    resolveIncidentRule(null, 'incident-method.player-described'),
   ],
   [
     FIRST_SLICE_ACTION_IDS.quietSplitFollowers,

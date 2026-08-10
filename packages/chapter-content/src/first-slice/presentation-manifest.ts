@@ -8,7 +8,7 @@ import {
 } from './presentation-manifest-helpers';
 
 export const FIRST_SLICE_PRESENTATION = {
-  schemaVersion: 5,
+  schemaVersion: 6,
   phases: [
     {
       phaseId: 'presentation-phase.act4.memory-awakening',
@@ -33,7 +33,7 @@ export const FIRST_SLICE_PRESENTATION = {
       ),
       page: {
         continuityId: 'continuity.act4.introduction',
-        transition: 'turn',
+        transition: 'stay',
         template: 'opening',
         progressLabel: '史页之外 · 醒来',
         media: media('wide-10-3', '新春山道上，三骑与从者正往隆中而去。'),
@@ -62,6 +62,7 @@ export const FIRST_SLICE_PRESENTATION = {
           'interaction-candidate.approach.observe-road',
           'interaction-candidate.approach.ask-why-third-visit',
           'interaction-candidate.approach.continue',
+          'interaction-candidate.approach.free-expression',
         ],
         'optional',
         true,
@@ -78,11 +79,11 @@ export const FIRST_SLICE_PRESENTATION = {
         ),
       ),
       page: {
-        continuityId: 'continuity.act4.approach',
-        transition: 'turn',
+        continuityId: 'continuity.act4.introduction',
+        transition: 'stay',
         template: 'opening',
         progressLabel: '第三顾 · 山路',
-        media: media('wide-10-3', '新春隆中山路，刘关张与从者步行前往草庐。'),
+        media: media('wide-10-3', '新春山道上，三骑与从者正往隆中而去。'),
         objective: objective('随队前往隆中', '可以观察、询问，也可以直接翻到下一页。'),
         character: noCharacter,
       },
@@ -123,7 +124,7 @@ export const FIRST_SLICE_PRESENTATION = {
         transition: 'turn',
         template: 'dialogue',
         progressLabel: '第三顾 · 外侧候命',
-        media: media('wide-10-3', '草庐外的人马与从者停在外侧，门首只留关羽、张飞。'),
+        media: null,
         objective: objective(
           '照看人马，约束声息',
           '刘备没有让你替草庐守门；你的岗位在从者与人马这一侧。',
@@ -160,6 +161,7 @@ export const FIRST_SLICE_PRESENTATION = {
           'interaction-candidate.zhangfei.remain-silent',
           'interaction-candidate.zhangfei.claim-future-origin',
           'interaction-candidate.zhangfei.ask-worth-waiting',
+          'interaction-candidate.zhangfei.free-expression',
         ],
         'required',
         true,
@@ -181,7 +183,7 @@ export const FIRST_SLICE_PRESENTATION = {
         transition: 'stay',
         template: 'dialogue',
         progressLabel: '第三顾 · 张飞问你',
-        media: media('portrait-2-3', '张飞回到外侧，仍压着替兄长不平的火气。'),
+        media: null,
         objective: objective('回应，或明确沉默', '可以直接表达，也可以说出自己的问题。'),
         character: {
           speakerId: 'zhang-fei',
@@ -211,6 +213,7 @@ export const FIRST_SLICE_PRESENTATION = {
           'interaction-candidate.duty.keep-followers-quiet',
           'interaction-candidate.duty.check-horses-perimeter',
           'interaction-candidate.duty.hold-position',
+          'interaction-candidate.duty.free-action',
         ],
         'required',
         true,
@@ -232,7 +235,7 @@ export const FIRST_SLICE_PRESENTATION = {
         transition: 'stay',
         template: 'dialogue',
         progressLabel: '第三顾 · 你准备做什么',
-        media: media('portrait-2-3', '张飞看向人马与从者，等你把话落到行动。'),
+        media: null,
         objective: objective('选一项外侧职责', '选择一项你真正准备承担的外侧职责。'),
         character: {
           speakerId: 'zhang-fei',
@@ -257,7 +260,7 @@ export const FIRST_SLICE_PRESENTATION = {
         },
       ],
       lineIds: [],
-      choiceSetIds: ['choice-set.act4.incident.quiet'],
+      choiceSetIds: ['choice-set.act4.incident.quiet', 'choice-set.act4.incident.free'],
       variantIds: ['variant.act4.incident.quiet'],
       variantSelectors: [],
       interactionWindow: window(
@@ -267,6 +270,7 @@ export const FIRST_SLICE_PRESENTATION = {
         [
           'interaction-candidate.incident.quiet-calm-by-hand',
           'interaction-candidate.incident.quiet-split-followers',
+          'interaction-candidate.incident.free-action',
         ],
         'required',
         true,
@@ -287,7 +291,7 @@ export const FIRST_SLICE_PRESENTATION = {
         transition: 'stay',
         template: 'dialogue',
         progressLabel: '第三顾 · 随从起争执',
-        media: media('inset-16-9', '外侧等候的人群起了小小争执。'),
+        media: null,
         objective: objective('让声息重新安定', '两种处理都合理，区别在你采用的方法。'),
         character: {
           speakerId: 'zhang-fei',
@@ -312,7 +316,7 @@ export const FIRST_SLICE_PRESENTATION = {
         },
       ],
       lineIds: [],
-      choiceSetIds: ['choice-set.act4.incident.perimeter'],
+      choiceSetIds: ['choice-set.act4.incident.perimeter', 'choice-set.act4.incident.free'],
       variantIds: ['variant.act4.incident.perimeter'],
       variantSelectors: [],
       interactionWindow: window(
@@ -322,6 +326,7 @@ export const FIRST_SLICE_PRESENTATION = {
         [
           'interaction-candidate.incident.lead-restless-horse',
           'interaction-candidate.incident.check-trail',
+          'interaction-candidate.incident.free-action',
         ],
         'required',
         true,
@@ -342,7 +347,7 @@ export const FIRST_SLICE_PRESENTATION = {
         transition: 'stay',
         template: 'dialogue',
         progressLabel: '第三顾 · 马匹受惊',
-        media: media('inset-16-9', '山路旁一匹马受惊，路沿湿滑。'),
+        media: null,
         objective: objective('稳住人马与通路', '可以先控马，也可以先清掉风险来源。'),
         character: {
           speakerId: 'zhang-fei',
@@ -367,7 +372,7 @@ export const FIRST_SLICE_PRESENTATION = {
         },
       ],
       lineIds: [],
-      choiceSetIds: ['choice-set.act4.incident.hold'],
+      choiceSetIds: ['choice-set.act4.incident.hold', 'choice-set.act4.incident.free'],
       variantIds: ['variant.act4.incident.hold'],
       variantSelectors: [],
       interactionWindow: window(
@@ -377,6 +382,7 @@ export const FIRST_SLICE_PRESENTATION = {
         [
           'interaction-candidate.incident.stop-curious-servant',
           'interaction-candidate.incident.reposition-silently',
+          'interaction-candidate.incident.free-action',
         ],
         'required',
         true,
@@ -397,7 +403,7 @@ export const FIRST_SLICE_PRESENTATION = {
         transition: 'stay',
         template: 'dialogue',
         progressLabel: '第三顾 · 有人越线',
-        media: media('inset-16-9', '一名从者被门内动静吸引，正要靠近。'),
+        media: null,
         objective: objective('守住外侧位置', '可以直接叫回，也可以重新安排人马。'),
         character: {
           speakerId: 'zhang-fei',
@@ -406,6 +412,55 @@ export const FIRST_SLICE_PRESENTATION = {
           observableReaction: '他的视线沿着门前界线扫过，等你自己处置。',
           relationshipText: '他在看你是否真能守住自己说过的位置。',
           knownItems: ['你选择守位不探', '一名从者正被门内动静吸引'],
+          knowledgeBoundary: null,
+        },
+      },
+    },
+    {
+      phaseId: 'presentation-phase.act4.incident-free',
+      spreadId: 'spread.act4.incident-free',
+      sceneId: 'scene.act4.gate-incident',
+      conditions: [
+        {
+          kind: 'fact_equals',
+          factId: 'fact.act4.gate-duty-action',
+          value: 'gate-duty.player-described',
+        },
+      ],
+      lineIds: [],
+      choiceSetIds: ['choice-set.act4.incident.free'],
+      variantIds: ['variant.act4.incident.free'],
+      variantSelectors: [],
+      interactionWindow: window(
+        'interaction-window.act4.incident-free',
+        ['observe', 'act'],
+        ['zhang-fei'],
+        ['interaction-candidate.incident.free-action'],
+        'required',
+        true,
+        1,
+        [],
+        idle(
+          18_000,
+          'interaction-candidate.ambient.zhangfei-watches-handling',
+          '外侧的动静没有自己消失。张飞望向你：“你起的头，你来收住。”',
+          '张飞把处置的位置留给你，没有贸然替你接手。',
+        ),
+      ),
+      page: {
+        continuityId: 'continuity.act4.cottage-outside',
+        transition: 'stay',
+        template: 'dialogue',
+        progressLabel: '第三顾 · 现场有了回应',
+        media: null,
+        objective: objective('把自己引起的变化收住', '直接说明你接下来怎么处理。'),
+        character: {
+          speakerId: 'zhang-fei',
+          surfaceIdentity: '刘备义弟、军中猛将',
+          presenceText: '张飞仍在外侧，没有抢过你刚刚主动接下的事。',
+          observableReaction: '他看了看现场，又把目光落回你身上。',
+          relationshipText: '他正看你的说法能否接得上后续行动。',
+          knownItems: ['你亲口说出的行动', '这项行动在现场引起的变化'],
           knowledgeBoundary: null,
         },
       },
