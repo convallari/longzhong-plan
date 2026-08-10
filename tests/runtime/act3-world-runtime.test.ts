@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import {
   AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+  WORLD_SAVE_CONTRACT_VERSION,
+  parseWorldSaveEnvelope,
   stableId,
   type AiWorldEvolutionRequest,
 } from '../../packages/contracts/src/index';
+import { createAct3WorldInitialState } from '../../packages/game-domain/src/index';
 import { MemoryWorldSavePort, createAct3WorldRuntime } from '../../packages/game-runtime/src/index';
 
 function responseFor(
@@ -34,6 +37,29 @@ function responseFor(
 }
 
 describe('Act3WorldRuntime persistence', () => {
+  it('lists a pre-live-AI v3 save as incompatible and refuses to load it', async () => {
+    const port = new MemoryWorldSavePort();
+    const state = createAct3WorldInitialState('world-draft-001');
+    await port.write(
+      parseWorldSaveEnvelope({
+        contractVersion: WORLD_SAVE_CONTRACT_VERSION,
+        slotId: 'slot.world.pre-live-ai',
+        contentVersion: state.contentVersion,
+        createdAtMs: 10,
+        updatedAtMs: 10,
+        state,
+      }),
+    );
+    const runtime = createAct3WorldRuntime({ savePort: port, clock: { nowMs: () => 100 } });
+
+    expect(await runtime.listSlots()).toEqual([
+      expect.objectContaining({ slotId: 'slot.world.pre-live-ai', compatible: false }),
+    ]);
+    await expect(runtime.load('slot.world.pre-live-ai')).rejects.toThrow(/incompatible/i);
+  });
+});
+
+describe('Act3WorldRuntime event persistence', () => {
   it('saves player words before AI, commits the accepted event, and restores exact history', async () => {
     const port = new MemoryWorldSavePort();
     const runtime = createAct3WorldRuntime({

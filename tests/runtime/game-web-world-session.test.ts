@@ -110,7 +110,7 @@ describe('Act3WorldSessionModel', () => {
     const { session, worldSavePort } = testSession(new AcceptingWorldAi(), false);
     await session.boot();
 
-    expect(session.getSnapshot()).toMatchObject({ phase: 'directory', aiMode: 'mock' });
+    expect(session.getSnapshot()).toMatchObject({ phase: 'directory', aiMode: 'disabled' });
     expect(await session.startNew()).toBe(false);
     expect(await worldSavePort.listSlots()).toEqual([]);
     expect(session.getSnapshot().message).toMatch(/真实 AI|真实AI/u);
@@ -136,6 +136,24 @@ describe('Act3WorldSessionModel', () => {
         .getSnapshot()
         .view?.relationships.find((relationship) => relationship.characterId === 'liu-bei'),
     ).toMatchObject({ trust: 56, recentEvidence: [{ delta: 1 }] });
+  });
+
+  it('commits one explicitly addressed reply after the player event in strict revision order', async () => {
+    const { session } = testSession();
+    await session.boot();
+    await session.startNew();
+
+    expect(await session.submit('张将军，我想先听听你为何不信卧龙之名。')).toBe(true);
+
+    expect(
+      session
+        .getSnapshot()
+        .view?.events.slice(-2)
+        .map((event) => ({ revision: event.revision, actorId: event.actorId })),
+    ).toEqual([
+      { revision: 1, actorId: 'player' },
+      { revision: 2, actorId: 'zhang-fei' },
+    ]);
   });
 
   it('freezes background world scheduling while the game is paused or in the directory', async () => {

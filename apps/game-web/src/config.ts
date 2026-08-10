@@ -19,12 +19,7 @@ export function createGameWebConfig(
     debugEnabled: environment === 'development',
     telemetryEnabled: false,
     saveNamespace: `longzhong:${environment}:game-web`,
-    ai:
-      gatewayUrl === null
-        ? {
-            mode: environment === 'development' || environment === 'preview' ? 'mock' : 'disabled',
-          }
-        : { mode: 'live', gatewayUrl },
+    ai: gatewayUrl === null ? { mode: 'disabled' } : { mode: 'live', gatewayUrl },
     community: { enabled: false },
   });
 }

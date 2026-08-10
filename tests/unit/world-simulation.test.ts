@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   AI_WORLD_EVOLUTION_CONTRACT_VERSION,
   parseAiWorldEvolutionResponse,
+  parseWorldState,
   type WorldState,
 } from '../../packages/contracts/src/index';
 import {
@@ -75,6 +76,14 @@ describe('world simulation clock', () => {
     });
     expect(state.sceneId).toBe('scene.act3.prepare-first-visit');
   });
+
+  it('does not let every due companion take an unsolicited autonomous turn', () => {
+    let state = advanceWorldClock(createAct3WorldInitialState(), 3_000);
+    state = applyAction(state, 'liu-bei', 'world-action.act3.observe-situation');
+    state = advanceWorldClock(state, 32_000);
+
+    expect(nextAct3WorldOpportunity(state)).toBeNull();
+  });
 });
 
 describe('world player event reducer', () => {
@@ -91,6 +100,26 @@ describe('world player event reducer', () => {
       publicText: '我先核对礼物与道路，不必急着赶路。',
     });
     expect(next.sceneId).toBe(state.sceneId);
+  });
+
+  it('routes an explicit address to Zhang Fei instead of the default scene lead', () => {
+    const initial = createAct3WorldInitialState();
+    const pressured = parseWorldState({
+      ...initial,
+      attractors: initial.attractors.map((attractor, index) =>
+        index === 0 ? { ...attractor, status: 'bridging', pressure: 100 } : attractor,
+      ),
+    });
+    const state = recordPlayerWorldInput(
+      pressured,
+      'command.world.player.address-zhang',
+      '张将军，我想先问你为何觉得这趟求访不值。',
+    );
+
+    expect(nextAct3WorldOpportunity(state)).toMatchObject({
+      actorId: 'zhang-fei',
+      reason: 'player_input',
+    });
   });
 });
 

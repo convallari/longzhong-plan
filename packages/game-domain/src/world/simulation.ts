@@ -113,8 +113,61 @@ function prerequisitesSatisfied(state: WorldState, attractorId: string): boolean
   );
 }
 
+const CHARACTER_ADDRESS_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  'liu-bei': ['刘备', '刘使君', '主公'],
+  'guan-yu': ['关羽', '关云长', '云长', '关将军'],
+  'zhang-fei': ['张飞', '张翼德', '翼德', '张将军', '三将军'],
+  'zhuge-jun': ['诸葛均', '诸葛先生'],
+};
+
+function currentAttractorOwner(state: WorldState): WorldCharacterState | undefined {
+  const next = state.attractors.find((item) => item.status !== 'satisfied');
+  const definition = ACT3_HISTORY_ATTRACTORS.find((item) => item.attractorId === next?.attractorId);
+  return state.characterStates.find(
+    (character) =>
+      character.characterId === definition?.ownerCharacterId &&
+      character.present &&
+      character.locationId === state.playerState.locationId,
+  );
+}
+
+function firstAliasIndex(text: string, aliases: readonly string[]): number {
+  const indexes = aliases.map((alias) => text.indexOf(alias)).filter((index) => index >= 0);
+  return indexes.length === 0 ? Number.POSITIVE_INFINITY : Math.min(...indexes);
+}
+
+function explicitlyAddressedCharacter(
+  state: WorldState,
+  event: WorldState['eventLog'][number],
+): WorldCharacterState | undefined {
+  return state.characterStates
+    .filter(
+      (character) =>
+        character.present &&
+        character.locationId === state.playerState.locationId &&
+        event.audienceCharacterIds.includes(character.characterId),
+    )
+    .map((character) => ({
+      character,
+      mentionIndex: firstAliasIndex(
+        event.publicText,
+        CHARACTER_ADDRESS_ALIASES[character.characterId] ?? [],
+      ),
+    }))
+    .filter((candidate) => Number.isFinite(candidate.mentionIndex) && candidate.mentionIndex >= 0)
+    .sort((left, right) => left.mentionIndex - right.mentionIndex)[0]?.character;
+}
+
 export function nextAct3WorldOpportunity(state: WorldState): WorldOpportunity | null {
   if (state.paused) return null;
+  const latestPlayerEvent = state.eventLog.at(-1);
+  if (latestPlayerEvent?.actorId === 'player') {
+    const actor =
+      explicitlyAddressedCharacter(state, latestPlayerEvent) ?? currentAttractorOwner(state);
+    if (actor !== undefined) {
+      return { actorId: actor.characterId, reason: 'player_input', attractorId: null };
+    }
+  }
   const pressured = state.attractors.find(
     (item) => item.status === 'bridging' && prerequisitesSatisfied(state, item.attractorId),
   );
@@ -133,20 +186,10 @@ export function nextAct3WorldOpportunity(state: WorldState): WorldOpportunity | 
       };
     }
   }
-  const latestPlayerEvent = state.eventLog.at(-1);
-  if (latestPlayerEvent?.actorId === 'player') {
-    const actor = state.characterStates.find(
-      (character) =>
-        character.present &&
-        character.locationId === state.playerState.locationId &&
-        latestPlayerEvent.audienceCharacterIds.includes(character.characterId),
-    );
-    if (actor !== undefined) {
-      return { actorId: actor.characterId, reason: 'player_input', attractorId: null };
-    }
-  }
+  const sceneLead = currentAttractorOwner(state);
   const due = state.characterStates
     .filter((character) => character.present && character.nextDecisionAtMs === 0)
+    .filter((character) => character.characterId === sceneLead?.characterId)
     .sort((left, right) => {
       const depth = { core: 0, supporting: 1, transient: 2 } as const;
       return (

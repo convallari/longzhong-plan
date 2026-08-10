@@ -10,7 +10,7 @@ function developmentConfig(): Record<string, unknown> {
     debugEnabled: true,
     telemetryEnabled: false,
     saveNamespace: 'longzhong:development:v1',
-    ai: { mode: 'mock' },
+    ai: { mode: 'disabled' },
     community: { enabled: false },
   };
 }
@@ -28,7 +28,7 @@ describe('application environment config', () => {
   it('accepts isolated development config', () => {
     const config = parseAppConfig(developmentConfig());
     expect(config.environment).toBe('development');
-    expect(config.ai.mode).toBe('mock');
+    expect(config.ai.mode).toBe('disabled');
   });
 
   it('rejects debug capabilities in production', () => {

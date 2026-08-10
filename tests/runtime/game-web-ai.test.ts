@@ -1,40 +1,23 @@
 import { describe, expect, it } from 'vitest';
 
 import { HttpAiPort } from '../../apps/game-web/src/ai/http-ai-port';
-import { MockAiPort } from '../../apps/game-web/src/ai/mock-ai-port';
 import { GameWebController } from '../../apps/game-web/src/controller';
 import {
   AI_DIALOGUE_CONTRACT_VERSION,
   AI_INTERACTION_CONTRACT_VERSION,
   parseAiDialogueRequest,
-  parseAiInteractionCandidateRequest,
+  parseAiDialogueResponse,
+  parseAiInteractionCandidateResponse,
   stableId,
+  type AiDialogueRequest,
+  type AiDialogueStreamEvent,
+  type AiInteractionCandidateRequest,
+  type AiInteractionCandidateResponse,
+  type AiPort,
 } from '../../packages/contracts/src/index';
 import { FIRST_SLICE_ACTION_IDS } from '../../packages/game-domain/src/index';
 import { MemorySavePort } from '../../packages/game-runtime/src/index';
 import { TEST_AI_SPEAKER_CONTEXT } from '../ai-fixtures';
-
-function interactionRequest() {
-  return parseAiInteractionCandidateRequest({
-    contractVersion: AI_INTERACTION_CONTRACT_VERSION,
-    requestId: 'request.web-ai.interaction',
-    chapterId: 'longzhong',
-    actId: 'act.longzhong.third-visit',
-    sceneId: 'scene.act4.zhangfei-question',
-    speakerId: 'zhang-fei',
-    playerText: '我像是从后世来的。',
-    allowedCandidates: [
-      {
-        candidateId: 'interaction-candidate.zhangfei.claim-future-origin',
-        kind: 'expression',
-        label: '坦言来自后世',
-        description: '说出未经证明的来历。',
-      },
-    ],
-    visibleFacts: [],
-    speakerContext: TEST_AI_SPEAKER_CONTEXT,
-  });
-}
 
 function dialogueRequest() {
   return parseAiDialogueRequest({
@@ -76,46 +59,58 @@ function ndjsonRecords(request: ReturnType<typeof dialogueRequest>, finalText: s
   ];
 }
 
-describe('game-web AI adapters', () => {
-  it('uses a deterministic mock without expanding the current whitelist', async () => {
-    const port = new MockAiPort();
-    const request = interactionRequest();
-    const response = await port.classifyInteraction(request);
-    expect(response).toEqual({
-      contractVersion: 3,
+class ScriptedTestAiPort implements AiPort {
+  classifyInteraction(
+    request: AiInteractionCandidateRequest,
+  ): Promise<AiInteractionCandidateResponse> {
+    const selected = request.allowedCandidates.find(
+      (candidate) => candidate.candidateId === 'interaction-candidate.zhangfei.claim-future-origin',
+    );
+    return Promise.resolve(
+      parseAiInteractionCandidateResponse({
+        contractVersion: AI_INTERACTION_CONTRACT_VERSION,
+        requestId: request.requestId,
+        candidateId: selected?.candidateId ?? null,
+        confidence: selected === undefined ? 'low' : 'high',
+      }),
+    );
+  }
+
+  async *streamDialogue(request: AiDialogueRequest): AsyncIterable<AiDialogueStreamEvent> {
+    const text = '俺只记下这句话；有没有根据，还要看后来真正发生的事。';
+    const response = parseAiDialogueResponse({
+      contractVersion: AI_DIALOGUE_CONTRACT_VERSION,
       requestId: request.requestId,
-      candidateId: 'interaction-candidate.zhangfei.claim-future-origin',
-      confidence: 'high',
+      line: {
+        speakerId: request.speakerId,
+        text,
+        emotion: 'firm',
+        citedFactIds: [],
+      },
+      observableReaction: '张飞看了你一眼，没有替这句话补上任何事实。',
+      transitionText: null,
     });
-    const events = [];
-    for await (const event of port.streamDialogue(dialogueRequest())) events.push(event);
-    expect(events.map((event) => event.type)).toEqual(['start', 'text_delta', 'complete']);
-  });
+    yield {
+      contractVersion: AI_DIALOGUE_CONTRACT_VERSION,
+      type: 'start',
+      requestId: request.requestId,
+    };
+    yield {
+      contractVersion: AI_DIALOGUE_CONTRACT_VERSION,
+      type: 'text_delta',
+      requestId: request.requestId,
+      text,
+    };
+    yield {
+      contractVersion: AI_DIALOGUE_CONTRACT_VERSION,
+      type: 'complete',
+      requestId: request.requestId,
+      response,
+    };
+  }
+}
 
-  it('lets the offline response acknowledge a resolved incident instead of asking for action again', async () => {
-    const request = parseAiDialogueRequest({
-      ...dialogueRequest(),
-      requestId: 'request.web-ai.completed-incident',
-      sceneId: 'scene.act4.gate-incident',
-      candidateId: 'interaction-candidate.incident.free-action',
-      visibleFacts: [
-        {
-          key: 'fact.act4.gate-duty-completed',
-          value: true,
-          disclosure: 'confirmed_result',
-          statement: '这名亲卫已经完成自己选择的外侧职责。',
-        },
-      ],
-    });
-    const events = [];
-    for await (const event of new MockAiPort().streamDialogue(request)) events.push(event);
-    const completed = events.at(-1);
-    expect(completed?.type).toBe('complete');
-    if (completed?.type !== 'complete') throw new Error('missing completed mock response');
-    expect(completed.response.line.text).toContain('已经收住');
-    expect(completed.response.transitionText).not.toContain('等你把话落到行动');
-  });
-
+describe('game-web AI adapters', () => {
   it('strictly validates an NDJSON stream before publishing completion', async () => {
     const request = dialogueRequest();
     const records = ndjsonRecords(request, '俺只记下这个怪说法，眼下还没有真凭据。');
@@ -173,7 +168,7 @@ describe('game-web free interaction ordering', () => {
       { nowMs: () => 1_786_000_000_000 + command },
       () => stableId.command(`command.web-ai.${++command}`),
       () => stableId.request(`request.web-ai.${++request}`),
-      new MockAiPort(),
+      new ScriptedTestAiPort(),
     );
     const question = await reachQuestion(controller);
     const candidate = await controller.classifyDraft('我像是从后世来的。');

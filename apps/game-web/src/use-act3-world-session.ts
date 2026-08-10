@@ -23,7 +23,7 @@ function safeWorldErrorMessage(error: unknown): string {
 }
 
 const LIVE_AI_REQUIRED_MESSAGE =
-  '第三幕世界模拟必须连接真实 AI 网关。当前不会用 Mock 剧情代替，也不会创建或载入世界记录。';
+  '第三幕世界模拟必须连接真实 AI 网关。当前不会用模板剧情代替，也不会创建或载入世界记录。';
 
 export class Act3WorldSessionModel {
   private resources: GameWebResources | null = null;

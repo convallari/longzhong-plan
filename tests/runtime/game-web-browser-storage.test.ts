@@ -277,7 +277,7 @@ describe('game-web environment configuration', () => {
     expect(createGameWebConfig('preview')).toMatchObject({
       environment: 'preview',
       saveNamespace: 'longzhong:preview:game-web',
-      ai: { mode: 'mock' },
+      ai: { mode: 'disabled' },
       community: { enabled: false },
     });
   });

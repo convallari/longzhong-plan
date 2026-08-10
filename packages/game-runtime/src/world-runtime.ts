@@ -162,6 +162,7 @@ export class Act3WorldRuntime {
           slotId,
           updatedAtMs: envelope.updatedAtMs,
           sceneId: envelope.state.sceneId,
+          compatible: envelope.contentVersion === ACT3_WORLD_CONTENT_VERSION,
           paused: envelope.state.paused,
           completed: envelope.state.facts['fact.act3.third-visit-decided'] === true,
         } satisfies Act3WorldSaveSlotSummary;

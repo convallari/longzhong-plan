@@ -198,7 +198,7 @@ function SystemDrawer({
       <p>
         {session.aiMode === 'live'
           ? '当前连接真实 AI。人物会提出对白和可观察行动；只有通过在场、知识、能力与历史边界校验后，事件才会进入记录。'
-          : '当前没有连接真实 AI。第三幕不会用 Mock 剧情代替，因此不能开始或载入世界记录。'}
+          : '当前没有连接真实 AI。第三幕不会用模板剧情代替，因此不能开始或载入世界记录。'}
       </p>
       <div className="modal-actions">
         <button className="text-button" type="button" onClick={onClose}>

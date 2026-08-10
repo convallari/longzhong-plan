@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { createGameWebConfig } from '../../apps/game-web/src/config';
 import { GameWebController } from '../../apps/game-web/src/controller';
-import { MockAiPort } from '../../apps/game-web/src/ai/mock-ai-port';
 import { GameWebSessionModel } from '../../apps/game-web/src/use-game-web-session';
 import {
   AI_DIALOGUE_CONTRACT_VERSION,
@@ -37,7 +36,7 @@ function testSession(aiPort: AiPort) {
     aiPort,
   );
   const resources = {
-    config: createGameWebConfig('preview'),
+    config: createGameWebConfig('preview', 'https://gateway.example.invalid'),
     controller,
     close: async () => undefined,
   };
@@ -149,7 +148,9 @@ async function reachZhangfeiQuestion(session: GameWebSessionModel): Promise<void
 
 describe('game-web AI session cancellation', () => {
   it('lets the NPC react to silence without choosing, advancing, or rewriting the save', async () => {
-    const { savePort, session } = testSession(new MockAiPort());
+    const port = new DeferredDialoguePort();
+    port.release();
+    const { savePort, session } = testSession(port);
     await reachZhangfeiQuestion(session);
     const slotId = (await savePort.listSlots())[0]!;
     const before = await savePort.read(slotId);

@@ -10,6 +10,7 @@ export interface Act3WorldSaveSlotSummary {
   readonly slotId: SaveSlotId;
   readonly updatedAtMs: number;
   readonly sceneId: SceneId;
+  readonly compatible: boolean;
   readonly paused: boolean;
   readonly completed: boolean;
 }

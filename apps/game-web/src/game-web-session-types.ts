@@ -40,7 +40,7 @@ export interface GameWebSessionSnapshot {
   readonly message: string | null;
   readonly retryAvailable: boolean;
   readonly aiCapability: 'available' | 'disabled';
-  readonly aiMode: 'live' | 'mock' | 'disabled';
+  readonly aiMode: 'live' | 'disabled';
   readonly aiInteraction: GameWebAiInteraction;
   readonly transcript: readonly GameWebTranscriptEntry[];
 }

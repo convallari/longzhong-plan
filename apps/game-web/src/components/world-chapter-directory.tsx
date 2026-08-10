@@ -15,6 +15,40 @@ interface WorldChapterDirectoryProps {
   readonly onDelete: (slotId: SaveSlotId) => void;
 }
 
+function UnavailableSlotCard({
+  slotId,
+  eyebrow,
+  title,
+  description,
+  busy,
+  onDelete,
+}: {
+  readonly slotId: SaveSlotId;
+  readonly eyebrow: string;
+  readonly title: string;
+  readonly description: string;
+  readonly busy: boolean;
+  readonly onDelete: (slotId: SaveSlotId) => void;
+}) {
+  return (
+    <article className="slot-card slot-card--unavailable">
+      <div>
+        <p className="eyebrow">{eyebrow}</p>
+        <h3>{title}</h3>
+        <p>{description}</p>
+      </div>
+      <button
+        className="text-button danger-text"
+        type="button"
+        disabled={busy}
+        onClick={() => onDelete(slotId)}
+      >
+        删除旧记录
+      </button>
+    </article>
+  );
+}
+
 function WorldSlotCard({
   slot,
   busy,
@@ -32,21 +66,26 @@ function WorldSlotCard({
 }) {
   if (slot.kind === 'legacy') {
     return (
-      <article className="slot-card slot-card--unavailable">
-        <div>
-          <p className="eyebrow">旧试玩记录</p>
-          <h3>draft-005 · 不迁移</h3>
-          <p>它属于旧固定流程，不会被伪装成你在新世界中的经历。</p>
-        </div>
-        <button
-          className="text-button danger-text"
-          type="button"
-          disabled={busy}
-          onClick={() => onDelete(slot.slotId)}
-        >
-          删除旧记录
-        </button>
-      </article>
+      <UnavailableSlotCard
+        slotId={slot.slotId}
+        eyebrow="旧试玩记录"
+        title="draft-005 · 不迁移"
+        description="它属于旧固定流程，不会被伪装成你在新世界中的经历。"
+        busy={busy}
+        onDelete={onDelete}
+      />
+    );
+  }
+  if (!slot.compatible) {
+    return (
+      <UnavailableSlotCard
+        slotId={slot.slotId}
+        eyebrow="旧世界模拟记录"
+        title="旧模板时期记录 · 不迁移"
+        description="其中可能含有固定回复和抢跑事件，不会继续混入真实 AI 世界。"
+        busy={busy}
+        onDelete={onDelete}
+      />
     );
   }
   return (
@@ -123,7 +162,7 @@ export function WorldChapterDirectory({
   onDelete,
 }: WorldChapterDirectoryProps) {
   const saveListHeading = useRef<HTMLHeadingElement>(null);
-  const preferredSlot = slots.find((slot) => slot.kind === 'world-v3')?.slotId;
+  const preferredSlot = slots.find((slot) => slot.kind === 'world-v3' && slot.compatible)?.slotId;
   useEffect(() => {
     if (focusSaveListVersion > 0) saveListHeading.current?.focus();
   }, [focusSaveListVersion]);

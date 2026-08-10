@@ -21,7 +21,7 @@ export interface Act3WorldSessionSnapshot {
   readonly view: Act3WorldRuntimeView | null;
   readonly busy: boolean;
   readonly message: string | null;
-  readonly aiMode: 'live' | 'mock' | 'disabled';
+  readonly aiMode: 'live' | 'disabled';
 }
 
 export const INITIAL_ACT3_WORLD_SESSION_SNAPSHOT: Act3WorldSessionSnapshot = {

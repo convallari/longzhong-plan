@@ -178,7 +178,7 @@ function act3Characters() {
   return [...coreCharacters(), ...localCharacters()];
 }
 
-export const ACT3_WORLD_CONTENT_VERSION = 'world-draft-001';
+export const ACT3_WORLD_CONTENT_VERSION = 'world-live-ai-001';
 
 export function createAct3WorldInitialState(
   contentVersion = ACT3_WORLD_CONTENT_VERSION,

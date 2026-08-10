@@ -9,7 +9,7 @@ import {
 
 export const APP_CONFIG_SCHEMA_VERSION = 1 as const;
 export const APP_ENVIRONMENTS = ['development', 'test', 'preview', 'production'] as const;
-export const AI_MODES = ['disabled', 'mock', 'live'] as const;
+export const AI_MODES = ['disabled', 'live'] as const;
 
 export type AppEnvironment = (typeof APP_ENVIRONMENTS)[number];
 export type AiMode = (typeof AI_MODES)[number];
