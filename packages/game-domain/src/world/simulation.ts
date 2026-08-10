@@ -7,7 +7,6 @@ import {
   type AiWorldAllowedAction,
   type AiWorldEvolutionRequest,
   type CharacterId,
-  type HistoryAttractorProgress,
   type WorldCharacterState,
   type WorldPauseReason,
   type WorldState,
@@ -33,32 +32,6 @@ const PERSONA: Readonly<Record<string, string>> = {
   'longzhong-farmer': '按亲眼所见说话，关心田亩与生活，不迎合外来权贵。',
 };
 
-function progressAtTime(
-  progress: HistoryAttractorProgress,
-  simulationTimeMs: number,
-): HistoryAttractorProgress {
-  if (progress.status === 'satisfied') return progress;
-  const definition = ACT3_HISTORY_ATTRACTORS.find(
-    (candidate) => candidate.attractorId === progress.attractorId,
-  );
-  if (definition === undefined) return progress;
-  const pressure =
-    simulationTimeMs <= definition.targetTimeMs
-      ? 0
-      : simulationTimeMs >= definition.latestTimeMs
-        ? 100
-        : Math.round(
-            ((simulationTimeMs - definition.targetTimeMs) /
-              (definition.latestTimeMs - definition.targetTimeMs)) *
-              100,
-          );
-  return {
-    ...progress,
-    pressure,
-    status: pressure === 100 ? 'bridging' : 'pending',
-  };
-}
-
 export function pauseWorld(state: WorldState, reason: WorldPauseReason): WorldState {
   if (state.paused && state.pauseReason === reason) return state;
   return parseWorldState({ ...state, paused: true, pauseReason: reason });
@@ -74,11 +47,12 @@ export function advanceWorldClock(state: WorldState, elapsedMs: number): WorldSt
     throw new RangeError('World clock elapsedMs must be a non-negative integer');
   }
   if (state.paused || elapsedMs === 0) return state;
-  const simulationTimeMs = state.simulationTimeMs + elapsedMs;
   return parseWorldState({
     ...state,
-    simulationTimeMs,
-    attractors: state.attractors.map((item) => progressAtTime(item, simulationTimeMs)),
+    characterStates: state.characterStates.map((character) => ({
+      ...character,
+      nextDecisionAtMs: Math.max(0, character.nextDecisionAtMs - elapsedMs),
+    })),
   });
 }
 
@@ -172,9 +146,7 @@ export function nextAct3WorldOpportunity(state: WorldState): WorldOpportunity | 
     }
   }
   const due = state.characterStates
-    .filter(
-      (character) => character.present && character.nextDecisionAtMs <= state.simulationTimeMs,
-    )
+    .filter((character) => character.present && character.nextDecisionAtMs === 0)
     .sort((left, right) => {
       const depth = { core: 0, supporting: 1, transient: 2 } as const;
       return (

@@ -235,7 +235,6 @@ function updateCharactersAfterProposal(
   response: AiWorldEvolutionResponse,
   eventId: ReturnType<typeof stableId.domainEvent>,
   revision: number,
-  occurredAtMs: number,
 ) {
   const trust = updateTrust(actor, response, eventId, revision);
   return characters.map((character) => {
@@ -256,7 +255,7 @@ function updateCharactersAfterProposal(
       goals: response.goalUpdate === null ? character.goals : [response.goalUpdate],
       emotionalState: response.emotionalState,
       memoryEventIds: [...character.memoryEventIds, eventId],
-      nextDecisionAtMs: occurredAtMs + Math.max(response.nextDecisionInMs, 45_000),
+      nextDecisionAtMs: Math.max(response.nextDecisionInMs, 45_000),
     };
   });
 }
@@ -303,7 +302,6 @@ export function applyAct3WorldProposal(
     response,
     eventId,
     revision,
-    occurredAtMs,
   );
   const hard = applyHardAction({ ...state, facts: moved.facts }, response.actionTag, eventId);
   return parseWorldState({

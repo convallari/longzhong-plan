@@ -22,6 +22,9 @@ function safeWorldErrorMessage(error: unknown): string {
   return '世界推演没有通过校验，已停在最后一个有效现场。请重试或返回目录。';
 }
 
+const LIVE_AI_REQUIRED_MESSAGE =
+  '第三幕世界模拟必须连接真实 AI 网关。当前不会用 Mock 剧情代替，也不会创建或载入世界记录。';
+
 export class Act3WorldSessionModel {
   private resources: GameWebResources | null = null;
   private snapshot: Act3WorldSessionSnapshot = INITIAL_ACT3_WORLD_SESSION_SNAPSHOT;
@@ -99,7 +102,7 @@ export class Act3WorldSessionModel {
         slots,
         view: null,
         busy: false,
-        message: null,
+        message: result.resources.config.ai.mode === 'live' ? null : LIVE_AI_REQUIRED_MESSAGE,
         aiMode: result.resources.config.ai.mode,
       });
     } catch (error) {
@@ -118,6 +121,10 @@ export class Act3WorldSessionModel {
 
   readonly startNew = async (): Promise<boolean> => {
     if (this.resources === null || this.snapshot.busy) return false;
+    if (this.resources.config.ai.mode !== 'live') {
+      this.update({ message: LIVE_AI_REQUIRED_MESSAGE });
+      return false;
+    }
     this.update({ busy: true, message: null });
     try {
       const view = await this.controller().startNew(createBrowserWorldSlotId(Date.now()));
@@ -132,6 +139,10 @@ export class Act3WorldSessionModel {
 
   readonly load = async (slotId: SaveSlotId): Promise<boolean> => {
     if (this.resources === null || this.snapshot.busy) return false;
+    if (this.resources.config.ai.mode !== 'live') {
+      this.update({ message: LIVE_AI_REQUIRED_MESSAGE });
+      return false;
+    }
     this.update({ busy: true, message: null });
     try {
       const view = await this.controller().load(slotId);

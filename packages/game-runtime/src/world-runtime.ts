@@ -56,7 +56,6 @@ export function projectAct3WorldView(state: WorldState): Act3WorldRuntimeView {
     contentVersion: state.contentVersion,
     sceneId: state.sceneId,
     revision: state.revision,
-    simulationTimeMs: state.simulationTimeMs,
     paused: state.paused,
     pauseReason: state.pauseReason,
     location: {

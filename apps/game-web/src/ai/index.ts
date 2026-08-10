@@ -16,7 +16,6 @@ export function createBrowserWorldAiPort(
   config: AppConfig,
   fetcher: typeof fetch = fetch,
 ): WorldAiPort {
-  if (config.ai.mode === 'mock') return new MockAiPort();
   if (config.ai.mode === 'live') return new HttpAiPort(config.ai.gatewayUrl!, fetcher);
   return new DisabledAiPort();
 }

@@ -40,7 +40,6 @@ export interface Act3WorldRuntimeView {
   readonly contentVersion: string;
   readonly sceneId: SceneId;
   readonly revision: number;
-  readonly simulationTimeMs: number;
   readonly paused: boolean;
   readonly pauseReason: WorldPauseReason | null;
   readonly location: {

@@ -100,6 +100,7 @@ export interface WorldState {
   readonly actId: ActId;
   readonly sceneId: SceneId;
   readonly revision: number;
+  /** Narrative time advanced by accepted events; it is not a wall-clock display value. */
   readonly simulationTimeMs: number;
   readonly paused: boolean;
   readonly pauseReason: WorldPauseReason | null;

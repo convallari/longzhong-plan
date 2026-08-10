@@ -9,6 +9,7 @@ interface WorldChapterDirectoryProps {
   readonly busy: boolean;
   readonly message: string | null;
   readonly focusSaveListVersion: number;
+  readonly liveAiAvailable: boolean;
   readonly onStart: () => void;
   readonly onLoad: (slotId: SaveSlotId) => void;
   readonly onDelete: (slotId: SaveSlotId) => void;
@@ -17,12 +18,14 @@ interface WorldChapterDirectoryProps {
 function WorldSlotCard({
   slot,
   busy,
+  liveAiAvailable,
   primary,
   onLoad,
   onDelete,
 }: {
   readonly slot: Act3WorldDirectorySlot;
   readonly busy: boolean;
+  readonly liveAiAvailable: boolean;
   readonly primary: boolean;
   readonly onLoad: (slotId: SaveSlotId) => void;
   readonly onDelete: (slotId: SaveSlotId) => void;
@@ -60,7 +63,7 @@ function WorldSlotCard({
         <button
           className={primary ? 'primary-button' : 'secondary-button'}
           type="button"
-          disabled={busy}
+          disabled={busy || !liveAiAvailable}
           onClick={() => onLoad(slot.slotId)}
         >
           继续此处
@@ -81,12 +84,14 @@ function WorldSlotCard({
 function DirectorySlotList({
   slots,
   busy,
+  liveAiAvailable,
   preferredSlot,
   onLoad,
   onDelete,
 }: {
   readonly slots: readonly Act3WorldDirectorySlot[];
   readonly busy: boolean;
+  readonly liveAiAvailable: boolean;
   readonly preferredSlot: SaveSlotId | undefined;
   readonly onLoad: (slotId: SaveSlotId) => void;
   readonly onDelete: (slotId: SaveSlotId) => void;
@@ -99,6 +104,7 @@ function DirectorySlotList({
       key={`${slot.kind}.${slot.slotId}`}
       slot={slot}
       busy={busy}
+      liveAiAvailable={liveAiAvailable}
       primary={slot.slotId === preferredSlot}
       onLoad={onLoad}
       onDelete={onDelete}
@@ -111,6 +117,7 @@ export function WorldChapterDirectory({
   busy,
   message,
   focusSaveListVersion,
+  liveAiAvailable,
   onStart,
   onLoad,
   onDelete,
@@ -160,6 +167,7 @@ export function WorldChapterDirectory({
             <DirectorySlotList
               slots={slots}
               busy={busy}
+              liveAiAvailable={liveAiAvailable}
               preferredSlot={preferredSlot}
               onLoad={onLoad}
               onDelete={onDelete}
@@ -170,10 +178,10 @@ export function WorldChapterDirectory({
           <button
             className={`${preferredSlot === undefined ? 'primary-button' : 'secondary-button'} start-button`}
             type="button"
-            disabled={busy}
+            disabled={busy || !liveAiAvailable}
             onClick={onStart}
           >
-            {busy ? '正在进入现场…' : '从荐贤后的准备开始'}
+            {busy ? '正在进入现场…' : liveAiAvailable ? '从荐贤后的准备开始' : '连接真实 AI 后开始'}
           </button>
         </div>
       </section>

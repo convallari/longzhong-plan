@@ -3,16 +3,9 @@ import type { Act3WorldRuntimeView } from '@longzhong/game-runtime';
 
 import { BookDecorations } from './book-frame';
 
-function formatWorldTime(timeMs: number): string {
-  const totalSeconds = Math.floor(timeMs / 1_000);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-}
-
 function pauseMessage(view: Act3WorldRuntimeView): string {
   if (!view.paused) return '';
-  if (view.pauseReason === 'player') return '世界已由你暂停。现场、时钟和人物决定都不会继续。';
+  if (view.pauseReason === 'player') return '游戏已暂停。剧情现场和后台世界推进都已冻结。';
   if (view.pauseReason === 'ai_failure') {
     return '推演连续失败，世界已停在最后一个有效状态。你的原话仍在记录中。';
   }
@@ -30,16 +23,11 @@ function WorldHeader({
   readonly onResume: () => void;
   readonly onOpenSystem: () => void;
 }) {
-  const time = formatWorldTime(view.simulationTimeMs);
   return (
     <header className="world-scene-header">
       <div>
         <p className="eyebrow">第三幕 · 两顾空山</p>
         <h1 id="worldSceneTitle">{view.location.label}</h1>
-      </div>
-      <div className="world-clock" aria-label={`现场时间 ${time}`}>
-        <span>现场时间</span>
-        <strong>{time}</strong>
       </div>
       <button className="text-button" type="button" onClick={onOpenSystem}>
         系统
@@ -49,7 +37,7 @@ function WorldHeader({
         type="button"
         onClick={view.paused ? onResume : onPause}
       >
-        {view.paused ? '恢复现场' : '暂停世界'}
+        {view.paused ? '继续游戏' : '暂停游戏'}
       </button>
     </header>
   );

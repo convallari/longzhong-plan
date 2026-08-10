@@ -82,12 +82,18 @@ describe('Act3WorldRuntime persistence', () => {
   it('does not add offline elapsed time on load and supports explicit pause/resume', async () => {
     const port = new MemoryWorldSavePort();
     const runtime = createAct3WorldRuntime({ savePort: port, clock: { nowMs: () => 100 } });
-    await runtime.startNew('slot.world.pause');
+    const slotId = stableId.saveSlot('slot.world.pause');
+    await runtime.startNew(slotId);
     await runtime.tick(3_000, 'request.world.pause.tick');
     await runtime.pause();
-    const before = runtime.snapshot().simulationTimeMs;
+    const before = (await port.read(slotId))!.state;
     const restored = createAct3WorldRuntime({ savePort: port, clock: { nowMs: () => 999_999 } });
-    expect((await restored.load('slot.world.pause')).simulationTimeMs).toBe(before);
+    await restored.load(slotId);
+    const after = (await port.read(slotId))!.state;
+    expect(after.simulationTimeMs).toBe(before.simulationTimeMs);
+    expect(after.characterStates.map((character) => character.nextDecisionAtMs)).toEqual(
+      before.characterStates.map((character) => character.nextDecisionAtMs),
+    );
     await restored.resume();
     expect(restored.snapshot().paused).toBe(false);
   });

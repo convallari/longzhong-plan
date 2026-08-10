@@ -13,6 +13,7 @@ describe('WorldState v3', () => {
     const state = createAct3WorldInitialState('world-draft-001');
     expect(parseWorldState(JSON.parse(JSON.stringify(state)))).toEqual(state);
     expect(state.schemaVersion).toBe(WORLD_STATE_SCHEMA_VERSION);
+    expect(state.simulationTimeMs).toBe(0);
     expect(state.characterStates.every((character) => character.trustToPlayer >= 0)).toBe(true);
   });
 

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { MockAiPort } from '../../apps/game-web/src/ai/mock-ai-port';
 import { createGameWebConfig } from '../../apps/game-web/src/config';
 import { Act3WorldController, GameWebController } from '../../apps/game-web/src/controller';
 import { Act3WorldSessionModel } from '../../apps/game-web/src/use-act3-world-session';
@@ -22,14 +21,45 @@ function testWindow(): Window {
   } as unknown as Window;
 }
 
-function testSession(worldAi: WorldAiPort = new MockAiPort()) {
+class AcceptingWorldAi implements WorldAiPort {
+  evolveWorld(request: AiWorldEvolutionRequest): Promise<AiWorldEvolutionResponse> {
+    const action =
+      request.allowedActions.find(
+        (candidate) => candidate.actionTag === 'world-action.act3.respond-to-player',
+      ) ?? request.allowedActions[0]!;
+    return Promise.resolve({
+      contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+      requestId: request.requestId,
+      basedOnRevision: request.worldRevision,
+      actionTag: action.actionTag,
+      publicText:
+        request.playerInput === undefined
+          ? '人物继续观察眼前现场。'
+          : `我听见了：${request.playerInput}`,
+      observableAction: '人物只依据自己知道的事作出可观察回应。',
+      addressedCharacterIds: [],
+      timeAdvanceMs: 2_000,
+      evidence:
+        request.playerInput === undefined
+          ? []
+          : [{ kind: 'considered_expression', summary: '玩家主动表达了当前判断' }],
+      beliefUpdates: [],
+      goalUpdate: null,
+      emotionalState: request.actor.emotionalState,
+      destinationLocationId: null,
+      nextDecisionInMs: 45_000,
+    });
+  }
+}
+
+function testSession(worldAi: WorldAiPort = new AcceptingWorldAi(), liveAi = true) {
   const worldSavePort = new MemoryWorldSavePort();
   let commandSequence = 0;
   let requestSequence = 0;
   const commandId = () => stableId.command(`command.world-session.${++commandSequence}`);
   const requestId = () => stableId.request(`request.world-session.${++requestSequence}`);
   const resources = {
-    config: createGameWebConfig('preview'),
+    config: createGameWebConfig('preview', liveAi ? 'https://gateway.example.invalid' : null),
     controller: new GameWebController(
       new MemorySavePort(),
       { nowMs: () => 100 + commandSequence },
@@ -76,6 +106,16 @@ class AlwaysIllegalWorldAi implements WorldAiPort {
 }
 
 describe('Act3WorldSessionModel', () => {
+  it('does not create or load a third-act world without a real AI gateway', async () => {
+    const { session, worldSavePort } = testSession(new AcceptingWorldAi(), false);
+    await session.boot();
+
+    expect(session.getSnapshot()).toMatchObject({ phase: 'directory', aiMode: 'mock' });
+    expect(await session.startNew()).toBe(false);
+    expect(await worldSavePort.listSlots()).toEqual([]);
+    expect(session.getSnapshot().message).toMatch(/真实 AI|真实AI/u);
+  });
+
   it('renders the player words and the resulting reaction in one append-only现场记录', async () => {
     const { session, worldSavePort } = testSession();
     await session.boot();
@@ -98,16 +138,16 @@ describe('Act3WorldSessionModel', () => {
     ).toMatchObject({ trust: 56, recentEvidence: [{ delta: 1 }] });
   });
 
-  it('freezes simulation time while paused and when returning to the directory', async () => {
+  it('freezes background world scheduling while the game is paused or in the directory', async () => {
     const { session } = testSession();
     await session.boot();
     await session.startNew();
     expect(await session.tick(1_000)).toBe(true);
-    const activeTime = session.getSnapshot().view!.simulationTimeMs;
+    const activeRevision = session.getSnapshot().view!.revision;
 
     expect(await session.pause()).toBe(true);
     expect(await session.tick(50_000)).toBe(false);
-    expect(session.getSnapshot().view?.simulationTimeMs).toBe(activeTime);
+    expect(session.getSnapshot().view?.revision).toBe(activeRevision);
     expect(await session.resume()).toBe(true);
     expect(await session.returnToDirectory()).toBe(true);
     expect(session.getSnapshot()).toMatchObject({ phase: 'directory', view: null });

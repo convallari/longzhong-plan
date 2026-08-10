@@ -75,6 +75,7 @@ function DirectoryView({
         busy={session.busy}
         message={session.message}
         focusSaveListVersion={focusSaveListVersion}
+        liveAiAvailable={session.aiMode === 'live'}
         onStart={() => void session.startNew()}
         onLoad={(slotId) => void session.load(slotId)}
         onDelete={setDeleteSlotId}
@@ -189,17 +190,15 @@ function SystemDrawer({
   return (
     <div className="system-drawer">
       <h3>世界状态</h3>
-      <p>游玩且未暂停时，现场时间持续流逝；返回目录、关闭页面或手动暂停都不会补算时间。</p>
+      <p>暂停游戏会冻结剧情现场和后台世界推进；返回目录或关闭页面也不会在后台补算剧情。</p>
       {draft.length > 0 && (
         <p className="warning-note">未提交的草稿保留在输入框中，暂停不会清空它。</p>
       )}
       <h3>人物推演</h3>
       <p>
         {session.aiMode === 'live'
-          ? '人物会提出对白和可观察行动；只有通过在场、知识、能力与历史边界校验后，事件才会进入记录。'
-          : session.aiMode === 'mock'
-            ? '当前使用离线审阅推演，用于稳定检查世界规则与连续现场。'
-            : '当前没有可用的人物推演服务。发生需要推演的时刻时，世界会自动暂停。'}
+          ? '当前连接真实 AI。人物会提出对白和可观察行动；只有通过在场、知识、能力与历史边界校验后，事件才会进入记录。'
+          : '当前没有连接真实 AI。第三幕不会用 Mock 剧情代替，因此不能开始或载入世界记录。'}
       </p>
       <div className="modal-actions">
         <button className="text-button" type="button" onClick={onClose}>
@@ -212,7 +211,7 @@ function SystemDrawer({
               type="button"
               onClick={() => void (session.view?.paused ? session.resume() : session.pause())}
             >
-              {session.view?.paused ? '恢复现场' : '暂停世界'}
+              {session.view?.paused ? '继续游戏' : '暂停游戏'}
             </button>
             <button
               className="primary-button"

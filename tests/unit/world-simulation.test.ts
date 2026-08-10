@@ -23,6 +23,7 @@ function applyAction(
   actorId: string,
   actionTag: string,
   destinationLocationId: string | null = null,
+  timeAdvanceMs = 0,
 ): WorldState {
   const request = buildAct3WorldEvolutionRequest(
     state,
@@ -41,7 +42,7 @@ function applyAction(
       publicText: `现场推进：${actionTag}`,
       observableAction: '人物只在当前可达地点内完成了这项行动。',
       addressedCharacterIds: [],
-      timeAdvanceMs: 0,
+      timeAdvanceMs,
       evidence: [],
       beliefUpdates: [],
       goalUpdate: null,
@@ -53,9 +54,14 @@ function applyAction(
 }
 
 describe('world simulation clock', () => {
-  it('advances only during active play and preserves a manual pause', () => {
+  it('advances only the background scheduler during active play', () => {
     const state = createAct3WorldInitialState();
-    expect(advanceWorldClock(state, 2_000).simulationTimeMs).toBe(2_000);
+    const advanced = advanceWorldClock(state, 2_000);
+    expect(advanced.simulationTimeMs).toBe(0);
+    expect(
+      advanced.characterStates.find((character) => character.characterId === 'liu-bei')
+        ?.nextDecisionAtMs,
+    ).toBe(1_000);
     const paused = pauseWorld(state, 'player');
     expect(advanceWorldClock(paused, 20_000)).toEqual(paused);
     expect(resumeWorld(paused)).toMatchObject({ paused: false, pauseReason: null });
@@ -71,7 +77,7 @@ describe('world simulation clock', () => {
   });
 });
 
-describe('world event reducer', () => {
+describe('world player event reducer', () => {
   it('records exact player words before asking an in-world actor to respond', () => {
     const state = createAct3WorldInitialState();
     const next = recordPlayerWorldInput(
@@ -86,7 +92,9 @@ describe('world event reducer', () => {
     });
     expect(next.sceneId).toBe(state.sceneId);
   });
+});
 
+describe('world AI proposal reducer', () => {
   it('calculates trust locally and keeps belief evidence separate from trust', () => {
     const withPlayer = recordPlayerWorldInput(
       createAct3WorldInitialState(),
@@ -128,8 +136,12 @@ describe('world event reducer', () => {
     expect(liuBei.trustEvidence.at(-1)).toMatchObject({ delta: 1, resultingTrust: 56 });
     expect(liuBei.beliefs.at(-1)?.confidence).toBe(60);
     expect(next.eventLog).toHaveLength(2);
+    expect(next.simulationTimeMs).toBe(2_000);
+    expect(liuBei.nextDecisionAtMs).toBe(45_000);
   });
+});
 
+describe('world action safety', () => {
   it("never offers meeting Kongming or writing Liu Bei's letter to another actor", () => {
     const state = advanceWorldClock(createAct3WorldInitialState(), 400_000);
     const liuRequest = buildAct3WorldEvolutionRequest(
@@ -154,49 +166,59 @@ describe('world event reducer', () => {
   });
 });
 
+function completeThirdActHistory(): WorldState {
+  let state = advanceWorldClock(createAct3WorldInitialState(), 60_000);
+  state = applyAction(
+    state,
+    'liu-bei',
+    'world-action.act3.move',
+    'location.act3.longzhong-road',
+    60_000,
+  );
+  state = applyAction(
+    state,
+    'liu-bei',
+    'world-action.act3.move',
+    'location.act3.longzhong-foothill',
+  );
+  state = applyAction(state, 'liu-bei', 'world-action.act3.move', 'location.act3.cottage-exterior');
+  state = applyAction(state, 'liu-bei', 'world-action.act3.confirm-first-visit-absence');
+
+  state = advanceWorldClock(state, 360_000);
+  expect(
+    buildAct3WorldEvolutionRequest(
+      state,
+      'request.world.no-fake-second',
+      'liu-bei',
+    ).allowedActions.map((action) => action.actionTag),
+  ).not.toContain('world-action.act3.confirm-second-visit-absence');
+
+  state = applyAction(
+    state,
+    'liu-bei',
+    'world-action.act3.move',
+    'location.act3.return-road',
+    360_000,
+  );
+  state = applyAction(state, 'liu-bei', 'world-action.act3.move', 'location.act3.cottage-exterior');
+  state = applyAction(
+    state,
+    'liu-bei',
+    'world-action.act3.confirm-second-visit-absence',
+    null,
+    300_000,
+  );
+  state = advanceWorldClock(state, 300_000);
+  state = applyAction(state, 'liu-bei', 'world-action.act3.liu-bei-write-letter', null, 300_000);
+  state = applyAction(state, 'zhuge-jun', 'world-action.act3.zhuge-jun-receive-letter');
+  state = applyAction(state, 'liu-bei', 'world-action.act3.move', 'location.act3.return-road');
+  state = advanceWorldClock(state, 120_000);
+  return applyAction(state, 'liu-bei', 'world-action.act3.decide-third-visit', null, 120_000);
+}
+
 describe('third-act history invariants', () => {
   it("requires two distinct visits, Liu Bei's own letter, and a return-road decision", () => {
-    let state = advanceWorldClock(createAct3WorldInitialState(), 60_000);
-    state = applyAction(state, 'liu-bei', 'world-action.act3.move', 'location.act3.longzhong-road');
-    state = applyAction(
-      state,
-      'liu-bei',
-      'world-action.act3.move',
-      'location.act3.longzhong-foothill',
-    );
-    state = applyAction(
-      state,
-      'liu-bei',
-      'world-action.act3.move',
-      'location.act3.cottage-exterior',
-    );
-    state = applyAction(state, 'liu-bei', 'world-action.act3.confirm-first-visit-absence');
-
-    state = advanceWorldClock(state, 360_000);
-    expect(
-      buildAct3WorldEvolutionRequest(
-        state,
-        'request.world.no-fake-second',
-        'liu-bei',
-      ).allowedActions.map((action) => action.actionTag),
-    ).not.toContain('world-action.act3.confirm-second-visit-absence');
-
-    state = applyAction(state, 'liu-bei', 'world-action.act3.move', 'location.act3.return-road');
-    state = applyAction(
-      state,
-      'liu-bei',
-      'world-action.act3.move',
-      'location.act3.cottage-exterior',
-    );
-    state = applyAction(state, 'liu-bei', 'world-action.act3.confirm-second-visit-absence');
-
-    state = advanceWorldClock(state, 300_000);
-    state = applyAction(state, 'liu-bei', 'world-action.act3.liu-bei-write-letter');
-    state = applyAction(state, 'zhuge-jun', 'world-action.act3.zhuge-jun-receive-letter');
-    state = applyAction(state, 'liu-bei', 'world-action.act3.move', 'location.act3.return-road');
-    state = advanceWorldClock(state, 120_000);
-    state = applyAction(state, 'liu-bei', 'world-action.act3.decide-third-visit');
-
+    const state = completeThirdActHistory();
     expect(state.attractors.every((attractor) => attractor.status === 'satisfied')).toBe(true);
     expect(state.facts).toMatchObject({
       'fact.act3.visit-count': 2,
