@@ -40,7 +40,12 @@
   --metal-mid: #958a80;
   --metal-dark: #554a42;
   --press-shadow: #9e3f35;
-  --outline-hand: 3px solid var(--ink-strong);
+  --edge-paper: rgb(91 65 43 / 38%);
+  --edge-paper-soft: rgb(122 89 55 / 20%);
+  --edge-highlight: rgb(255 251 233 / 82%);
+  --book-edge-lake: rgb(100 166 178 / 78%);
+  --book-edge-sunny: rgb(239 179 74 / 82%);
+  --book-edge-coral: rgb(219 111 87 / 76%);
   --type-title: clamp(20px, 1.45vw, 28px);
   --type-narration: clamp(16px, 1.08vw, 19px);
   --type-dialogue: clamp(16px, 1.08vw, 19px);

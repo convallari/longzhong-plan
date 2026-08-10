@@ -317,33 +317,25 @@ function PageTurner({
   if (!turns.show) return null;
   return (
     <nav className="page-turner" aria-label="当前场景分页">
-      {turns.previous ? (
-        <button
-          className="page-turn page-turn--previous"
-          type="button"
-          disabled={busy || turning}
-          onClick={() => onTurnPage('previous')}
-        >
-          上一页
-        </button>
-      ) : (
-        <span aria-hidden="true" />
-      )}
-      <span className="visually-hidden">
+      <button
+        className="page-turn page-turn--previous"
+        type="button"
+        disabled={busy || turning || !turns.previous}
+        onClick={() => onTurnPage('previous')}
+      >
+        <span aria-hidden="true">←</span> 上一页
+      </button>
+      <span className="page-turn__status" aria-current="page">
         第 {view.pagination.index + 1} / {view.pagination.count} 页
       </span>
-      {turns.next ? (
-        <button
-          className="page-turn page-turn--next"
-          type="button"
-          disabled={busy || turning}
-          onClick={() => onTurnPage('next')}
-        >
-          下一页
-        </button>
-      ) : (
-        <span aria-hidden="true" />
-      )}
+      <button
+        className="page-turn page-turn--next"
+        type="button"
+        disabled={busy || turning || !turns.next}
+        onClick={() => onTurnPage('next')}
+      >
+        下一页 <span aria-hidden="true">→</span>
+      </button>
     </nav>
   );
 }

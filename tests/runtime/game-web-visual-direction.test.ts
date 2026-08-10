@@ -30,13 +30,32 @@ describe('game-web confirmed V3 hand-drawn chronicle direction', () => {
   it('keeps one physical book edge, a full-height gutter, and edge-bound bookmarks', () => {
     const layout = source('apps/game-web/src/styles/layout.css');
     const theme = source('apps/game-web/src/styles/v3-theme.css');
-    expect(theme).toContain('-9px 9px 0 #70a8b2');
-    expect(theme).toContain('-16px 15px 0 #f0b13e');
-    expect(theme).toContain('10px 11px 0 #df6c54');
+    expect(theme).toContain('var(--book-edge-lake)');
+    expect(theme).toContain('var(--book-edge-sunny)');
+    expect(theme).toContain('var(--book-edge-coral)');
+    expect(theme).not.toContain('border: var(--outline-hand)');
+    expect(theme).not.toMatch(/border:\s*[34]px solid var\(--ink-strong\)/);
     expect(layout).toMatch(/\.book-spread::after\s*{[^}]*top:\s*0;[^}]*bottom:\s*0;/s);
     expect(layout).toMatch(
       /\.book-tab-rail\s*{[^}]*position:\s*absolute;[^}]*left:\s*calc\(100% - 2px\);/s,
     );
+  });
+});
+
+describe('game-web V3 reading layout and component constraints', () => {
+  it('fits the browser viewport and hard-stops body copy before the gutter', () => {
+    const layout = source('apps/game-web/src/styles/layout.css');
+    expect(layout).toMatch(/\.game-book-shell\s*{[^}]*width:\s*min\(1440px,[^}]*100svh[^}]*\);/s);
+    expect(layout).toMatch(/\.story-scroll\s*{[^}]*overflow-x:\s*hidden;/s);
+    expect(layout).toMatch(/\.scene-line > span\s*{[^}]*overflow-wrap:\s*anywhere;/s);
+    expect(layout).toMatch(/\.right-page\s*{[^}]*overflow:\s*hidden;/s);
+  });
+
+  it('renders both labelled page directions and disables an unreachable edge', () => {
+    const component = source('apps/game-web/src/components/scene-page.tsx');
+    expect(component).toContain('disabled={busy || turning || !turns.previous}');
+    expect(component).toContain('disabled={busy || turning || !turns.next}');
+    expect(component).toContain('第 {view.pagination.index + 1} / {view.pagination.count} 页');
   });
 
   it('loads the official local display font with its license while leaving body copy quiet', () => {

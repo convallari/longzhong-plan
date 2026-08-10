@@ -6,7 +6,7 @@ export function visiblePageTurns(pagination: FirstSliceRuntimeView['pagination']
   readonly next: boolean;
 } {
   return {
-    show: pagination.count > 1 && (pagination.canPrevious || pagination.canNext),
+    show: true,
     previous: pagination.canPrevious,
     next: pagination.canNext,
   };

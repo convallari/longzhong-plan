@@ -6,9 +6,9 @@
       linear-gradient(#fffdf6, #fff8e9);
     box-shadow:
       0 24px 48px rgb(77 43 25 / 28%),
-      -6px 6px 0 #70a8b2,
-      -11px 11px 0 #f0b13e,
-      6px 8px 0 #df6c54;
+      -4px 5px 0 -1px var(--book-edge-lake),
+      -8px 9px 0 -2px var(--book-edge-sunny),
+      5px 7px 0 -2px var(--book-edge-coral);
   }
 
   .book-binding-ring {

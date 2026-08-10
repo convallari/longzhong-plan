@@ -18,7 +18,7 @@ function option(kind: FirstSliceRuntimeOption['kind']): FirstSliceRuntimeOption 
 }
 
 describe('player-first presentation policy', () => {
-  it('hides fake pagination and exposes only an actually reachable page turn', () => {
+  it('keeps the page-turn dock visible while disabling directions that are not reachable', () => {
     expect(
       visiblePageTurns({
         spreadId: parseStableId<'ContentSpreadId'>('spread.test.only', 'test.spreadId'),
@@ -27,7 +27,7 @@ describe('player-first presentation policy', () => {
         canPrevious: false,
         canNext: false,
       }),
-    ).toEqual({ show: false, previous: false, next: false });
+    ).toEqual({ show: true, previous: false, next: false });
     expect(
       visiblePageTurns({
         spreadId: parseStableId<'ContentSpreadId'>('spread.test.first', 'test.spreadId'),

@@ -15,35 +15,35 @@ body {
 }
 
 .book-spread {
-  border: var(--outline-hand);
+  border: 1px solid var(--edge-paper);
   border-radius: 38px 25px 31px 43px;
   background:
     repeating-linear-gradient(
         90deg,
-        rgb(66 48 34 / 46%) 0 31px,
+        rgb(66 48 34 / 24%) 0 31px,
         transparent 31px 43px,
-        rgb(66 48 34 / 18%) 43px 65px,
+        rgb(66 48 34 / 10%) 43px 65px,
         transparent 65px 78px
       )
-      24px 18px / calc(100% - 48px) 3px no-repeat,
+      24px 18px / calc(100% - 48px) 2px no-repeat,
     repeating-linear-gradient(
         90deg,
-        rgb(66 48 34 / 28%) 0 24px,
+        rgb(66 48 34 / 16%) 0 24px,
         transparent 24px 35px,
-        rgb(66 48 34 / 42%) 35px 76px,
+        rgb(66 48 34 / 22%) 35px 76px,
         transparent 76px 90px
       )
-      24px calc(100% - 21px) / calc(100% - 48px) 3px no-repeat,
+      24px calc(100% - 21px) / calc(100% - 48px) 2px no-repeat,
     repeating-linear-gradient(0deg, rgb(73 55 39 / 2.6%) 0 1px, transparent 1px 8px),
     linear-gradient(90deg, #fffdf6 0 49.68%, #ddc7a8 49.88% 50.12%, #fff9eb 50.32% 100%);
   box-shadow:
     inset 0 12px 20px rgb(100 60 30 / 8%),
     inset 0 -14px 18px rgb(100 60 30 / 9%),
-    0 35px 68px rgb(77 43 25 / 32%),
-    -9px 9px 0 #70a8b2,
-    -16px 15px 0 #f0b13e,
-    10px 11px 0 #df6c54,
-    0 0 0 2px rgb(255 246 215 / 72%);
+    0 30px 60px rgb(77 43 25 / 25%),
+    -6px 7px 0 -1px var(--book-edge-lake),
+    -11px 12px 0 -2px var(--book-edge-sunny),
+    8px 9px 0 -2px var(--book-edge-coral),
+    0 0 0 2px var(--edge-highlight);
 }
 
 .book-spread::after {
@@ -106,7 +106,7 @@ body {
   bottom: -5px;
   width: clamp(60px, 5.5vw, 86px);
   height: clamp(32px, 3vw, 48px);
-  border: 2px solid rgb(64 45 32 / 35%);
+  border: 1px solid var(--edge-paper-soft);
   background: linear-gradient(145deg, #f7e7c6, #fff7e8 70%);
   box-shadow: 0 5px 8px rgb(58 39 27 / 16%);
 }
@@ -179,12 +179,12 @@ h2,
 }
 
 .media-slot {
-  border: 4px solid var(--ink-strong);
+  border: 1px solid var(--edge-paper);
   border-radius: 24px 16px 29px 18px;
   box-shadow:
-    inset 0 0 0 3px rgb(255 248 225 / 70%),
-    0 8px 0 #e4a957,
-    0 12px 16px rgb(73 47 29 / 16%);
+    inset 0 0 0 5px rgb(255 248 225 / 68%),
+    0 5px 0 rgb(228 169 87 / 72%),
+    0 13px 20px rgb(73 47 29 / 14%);
 }
 
 .media-slot::before {
@@ -215,7 +215,7 @@ h2,
 
 .directory-saves {
   position: relative;
-  border: 2px dashed rgb(77 56 39 / 42%);
+  border: 1px dashed rgb(77 56 39 / 34%);
   border-radius: 9px 20px 12px 17px;
   background:
     repeating-linear-gradient(0deg, transparent 0 28px, rgb(126 91 56 / 8%) 29px),
@@ -229,14 +229,14 @@ h2,
 .objective-card,
 .character-card,
 .completion-card {
-  border: 2px solid var(--ink-soft);
+  border: 1px solid var(--edge-paper);
   border-radius: 8px 18px 11px 15px;
   background: rgb(255 246 210 / 88%);
   box-shadow: 5px 6px 0 rgb(174 115 62 / 13%);
 }
 
 .empty-state {
-  border: 2px dashed #a17755;
+  border: 1px dashed #a17755;
   border-radius: 7px 16px 9px 13px;
   color: #6b5545;
   background: rgb(255 250 229 / 66%);
@@ -246,7 +246,7 @@ h2,
 .secondary-button,
 .danger-button {
   min-height: 46px;
-  border: 3px solid var(--ink-strong);
+  border: 1px solid rgb(91 61 42 / 46%);
   border-radius: 9px 17px 11px 15px;
   transition:
     transform 140ms ease,
@@ -280,7 +280,7 @@ h2,
 }
 
 .toolbar-button--return {
-  border: 2px solid var(--ink-soft);
+  border: 1px solid var(--edge-paper);
   border-radius: 8px 17px 9px 14px;
   background: #fff0bf;
   box-shadow: 3px 4px 0 rgb(166 111 59 / 20%);
@@ -290,14 +290,14 @@ h2,
 
 .scene-anchor {
   margin: 1.5% 1.5% 2% 0;
-  border: 3px solid var(--ink-strong);
+  border: 1px solid var(--edge-paper);
   border-radius: 34% 20px 24px 17px;
   background: linear-gradient(168deg, rgb(255 236 160 / 24%), transparent 42%), #fffaf0;
   box-shadow: 7px 9px 0 rgb(203 150 77 / 18%);
 }
 
 .scene-anchor__field {
-  border: 2px solid rgb(61 48 37 / 24%);
+  border: 1px solid rgb(61 48 37 / 20%);
   border-radius: 48% 14px 42% 12px;
   background:
     repeating-radial-gradient(
@@ -320,7 +320,7 @@ h2,
 
 .scene-character-link {
   padding: 13px 12px 7px;
-  border: 2px solid var(--ink-soft);
+  border: 1px solid var(--edge-paper);
   border-radius: 7px 14px 9px 12px;
   background: var(--paper-note);
   box-shadow: 4px 5px 0 rgb(178 122 63 / 14%);
@@ -356,7 +356,7 @@ h2,
 .intent-composer {
   position: relative;
   padding: clamp(13px, 1.2vw, 18px);
-  border: 3px solid var(--ink-strong);
+  border: 1px solid rgb(116 81 49 / 42%);
   border-radius: 8px 18px 10px 14px;
   background:
     repeating-linear-gradient(0deg, transparent 0 27px, rgb(130 93 54 / 9%) 28px), #fff1bf;
@@ -382,14 +382,14 @@ h2,
 }
 
 .intent-composer textarea {
-  border: 2px solid var(--ink-soft);
+  border: 1px solid rgb(96 70 49 / 46%);
   border-radius: 7px 13px 8px 11px;
   color: #2f2924;
   background: rgb(255 254 246 / 92%);
 }
 
 .composer-action {
-  border-color: var(--ink-strong);
+  border-color: rgb(135 61 48 / 56%);
   color: var(--on-action);
   background: linear-gradient(180deg, #f47a60, var(--action));
   box-shadow: 0 5px 0 var(--press-shadow);
@@ -399,8 +399,8 @@ h2,
 
 .intent-option,
 .choice-button {
-  border: 2px solid var(--ink-soft);
-  border-left: 8px solid var(--sunny);
+  border: 1px solid var(--edge-paper-soft);
+  border-left: 5px solid var(--sunny);
   border-radius: 7px 16px 9px 13px;
   background: #fff6d6;
   box-shadow: 3px 4px 0 rgb(180 120 58 / 12%);
@@ -408,8 +408,8 @@ h2,
 
 .book-tab {
   min-height: clamp(58px, 5.7vw, 91px);
-  border: 3px solid var(--ink-strong);
-  border-left-width: 2px;
+  border: 1px solid var(--edge-paper);
+  border-left: 4px solid rgb(94 68 45 / 22%);
   border-radius: 0 16px 13px 0;
   box-shadow:
     5px 6px 0 rgb(91 58 33 / 18%),
@@ -426,7 +426,7 @@ h2,
 .page-turn {
   min-height: 46px;
   padding: 9px 22px;
-  border: 2px solid var(--ink-soft);
+  border: 1px solid var(--edge-paper);
   color: #46362b;
   background: linear-gradient(145deg, #f0dbb3, #fff8e9 72%);
   box-shadow: 3px 5px 0 rgb(102 67 39 / 16%);
@@ -446,7 +446,7 @@ h2,
 .overlay-backdrop {
   padding-right: max(
     64px,
-    calc((100vw - min(1520px, calc(100vw - 132px), calc((100dvh - 32px) * 16 / 9))) / 2 + 2px)
+    calc((100vw - min(1440px, calc(100vw - 132px), calc((100svh - 24px) * 16 / 9))) / 2 + 2px)
   );
   background: rgb(45 35 29 / 54%);
   backdrop-filter: blur(2px);
@@ -454,7 +454,7 @@ h2,
 
 .overlay-panel {
   position: relative;
-  border: 3px solid var(--ink-strong);
+  border: 1px solid var(--edge-paper);
   border-right: 0;
   border-radius: 28px 0 0 20px;
   background:
@@ -465,7 +465,7 @@ h2,
 }
 
 .overlay-panel--modal {
-  border-right: 3px solid var(--ink-strong);
+  border-right: 1px solid var(--edge-paper);
   border-radius: 13px 28px 16px 22px;
   box-shadow:
     9px 10px 0 #e0a257,
@@ -474,7 +474,7 @@ h2,
 }
 
 .overlay-heading {
-  border-bottom: 3px dashed rgb(85 60 42 / 36%);
+  border-bottom: 1px dashed rgb(85 60 42 / 32%);
 }
 
 .overlay-heading h2 {
@@ -483,7 +483,7 @@ h2,
 }
 
 .status-message {
-  border: 2px solid currentcolor;
+  border: 1px solid currentcolor;
   border-radius: 7px 16px 9px 13px;
   box-shadow: 4px 5px 0 rgb(105 67 38 / 11%);
 }
