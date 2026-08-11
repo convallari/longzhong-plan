@@ -1,17 +1,11 @@
 import type { AppConfig } from '@longzhong/config';
 
-import { createBrowserAiPort, createBrowserWorldAiPort } from './ai';
-import {
-  Act3WorldController,
-  GameWebController,
-  createBrowserCommandId,
-  createBrowserRequestId,
-} from './controller';
+import { createBrowserWorldAiPort } from './ai';
+import { Act3WorldController, createBrowserCommandId, createBrowserRequestId } from './controller';
 import { createGameWebConfig } from './config';
 import { BrowserSaveError } from './storage/browser-save-error';
-import { LocalStorageSavePort } from './storage/local-storage-save-port';
+import { LocalStorageLegacySavePort } from './storage/local-storage-legacy-save-port';
 import { LocalStorageWorldSavePort } from './storage/local-storage-world-save-port';
-import { LocalStoragePresentationCursorPort } from './storage/local-storage-presentation-cursor-port';
 import {
   acquireWriterSession,
   watchNamespaceStorage,
@@ -21,13 +15,8 @@ import {
 
 export interface GameWebResources {
   readonly config: AppConfig;
-  readonly controller: GameWebController;
-  /**
-   * Present in production bootstraps. Optional here so embedders that still
-   * construct the legacy v2 bootstrap contract can migrate without pretending
-   * their old controller understands WorldState v3.
-   */
-  readonly worldController?: Act3WorldController;
+  readonly worldController: Act3WorldController;
+  readonly legacySavePort: LocalStorageLegacySavePort;
   close(): Promise<void>;
 }
 
@@ -56,20 +45,6 @@ function resourceBundle(
   session: WriterSession,
   onExternalChange: () => void,
 ): GameWebResources {
-  const port = new LocalStorageSavePort(storage, config.saveNamespace, () =>
-    session.assertWritable(),
-  );
-  const cursorPort = new LocalStoragePresentationCursorPort(storage, config.saveNamespace, () =>
-    session.assertWritable(),
-  );
-  const controller = new GameWebController(
-    port,
-    { nowMs: () => Date.now() },
-    createBrowserCommandId,
-    createBrowserRequestId,
-    createBrowserAiPort(config, target.fetch.bind(target)),
-    cursorPort,
-  );
   const worldController = new Act3WorldController(
     new LocalStorageWorldSavePort(storage, config.saveNamespace, () => session.assertWritable()),
     { nowMs: () => Date.now() },
@@ -83,8 +58,10 @@ function resourceBundle(
   });
   return {
     config,
-    controller,
     worldController,
+    legacySavePort: new LocalStorageLegacySavePort(storage, config.saveNamespace, () =>
+      session.assertWritable(),
+    ),
     async close() {
       stopWatching();
       await session.close();

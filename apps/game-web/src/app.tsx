@@ -25,8 +25,7 @@ const DUTY_LABELS: Readonly<Record<string, string>> = {
 function LoadingBook() {
   return (
     <BookFrame label="正在打开世界记录" className="centered-spread">
-      <p className="eyebrow">正在恢复现场</p>
-      <h1>两顾空山</h1>
+      <h1>正在恢复现场</h1>
       <p className="lead-copy">正在核对最后一个有效的世界修订。</p>
     </BookFrame>
   );
@@ -41,7 +40,6 @@ function BlockedBook({
 }) {
   return (
     <BookFrame label="暂时不能进入" className="centered-spread">
-      <p className="eyebrow">世界没有继续流逝</p>
       <h1>现场已安全冻结</h1>
       <p className="lead-copy">{message}</p>
       <button className="primary-button" type="button" onClick={onRetry}>
@@ -104,12 +102,9 @@ function DirectoryView({
 
 function TaskDrawer({ view }: { readonly view: Act3WorldRuntimeView | null }) {
   if (view === null) return <p className="empty-state">进入现场后，这里会显示你已承担的职责。</p>;
-  const nextLabel =
-    view.nextAttractor === null ? null : HISTORY_LABELS[view.nextAttractor.attractorId];
   return (
     <div className="drawer-list">
       <article className="drawer-card drawer-card--current">
-        <p className="eyebrow">此刻</p>
         <h3>{view.location.label}</h3>
         <p>{view.location.description}</p>
       </article>
@@ -121,10 +116,7 @@ function TaskDrawer({ view }: { readonly view: Act3WorldRuntimeView | null }) {
           </article>
         ))}
       </section>
-      <section>
-        <h3>尚未收束</h3>
-        <p>{nextLabel ?? '第三幕已经收束，等待你决定何时离开。'}</p>
-      </section>
+      {view.completed && <p className="completion-note">两次拜访已经收束。</p>}
     </div>
   );
 }
@@ -137,8 +129,8 @@ function PeopleDrawer({ view }: { readonly view: Act3WorldRuntimeView | null }) 
         <article className="world-person-card" key={relationship.characterId}>
           <header>
             <div>
-              <p className="eyebrow">{relationship.present ? '正在眼前' : '不在当前地点'}</p>
               <h3>{relationship.characterName}</h3>
+              <p>{relationship.present ? '正在现场' : '不在当前地点'}</p>
             </div>
             <strong>信任 {relationship.trust}/100</strong>
           </header>
@@ -168,9 +160,8 @@ function HistoryDrawer({ view }: { readonly view: Act3WorldRuntimeView | null })
     <div className="history-list">
       {view.satisfiedAttractorIds.map((attractorId) => (
         <article className="history-entry" key={attractorId}>
-          <p className="eyebrow">已经发生</p>
           <h3>{HISTORY_LABELS[attractorId] ?? '现场节点'}</h3>
-          <p>它如何发生，以左页连续现场中的实际记录为准。</p>
+          <p>已经发生，具体经过以连续现场记录为准。</p>
         </article>
       ))}
     </div>
@@ -290,15 +281,12 @@ export function App() {
         onDraftChange={setDraft}
         onSubmit={() => {
           const submittedDraft = draft;
-          void session.submit(submittedDraft).then((accepted) => {
-            if (accepted) setDraft('');
-          });
+          void session.submit(submittedDraft, () => setDraft(''));
         }}
         onContinue={() => void session.continueScene()}
         onPause={() => void session.pause()}
         onResume={() => void session.resume()}
         onRetry={() => void session.retryEvolution()}
-        onOpenSystem={() => setActiveTab('system')}
       />
     );
   }

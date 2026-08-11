@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { SaveSlotId } from '@longzhong/contracts';
 
 import type { Act3WorldDirectorySlot } from '../act3-world-session-types';
-import { BookDecorations } from './book-frame';
+import { BookFrame } from './book-frame';
 
 interface WorldChapterDirectoryProps {
   readonly slots: readonly Act3WorldDirectorySlot[];
@@ -17,14 +17,12 @@ interface WorldChapterDirectoryProps {
 
 function UnavailableSlotCard({
   slotId,
-  eyebrow,
   title,
   description,
   busy,
   onDelete,
 }: {
   readonly slotId: SaveSlotId;
-  readonly eyebrow: string;
   readonly title: string;
   readonly description: string;
   readonly busy: boolean;
@@ -33,7 +31,6 @@ function UnavailableSlotCard({
   return (
     <article className="slot-card slot-card--unavailable">
       <div>
-        <p className="eyebrow">{eyebrow}</p>
         <h3>{title}</h3>
         <p>{description}</p>
       </div>
@@ -43,13 +40,13 @@ function UnavailableSlotCard({
         disabled={busy}
         onClick={() => onDelete(slotId)}
       >
-        删除旧记录
+        删除
       </button>
     </article>
   );
 }
 
-function WorldSlotCard({
+function SlotCard({
   slot,
   busy,
   liveAiAvailable,
@@ -68,9 +65,8 @@ function WorldSlotCard({
     return (
       <UnavailableSlotCard
         slotId={slot.slotId}
-        eyebrow="旧试玩记录"
-        title="draft-005 · 不迁移"
-        description="它属于旧固定流程，不会被伪装成你在新世界中的经历。"
+        title="旧试玩记录"
+        description="属于已移除的固定流程，不会迁移成当前经历。"
         busy={busy}
         onDelete={onDelete}
       />
@@ -80,9 +76,8 @@ function WorldSlotCard({
     return (
       <UnavailableSlotCard
         slotId={slot.slotId}
-        eyebrow="旧世界模拟记录"
-        title="旧模板时期记录 · 不迁移"
-        description="其中可能含有固定回复和抢跑事件，不会继续混入真实 AI 世界。"
+        title="不可继续的旧记录"
+        description="不会猜测读取，也不会混入当前世界。"
         busy={busy}
         onDelete={onDelete}
       />
@@ -91,10 +86,9 @@ function WorldSlotCard({
   return (
     <article className="slot-card">
       <div>
-        <p className="eyebrow">世界状态 v3</p>
-        <h3>{slot.completed ? '两顾已经收束' : '两顾空山 · 连续现场'}</h3>
+        <h3>{slot.completed ? '两顾已收束' : '上次亲历'}</h3>
         <p>
-          {slot.paused ? '世界已冻结' : '上次停在现场'} ·{' '}
+          {slot.paused ? '已暂停' : '停在现场'} ·{' '}
           {new Date(slot.updatedAtMs).toLocaleString('zh-CN')}
         </p>
       </div>
@@ -105,7 +99,7 @@ function WorldSlotCard({
           disabled={busy || !liveAiAvailable}
           onClick={() => onLoad(slot.slotId)}
         >
-          继续此处
+          继续
         </button>
         <button
           className="text-button"
@@ -118,37 +112,6 @@ function WorldSlotCard({
       </div>
     </article>
   );
-}
-
-function DirectorySlotList({
-  slots,
-  busy,
-  liveAiAvailable,
-  preferredSlot,
-  onLoad,
-  onDelete,
-}: {
-  readonly slots: readonly Act3WorldDirectorySlot[];
-  readonly busy: boolean;
-  readonly liveAiAvailable: boolean;
-  readonly preferredSlot: SaveSlotId | undefined;
-  readonly onLoad: (slotId: SaveSlotId) => void;
-  readonly onDelete: (slotId: SaveSlotId) => void;
-}) {
-  if (slots.length === 0) {
-    return <p className="empty-state">这里还没有世界状态 v3 的亲历。</p>;
-  }
-  return slots.map((slot) => (
-    <WorldSlotCard
-      key={`${slot.kind}.${slot.slotId}`}
-      slot={slot}
-      busy={busy}
-      liveAiAvailable={liveAiAvailable}
-      primary={slot.slotId === preferredSlot}
-      onLoad={onLoad}
-      onDelete={onDelete}
-    />
-  ));
 }
 
 export function WorldChapterDirectory({
@@ -167,63 +130,61 @@ export function WorldChapterDirectory({
     if (focusSaveListVersion > 0) saveListHeading.current?.focus();
   }, [focusSaveListVersion]);
   return (
-    <main className="book-stage" aria-labelledby="chapterTitle" aria-busy={busy}>
-      <section className="book-spread directory-spread world-directory-spread">
-        <BookDecorations />
-        <header className="directory-toolbar">
-          <span>第三幕规范入口 · 前两幕尚待接入</span>
-          <strong>两顾空山</strong>
-        </header>
-        <figure className="directory-hero media-slot" aria-label="新野至隆中的山路">
-          <div className="media-slot__wash" aria-hidden="true">
-            <span>两</span>
-            <span>顾</span>
-          </div>
-          <figcaption>
-            <span>徐庶荐贤之后，来路、礼数和每一次回答都由眼前发生的事接续。</span>
-          </figcaption>
-        </figure>
-        <div className="directory-intro">
-          <p className="chapter-number">第三幕 · 正式世界模拟样例</p>
-          <h1 id="chapterTitle">两顾空山</h1>
-          <p className="lead-copy">
-            你是刘备帐下未留名的亲卫。两次来访不会见到孔明，但如何走到那里、谁如何理解你、途中发生什么，都不再沿固定选项推进。
+    <BookFrame label="第三幕：两顾空山" className="directory-spread">
+      <figure className="directory-hero" aria-label="新野通往隆中的山路">
+        <div className="directory-hero__ink" aria-hidden="true">
+          <span>两</span>
+          <span>顾</span>
+        </div>
+        <figcaption>徐庶荐贤之后，你随刘备从新野走向隆中。</figcaption>
+      </figure>
+
+      <section className="directory-intro">
+        <p className="chapter-number">第三幕</p>
+        <h1 id="chapterTitle">两顾空山</h1>
+        <p className="lead-copy">
+          你是刘备帐下未留名的亲卫。两次来访都不会见到孔明；沿途如何发展、人物如何回应，则取决于现场和你的行动。
+        </p>
+      </section>
+
+      <section className="directory-saves" aria-label="亲历记录">
+        <h2 ref={saveListHeading} tabIndex={-1}>
+          亲历记录
+        </h2>
+        {message !== null && (
+          <p className="status-message status-message--error" role="alert">
+            {message}
           </p>
-        </div>
-        <div className="directory-saves" aria-label="已有进度">
-          <header>
-            <p className="eyebrow">已有亲历</p>
-            <h2 ref={saveListHeading} tabIndex={-1}>
-              回到最后一个有效现场
-            </h2>
-          </header>
-          {message !== null && (
-            <p className="status-message status-message--error" role="alert">
-              {message}
-            </p>
+        )}
+        <div className="slot-list">
+          {slots.length === 0 ? (
+            <p className="empty-state">还没有记录。</p>
+          ) : (
+            slots.map((slot) => (
+              <SlotCard
+                key={`${slot.kind}.${slot.slotId}`}
+                slot={slot}
+                busy={busy}
+                liveAiAvailable={liveAiAvailable}
+                primary={slot.slotId === preferredSlot}
+                onLoad={onLoad}
+                onDelete={onDelete}
+              />
+            ))
           )}
-          <div className="slot-list">
-            <DirectorySlotList
-              slots={slots}
-              busy={busy}
-              liveAiAvailable={liveAiAvailable}
-              preferredSlot={preferredSlot}
-              onLoad={onLoad}
-              onDelete={onDelete}
-            />
-          </div>
-        </div>
-        <div className="directory-actions">
-          <button
-            className={`${preferredSlot === undefined ? 'primary-button' : 'secondary-button'} start-button`}
-            type="button"
-            disabled={busy || !liveAiAvailable}
-            onClick={onStart}
-          >
-            {busy ? '正在进入现场…' : liveAiAvailable ? '从荐贤后的准备开始' : '连接真实 AI 后开始'}
-          </button>
         </div>
       </section>
-    </main>
+
+      <div className="directory-actions">
+        <button
+          className={`${preferredSlot === undefined ? 'primary-button' : 'secondary-button'} start-button`}
+          type="button"
+          disabled={busy || !liveAiAvailable}
+          onClick={onStart}
+        >
+          {busy ? '正在进入…' : liveAiAvailable ? '从准备启程开始' : '连接真实 AI 后开始'}
+        </button>
+      </div>
+    </BookFrame>
   );
 }

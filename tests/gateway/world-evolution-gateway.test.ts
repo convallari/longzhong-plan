@@ -39,8 +39,6 @@ const requestBody = parseAiWorldEvolutionRequest({
 
 function provider(response: unknown): AiGatewayProvider {
   return {
-    classifyInteraction: async () => ({}),
-    generateDialogue: async () => ({}),
     evolveWorld: async () => response,
   };
 }

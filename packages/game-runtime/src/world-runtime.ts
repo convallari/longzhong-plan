@@ -52,7 +52,6 @@ export function projectAct3WorldView(state: WorldState): Act3WorldRuntimeView {
     (candidate) => candidate.locationId === state.playerState.locationId,
   );
   if (location === undefined) throw new Error('World player location cannot be projected');
-  const nextAttractor = state.attractors.find((item) => item.status !== 'satisfied');
   return {
     contentVersion: state.contentVersion,
     sceneId: state.sceneId,
@@ -91,10 +90,6 @@ export function projectAct3WorldView(state: WorldState): Act3WorldRuntimeView {
         resultingTrust: evidence.resultingTrust,
       })),
     })),
-    nextAttractor:
-      nextAttractor === undefined
-        ? null
-        : { attractorId: nextAttractor.attractorId, pressure: nextAttractor.pressure },
     satisfiedAttractorIds: state.attractors
       .filter((attractor) => attractor.status === 'satisfied')
       .map((attractor) => attractor.attractorId),

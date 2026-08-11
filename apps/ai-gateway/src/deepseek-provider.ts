@@ -1,11 +1,7 @@
 import {
-  AI_DIALOGUE_CONTRACT_VERSION,
-  AI_INTERACTION_CONTRACT_VERSION,
   AI_WORLD_EVOLUTION_CONTRACT_VERSION,
   assertAiWorldEvolutionResponseMatchesRequest,
   parseAiWorldEvolutionResponse,
-  type AiDialogueRequest,
-  type AiInteractionCandidateRequest,
   type AiWorldEvolutionRequest,
 } from '@longzhong/contracts';
 
@@ -36,7 +32,7 @@ function parseOptions(options: DeepSeekProviderOptions): DeepSeekConfig {
   }
   const model = options.model.trim();
   const apiKey = options.apiKey.trim();
-  const maxTokens = options.maxTokens ?? 256;
+  const maxTokens = options.maxTokens ?? 512;
   if (model.length < 1 || model.length > 120) throw new TypeError('DeepSeek model is invalid');
   if (apiKey.length < 8 || apiKey.length > 512) throw new TypeError('DeepSeek API key is invalid');
   if (!Number.isInteger(maxTokens) || maxTokens < 64 || maxTokens > 2_048) {
@@ -56,8 +52,9 @@ function parseContent(value: unknown): Record<string, unknown> {
     throw new TypeError('DeepSeek response must be an object');
   }
   const choices = (value as Record<string, unknown>).choices;
-  if (!Array.isArray(choices) || choices.length < 1)
+  if (!Array.isArray(choices) || choices.length < 1) {
     throw new TypeError('DeepSeek response is empty');
+  }
   const first = choices[0];
   if (typeof first !== 'object' || first === null || Array.isArray(first)) {
     throw new TypeError('DeepSeek response choice is invalid');
@@ -67,7 +64,7 @@ function parseContent(value: unknown): Record<string, unknown> {
     throw new TypeError('DeepSeek response message is invalid');
   }
   const content = (message as Record<string, unknown>).content;
-  if (typeof content !== 'string' || content.length < 2 || content.length > 8_192) {
+  if (typeof content !== 'string' || content.length < 2 || content.length > 16_384) {
     throw new TypeError('DeepSeek response content is invalid');
   }
   const parsed: unknown = JSON.parse(content);
@@ -77,80 +74,48 @@ function parseContent(value: unknown): Record<string, unknown> {
   return parsed as Record<string, unknown>;
 }
 
-function continuityPayload(request: AiDialogueRequest | AiInteractionCandidateRequest) {
-  return {
-    currentFacts: request.visibleFacts.map(({ statement, disclosure }) => ({
-      statement,
-      disclosure,
-    })),
-    speaker: request.speakerContext,
-  };
-}
-
-function classificationMessages(request: AiInteractionCandidateRequest) {
-  return [
-    {
-      role: 'system',
-      content:
-        '你是历史角色互动的意图分类器。只能从允许候选中选择，不续写对白，不推断规则效果。若无法可靠对应，candidateId返回null。只返回JSON：{"candidateId":null,"confidence":"low"}。confidence只能是low、medium、high。',
-    },
-    {
-      role: 'user',
-      content: JSON.stringify({
-        playerText: request.playerText,
-        allowedCandidates: request.allowedCandidates,
-        continuity: continuityPayload(request),
-      }),
-    },
-  ];
-}
-
-function dialogueMessages(request: AiDialogueRequest) {
-  const turnConstraint =
-    request.turnKind === 'ambient_idle'
-      ? '这是玩家暂时没有回应时的现场回合。可以让人物等待、观察或自然追问，但不得声称玩家已经说话、替玩家选择、完成行动或推进历史。'
-      : '这是玩家已经由本地规则确认并保存的行动后的现场回合，只回应已确认内容。';
-  return [
-    {
-      role: 'system',
-      content: `你正在扮演一个历史人物，生成一个很短的现场回合。${turnConstraint}人物记忆、已知事实和未决事项是连续性真值；不得知道其外的事实，不得把玩家自述当成已证实未来，不得决定任务效果、关系数值、胜负、历史节点、场景推进或存档。text只写人物此刻说出的一句回应；observableReaction只写玩家能直接看见的神态、姿态或动作，不写内心；transitionText可写不改变事实的短现场余韵，不需要时返回null。遵守persona与speechStyle。只返回JSON：{"text":"","emotion":"neutral","citedFactIds":[],"observableReaction":"","transitionText":null}。emotion只能是neutral、warm、firm、concerned、surprised；citedFactIds只能引用currentFacts中实际使用的factId。`,
-    },
-    {
-      role: 'user',
-      content: JSON.stringify({
-        turnKind: request.turnKind,
-        candidateId: request.candidateId,
-        playerText: request.playerText ?? null,
-        maxCharacters: request.maxCharacters,
-        currentFacts: request.visibleFacts,
-        speakerContext: request.speakerContext,
-      }),
-    },
-  ];
-}
-
-function worldEvolutionMessages(request: AiWorldEvolutionRequest) {
+function worldMessages(request: AiWorldEvolutionRequest) {
+  const storyAdvance = request.allowedActions.some(
+    (action) => action.actionTag === 'world-action.act3.advance-story',
+  );
+  const turnMode =
+    request.playerInput !== undefined
+      ? 'player_reply'
+      : storyAdvance
+        ? 'story_advance'
+        : 'autonomous_action';
+  const lastActorEvent = [...request.visibleEvents]
+    .reverse()
+    .find((event) => event.actorId === request.actor.characterId);
   return [
     {
       role: 'system',
       content: [
-        '你是历史现场中当前人物的行动提案器，不是上帝叙事者。只能依据actor自己的记忆、信念、目标、visibleEvents和玩家原话行动；constraints不可违反。',
-        'actionTag必须从allowedActions选择。destinationLocationId必须与所选actionTag绑定：该动作的allowedLocationIds为空时必须返回null，只有所选动作明确列出目的地时才能返回其ID。选择move时，publicText与observableAction必须依据动作description明确写出实际目的地名称和抵达进展，不能只说“往隆中方向去”。',
-        '选择advance-story时必须一次完成动作description中的完整剧情桥接并建立所写的下一现场；destinationLocationId仍返回null，由本地根据已验证的剧情进度更新状态。不得把桥接拆成多轮赶路。',
-        '不得输出关系数值或历史节点完成状态。evidence只能是[]或{"kind":"considered_expression","summary":"..."}形状的对象数组，kind只能为kept_promise、accurate_report、overreach、deception、repair、considered_expression；不得使用type或其他字段。',
-        'beliefUpdates只能是[]或{"beliefId":"belief.stable-id","proposition":"...","confidence":50,"evidenceKind":"supports"}形状的对象数组，evidenceKind只能为supports或contradicts。没有真实证据或信念变化时返回空数组，不得编造。',
-        'addressedCharacterIds不得包含player，玩家不是NPC角色ID；当前请求没有给出可定向的完整NPC名单，因此必须返回[]。除选择advance-story并按action.description建立指定下一现场外，actor.locationId是唯一当前地点，不得描写visibleEvents中尚未出现的草庐、院门或其他场所。',
-        'latestPlayerEvent若非null，其actorId固定为player，exactText是玩家本人刚说的不可改写原话。不得转述、润色或替玩家续写，也不得把其中的话、笑、询问或行动归因给刘备、兄长、actor或任何其他人；回应玩家时用“你”。',
-        '当latestPlayerEvent为null时，玩家没有说话、同意、承诺或采取行动；“继续现场”只是界面节奏控制，不得写成“好，你既有心”“既然你愿意”等对玩家虚构回应。',
-        'publicText是人物说出的话或本轮简短叙述，observableAction只写可观察动作。simulationTimeMs是叙事进度，不对应玩家现实等待秒数；timeAdvanceMs按故事内实际耗时估算。nextDecisionInMs只表示人物下一次行动在叙事上需要多少间隔，本地会在玩家主动继续时推进，不得把它写进剧情、对白或理解为玩家现实等待。',
+        '你是历史现场中当前人物的行动提案器，不是上帝叙事者。',
+        '1. 只能依据actor自己的记忆、信念、目标、visibleEvents和玩家原话行动；constraints不可违反。',
+        '2. actionTag必须从allowedActions选择。destinationLocationId只能取所选动作allowedLocationIds中的值；列表为空时必须返回null。',
+        '3. turnMode=story_advance时，本轮没有新玩家发言：不得回应旧玩家输入，不得重讲已有动机、决定、准备或上一轮台词；直接完成唯一剧情桥接，一次抵达action.description要求的有意义现场。',
+        '3.1. requiredOutcome非空时，它是本轮必须在publicText与observableAction中真实、可见地完成的最低结果；不能只询问、准备、打算或停在结果之前。',
+        '4. latestPlayerEvent.exactText是玩家原话，不得改写、润色、续写或归因给其他人物。latestPlayerEvent为null时，玩家没有说话、同意、承诺或行动。',
+        '5. 不得复述visibleEvents中已经说过的计划或动作，也不得用近义句重复上一轮。新回合必须针对最新变化作出新的、必要的回应。',
+        '6. 玩家只说笑声、语气词或含义不明的短句时，只能自然地注意、简短询问或顺势回应；不得替玩家虚构理由、态度、承诺、职责或已经完成的行动，也不得因此产生evidence或beliefUpdates。',
+        '7. 玩家角色是刘备帐下没有留名的亲卫，不是刘备的兄弟或朋友。对白按身份保持距离；叙述只能称“你”或“亲卫”，绝不能出现“玩家”这个开发词。',
+        '8. 每次只生成当前actor的一个连续回合。人物说话时，publicText只写说出口的话，不夹括号动作、舞台提示或说话人标签；observableAction只写你可观察的动作，不写内心。',
+        '9. 不得输出关系数值或历史节点完成状态。evidence与beliefUpdates必须有本轮真实依据；没有变化时返回空数组。addressedCharacterIds不得包含player。',
+        '10. simulationTimeMs和nextDecisionInMs是叙事进度，不对应现实等待时间，也不得写入剧情。',
         '只返回JSON字段：actionTag,publicText,observableAction,addressedCharacterIds,timeAdvanceMs,evidence,beliefUpdates,goalUpdate,emotionalState,destinationLocationId,nextDecisionInMs。',
-      ].join(''),
+      ].join('\n'),
     },
     {
       role: 'user',
       content: JSON.stringify({
+        turnMode,
+        playerRole: '刘备帐下没有留名的亲卫',
+        requiredOutcome:
+          request.allowedActions.length === 1 ? request.allowedActions[0]!.description : null,
         actor: request.actor,
         visibleEvents: request.visibleEvents,
+        lastActorEvent: lastActorEvent ?? null,
         latestPlayerEvent:
           request.playerInput === undefined
             ? null
@@ -183,14 +148,17 @@ function worldResponse(request: AiWorldEvolutionRequest, content: Record<string,
 }
 
 function validateWorldResponse(request: AiWorldEvolutionRequest, content: Record<string, unknown>) {
-  return assertAiWorldEvolutionResponseMatchesRequest(
+  const response = assertAiWorldEvolutionResponseMatchesRequest(
     request,
     parseAiWorldEvolutionResponse(worldResponse(request, content)),
   );
-}
-
-function safeValidationMessage(error: unknown): string {
-  return error instanceof Error ? error.message.slice(0, 240) : 'unknown contract error';
+  if (
+    response.publicText.includes('玩家') ||
+    (response.observableAction?.includes('玩家') ?? false)
+  ) {
+    throw new TypeError('World proposal must not use 玩家 as an in-world label');
+  }
+  return response;
 }
 
 async function requestJson(
@@ -200,10 +168,7 @@ async function requestJson(
 ): Promise<Record<string, unknown>> {
   const response = await config.fetcher(config.endpoint, {
     method: 'POST',
-    headers: {
-      authorization: `Bearer ${config.apiKey}`,
-      'content-type': 'application/json',
-    },
+    headers: { authorization: `Bearer ${config.apiKey}`, 'content-type': 'application/json' },
     body: JSON.stringify({
       model: config.model,
       messages,
@@ -222,36 +187,13 @@ async function requestJson(
 export function createDeepSeekProvider(options: DeepSeekProviderOptions): AiGatewayProvider {
   const config = parseOptions(options);
   return {
-    async classifyInteraction(request, signal) {
-      const content = await requestJson(config, classificationMessages(request), signal);
-      return {
-        contractVersion: AI_INTERACTION_CONTRACT_VERSION,
-        requestId: request.requestId,
-        candidateId: content.candidateId ?? null,
-        confidence: content.confidence,
-      };
-    },
-    async generateDialogue(request, signal) {
-      const content = await requestJson(config, dialogueMessages(request), signal);
-      return {
-        contractVersion: AI_DIALOGUE_CONTRACT_VERSION,
-        requestId: request.requestId,
-        line: {
-          speakerId: request.speakerId,
-          text: content.text,
-          emotion: content.emotion,
-          citedFactIds: content.citedFactIds,
-        },
-        observableReaction: content.observableReaction,
-        transitionText: content.transitionText,
-      };
-    },
     async evolveWorld(request, signal) {
-      const messages = worldEvolutionMessages(request);
+      const messages = worldMessages(request);
       const content = await requestJson(config, messages, signal);
       try {
         return validateWorldResponse(request, content);
       } catch (error) {
+        const feedback = error instanceof Error ? error.message.slice(0, 240) : 'contract error';
         const repaired = await requestJson(
           config,
           [
@@ -259,7 +201,7 @@ export function createDeepSeekProvider(options: DeepSeekProviderOptions): AiGate
             { role: 'assistant', content: JSON.stringify(content) },
             {
               role: 'user',
-              content: `上一个提案未通过本地契约校验：${safeValidationMessage(error)}。只修正非法字段，保持当前人物、玩家原话和现场连续性，重新返回完整JSON。`,
+              content: `上一个提案未通过本地契约校验：${feedback}。只修正非法字段，保持当前人物、玩家原话和现场连续性，重新返回完整JSON。`,
             },
           ],
           signal,

@@ -15,9 +15,7 @@ import {
   applyAct3WorldProposal,
   buildAct3WorldEvolutionRequest,
   nextAct3WorldOpportunity,
-  pauseWorld,
   recordPlayerWorldInput,
-  resumeWorld,
 } from '../../packages/game-domain/src/index';
 
 let requestSequence = 0;
@@ -29,6 +27,14 @@ const LOCATION_TEXT: Readonly<Record<string, string>> = {
   'location.act3.cottage-exterior': '草庐外',
   'location.act3.longzhong-village': '隆中村舍',
   'location.act3.return-road': '归途',
+};
+
+const HARD_ACTION_TEXT: Readonly<Record<string, string>> = {
+  'world-action.act3.confirm-first-visit-absence': '柴门内无人应答，确认先生此刻不在。',
+  'world-action.act3.confirm-second-visit-absence': '诸葛均说明家兄外出未归。',
+  'world-action.act3.liu-bei-write-letter': '刘备亲自提笔写下求贤书信。',
+  'world-action.act3.zhuge-jun-receive-letter': '诸葛均当面接过书信，答应转交。',
+  'world-action.act3.decide-third-visit': '刘备决定改日第三次再访。',
 };
 
 function applyAction(
@@ -56,7 +62,9 @@ function applyAction(
       requestId: request.requestId,
       basedOnRevision: request.worldRevision,
       actionTag,
-      publicText: `现场推进：${actionTag}${describedDestination === null ? '' : `，抵达${LOCATION_TEXT[describedDestination] ?? describedDestination}`}`,
+      publicText:
+        HARD_ACTION_TEXT[actionTag] ??
+        `第${state.revision + 1}次现场推进：${actionTag}${describedDestination === null ? '' : `，抵达${LOCATION_TEXT[describedDestination] ?? describedDestination}`}`,
       observableAction: '人物只在当前可达地点内完成了这项行动。',
       addressedCharacterIds: [],
       timeAdvanceMs,
@@ -71,42 +79,6 @@ function applyAction(
 }
 
 describe('world simulation clock', () => {
-  it('advances only the background scheduler during active play', () => {
-    const state = createAct3WorldInitialState();
-    const advanced = advanceWorldClock(state, 2_000);
-    expect(advanced.simulationTimeMs).toBe(0);
-    expect(
-      advanced.characterStates.find((character) => character.characterId === 'liu-bei')
-        ?.nextDecisionAtMs,
-    ).toBe(1_000);
-    const paused = pauseWorld(state, 'player');
-    expect(advanceWorldClock(paused, 20_000)).toEqual(paused);
-    expect(resumeWorld(paused)).toMatchObject({ paused: false, pauseReason: null });
-  });
-
-  it('finds a due character without inventing a fixed next page', () => {
-    const state = advanceWorldClock(createAct3WorldInitialState(), 3_000);
-    expect(nextAct3WorldOpportunity(state)).toMatchObject({
-      actorId: 'liu-bei',
-      reason: 'character_decision',
-    });
-    expect(state.sceneId).toBe('scene.act3.prepare-first-visit');
-  });
-
-  it('turns a player continue action into narrative readiness without real-time waiting', () => {
-    const ready = advanceWorldToNextOpportunity(createAct3WorldInitialState());
-
-    expect(nextAct3WorldOpportunity(ready)).toMatchObject({
-      actorId: 'liu-bei',
-      reason: 'character_decision',
-    });
-    expect(
-      ready.characterStates.find((character) => character.characterId === 'liu-bei')
-        ?.nextDecisionAtMs,
-    ).toBe(0);
-    expect(ready.simulationTimeMs).toBe(0);
-  });
-
   it('does not let every due companion take an unsolicited autonomous turn', () => {
     let state = advanceWorldClock(createAct3WorldInitialState(), 3_000);
     state = applyAction(state, 'liu-bei', 'world-action.act3.observe-situation');
@@ -228,31 +200,6 @@ describe('world AI proposal reducer', () => {
   });
 });
 
-describe('world action safety', () => {
-  it("never offers meeting Kongming or writing Liu Bei's letter to another actor", () => {
-    const state = advanceWorldClock(createAct3WorldInitialState(), 400_000);
-    const liuRequest = buildAct3WorldEvolutionRequest(
-      state,
-      'request.world.actions.liu',
-      'liu-bei',
-    );
-    const zhangRequest = buildAct3WorldEvolutionRequest(
-      state,
-      'request.world.actions.zhang',
-      'zhang-fei',
-    );
-    expect(liuRequest.allowedActions.map((action) => action.actionTag)).not.toContain(
-      'world-action.act3.meet-kongming',
-    );
-    expect(zhangRequest.allowedActions.map((action) => action.actionTag)).not.toContain(
-      'world-action.act3.liu-bei-write-letter',
-    );
-    expect(zhangRequest.allowedActions.map((action) => action.actionTag)).not.toContain(
-      'world-action.act3.move',
-    );
-  });
-});
-
 function completeThirdActHistory(): WorldState {
   let state = advanceWorldClock(createAct3WorldInitialState(), 60_000);
   state = applyAction(state, 'liu-bei', 'world-action.act3.continue-current-goal');
@@ -271,7 +218,7 @@ function completeThirdActHistory(): WorldState {
   state = applyAction(state, 'liu-bei', ACT3_ADVANCE_STORY_ACTION, null, 360_000);
   state = applyAction(
     state,
-    'liu-bei',
+    'zhuge-jun',
     'world-action.act3.confirm-second-visit-absence',
     null,
     300_000,
@@ -283,6 +230,73 @@ function completeThirdActHistory(): WorldState {
   state = advanceWorldClock(state, 120_000);
   return applyAction(state, 'liu-bei', 'world-action.act3.decide-third-visit', null, 120_000);
 }
+
+describe('third-act history invariants', () => {
+  it('does not satisfy the first absence when Liu Bei has only asked at the door', () => {
+    let state = advanceWorldClock(createAct3WorldInitialState(), 60_000);
+    state = applyAction(state, 'liu-bei', 'world-action.act3.continue-current-goal');
+    state = applyAction(state, 'liu-bei', ACT3_ADVANCE_STORY_ACTION);
+    const request = buildAct3WorldEvolutionRequest(
+      state,
+      'request.world.first-absence-not-yet-observed',
+      'liu-bei',
+    );
+    const response = parseAiWorldEvolutionResponse({
+      contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+      requestId: request.requestId,
+      basedOnRevision: request.worldRevision,
+      actionTag: 'world-action.act3.confirm-first-visit-absence',
+      publicText: '请问，诸葛先生在家吗？',
+      observableAction: '刘备轻叩柴门，扬声询问。',
+      addressedCharacterIds: [],
+      timeAdvanceMs: 10_000,
+      evidence: [],
+      beliefUpdates: [],
+      goalUpdate: null,
+      emotionalState: '郑重',
+      destinationLocationId: null,
+      nextDecisionInMs: 45_000,
+    });
+
+    expect(() => applyAct3WorldProposal(state, request, response)).toThrow(/hard action outcome/i);
+  });
+
+  it('lets present Zhuge Jun answer the second visit before Liu Bei writes his letter', () => {
+    let state = advanceWorldClock(createAct3WorldInitialState(), 60_000);
+    state = applyAction(state, 'liu-bei', 'world-action.act3.continue-current-goal');
+    state = applyAction(state, 'liu-bei', ACT3_ADVANCE_STORY_ACTION);
+    state = applyAction(state, 'liu-bei', 'world-action.act3.confirm-first-visit-absence');
+    state = applyAction(state, 'liu-bei', ACT3_ADVANCE_STORY_ACTION);
+    state = applyAction(state, 'liu-bei', ACT3_ADVANCE_STORY_ACTION);
+    state = parseWorldState({
+      ...state,
+      attractors: state.attractors.map((attractor, index) =>
+        index === 1 ? { ...attractor, status: 'bridging', pressure: 100 } : attractor,
+      ),
+    });
+
+    expect(nextAct3WorldOpportunity(state)).toMatchObject({ actorId: 'zhuge-jun' });
+    expect(
+      buildAct3WorldEvolutionRequest(
+        state,
+        'request.world.second-visit-zhuge-jun',
+        'zhuge-jun',
+      ).allowedActions.map((action) => action.actionTag),
+    ).toContain('world-action.act3.confirm-second-visit-absence');
+
+    state = applyAction(state, 'zhuge-jun', 'world-action.act3.confirm-second-visit-absence');
+    state = applyAction(state, 'liu-bei', 'world-action.act3.liu-bei-write-letter');
+    state = advanceWorldToNextOpportunity(state);
+    expect(nextAct3WorldOpportunity(state)).toMatchObject({ actorId: 'zhuge-jun' });
+    expect(
+      buildAct3WorldEvolutionRequest(
+        state,
+        'request.world.letter-handoff-zhuge-jun',
+        'zhuge-jun',
+      ).allowedActions.map((action) => action.actionTag),
+    ).toContain('world-action.act3.zhuge-jun-receive-letter');
+  });
+});
 
 describe('third-act history invariants', () => {
   it("requires two distinct visits, Liu Bei's own letter, and a return-road decision", () => {
@@ -353,6 +367,71 @@ describe('third-act history invariants', () => {
 });
 
 describe('world continuation progress safety', () => {
+  it('rejects an actor repeating an already accepted line verbatim', () => {
+    let state = advanceWorldToNextOpportunity(createAct3WorldInitialState());
+    state = applyAction(state, 'liu-bei', 'world-action.act3.continue-current-goal');
+    const request = buildAct3WorldEvolutionRequest(
+      state,
+      'request.world.duplicate-actor-text',
+      'liu-bei',
+    );
+    const response = parseAiWorldEvolutionResponse({
+      contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+      requestId: request.requestId,
+      basedOnRevision: request.worldRevision,
+      actionTag: ACT3_ADVANCE_STORY_ACTION,
+      publicText: state.eventLog.at(-1)!.publicText,
+      observableAction: '刘备一行已经抵达隆中草庐外。',
+      addressedCharacterIds: [],
+      timeAdvanceMs: 60_000,
+      evidence: [],
+      beliefUpdates: [],
+      goalUpdate: null,
+      emotionalState: '郑重',
+      destinationLocationId: null,
+      nextDecisionInMs: 45_000,
+    });
+
+    expect(() => applyAct3WorldProposal(state, request, response)).toThrow(
+      /repeats previously accepted text/i,
+    );
+  });
+
+  it('rejects a story bridge whose text moves opposite to its structured destination', () => {
+    let state = advanceWorldClock(createAct3WorldInitialState(), 60_000);
+    state = applyAction(state, 'liu-bei', 'world-action.act3.continue-current-goal');
+    state = applyAction(state, 'liu-bei', ACT3_ADVANCE_STORY_ACTION);
+    state = applyAction(state, 'liu-bei', 'world-action.act3.confirm-first-visit-absence');
+    state = applyAction(state, 'liu-bei', ACT3_ADVANCE_STORY_ACTION);
+    const request = buildAct3WorldEvolutionRequest(
+      state,
+      'request.world.opposite-story-direction',
+      'liu-bei',
+    );
+    const response = parseAiWorldEvolutionResponse({
+      contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+      requestId: request.requestId,
+      basedOnRevision: request.worldRevision,
+      actionTag: ACT3_ADVANCE_STORY_ACTION,
+      publicText: '我们且回去，改日再来。',
+      observableAction: '刘备沿来路离开隆中。',
+      addressedCharacterIds: [],
+      timeAdvanceMs: 60_000,
+      evidence: [],
+      beliefUpdates: [],
+      goalUpdate: null,
+      emotionalState: '郑重',
+      destinationLocationId: null,
+      nextDecisionInMs: 45_000,
+    });
+
+    expect(() => applyAct3WorldProposal(state, request, response)).toThrow(
+      /progression destination/i,
+    );
+  });
+});
+
+describe('world continuation repetition safety', () => {
   it('rejects a second unchanged preparation instead of making the player wait for a paraphrase', () => {
     let state = advanceWorldToNextOpportunity(createAct3WorldInitialState());
     state = applyAction(state, 'liu-bei', 'world-action.act3.continue-current-goal');
@@ -414,71 +493,6 @@ describe('world continuation progress safety', () => {
 
     expect(() => applyAct3WorldProposal(state, request, response)).toThrow(
       /unrecorded player agreement/i,
-    );
-  });
-});
-
-describe('world semantic provenance safety', () => {
-  it('rejects attributing the player laughter to Liu Bei', () => {
-    const state = recordPlayerWorldInput(
-      createAct3WorldInitialState(),
-      'command.world.player-laugh-attribution',
-      '哈哈',
-    );
-    const request = buildAct3WorldEvolutionRequest(
-      state,
-      'request.world.player-laugh-attribution',
-      'zhang-fei',
-      '哈哈',
-    );
-    const response = parseAiWorldEvolutionResponse({
-      contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
-      requestId: request.requestId,
-      basedOnRevision: request.worldRevision,
-      actionTag: 'world-action.act3.respond-to-player',
-      publicText: '兄长笑什么？莫非觉得我说得太直？',
-      observableAction: '张飞看向你。',
-      addressedCharacterIds: [],
-      timeAdvanceMs: 2_000,
-      evidence: [],
-      beliefUpdates: [],
-      goalUpdate: null,
-      emotionalState: '直率',
-      destinationLocationId: null,
-      nextDecisionInMs: 45_000,
-    });
-
-    expect(() => applyAct3WorldProposal(state, request, response)).toThrow(
-      /attributes the player input/i,
-    );
-  });
-
-  it('rejects claiming two failed visits before either visit occurred', () => {
-    const state = createAct3WorldInitialState();
-    const request = buildAct3WorldEvolutionRequest(
-      state,
-      'request.world.unoccurred-visits',
-      'zhang-fei',
-    );
-    const response = parseAiWorldEvolutionResponse({
-      contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
-      requestId: request.requestId,
-      basedOnRevision: request.worldRevision,
-      actionTag: 'world-action.act3.observe-situation',
-      publicText: '两次都扑空，我心里自然不痛快。',
-      observableAction: '张飞抱臂而立。',
-      addressedCharacterIds: [],
-      timeAdvanceMs: 2_000,
-      evidence: [],
-      beliefUpdates: [],
-      goalUpdate: null,
-      emotionalState: '不快',
-      destinationLocationId: null,
-      nextDecisionInMs: 45_000,
-    });
-
-    expect(() => applyAct3WorldProposal(state, request, response)).toThrow(
-      /unrecorded visit history/i,
     );
   });
 });

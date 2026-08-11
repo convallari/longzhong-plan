@@ -186,7 +186,7 @@ function moveWorldGroup(state: WorldState, actor: WorldCharacterState, destinati
       character.memoryDepth !== 'core' &&
       (character.characterId !== 'zhuge-jun' || firstVisitComplete)
     ) {
-      return { ...character, present: true };
+      return { ...character, present: true, nextDecisionAtMs: 0 };
     }
     return character;
   });
@@ -249,6 +249,25 @@ function claimsDepartureFromResidenceOutsideResidence(
   );
 }
 
+function contradictsProgressionDestination(
+  state: WorldState,
+  actor: WorldCharacterState,
+  response: AiWorldEvolutionResponse,
+): boolean {
+  if (response.actionTag !== ACT3_ADVANCE_STORY_ACTION) return false;
+  const destination = act3StoryProgressionDestination(state, actor);
+  const text = `${response.publicText}${response.observableAction}`.replaceAll(/\s/gu, '');
+  if (destination === ACT3_WORLD_LOCATIONS.cottage) {
+    const reachesCottage = /(?:草庐|茅庐|柴门|隆中)/u.test(text);
+    const movesAway = /(?:沿来路而去|离开隆中|踏上归途|返回新野|且先回去|我们且回去)/u.test(text);
+    return !reachesCottage || movesAway;
+  }
+  if (destination === ACT3_WORLD_LOCATIONS.returnRoad) {
+    return !/(?:归途|回去|返回|返程|离开草庐|踏上来路)/u.test(text);
+  }
+  return false;
+}
+
 function attributesPlayerInputToAnother(
   request: AiWorldEvolutionRequest,
   publicText: string,
@@ -277,6 +296,30 @@ function claimsUnrecordedVisitHistory(state: WorldState, publicText: string): bo
   );
 }
 
+function confirmsHardActionOutcome(response: AiWorldEvolutionResponse): boolean {
+  const text = `${response.publicText}${response.observableAction}`.replaceAll(/\s/gu, '');
+  if (response.actionTag === 'world-action.act3.confirm-first-visit-absence') {
+    return /(?:无人应答|无人回应|没有人应|不见人应|未见人应|先生不在|不在家|外出未归)/u.test(text);
+  }
+  if (response.actionTag === 'world-action.act3.confirm-second-visit-absence') {
+    return /(?:(?:家兄|兄长|诸葛先生|孔明).{0,12}(?:不在|外出|未归)|(?:不在|外出|未归).{0,12}(?:家兄|兄长|诸葛先生|孔明))/u.test(
+      text,
+    );
+  }
+  if (response.actionTag === 'world-action.act3.liu-bei-write-letter') {
+    return /(?:提笔|落笔|写下|亲笔写|书信写成|留书)/u.test(text);
+  }
+  if (response.actionTag === 'world-action.act3.zhuge-jun-receive-letter') {
+    return /(?:接过|收下|接下|收入).{0,8}(?:信|书)|(?:信|书).{0,8}(?:接过|收下|接下|收入)/u.test(
+      text,
+    );
+  }
+  if (response.actionTag === 'world-action.act3.decide-third-visit') {
+    return /(?:第三|三顾|再访|再来)/u.test(text) && /(?:决定|定要|择日|改日)/u.test(text);
+  }
+  return true;
+}
+
 function repeatsUnchangedActorAction(
   state: WorldState,
   request: AiWorldEvolutionRequest,
@@ -290,6 +333,20 @@ function repeatsUnchangedActorAction(
     previousActorEvent?.actionTag === 'world-action.act3.continue-current-goal' &&
     response.actionTag === 'world-action.act3.continue-current-goal' &&
     response.destinationLocationId === null
+  );
+}
+
+function repeatsPreviouslyAcceptedText(
+  state: WorldState,
+  request: AiWorldEvolutionRequest,
+  publicText: string,
+): boolean {
+  const normalize = (text: string) => text.replaceAll(/[\s，。！？、；：,.!?;:（）()“”'"—-]/gu, '');
+  const candidate = normalize(publicText);
+  if (candidate.length < 4) return false;
+  return state.eventLog.some(
+    (event) =>
+      event.actorId === request.actor.characterId && normalize(event.publicText) === candidate,
   );
 }
 
@@ -360,8 +417,14 @@ function validateAct3ProposalSemantics(
   if (claimsUnrecordedVisitHistory(state, response.publicText)) {
     throw new TypeError('World proposal claims unrecorded visit history');
   }
+  if (!confirmsHardActionOutcome(response)) {
+    throw new TypeError('World proposal does not establish its hard action outcome');
+  }
   if (repeatsUnchangedActorAction(state, request, response)) {
     throw new TypeError('World proposal repeats the actor previous preparation without progress');
+  }
+  if (repeatsPreviouslyAcceptedText(state, request, response.publicText)) {
+    throw new TypeError('World proposal repeats previously accepted text for the same actor');
   }
   if (response.evidence.length > 0 && request.playerInput === undefined) {
     throw new TypeError('Trust evidence requires a player interaction');
@@ -375,6 +438,9 @@ function validateAct3ProposalSemantics(
   }
   if (claimsDepartureFromResidenceOutsideResidence(actor, response)) {
     throw new TypeError('World proposal departs from a residence while already on the road');
+  }
+  if (contradictsProgressionDestination(state, actor, response)) {
+    throw new TypeError('World proposal text contradicts the structured progression destination');
   }
   validateAddressedCharacters(state, actor, response);
   return actor;

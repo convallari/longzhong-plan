@@ -35,7 +35,6 @@ const REQUIRED_FILES = [
   'docs/maintenance/CLEANUP_POLICY.md',
   'docs/learning/LESSONS.md',
   'apps/game-web/AGENTS.md',
-  'apps/dev-studio/AGENTS.md',
   'apps/ai-gateway/AGENTS.md',
 ];
 

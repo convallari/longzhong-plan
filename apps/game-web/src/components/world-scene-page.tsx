@@ -1,98 +1,54 @@
 import { useEffect, useRef } from 'react';
-import type { Act3WorldRuntimeView } from '@longzhong/game-runtime';
+import type { Act3WorldEventView, Act3WorldRuntimeView } from '@longzhong/game-runtime';
 
-import { BookDecorations } from './book-frame';
+import { BookFrame } from './book-frame';
+
+function splitEvents(events: readonly Act3WorldEventView[]) {
+  if (events.length < 2) return { earlier: [], later: events };
+  const weights = events.map(
+    (event) => event.text.length + (event.observableAction?.length ?? 0) + 36,
+  );
+  const target = weights.reduce((total, weight) => total + weight, 0) * 0.46;
+  let current = 0;
+  let split = 0;
+  while (split < events.length - 1 && current + weights[split]! <= target) {
+    current += weights[split]!;
+    split += 1;
+  }
+  return { earlier: events.slice(0, split), later: events.slice(split) };
+}
+
+function EventList({
+  events,
+  label,
+}: {
+  readonly events: readonly Act3WorldEventView[];
+  readonly label: string;
+}) {
+  return (
+    <div className="scene-timeline" aria-label={label}>
+      {events.map((event) => (
+        <article className={`scene-event scene-event--${event.kind}`} key={event.eventId}>
+          <p className="scene-event__speaker">{event.kind === 'player' ? '你' : event.actorName}</p>
+          <p>{event.text}</p>
+          {event.observableAction !== null && (
+            <p className="scene-event__action">{event.observableAction}</p>
+          )}
+        </article>
+      ))}
+    </div>
+  );
+}
 
 function pauseMessage(view: Act3WorldRuntimeView): string {
-  if (!view.paused) return '';
-  if (view.pauseReason === 'player') return '游戏已暂停。剧情现场和后台世界推进都已冻结。';
+  if (view.pauseReason === 'player') return '游戏已暂停，现场和后台推进均已冻结。';
   if (view.pauseReason === 'ai_failure') {
-    return '推演连续失败，世界已停在最后一个有效状态。你的原话仍在记录中。';
+    return '真实 AI 推演连续失败，已停在最后一个有效状态；你的原话仍在记录中。';
   }
-  return '一项事件没有通过世界规则，现场未被改写。';
+  return '刚才的事件没有通过世界规则，现场没有被改写。';
 }
 
-function WorldHeader({
-  view,
-  onPause,
-  onResume,
-  onOpenSystem,
-}: {
-  readonly view: Act3WorldRuntimeView;
-  readonly onPause: () => void;
-  readonly onResume: () => void;
-  readonly onOpenSystem: () => void;
-}) {
-  return (
-    <header className="world-scene-header">
-      <div>
-        <p className="eyebrow">第三幕 · 两顾空山</p>
-        <h1 id="worldSceneTitle">{view.location.label}</h1>
-      </div>
-      <button className="text-button" type="button" onClick={onOpenSystem}>
-        系统
-      </button>
-      <button
-        className={view.paused ? 'primary-button' : 'secondary-button'}
-        type="button"
-        onClick={view.paused ? onResume : onPause}
-      >
-        {view.paused ? '继续游戏' : '暂停游戏'}
-      </button>
-    </header>
-  );
-}
-
-function WorldContinuity({
-  view,
-  busy,
-}: {
-  readonly view: Act3WorldRuntimeView;
-  readonly busy: boolean;
-}) {
-  const timeline = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    timeline.current?.scrollTo({ top: timeline.current.scrollHeight, behavior: 'smooth' });
-  }, [view.events.length]);
-  return (
-    <section className="world-continuity" aria-label="连续现场记录">
-      <div className="world-location-card">
-        <p className="eyebrow">此刻所见</p>
-        <p>{view.location.description}</p>
-      </div>
-      <div className="world-timeline" ref={timeline} aria-live="polite">
-        <article className="world-event world-event--environment">
-          <div className="world-event__marker" aria-hidden="true" />
-          <div>
-            <p className="eyebrow">环境 · {view.location.label}</p>
-            <p>{view.location.description}</p>
-          </div>
-        </article>
-        {view.events.map((event) => (
-          <article className={`world-event world-event--${event.kind}`} key={event.eventId}>
-            <div className="world-event__marker" aria-hidden="true" />
-            <div>
-              <p className="world-event__speaker">
-                {event.kind === 'player' ? '你说 / 你做' : event.actorName}
-              </p>
-              <p>{event.text}</p>
-              {event.observableAction !== null && (
-                <p className="world-event__action">{event.observableAction}</p>
-              )}
-            </div>
-          </article>
-        ))}
-        {busy && (
-          <p className="world-thinking" role="status">
-            现场人物正在依据刚才发生的事作出判断…
-          </p>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function WorldStatus({
+function SceneStatus({
   view,
   busy,
   message,
@@ -105,23 +61,19 @@ function WorldStatus({
 }) {
   if (!view.paused && message === null && !view.completed) return null;
   return (
-    <aside className="world-status-panel" role="status">
-      <p>
-        {view.completed
-          ? '刘备已经决定择日第三顾。第三幕在这里收束，不会擅自进入下一幕。'
-          : pauseMessage(view)}
-      </p>
+    <aside className="scene-status" role="status">
+      <p>{view.completed ? '刘备已经决定择日第三顾，第三幕在此收束。' : pauseMessage(view)}</p>
       {message !== null && <p>{message}</p>}
       {view.pauseReason === 'ai_failure' && (
         <button className="primary-button" type="button" disabled={busy} onClick={onRetry}>
-          重试刚才的现场推演
+          重试推演
         </button>
       )}
     </aside>
   );
 }
 
-function WorldInputDock({
+function InputDock({
   view,
   busy,
   draft,
@@ -136,25 +88,26 @@ function WorldInputDock({
   readonly onSubmit: () => void;
   readonly onContinue: () => void;
 }) {
-  const canSubmit = !busy && !view.paused && draft.trim().length > 0 && !view.completed;
+  const canAct = !busy && !view.paused && !view.completed;
+  const canSubmit = canAct && draft.trim().length > 0;
   const submit = () => {
     if (canSubmit) onSubmit();
   };
   return (
     <form
-      className="world-input-dock"
+      className="scene-input"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
       }}
     >
-      <label htmlFor="worldActionInput">你现在说什么，或准备做什么？</label>
+      <label htmlFor="worldActionInput">说话或行动</label>
       <textarea
         id="worldActionInput"
         value={draft}
         maxLength={1_000}
         disabled={view.completed}
-        placeholder="直接说出你的话，或描述一个眼前可执行的行动。人物会按自己知道的事理解，不会把表达自动当成已完成事实。"
+        placeholder="输入你要说的话，或眼前要做的事"
         onChange={(event) => onDraftChange(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -163,18 +116,13 @@ function WorldInputDock({
           }
         }}
       />
-      <div>
+      <div className="scene-input__actions">
         <span>{draft.length}/1000</span>
-        <button
-          className="secondary-button"
-          type="button"
-          disabled={busy || view.paused || view.completed}
-          onClick={onContinue}
-        >
-          {busy ? '现场正在推进…' : '继续现场'}
+        <button className="secondary-button" type="button" disabled={!canAct} onClick={onContinue}>
+          {busy ? '正在推进…' : '继续剧情'}
         </button>
         <button className="primary-button" type="submit" disabled={!canSubmit}>
-          {busy ? '现场正在回应…' : '带入现场'}
+          发送
         </button>
       </div>
     </form>
@@ -192,7 +140,6 @@ export function WorldScenePage({
   onPause,
   onResume,
   onRetry,
-  onOpenSystem,
 }: {
   readonly view: Act3WorldRuntimeView;
   readonly busy: boolean;
@@ -204,29 +151,63 @@ export function WorldScenePage({
   readonly onPause: () => void;
   readonly onResume: () => void;
   readonly onRetry: () => void;
-  readonly onOpenSystem: () => void;
 }) {
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => title.current?.focus(), [view.sceneId]);
+  const { earlier, later } = splitEvents(view.events);
+  const people = view.relationships
+    .filter((relationship) => relationship.present)
+    .map((relationship) => relationship.characterName)
+    .join('、');
   return (
-    <main className="book-stage" aria-labelledby="worldSceneTitle" aria-busy={busy}>
-      <section className="book-spread world-scene-spread">
-        <BookDecorations />
-        <WorldHeader
-          view={view}
-          onPause={onPause}
-          onResume={onResume}
-          onOpenSystem={onOpenSystem}
-        />
-        <WorldContinuity view={view} busy={busy} />
-        <WorldStatus view={view} busy={busy} message={message} onRetry={onRetry} />
-        <WorldInputDock
-          view={view}
-          busy={busy}
-          draft={draft}
-          onDraftChange={onDraftChange}
-          onSubmit={onSubmit}
-          onContinue={onContinue}
-        />
-      </section>
-    </main>
+    <BookFrame label={`当前位置：${view.location.label}`} className="scene-spread">
+      <header className="scene-header">
+        <div>
+          <p>第三幕 · 两顾空山</p>
+          <h1 ref={title} id="worldSceneTitle" tabIndex={-1}>
+            {view.location.label}
+          </h1>
+        </div>
+        <button
+          className={view.paused ? 'primary-button' : 'secondary-button'}
+          type="button"
+          onClick={view.paused ? onResume : onPause}
+        >
+          {view.paused ? '继续游戏' : '暂停游戏'}
+        </button>
+      </header>
+
+      <div className="scene-pages">
+        <section className="scene-page scene-page--left">
+          <div className="scene-context">
+            <p>{view.location.description}</p>
+            {people.length > 0 && <p className="scene-context__people">在场：{people}</p>}
+          </div>
+          <div className="scene-record scene-record--earlier">
+            <EventList events={earlier} label="较早的现场记录" />
+          </div>
+        </section>
+
+        <section className="scene-page scene-page--right">
+          <div className="scene-record scene-record--later" aria-live="polite">
+            <EventList events={later} label="最近的现场记录" />
+            {busy && (
+              <p className="scene-thinking" role="status">
+                正在接续刚才发生的事…
+              </p>
+            )}
+          </div>
+          <SceneStatus view={view} busy={busy} message={message} onRetry={onRetry} />
+          <InputDock
+            view={view}
+            busy={busy}
+            draft={draft}
+            onDraftChange={onDraftChange}
+            onSubmit={onSubmit}
+            onContinue={onContinue}
+          />
+        </section>
+      </div>
+    </BookFrame>
   );
 }

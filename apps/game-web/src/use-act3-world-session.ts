@@ -19,6 +19,23 @@ function safeWorldErrorMessage(error: unknown): string {
   if (browserMessage !== '发生了无法识别的本地错误，请重试。') return browserMessage;
   if (error instanceof RangeError)
     return '这份记录不属于世界状态 v3，不能载入。你可以删除旧试玩记录。';
+  if (error instanceof Error) {
+    if (error.message.includes('action is not allowed')) {
+      return 'AI 选择了当前现场不允许的行动；两次修复仍未通过，世界已暂停。';
+    }
+    if (error.message.includes('hard action outcome')) {
+      return 'AI 的文字没有真正形成这个历史事件的可见结果；两次修复仍未通过，世界已暂停。';
+    }
+    if (error.message.includes('progression destination')) {
+      return 'AI 的叙述方向与结构化目的地相反；两次修复仍未通过，世界已暂停。';
+    }
+    if (error.message.includes('repeats previously accepted text')) {
+      return 'AI 重复了同一人物已经说过的完整内容；两次修复仍未通过，世界已暂停。';
+    }
+    if (error.message.includes('unavailable character')) {
+      return 'AI 让不在场的人物参与了事件；两次修复仍未通过，世界已暂停。';
+    }
+  }
   return '世界推演没有通过校验，已停在最后一个有效现场。请重试或返回目录。';
 }
 
@@ -51,9 +68,20 @@ export class Act3WorldSessionModel {
   }
 
   private controller(resources = this.resources) {
-    const controller = resources?.worldController;
-    if (controller === undefined) throw new Error('WorldState v3 controller is unavailable');
-    return controller;
+    if (resources === null) throw new Error('WorldState v3 controller is unavailable');
+    return resources.worldController;
+  }
+
+  private async directorySlots(resources = this.resources) {
+    if (resources === null) throw new Error('WorldState v3 resources are unavailable');
+    const [worldSlots, legacySlotIds] = await Promise.all([
+      resources.worldController.listSlots(),
+      resources.legacySavePort.listSlots(),
+    ]);
+    return [
+      ...worldSlots.map((slot) => ({ ...slot, kind: 'world-v3' as const })),
+      ...legacySlotIds.map((slotId) => ({ kind: 'legacy' as const, slotId })),
+    ];
   }
 
   private stopEvolution(): void {
@@ -85,18 +113,7 @@ export class Act3WorldSessionModel {
         return;
       }
       this.resources = result.resources;
-      const [worldSlots, legacySlots] = await Promise.all([
-        this.controller(result.resources).listSlots(),
-        result.resources.controller.listSlots(),
-      ]);
-      const slots = [
-        ...worldSlots.map((slot) => ({ ...slot, kind: 'world-v3' as const })),
-        ...legacySlots.map((slot) => ({
-          kind: 'legacy' as const,
-          slotId: slot.slotId,
-          legacyStatus: slot.status,
-        })),
-      ];
+      const slots = await this.directorySlots(result.resources);
       this.update({
         phase: 'directory',
         slots,
@@ -162,7 +179,7 @@ export class Act3WorldSessionModel {
     }
   };
 
-  readonly submit = async (playerText: string): Promise<boolean> => {
+  readonly submit = async (playerText: string, onPlayerRecorded?: () => void): Promise<boolean> => {
     if (this.resources === null || this.snapshot.busy || this.snapshot.view?.paused) return false;
     const text = playerText.trim();
     if (text.length === 0) return false;
@@ -170,9 +187,16 @@ export class Act3WorldSessionModel {
     const abort = new AbortController();
     this.aiAbort = abort;
     try {
-      const result = await this.controller().submitPlayerInput(text, abort.signal);
+      const step = await this.controller().recordPlayerInput(text);
+      this.update({ view: step.view, busy: step.request !== null });
+      onPlayerRecorded?.();
+      if (step.request === null) {
+        this.aiAbort = null;
+        return true;
+      }
+      const view = await this.controller().evolve(step.request, abort.signal);
       this.aiAbort = null;
-      this.update({ view: result.view, busy: false });
+      this.update({ view, busy: false });
       return true;
     } catch (error) {
       this.aiAbort = null;
@@ -293,18 +317,7 @@ export class Act3WorldSessionModel {
     if (this.resources === null) return false;
     if (this.hasLoadedWorld) await this.pause();
     try {
-      const [worldSlots, legacySlots] = await Promise.all([
-        this.controller().listSlots(),
-        this.resources.controller.listSlots(),
-      ]);
-      const slots = [
-        ...worldSlots.map((slot) => ({ ...slot, kind: 'world-v3' as const })),
-        ...legacySlots.map((slot) => ({
-          kind: 'legacy' as const,
-          slotId: slot.slotId,
-          legacyStatus: slot.status,
-        })),
-      ];
+      const slots = await this.directorySlots();
       this.hasLoadedWorld = false;
       this.update({ phase: 'directory', slots, view: null, busy: false, message: null });
       return true;
@@ -319,20 +332,9 @@ export class Act3WorldSessionModel {
     this.update({ busy: true, message: null });
     try {
       const selected = this.snapshot.slots.find((slot) => slot.slotId === slotId);
-      if (selected?.kind === 'legacy') await this.resources.controller.deleteSlot(slotId);
+      if (selected?.kind === 'legacy') await this.resources.legacySavePort.delete(slotId);
       else await this.controller().deleteSlot(slotId);
-      const [worldSlots, legacySlots] = await Promise.all([
-        this.controller().listSlots(),
-        this.resources.controller.listSlots(),
-      ]);
-      const slots = [
-        ...worldSlots.map((slot) => ({ ...slot, kind: 'world-v3' as const })),
-        ...legacySlots.map((slot) => ({
-          kind: 'legacy' as const,
-          slotId: slot.slotId,
-          legacyStatus: slot.status,
-        })),
-      ];
+      const slots = await this.directorySlots();
       this.update({ slots, busy: false });
       return true;
     } catch (error) {
@@ -347,7 +349,7 @@ export class Act3WorldSessionModel {
     const current = this.resources;
     this.resources = null;
     if (current !== null) {
-      if (this.hasLoadedWorld && current.worldController !== undefined) {
+      if (this.hasLoadedWorld) {
         await current.worldController.pause().catch(() => undefined);
       }
       await current.close();

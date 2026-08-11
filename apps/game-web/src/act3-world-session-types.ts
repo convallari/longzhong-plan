@@ -1,9 +1,5 @@
 import type { SaveSlotId } from '@longzhong/contracts';
-import type {
-  Act3WorldRuntimeView,
-  Act3WorldSaveSlotSummary,
-  FirstSliceSaveSlotSummary,
-} from '@longzhong/game-runtime';
+import type { Act3WorldRuntimeView, Act3WorldSaveSlotSummary } from '@longzhong/game-runtime';
 
 export type Act3WorldSessionPhase = 'booting' | 'blocked' | 'directory' | 'playing';
 
@@ -12,7 +8,6 @@ export type Act3WorldDirectorySlot =
   | {
       readonly kind: 'legacy';
       readonly slotId: SaveSlotId;
-      readonly legacyStatus: FirstSliceSaveSlotSummary['status'];
     };
 
 export interface Act3WorldSessionSnapshot {

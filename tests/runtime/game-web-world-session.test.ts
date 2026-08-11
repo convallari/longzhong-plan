@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createGameWebConfig } from '../../apps/game-web/src/config';
-import { Act3WorldController, GameWebController } from '../../apps/game-web/src/controller';
+import { Act3WorldController } from '../../apps/game-web/src/controller';
+import type { LocalStorageLegacySavePort } from '../../apps/game-web/src/storage/local-storage-legacy-save-port';
 import { Act3WorldSessionModel } from '../../apps/game-web/src/use-act3-world-session';
 import {
   AI_WORLD_EVOLUTION_CONTRACT_VERSION,
@@ -10,7 +11,7 @@ import {
   type AiWorldEvolutionResponse,
   type WorldAiPort,
 } from '../../packages/contracts/src/index';
-import { MemorySavePort, MemoryWorldSavePort } from '../../packages/game-runtime/src/index';
+import { MemoryWorldSavePort } from '../../packages/game-runtime/src/index';
 
 const DESTINATION_TEXT: Readonly<Record<string, string>> = {
   'location.act3.longzhong-road': '隆中山道',
@@ -89,11 +90,6 @@ function testSession(worldAi: WorldAiPort = new AcceptingWorldAi(), liveAi = tru
   const requestId = () => stableId.request(`request.world-session.${++requestSequence}`);
   const resources = {
     config: createGameWebConfig('preview', liveAi ? 'https://gateway.example.invalid' : null),
-    controller: new GameWebController(
-      new MemorySavePort(),
-      { nowMs: () => 100 + commandSequence },
-      commandId,
-    ),
     worldController: new Act3WorldController(
       worldSavePort,
       { nowMs: () => 100 + commandSequence },
@@ -101,6 +97,10 @@ function testSession(worldAi: WorldAiPort = new AcceptingWorldAi(), liveAi = tru
       requestId,
       worldAi,
     ),
+    legacySavePort: {
+      listSlots: async () => [],
+      delete: async () => undefined,
+    } as unknown as LocalStorageLegacySavePort,
     close: async () => undefined,
   };
   const session = new Act3WorldSessionModel(testWindow(), async () => ({
@@ -137,6 +137,26 @@ class AlwaysIllegalWorldAi implements WorldAiPort {
   }
 }
 
+class DeferredWorldAi implements WorldAiPort {
+  private resolveResponse: ((response: AiWorldEvolutionResponse) => void) | null = null;
+  request: AiWorldEvolutionRequest | null = null;
+
+  evolveWorld(request: AiWorldEvolutionRequest): Promise<AiWorldEvolutionResponse> {
+    this.request = request;
+    return new Promise((resolve) => {
+      this.resolveResponse = resolve;
+    });
+  }
+
+  resolve(): void {
+    const request = this.request!;
+    const resolveResponse = this.resolveResponse!;
+    this.request = null;
+    this.resolveResponse = null;
+    void new AcceptingWorldAi().evolveWorld(request).then(resolveResponse);
+  }
+}
+
 describe('Act3WorldSessionModel', () => {
   it('does not create or load a third-act world without a real AI gateway', async () => {
     const { session, worldSavePort } = testSession(new AcceptingWorldAi(), false);
@@ -168,6 +188,28 @@ describe('Act3WorldSessionModel', () => {
         .getSnapshot()
         .view?.relationships.find((relationship) => relationship.characterId === 'liu-bei'),
     ).toMatchObject({ trust: 56, recentEvidence: [{ delta: 1 }] });
+  });
+
+  it('publishes the exact player words before waiting for the real AI response', async () => {
+    const ai = new DeferredWorldAi();
+    const { session } = testSession(ai);
+    await session.boot();
+    const start = session.startNew();
+    await vi.waitFor(() => expect(ai.request).not.toBeNull());
+    ai.resolve();
+    await start;
+
+    const submission = session.submit('哈哈');
+    await vi.waitFor(() => expect(ai.request?.playerInput).toBe('哈哈'));
+
+    expect(session.getSnapshot()).toMatchObject({ busy: true });
+    expect(session.getSnapshot().view?.events.at(-1)).toMatchObject({
+      actorId: 'player',
+      text: '哈哈',
+    });
+
+    ai.resolve();
+    await expect(submission).resolves.toBe(true);
   });
 });
 
@@ -252,5 +294,6 @@ describe('Act3WorldSessionModel failure handling', () => {
     expect(session.getSnapshot().view?.events.at(-1)?.text).toBe(
       '我不会替主公写信，只先检查随行物件。',
     );
+    expect(session.getSnapshot().message).toContain('AI 选择了当前现场不允许的行动');
   });
 });

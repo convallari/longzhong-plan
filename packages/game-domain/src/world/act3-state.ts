@@ -47,7 +47,7 @@ function act3Locations() {
     {
       locationId: LOCATION.xinye,
       label: '新野住处',
-      description: '徐庶已经荐举卧龙，刘备正准备第一次亲往隆中。',
+      description: '徐庶荐举卧龙后不久，案上礼单与行装尚未收起，门外马匹待备。',
       tags: ['settlement', 'preparation'],
     },
     {
@@ -65,7 +65,7 @@ function act3Locations() {
     {
       locationId: LOCATION.cottage,
       label: '草庐外',
-      description: '柴门、松竹与田畦相邻，来访者只能依据在场人物确认主人去向。',
+      description: '柴门、松竹与田畦相邻，屋内声息难辨，主人是否在家仍需当场询问。',
       tags: ['cottage', 'history-sensitive'],
     },
     {
@@ -76,8 +76,8 @@ function act3Locations() {
     },
     {
       locationId: LOCATION.returnRoad,
-      label: '归途',
-      description: '两次拜访之间与二顾之后承接人物判断的道路。',
+      label: '隆中归途',
+      description: '来路渐远，山风穿过田垄，返程的人可以交谈，也可以停步观察。',
       tags: ['road', 'reflection'],
     },
   ];

@@ -1,9 +1,3 @@
-import type {
-  AiDialogueRequest,
-  AiDialogueStreamEvent,
-  AiInteractionCandidateRequest,
-  AiInteractionCandidateResponse,
-} from './ai';
 import type { SaveEnvelope } from './save';
 import type { AiWorldEvolutionRequest, AiWorldEvolutionResponse } from './ai-world';
 import type { SaveSlotId } from './ids';
@@ -14,17 +8,6 @@ export interface Clock {
 
 export interface RandomSource {
   next(): number;
-}
-
-export interface AiPort {
-  classifyInteraction(
-    request: AiInteractionCandidateRequest,
-    signal?: AbortSignal,
-  ): Promise<AiInteractionCandidateResponse>;
-  streamDialogue(
-    request: AiDialogueRequest,
-    signal?: AbortSignal,
-  ): AsyncIterable<AiDialogueStreamEvent>;
 }
 
 export interface WorldAiPort {

@@ -1,15 +1,7 @@
 import {
-  assertAiDialogueResponseMatchesRequest,
-  assertAiInteractionCandidateAllowed,
-  parseAiDialogueRequest,
-  parseAiDialogueResponse,
-  parseAiInteractionCandidateRequest,
-  parseAiInteractionCandidateResponse,
   assertAiWorldEvolutionResponseMatchesRequest,
   parseAiWorldEvolutionRequest,
   parseAiWorldEvolutionResponse,
-  type AiDialogueRequest,
-  type AiInteractionCandidateRequest,
   type AiWorldEvolutionRequest,
   type RequestId,
 } from '@longzhong/contracts';
@@ -20,7 +12,7 @@ import { allowedRequestOrigin, preflightResponse } from './cors';
 import { asGatewayError, GatewayError } from './errors';
 import { IdempotencyCache, requestFingerprint } from './idempotency-cache';
 import { callProvider } from './provider-call';
-import { dialogueResult, failureResponse, jsonResult, successResponse } from './responses';
+import { failureResponse, jsonResult, successResponse } from './responses';
 import type {
   AiGatewayHandler,
   AiGatewayOptions,
@@ -30,11 +22,7 @@ import type {
 } from './types';
 
 function routeFor(request: Request): GatewayRoute {
-  const path = new URL(request.url).pathname;
-  if (path === '/v1/ai/interaction') return 'interaction';
-  if (path === '/v1/ai/dialogue') return 'dialogue';
-  if (path === '/v1/ai/world-evolution') return 'world';
-  return 'unknown';
+  return new URL(request.url).pathname === '/v1/ai/world-evolution' ? 'world' : 'unknown';
 }
 
 function validatePost(request: Request, route: GatewayRoute): void {
@@ -58,77 +46,31 @@ function safeLog(config: GatewayConfig, event: GatewayLogEvent): void {
   }
 }
 
-async function interactionResult(
-  config: GatewayConfig,
-  request: AiInteractionCandidateRequest,
-  signal: AbortSignal,
-): Promise<GatewayHttpResult> {
-  const provider = await callProvider(
-    (providerSignal) => config.provider.classifyInteraction(request, providerSignal),
-    signal,
-    config.timeoutMs,
-    config.maxProviderAttempts,
-  );
-  try {
-    const response = assertAiInteractionCandidateAllowed(
-      request,
-      parseAiInteractionCandidateResponse(provider.value),
-    );
-    return jsonResult(response, provider.attempts);
-  } catch {
-    throw new GatewayError(502, 'invalid_provider_response');
-  }
-}
-
-async function dialogueHttpResult(
-  config: GatewayConfig,
-  request: AiDialogueRequest,
-  signal: AbortSignal,
-): Promise<GatewayHttpResult> {
-  const provider = await callProvider(
-    (providerSignal) => config.provider.generateDialogue(request, providerSignal),
-    signal,
-    config.timeoutMs,
-    config.maxProviderAttempts,
-  );
-  try {
-    const response = assertAiDialogueResponseMatchesRequest(
-      request,
-      parseAiDialogueResponse(provider.value),
-    );
-    return dialogueResult(response, config.dialogueChunkCharacters, provider.attempts);
-  } catch {
-    throw new GatewayError(502, 'invalid_provider_response');
-  }
-}
-
-async function worldHttpResult(
+async function worldResult(
   config: GatewayConfig,
   request: AiWorldEvolutionRequest,
   signal: AbortSignal,
 ): Promise<GatewayHttpResult> {
-  if (config.provider.evolveWorld === undefined) {
-    throw new GatewayError(503, 'provider_unavailable');
-  }
   const provider = await callProvider(
-    (providerSignal) => config.provider.evolveWorld!(request, providerSignal),
+    (providerSignal) => config.provider.evolveWorld(request, providerSignal),
     signal,
     config.timeoutMs,
     config.maxProviderAttempts,
   );
   try {
-    const response = assertAiWorldEvolutionResponseMatchesRequest(
-      request,
-      parseAiWorldEvolutionResponse(provider.value),
+    return jsonResult(
+      assertAiWorldEvolutionResponseMatchesRequest(
+        request,
+        parseAiWorldEvolutionResponse(provider.value),
+      ),
+      provider.attempts,
     );
-    return jsonResult(response, provider.attempts);
   } catch {
     throw new GatewayError(502, 'invalid_provider_response');
   }
 }
 
 function completedLog(
-  route: GatewayRoute,
   requestId: RequestId,
   result: GatewayHttpResult,
   cache: 'hit' | 'miss',
@@ -136,7 +78,7 @@ function completedLog(
   return {
     level: 'info',
     event: 'request_completed',
-    route,
+    route: 'world',
     status: result.status,
     code: 'ok',
     requestId,
@@ -180,22 +122,14 @@ export function createAiGatewayHandler(options: AiGatewayOptions): AiGatewayHand
       }
       validatePost(request, route);
       if (request.signal.aborted) throw new GatewayError(499, 'request_aborted');
-      const body = await readJsonBody(request, config.maxBodyBytes, config.timeoutMs);
-      const parsed =
-        route === 'interaction'
-          ? parseAiInteractionCandidateRequest(body)
-          : route === 'dialogue'
-            ? parseAiDialogueRequest(body)
-            : parseAiWorldEvolutionRequest(body);
+      const parsed = parseAiWorldEvolutionRequest(
+        await readJsonBody(request, config.maxBodyBytes, config.timeoutMs),
+      );
       requestId = parsed.requestId;
       const execution = await cache.execute(requestId, requestFingerprint(route, parsed), () =>
-        route === 'interaction'
-          ? interactionResult(config, parsed as AiInteractionCandidateRequest, request.signal)
-          : route === 'dialogue'
-            ? dialogueHttpResult(config, parsed as AiDialogueRequest, request.signal)
-            : worldHttpResult(config, parsed as AiWorldEvolutionRequest, request.signal),
+        worldResult(config, parsed, request.signal),
       );
-      safeLog(config, completedLog(route, requestId, execution.result, execution.cache));
+      safeLog(config, completedLog(requestId, execution.result, execution.cache));
       return successResponse(execution.result, origin);
     } catch (error) {
       const gatewayError =

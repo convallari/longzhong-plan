@@ -1,20 +1,9 @@
-import type {
-  AiDialogueRequest,
-  AiInteractionCandidateRequest,
-  AiWorldEvolutionRequest,
-  Clock,
-  RequestId,
-} from '@longzhong/contracts';
+import type { AiWorldEvolutionRequest, Clock, RequestId } from '@longzhong/contracts';
 
-export type GatewayRoute = 'dialogue' | 'interaction' | 'world' | 'unknown';
+export type GatewayRoute = 'world' | 'unknown';
 
 export interface AiGatewayProvider {
-  classifyInteraction(
-    request: AiInteractionCandidateRequest,
-    signal: AbortSignal,
-  ): Promise<unknown>;
-  generateDialogue(request: AiDialogueRequest, signal: AbortSignal): Promise<unknown>;
-  evolveWorld?(request: AiWorldEvolutionRequest, signal: AbortSignal): Promise<unknown>;
+  evolveWorld(request: AiWorldEvolutionRequest, signal: AbortSignal): Promise<unknown>;
 }
 
 export interface GatewayLogEvent {
@@ -39,7 +28,6 @@ export interface AiGatewayOptions {
   readonly maxBodyBytes?: number;
   readonly timeoutMs?: number;
   readonly maxProviderAttempts?: number;
-  readonly dialogueChunkCharacters?: number;
   readonly idempotencyTtlMs?: number;
   readonly maxIdempotencyEntries?: number;
   readonly logSink?: GatewayLogSink;
@@ -49,7 +37,7 @@ export type AiGatewayHandler = (request: Request) => Promise<Response>;
 
 export interface GatewayHttpResult {
   readonly status: number;
-  readonly contentType: 'application/json; charset=utf-8' | 'application/x-ndjson; charset=utf-8';
+  readonly contentType: 'application/json; charset=utf-8';
   readonly body: string;
   readonly providerAttempts: number;
 }

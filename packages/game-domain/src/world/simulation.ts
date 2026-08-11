@@ -126,6 +126,31 @@ const CHARACTER_ADDRESS_ALIASES: Readonly<Record<string, readonly string[]>> = {
 };
 
 function currentAttractorOwner(state: WorldState): WorldCharacterState | undefined {
+  if (
+    state.facts['fact.act3.letter-written-by-liu-bei'] === true &&
+    state.facts['fact.act3.letter-received-by-zhuge-jun'] !== true
+  ) {
+    const zhugeJun = state.characterStates.find(
+      (character) =>
+        character.characterId === 'zhuge-jun' &&
+        character.present &&
+        character.locationId === state.playerState.locationId,
+    );
+    if (zhugeJun !== undefined) return zhugeJun;
+  }
+  if (
+    state.attractors[0]?.status === 'satisfied' &&
+    state.attractors[1]?.status !== 'satisfied' &&
+    state.facts['fact.act3.second-visit-arrived'] === true
+  ) {
+    const zhugeJun = state.characterStates.find(
+      (character) =>
+        character.characterId === 'zhuge-jun' &&
+        character.present &&
+        character.locationId === state.playerState.locationId,
+    );
+    if (zhugeJun !== undefined) return zhugeJun;
+  }
   const next = state.attractors.find((item) => item.status !== 'satisfied');
   const definition = ACT3_HISTORY_ATTRACTORS.find((item) => item.attractorId === next?.attractorId);
   return state.characterStates.find(
@@ -196,12 +221,7 @@ export function nextAct3WorldOpportunity(state: WorldState): WorldOpportunity | 
     (item) => item.status === 'bridging' && prerequisitesSatisfied(state, item.attractorId),
   );
   if (pressured !== undefined) {
-    const definition = ACT3_HISTORY_ATTRACTORS.find(
-      (item) => item.attractorId === pressured.attractorId,
-    );
-    const owner = state.characterStates.find(
-      (character) => character.characterId === definition?.ownerCharacterId && character.present,
-    );
+    const owner = currentAttractorOwner(state);
     if (owner !== undefined) {
       return {
         actorId: owner.characterId,
@@ -253,23 +273,6 @@ function liuBeiHardActions(state: WorldState): AiWorldAllowedAction[] {
     }
     const second = state.attractors[1];
     if (
-      first?.status === 'satisfied' &&
-      second?.status !== 'satisfied' &&
-      state.facts['fact.act3.returned-after-first-visit'] === true &&
-      state.facts['fact.act3.second-visit-arrived'] === true &&
-      state.characterStates.find((item) => item.characterId === actorId)?.locationId ===
-        ACT3_WORLD_LOCATIONS.cottage
-    ) {
-      return [
-        {
-          actionTag: 'world-action.act3.confirm-second-visit-absence',
-          kind: 'observe',
-          description: '确认第二次仍未见诸葛亮，同时不把第一次经历复制为同一段话',
-          allowedLocationIds: [],
-        },
-      ];
-    }
-    if (
       second?.status === 'satisfied' &&
       state.facts['fact.act3.letter-written-by-liu-bei'] !== true
     ) {
@@ -303,6 +306,22 @@ function liuBeiHardActions(state: WorldState): AiWorldAllowedAction[] {
 
 function hardActions(state: WorldState, actorId: CharacterId): AiWorldAllowedAction[] {
   if (actorId === 'liu-bei') return liuBeiHardActions(state);
+  if (
+    actorId === 'zhuge-jun' &&
+    state.attractors[0]?.status === 'satisfied' &&
+    state.attractors[1]?.status !== 'satisfied' &&
+    state.facts['fact.act3.second-visit-arrived'] === true
+  ) {
+    return [
+      {
+        actionTag: 'world-action.act3.confirm-second-visit-absence',
+        kind: 'speak',
+        description:
+          '诸葛均亲自回应第二次来访，如实说明兄长此刻不在；这是与第一次无人应门不同的新现场，不替兄长作承诺',
+        allowedLocationIds: [],
+      },
+    ];
+  }
   if (
     actorId === 'zhuge-jun' &&
     state.facts['fact.act3.letter-written-by-liu-bei'] === true &&

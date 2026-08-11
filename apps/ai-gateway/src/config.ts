@@ -6,7 +6,6 @@ export interface GatewayConfig {
   readonly maxBodyBytes: number;
   readonly timeoutMs: number;
   readonly maxProviderAttempts: number;
-  readonly dialogueChunkCharacters: number;
   readonly idempotencyTtlMs: number;
   readonly maxIdempotencyEntries: number;
   readonly nowMs: () => number;
@@ -62,13 +61,6 @@ export function parseGatewayConfig(options: AiGatewayOptions): GatewayConfig {
       1,
       3,
       'maxProviderAttempts',
-    ),
-    dialogueChunkCharacters: boundedInteger(
-      options.dialogueChunkCharacters,
-      80,
-      1,
-      160,
-      'dialogueChunkCharacters',
     ),
     idempotencyTtlMs: boundedInteger(
       options.idempotencyTtlMs,

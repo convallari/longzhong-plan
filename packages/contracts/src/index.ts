@@ -1,4 +1,3 @@
-export * from './ai';
 export * from './ai-world';
 export * from './game';
 export * from './game-state';
