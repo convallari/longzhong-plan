@@ -25,6 +25,25 @@
     border-radius: 28% 16px 19px 13px;
   }
 
+  .scene-workbench {
+    grid-template-rows: minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  .scene-spread--reading-left .scene-workbench .right-page--workbench,
+  .scene-spread--reading-right .scene-workbench .left-page--workbench {
+    display: none;
+  }
+
+  .scene-spread--reading-left .scene-workbench .left-page--workbench,
+  .scene-spread--reading-right .scene-workbench .right-page--workbench {
+    grid-row: 1;
+  }
+
+  .page-folio--single {
+    left: 50%;
+  }
+
   .page-turn {
     width: 86px;
     min-height: 48px;

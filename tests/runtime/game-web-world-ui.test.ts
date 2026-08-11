@@ -25,7 +25,7 @@ describe('third-act world UI', () => {
 
   it('renders one continuous event log without a synthetic duplicate environment entry', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
-    expect(scene).toContain('splitWorldEventsByLeftCapacity(props.view.events)');
+    expect(scene).toContain('paginateWorldEvents(props.view.events)');
     expect(scene).toContain('左页现场记录');
     expect(scene).toContain('右页续写的现场记录');
     expect(scene).not.toContain('环境 ·');
@@ -116,5 +116,34 @@ describe('third-act world UI style contract', () => {
     expect(main).toContain("import './styles/v3-responsive.css';");
     expect(theme).toContain('.intent-composer::before');
     expect(theme).toContain('.page-turn--next');
+  });
+});
+
+describe('third-act reading affordances', () => {
+  it('makes dialogue and narration visually distinct', () => {
+    const components = source('apps/game-web/src/styles/components.css');
+    expect(components).toMatch(/\.scene-line--dialogue\s*\{[^}]*border-left:[^}]*var\(--coral\)/s);
+    expect(components).toMatch(
+      /\.scene-line--narration\s*\{[^}]*border-left:[^}]*background:[^}]*font-family:\s*var\(--font-literary\)/s,
+    );
+  });
+
+  it('uses the tilted highlighted V3 chapter label', () => {
+    const scene = source('apps/game-web/src/components/world-scene-page.tsx');
+    const theme = source('apps/game-web/src/styles/v3-theme.css');
+    expect(scene).toContain('className="scene-chapter-label"');
+    expect(theme).toMatch(
+      /\.scene-heading \.scene-chapter-label\s*\{[^}]*background:[^}]*transform:\s*rotate\(/s,
+    );
+  });
+
+  it('wires previous and next page buttons to actual reading spreads', () => {
+    const scene = source('apps/game-web/src/components/world-scene-page.tsx');
+    expect(scene).toContain('paginateWorldEvents(props.view.events)');
+    expect(scene).toContain('disabled={!canPrevious}');
+    expect(scene).toContain('disabled={!canNext}');
+    expect(scene).toContain('onClick={onPrevious}');
+    expect(scene).toContain('onClick={onNext}');
+    expect(scene).not.toContain('type="button" disabled>');
   });
 });

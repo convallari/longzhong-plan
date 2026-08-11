@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import type {
   Act3WorldEventView,
   Act3WorldRuntimeView,
@@ -6,7 +6,11 @@ import type {
 } from '@longzhong/game-runtime';
 
 import { BookFrame } from './book-frame';
-import { splitWorldEventsByLeftCapacity } from './world-reading-flow-policy';
+import {
+  moveWorldReadingPosition,
+  paginateWorldEvents,
+  type WorldReadingSide,
+} from './world-reading-flow-policy';
 
 function EventList({
   events,
@@ -164,19 +168,111 @@ function InputDock(props: InputDockProps) {
   );
 }
 
-function PageTurner({ folio }: Pick<Act3WorldScenePresentation, 'folio'>) {
+const SINGLE_PAGE_QUERY = '(max-width: 900px), (orientation: portrait)';
+
+function useSinglePageMode(): boolean {
+  const [singlePage, setSinglePage] = useState(() => window.matchMedia(SINGLE_PAGE_QUERY).matches);
+  useEffect(() => {
+    const query = window.matchMedia(SINGLE_PAGE_QUERY);
+    const update = () => setSinglePage(query.matches);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  return singlePage;
+}
+
+function useReadingPosition(spreadCount: number, singlePage: boolean) {
+  const [requestedSpreadIndex, setRequestedSpreadIndex] = useState(Number.MAX_SAFE_INTEGER);
+  const [side, setSide] = useState<WorldReadingSide>('left');
+  const lastSpreadIndex = Math.max(0, spreadCount - 1);
+  const spreadIndex = Math.min(requestedSpreadIndex, lastSpreadIndex);
+  const canPrevious = singlePage ? side === 'right' || spreadIndex > 0 : spreadIndex > 0;
+  const canNext = singlePage
+    ? side === 'left' || spreadIndex < lastSpreadIndex
+    : spreadIndex < lastSpreadIndex;
+  const chooseSpread = (nextIndex: number) => {
+    setRequestedSpreadIndex(nextIndex === lastSpreadIndex ? Number.MAX_SAFE_INTEGER : nextIndex);
+  };
+  const move = (direction: 'previous' | 'next') => {
+    const next = moveWorldReadingPosition(
+      { spreadIndex, side },
+      direction,
+      spreadCount,
+      singlePage,
+    );
+    chooseSpread(next.spreadIndex);
+    setSide(next.side);
+  };
+  const returnToLatest = () => {
+    setRequestedSpreadIndex(Number.MAX_SAFE_INTEGER);
+    setSide('left');
+  };
+  return {
+    spreadIndex,
+    side,
+    canPrevious,
+    canNext,
+    onPrevious: () => move('previous'),
+    onNext: () => move('next'),
+    returnToLatest,
+  };
+}
+
+interface PageTurnerProps extends Pick<Act3WorldScenePresentation, 'folio'> {
+  readonly singlePage: boolean;
+  readonly spreadIndex: number;
+  readonly side: WorldReadingSide;
+  readonly canPrevious: boolean;
+  readonly canNext: boolean;
+  readonly onPrevious: () => void;
+  readonly onNext: () => void;
+}
+
+function PageTurner({
+  folio,
+  singlePage,
+  spreadIndex,
+  side,
+  canPrevious,
+  canNext,
+  onPrevious,
+  onNext,
+}: PageTurnerProps) {
+  const leftFolio = folio.left + spreadIndex * 2;
+  const rightFolio = folio.right + spreadIndex * 2;
   return (
     <nav className="page-turner" aria-label="当前场景分页">
-      <button className="page-turn page-turn--previous" type="button" disabled>
+      <button
+        className="page-turn page-turn--previous"
+        type="button"
+        disabled={!canPrevious}
+        onClick={onPrevious}
+      >
         <span aria-hidden="true">←</span> 上一页
       </button>
-      <span className="page-folio page-folio--left" aria-label={`左页，第 ${folio.left} 页`}>
-        {folio.left}
-      </span>
-      <span className="page-folio page-folio--right" aria-label={`右页，第 ${folio.right} 页`}>
-        {folio.right}
-      </span>
-      <button className="page-turn page-turn--next" type="button" disabled>
+      {singlePage ? (
+        <span
+          className="page-folio page-folio--single"
+          aria-label={`第 ${side === 'left' ? leftFolio : rightFolio} 页`}
+        >
+          {side === 'left' ? leftFolio : rightFolio}
+        </span>
+      ) : (
+        <>
+          <span className="page-folio page-folio--left" aria-label={`左页，第 ${leftFolio} 页`}>
+            {leftFolio}
+          </span>
+          <span className="page-folio page-folio--right" aria-label={`右页，第 ${rightFolio} 页`}>
+            {rightFolio}
+          </span>
+        </>
+      )}
+      <button
+        className="page-turn page-turn--next"
+        type="button"
+        disabled={!canNext}
+        onClick={onNext}
+      >
         下一页 <span aria-hidden="true">→</span>
       </button>
     </nav>
@@ -205,7 +301,7 @@ function SceneToolbar({
         {view.paused ? '继续游戏' : '暂停游戏'}
       </button>
       <div className="scene-heading">
-        <span>{presentation.chapterLabel}</span>
+        <span className="scene-chapter-label">{presentation.chapterLabel}</span>
         <h1 ref={title} className="scene-title" id="worldSceneTitle" tabIndex={-1}>
           {presentation.title}
         </h1>
@@ -236,13 +332,29 @@ interface WorldScenePageProps {
   readonly onRetry: () => void;
 }
 
-export function WorldScenePage(props: WorldScenePageProps) {
+function WorldSceneBook(props: WorldScenePageProps) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), [props.view.sceneId]);
-  const { left, right } = splitWorldEventsByLeftCapacity(props.view.events);
+  const singlePage = useSinglePageMode();
+  const spreads = paginateWorldEvents(props.view.events);
+  const reading = useReadingPosition(spreads.length, singlePage);
+  const currentSpread = spreads[reading.spreadIndex] ?? { left: [], right: [] };
+  const { left, right } = currentSpread;
+  const latestSpread = reading.spreadIndex === spreads.length - 1;
   const presentation = props.view.scenePresentation;
+  const submitAtLatest = () => {
+    reading.returnToLatest();
+    props.onSubmit();
+  };
+  const continueAtLatest = () => {
+    reading.returnToLatest();
+    props.onContinue();
+  };
   return (
-    <BookFrame label={`当前位置：${presentation.title}`} className="scene-spread">
+    <BookFrame
+      label={`当前位置：${presentation.title}`}
+      className={`scene-spread scene-spread--reading-${reading.side}`}
+    >
       <SceneToolbar
         view={props.view}
         title={title}
@@ -254,13 +366,17 @@ export function WorldScenePage(props: WorldScenePageProps) {
           <SceneSidebar presentation={presentation} />
           <div className="page-story page-story--left story-scroll" aria-live="polite">
             <EventList events={left} label="左页现场记录" />
-            {props.busy && right.length === 0 && <ProgressLine />}
+            {props.busy &&
+              latestSpread &&
+              (!singlePage ? right.length === 0 : reading.side === 'left') && <ProgressLine />}
           </div>
         </section>
         <section className="right-page right-page--workbench">
           <div className="page-story page-story--right story-scroll" aria-live="polite">
             <EventList events={right} label="右页续写的现场记录" />
-            {props.busy && right.length > 0 && <ProgressLine />}
+            {props.busy &&
+              latestSpread &&
+              (!singlePage ? right.length > 0 : reading.side === 'right') && <ProgressLine />}
           </div>
           <div className="action-dock">
             <SceneStatus
@@ -275,13 +391,26 @@ export function WorldScenePage(props: WorldScenePageProps) {
               busy={props.busy}
               draft={props.draft}
               onDraftChange={props.onDraftChange}
-              onSubmit={props.onSubmit}
-              onContinue={props.onContinue}
+              onSubmit={submitAtLatest}
+              onContinue={continueAtLatest}
             />
           </div>
         </section>
       </div>
-      <PageTurner folio={presentation.folio} />
+      <PageTurner
+        folio={presentation.folio}
+        singlePage={singlePage}
+        spreadIndex={reading.spreadIndex}
+        side={reading.side}
+        canPrevious={reading.canPrevious}
+        canNext={reading.canNext}
+        onPrevious={reading.onPrevious}
+        onNext={reading.onNext}
+      />
     </BookFrame>
   );
+}
+
+export function WorldScenePage(props: WorldScenePageProps) {
+  return <WorldSceneBook key={props.view.sceneId} {...props} />;
 }
