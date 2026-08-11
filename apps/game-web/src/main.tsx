@@ -4,6 +4,8 @@ import { App } from './app';
 import './styles/tokens.css';
 import './styles/layout.css';
 import './styles/components.css';
+import './styles/v3-theme.css';
+import './styles/v3-responsive.css';
 
 const root = document.getElementById('root');
 if (root === null) throw new Error('Game web root element is missing');

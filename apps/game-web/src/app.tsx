@@ -11,17 +11,6 @@ import { useAct3WorldSession } from './use-act3-world-session';
 
 type Session = ReturnType<typeof useAct3WorldSession>;
 
-const HISTORY_LABELS: Readonly<Record<string, string>> = {
-  'attractor.act3.first-visit-absence': '一顾不遇',
-  'attractor.act3.second-visit-absence': '二顾不遇',
-  'attractor.act3.liu-bei-letter': '刘备亲笔留书，由诸葛均接收',
-  'attractor.act3.decide-third-visit': '刘备决定择日第三顾',
-};
-
-const DUTY_LABELS: Readonly<Record<string, string>> = {
-  'duty.act3.retinue-preparation': '随行准备与亲卫照应',
-};
-
 function LoadingBook() {
   return (
     <BookFrame label="正在打开世界记录" className="centered-spread">
@@ -110,9 +99,9 @@ function TaskDrawer({ view }: { readonly view: Act3WorldRuntimeView | null }) {
       </article>
       <section>
         <h3>当前职责</h3>
-        {view.dutyIds.map((dutyId) => (
-          <article className="drawer-card" key={dutyId}>
-            <p>{DUTY_LABELS[dutyId] ?? '随行亲卫职责'}</p>
+        {view.duties.map((duty) => (
+          <article className="drawer-card" key={duty.dutyId}>
+            <p>{duty.label}</p>
           </article>
         ))}
       </section>
@@ -124,9 +113,9 @@ function TaskDrawer({ view }: { readonly view: Act3WorldRuntimeView | null }) {
 function PeopleDrawer({ view }: { readonly view: Act3WorldRuntimeView | null }) {
   if (view === null) return <p className="empty-state">人物见过你之后，可信证据会留在这里。</p>;
   return (
-    <div className="world-people-list">
+    <div className="drawer-list">
       {view.relationships.map((relationship) => (
-        <article className="world-person-card" key={relationship.characterId}>
+        <article className="drawer-card" key={relationship.characterId}>
           <header>
             <div>
               <h3>{relationship.characterName}</h3>
@@ -153,14 +142,14 @@ function PeopleDrawer({ view }: { readonly view: Act3WorldRuntimeView | null }) 
 }
 
 function HistoryDrawer({ view }: { readonly view: Act3WorldRuntimeView | null }) {
-  if (view === null || view.satisfiedAttractorIds.length === 0) {
+  if (view === null || view.historyEntries.length === 0) {
     return <p className="empty-state">这里只记录已经发生的历史节点，不提前展示后来之事。</p>;
   }
   return (
     <div className="history-list">
-      {view.satisfiedAttractorIds.map((attractorId) => (
-        <article className="history-entry" key={attractorId}>
-          <h3>{HISTORY_LABELS[attractorId] ?? '现场节点'}</h3>
+      {view.historyEntries.map((entry) => (
+        <article className="history-entry" key={entry.attractorId}>
+          <h3>{entry.title}</h3>
           <p>已经发生，具体经过以连续现场记录为准。</p>
         </article>
       ))}

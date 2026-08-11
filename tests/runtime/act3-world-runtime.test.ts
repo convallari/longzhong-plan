@@ -60,6 +60,43 @@ describe('Act3WorldRuntime persistence', () => {
 });
 
 describe('Act3WorldRuntime event persistence', () => {
+  it('projects the complete scene presentation contract instead of leaving UI decisions to React', async () => {
+    const runtime = createAct3WorldRuntime({
+      savePort: new MemoryWorldSavePort(),
+      clock: { nowMs: () => 100 },
+    });
+
+    const view = await runtime.startNew('slot.world.presentation');
+
+    expect(view.scenePresentation).toEqual({
+      chapterLabel: '第三幕 · 两顾空山',
+      title: '新野住处',
+      progressLabel: '一顾 · 准备',
+      observation: '徐庶荐举卧龙后不久，案上礼单与行装尚未收起，门外马匹待备。',
+      presentCharacterNames: ['刘备', '关羽', '张飞'],
+      objectiveLabel: '完成第一次求访',
+      dutyLabel: '随行准备与亲卫照应',
+      folio: { left: 2, right: 3 },
+      interaction: {
+        label: '直接介入',
+        prompt:
+          '直接写下想说的话或准备采取的行动。原话会立即进入现场，人物与后续事件会接着它回应。',
+        placeholder: '直接说一句话、问一个问题，或写下此刻准备采取的行动。',
+        maxLength: 1_000,
+        submitLabel: '介入现场',
+        continueLabel: '继续剧情',
+        continueSummary: '推进眼前的现场。',
+      },
+    });
+    expect(view.duties).toEqual([
+      {
+        dutyId: 'duty.act3.retinue-preparation',
+        label: '随行准备与亲卫照应',
+      },
+    ]);
+    expect(view.historyEntries).toEqual([]);
+  });
+
   it('saves player words before AI, commits the accepted event, and restores exact history', async () => {
     const port = new MemoryWorldSavePort();
     const runtime = createAct3WorldRuntime({
@@ -73,6 +110,10 @@ describe('Act3WorldRuntime event persistence', () => {
       '我想先问清路况，再决定礼物如何携带。',
       'request.world.runtime.1',
     );
+    expect(submitted.view.events.at(-1)).toMatchObject({
+      lineKind: 'thought',
+      speakerName: '我',
+    });
     expect(submitted.request?.actor.characterId).toBe('liu-bei');
     expect(JSON.stringify(await port.read(slotId))).toContain('我想先问清路况');
 
@@ -85,9 +126,15 @@ describe('Act3WorldRuntime event persistence', () => {
       '我想先问清路况，再决定礼物如何携带。',
       '眼前的人依照当前所知作出回应。',
     ]);
+    expect(restored.events[1]).toMatchObject({
+      lineKind: 'dialogue',
+      speakerName: '刘备',
+    });
     expect(restored.relationships.find((item) => item.characterId === 'liu-bei')?.trust).toBe(56);
   });
+});
 
+describe('Act3WorldRuntime revision and pacing', () => {
   it('pauses without changing the last valid revision when a proposal is stale', async () => {
     const runtime = createAct3WorldRuntime({
       savePort: new MemoryWorldSavePort(),

@@ -22,7 +22,12 @@ import {
   resumeWorld,
 } from '@longzhong/game-domain';
 
-import type { Act3WorldRuntimeView, Act3WorldSaveSlotSummary, Act3WorldStep } from './world-types';
+import type {
+  Act3WorldRuntimeView,
+  Act3WorldSaveSlotSummary,
+  Act3WorldScenePresentation,
+  Act3WorldStep,
+} from './world-types';
 
 const CHARACTER_NAMES: Readonly<Record<string, string>> = {
   'liu-bei': '刘备',
@@ -36,6 +41,17 @@ const CHARACTER_NAMES: Readonly<Record<string, string>> = {
   'longzhong-farmer': '隆中农人',
 };
 
+const DUTY_NAMES: Readonly<Record<string, string>> = {
+  'duty.act3.retinue-preparation': '随行准备与亲卫照应',
+};
+
+const ATTRACTOR_TITLES: Readonly<Record<string, string>> = {
+  'attractor.act3.first-visit-absence': '一顾不遇',
+  'attractor.act3.second-visit-absence': '二顾不遇',
+  'attractor.act3.liu-bei-letter': '刘备亲笔留书，由诸葛均接收',
+  'attractor.act3.decide-third-visit': '刘备决定择日第三顾',
+};
+
 export interface Act3WorldRuntimeDependencies {
   readonly savePort: WorldSavePort;
   readonly clock: Clock;
@@ -45,6 +61,62 @@ function actorName(actorId: string): string {
   if (actorId === 'player') return '我';
   if (actorId === 'environment') return '现场';
   return CHARACTER_NAMES[actorId] ?? '在场人物';
+}
+
+function linePresentation(actorId: string, eventKind: string) {
+  if (actorId === 'player') return { lineKind: 'thought' as const, speakerName: '我' };
+  if (actorId === 'environment') return { lineKind: 'narration' as const, speakerName: null };
+  if (eventKind === 'history_anchor' || eventKind === 'history_bridge') {
+    return { lineKind: 'system' as const, speakerName: null };
+  }
+  return { lineKind: 'dialogue' as const, speakerName: actorName(actorId) };
+}
+
+function progressLabel(state: WorldState): string {
+  const firstComplete = state.attractors[0]?.status === 'satisfied';
+  const secondComplete = state.attractors[1]?.status === 'satisfied';
+  if (secondComplete) return '二顾 · 归途';
+  if (firstComplete) return '二顾 · 隆中';
+  return state.playerState.locationId === 'location.act3.xinye-residence'
+    ? '一顾 · 准备'
+    : '一顾 · 隆中';
+}
+
+function objectiveLabel(state: WorldState): string {
+  if (state.facts['fact.act3.third-visit-decided'] === true) return '择日第三顾';
+  if (state.attractors[2]?.status === 'satisfied') return '妥善收束第二次求访';
+  if (state.attractors[1]?.status === 'satisfied') return '由刘备亲笔留书';
+  if (state.attractors[0]?.status === 'satisfied') return '完成第二次求访';
+  return '完成第一次求访';
+}
+
+function scenePresentation(
+  state: WorldState,
+  location: WorldState['locations'][number],
+): Act3WorldScenePresentation {
+  const presentCharacterNames = state.characterStates
+    .filter((character) => character.present && character.locationId === location.locationId)
+    .map((character) => actorName(character.characterId));
+  const dutyId = state.playerState.dutyIds[0];
+  return {
+    chapterLabel: '第三幕 · 两顾空山',
+    title: location.label,
+    progressLabel: progressLabel(state),
+    observation: location.description,
+    presentCharacterNames,
+    objectiveLabel: objectiveLabel(state),
+    dutyLabel: dutyId === undefined ? null : (DUTY_NAMES[dutyId] ?? '随行亲卫职责'),
+    folio: { left: 2, right: 3 },
+    interaction: {
+      label: '直接介入',
+      prompt: '直接写下想说的话或准备采取的行动。原话会立即进入现场，人物与后续事件会接着它回应。',
+      placeholder: '直接说一句话、问一个问题，或写下此刻准备采取的行动。',
+      maxLength: 1_000,
+      submitLabel: '介入现场',
+      continueLabel: '继续剧情',
+      continueSummary: '推进眼前的现场。',
+    },
+  };
 }
 
 export function projectAct3WorldView(state: WorldState): Act3WorldRuntimeView {
@@ -63,22 +135,26 @@ export function projectAct3WorldView(state: WorldState): Act3WorldRuntimeView {
       label: location.label,
       description: location.description,
     },
-    events: state.eventLog.map((event) => ({
-      eventId: event.eventId,
-      revision: event.revision,
-      actorId: event.actorId,
-      actorName: actorName(event.actorId),
-      kind:
-        event.actorId === 'player'
-          ? 'player'
-          : event.kind === 'environment'
-            ? 'environment'
-            : event.kind === 'history_anchor' || event.kind === 'history_bridge'
-              ? 'history'
-              : 'character',
-      text: event.publicText,
-      observableAction: event.observableAction,
-    })),
+    events: state.eventLog.map((event) => {
+      const presentation = linePresentation(event.actorId, event.kind);
+      return {
+        eventId: event.eventId,
+        revision: event.revision,
+        actorId: event.actorId,
+        actorName: actorName(event.actorId),
+        kind:
+          event.actorId === 'player'
+            ? 'player'
+            : event.kind === 'environment'
+              ? 'environment'
+              : event.kind === 'history_anchor' || event.kind === 'history_bridge'
+                ? 'history'
+                : 'character',
+        ...presentation,
+        text: event.publicText,
+        observableAction: event.observableAction,
+      };
+    }),
     relationships: state.characterStates.map((character) => ({
       characterId: character.characterId,
       characterName: actorName(character.characterId),
@@ -90,10 +166,17 @@ export function projectAct3WorldView(state: WorldState): Act3WorldRuntimeView {
         resultingTrust: evidence.resultingTrust,
       })),
     })),
-    satisfiedAttractorIds: state.attractors
+    historyEntries: state.attractors
       .filter((attractor) => attractor.status === 'satisfied')
-      .map((attractor) => attractor.attractorId),
-    dutyIds: state.playerState.dutyIds,
+      .map((attractor) => ({
+        attractorId: attractor.attractorId,
+        title: ATTRACTOR_TITLES[attractor.attractorId] ?? '现场节点',
+      })),
+    duties: state.playerState.dutyIds.map((dutyId) => ({
+      dutyId,
+      label: DUTY_NAMES[dutyId] ?? '随行亲卫职责',
+    })),
+    scenePresentation: scenePresentation(state, location),
     completed: state.facts['fact.act3.third-visit-decided'] === true,
   };
 }

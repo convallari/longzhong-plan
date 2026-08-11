@@ -1,21 +1,12 @@
 import { useEffect, useRef, type RefObject } from 'react';
-import type { Act3WorldEventView, Act3WorldRuntimeView } from '@longzhong/game-runtime';
+import type {
+  Act3WorldEventView,
+  Act3WorldRuntimeView,
+  Act3WorldScenePresentation,
+} from '@longzhong/game-runtime';
 
 import { BookFrame } from './book-frame';
 import { splitWorldEventsByLeftCapacity } from './world-reading-flow-policy';
-
-const DUTY_LABELS: Readonly<Record<string, string>> = {
-  'duty.act3.retinue-preparation': '随行准备与亲卫照应',
-};
-
-function eventPresentation(event: Act3WorldEventView): {
-  readonly speaker: string | null;
-  readonly kind: 'dialogue' | 'narration';
-} {
-  if (event.kind === 'player') return { speaker: '我', kind: 'dialogue' };
-  if (event.kind === 'character') return { speaker: event.actorName, kind: 'dialogue' };
-  return { speaker: null, kind: 'narration' };
-}
 
 function EventList({
   events,
@@ -26,66 +17,33 @@ function EventList({
 }) {
   return (
     <div className="scene-timeline" aria-label={label}>
-      {events.map((event) => {
-        const presentation = eventPresentation(event);
-        return (
-          <article className="world-event" key={event.eventId}>
-            <p
-              className={`scene-line scene-line--${presentation.kind} ${presentation.speaker === null ? 'scene-line--unspoken' : 'scene-line--spoken'}`}
-            >
-              {presentation.speaker !== null && <strong>{presentation.speaker}</strong>}
-              <span>{event.text}</span>
+      {events.map((event) => (
+        <article className="scene-lines scene-lines--revealed" key={event.eventId}>
+          <p
+            className={`scene-line scene-line--${event.lineKind} ${event.speakerName === null ? 'scene-line--unspoken' : 'scene-line--spoken'}`}
+          >
+            {event.speakerName !== null && <strong>{event.speakerName}</strong>}
+            <span>{event.text}</span>
+          </p>
+          {event.observableAction !== null && (
+            <p className="scene-line scene-line--narration scene-line--unspoken">
+              <span>{event.observableAction}</span>
             </p>
-            {event.observableAction !== null && (
-              <p className="scene-line scene-line--narration scene-line--unspoken">
-                <span>{event.observableAction}</span>
-              </p>
-            )}
-          </article>
-        );
-      })}
+          )}
+        </article>
+      ))}
     </div>
   );
 }
 
-function progressLabel(view: Act3WorldRuntimeView): string {
-  const firstComplete = view.satisfiedAttractorIds.includes('attractor.act3.first-visit-absence');
-  const secondComplete = view.satisfiedAttractorIds.includes('attractor.act3.second-visit-absence');
-  if (secondComplete) return '二顾 · 归途';
-  if (firstComplete) return '二顾 · 隆中';
-  return view.location.locationId === 'location.act3.xinye-residence'
-    ? '一顾 · 准备'
-    : '一顾 · 隆中';
-}
-
-function currentObjective(view: Act3WorldRuntimeView): string {
-  if (view.completed) return '择日第三顾';
-  if (view.satisfiedAttractorIds.includes('attractor.act3.liu-bei-letter')) {
-    return '妥善收束第二次求访';
-  }
-  if (view.satisfiedAttractorIds.includes('attractor.act3.second-visit-absence')) {
-    return '由刘备亲笔留书';
-  }
-  if (view.satisfiedAttractorIds.includes('attractor.act3.first-visit-absence')) {
-    return '完成第二次求访';
-  }
-  return '完成第一次求访';
-}
-
-function SceneSidebar({
-  view,
-  people,
-}: {
-  readonly view: Act3WorldRuntimeView;
-  readonly people: string;
-}) {
-  const dutyId = view.dutyIds[0];
+function SceneSidebar({ presentation }: { readonly presentation: Act3WorldScenePresentation }) {
+  const people = presentation.presentCharacterNames.join('、');
   return (
     <aside className="scene-sidebar" aria-label="当前现场摘要">
-      <p className="scene-sidebar__position">{progressLabel(view)}</p>
+      <p className="scene-sidebar__position">{presentation.progressLabel}</p>
       <section className="scene-sidebar__section">
         <p className="eyebrow">此刻所见</p>
-        <p>{view.location.description}</p>
+        <p>{presentation.observation}</p>
       </section>
       {people.length > 0 && (
         <section className="scene-sidebar__section scene-sidebar__person">
@@ -95,23 +53,16 @@ function SceneSidebar({
       )}
       <section className="scene-sidebar__section">
         <span>眼下要紧</span>
-        <strong>{currentObjective(view)}</strong>
+        <strong>{presentation.objectiveLabel}</strong>
       </section>
-      {dutyId !== undefined && (
+      {presentation.dutyLabel !== null && (
         <section className="scene-sidebar__section scene-sidebar__duty">
           <span>手上职责</span>
-          <strong>{DUTY_LABELS[dutyId] ?? '随行亲卫职责'}</strong>
+          <strong>{presentation.dutyLabel}</strong>
         </section>
       )}
     </aside>
   );
-}
-
-function presentPeople(view: Act3WorldRuntimeView): string {
-  return view.relationships
-    .filter((relationship) => relationship.present)
-    .map((relationship) => relationship.characterName)
-    .join('、');
 }
 
 function pauseMessage(view: Act3WorldRuntimeView): string {
@@ -135,7 +86,7 @@ function SceneStatus({
 }) {
   if (!view.paused && message === null && !view.completed) return null;
   return (
-    <aside className="scene-status" role="status">
+    <aside className="status-message status-message--error" role="status">
       <p>{view.completed ? '刘备已经决定择日第三顾，第三幕在此收束。' : pauseMessage(view)}</p>
       {message !== null && <p>{message}</p>}
       {view.pauseReason === 'ai_failure' && (
@@ -147,26 +98,23 @@ function SceneStatus({
   );
 }
 
-function InputDock({
-  view,
-  busy,
-  draft,
-  onDraftChange,
-  onSubmit,
-  onContinue,
-}: {
+interface InputDockProps {
+  readonly presentation: Act3WorldScenePresentation;
   readonly view: Act3WorldRuntimeView;
   readonly busy: boolean;
   readonly draft: string;
   readonly onDraftChange: (value: string) => void;
   readonly onSubmit: () => void;
   readonly onContinue: () => void;
-}) {
-  const canAct = !busy && !view.paused && !view.completed;
-  const canSubmit = canAct && draft.trim().length > 0;
+}
+
+function InputDock(props: InputDockProps) {
+  const canAct = !props.busy && !props.view.paused && !props.view.completed;
+  const canSubmit = canAct && props.draft.trim().length > 0;
   const submit = () => {
-    if (canSubmit) onSubmit();
+    if (canSubmit) props.onSubmit();
   };
+  const interaction = props.presentation.interaction;
   return (
     <form
       className="intent-entry"
@@ -176,17 +124,15 @@ function InputDock({
       }}
     >
       <div className="intent-composer">
-        <label htmlFor="worldActionInput">直接介入</label>
-        <p className="intent-composer__prompt">
-          直接写下想说的话或准备采取的行动。原话会立即进入现场，人物与后续事件会接着它回应。
-        </p>
+        <label htmlFor="worldActionInput">{interaction.label}</label>
+        <p className="intent-composer__prompt">{interaction.prompt}</p>
         <textarea
           id="worldActionInput"
-          value={draft}
-          maxLength={1_000}
-          disabled={view.completed}
-          placeholder="直接说一句话、问一个问题，或写下此刻准备采取的行动。"
-          onChange={(event) => onDraftChange(event.target.value)}
+          value={props.draft}
+          maxLength={interaction.maxLength}
+          disabled={props.view.completed}
+          placeholder={interaction.placeholder}
+          onChange={(event) => props.onDraftChange(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();
@@ -195,9 +141,11 @@ function InputDock({
           }}
         />
         <div className="draft-meta">
-          <span>{draft.length}/1000</span>
+          <span>
+            {props.draft.length}/{interaction.maxLength}
+          </span>
           <button className="secondary-button composer-action" type="submit" disabled={!canSubmit}>
-            介入现场
+            {interaction.submitLabel}
           </button>
         </div>
       </div>
@@ -206,27 +154,27 @@ function InputDock({
           className="intent-option intent-option--continue"
           type="button"
           disabled={!canAct}
-          onClick={onContinue}
+          onClick={props.onContinue}
         >
-          <strong>{busy ? '正在推进…' : '继续剧情'}</strong>
-          <small>推进眼前的现场。</small>
+          <strong>{props.busy ? '正在推进…' : interaction.continueLabel}</strong>
+          <small>{interaction.continueSummary}</small>
         </button>
       </div>
     </form>
   );
 }
 
-function PageTurner() {
+function PageTurner({ folio }: Pick<Act3WorldScenePresentation, 'folio'>) {
   return (
     <nav className="page-turner" aria-label="当前场景分页">
       <button className="page-turn page-turn--previous" type="button" disabled>
         <span aria-hidden="true">←</span> 上一页
       </button>
-      <span className="page-folio page-folio--left" aria-label="左页，第 2 页">
-        2
+      <span className="page-folio page-folio--left" aria-label={`左页，第 ${folio.left} 页`}>
+        {folio.left}
       </span>
-      <span className="page-folio page-folio--right" aria-label="右页，第 3 页">
-        3
+      <span className="page-folio page-folio--right" aria-label={`右页，第 ${folio.right} 页`}>
+        {folio.right}
       </span>
       <button className="page-turn page-turn--next" type="button" disabled>
         下一页 <span aria-hidden="true">→</span>
@@ -246,6 +194,7 @@ function SceneToolbar({
   readonly onPause: () => void;
   readonly onResume: () => void;
 }) {
+  const presentation = view.scenePresentation;
   return (
     <header className="book-toolbar">
       <button
@@ -256,27 +205,25 @@ function SceneToolbar({
         {view.paused ? '继续游戏' : '暂停游戏'}
       </button>
       <div className="scene-heading">
-        <span>第三幕 · 两顾空山</span>
+        <span>{presentation.chapterLabel}</span>
         <h1 ref={title} className="scene-title" id="worldSceneTitle" tabIndex={-1}>
-          {view.location.label}
+          {presentation.title}
         </h1>
       </div>
     </header>
   );
 }
 
-export function WorldScenePage({
-  view,
-  busy,
-  message,
-  draft,
-  onDraftChange,
-  onSubmit,
-  onContinue,
-  onPause,
-  onResume,
-  onRetry,
-}: {
+function ProgressLine() {
+  return (
+    <div className="ai-progress ai-progress--inline" role="status">
+      <span className="progress-mark" aria-hidden="true" />
+      <p>正在接续刚才发生的事…</p>
+    </div>
+  );
+}
+
+interface WorldScenePageProps {
   readonly view: Act3WorldRuntimeView;
   readonly busy: boolean;
   readonly message: string | null;
@@ -287,51 +234,54 @@ export function WorldScenePage({
   readonly onPause: () => void;
   readonly onResume: () => void;
   readonly onRetry: () => void;
-}) {
-  const title = useRef<HTMLHeadingElement>(null);
-  useEffect(() => title.current?.focus(), [view.sceneId]);
-  const { left, right } = splitWorldEventsByLeftCapacity(view.events);
-  const people = presentPeople(view);
-  return (
-    <BookFrame label={`当前位置：${view.location.label}`} className="scene-spread">
-      <SceneToolbar view={view} title={title} onPause={onPause} onResume={onResume} />
+}
 
+export function WorldScenePage(props: WorldScenePageProps) {
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => title.current?.focus(), [props.view.sceneId]);
+  const { left, right } = splitWorldEventsByLeftCapacity(props.view.events);
+  const presentation = props.view.scenePresentation;
+  return (
+    <BookFrame label={`当前位置：${presentation.title}`} className="scene-spread">
+      <SceneToolbar
+        view={props.view}
+        title={title}
+        onPause={props.onPause}
+        onResume={props.onResume}
+      />
       <div className="scene-workbench">
         <section className="left-page left-page--workbench">
-          <SceneSidebar view={view} people={people} />
+          <SceneSidebar presentation={presentation} />
           <div className="page-story page-story--left story-scroll" aria-live="polite">
             <EventList events={left} label="左页现场记录" />
-            {busy && right.length === 0 && (
-              <p className="scene-thinking" role="status">
-                正在接续刚才发生的事…
-              </p>
-            )}
+            {props.busy && right.length === 0 && <ProgressLine />}
           </div>
         </section>
-
         <section className="right-page right-page--workbench">
           <div className="page-story page-story--right story-scroll" aria-live="polite">
             <EventList events={right} label="右页续写的现场记录" />
-            {busy && right.length > 0 && (
-              <p className="scene-thinking" role="status">
-                正在接续刚才发生的事…
-              </p>
-            )}
+            {props.busy && right.length > 0 && <ProgressLine />}
           </div>
           <div className="action-dock">
-            <SceneStatus view={view} busy={busy} message={message} onRetry={onRetry} />
+            <SceneStatus
+              view={props.view}
+              busy={props.busy}
+              message={props.message}
+              onRetry={props.onRetry}
+            />
             <InputDock
-              view={view}
-              busy={busy}
-              draft={draft}
-              onDraftChange={onDraftChange}
-              onSubmit={onSubmit}
-              onContinue={onContinue}
+              presentation={presentation}
+              view={props.view}
+              busy={props.busy}
+              draft={props.draft}
+              onDraftChange={props.onDraftChange}
+              onSubmit={props.onSubmit}
+              onContinue={props.onContinue}
             />
           </div>
         </section>
       </div>
-      <PageTurner />
+      <PageTurner folio={presentation.folio} />
     </BookFrame>
   );
 }

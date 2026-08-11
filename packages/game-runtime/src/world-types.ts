@@ -21,8 +21,33 @@ export interface Act3WorldEventView {
   readonly actorId: CharacterId | 'player' | 'environment';
   readonly actorName: string;
   readonly kind: 'player' | 'character' | 'environment' | 'history';
+  readonly lineKind: 'dialogue' | 'narration' | 'system' | 'thought';
+  readonly speakerName: string | null;
   readonly text: string;
   readonly observableAction: string | null;
+}
+
+export interface Act3WorldScenePresentation {
+  readonly chapterLabel: string;
+  readonly title: string;
+  readonly progressLabel: string;
+  readonly observation: string;
+  readonly presentCharacterNames: readonly string[];
+  readonly objectiveLabel: string;
+  readonly dutyLabel: string | null;
+  readonly folio: {
+    readonly left: number;
+    readonly right: number;
+  };
+  readonly interaction: {
+    readonly label: string;
+    readonly prompt: string;
+    readonly placeholder: string;
+    readonly maxLength: number;
+    readonly submitLabel: string;
+    readonly continueLabel: string;
+    readonly continueSummary: string;
+  };
 }
 
 export interface Act3WorldRelationshipView {
@@ -35,6 +60,16 @@ export interface Act3WorldRelationshipView {
     readonly delta: number;
     readonly resultingTrust: number;
   }[];
+}
+
+export interface Act3WorldDutyView {
+  readonly dutyId: string;
+  readonly label: string;
+}
+
+export interface Act3WorldHistoryEntryView {
+  readonly attractorId: string;
+  readonly title: string;
 }
 
 export interface Act3WorldRuntimeView {
@@ -50,8 +85,9 @@ export interface Act3WorldRuntimeView {
   };
   readonly events: readonly Act3WorldEventView[];
   readonly relationships: readonly Act3WorldRelationshipView[];
-  readonly satisfiedAttractorIds: readonly string[];
-  readonly dutyIds: readonly string[];
+  readonly historyEntries: readonly Act3WorldHistoryEntryView[];
+  readonly duties: readonly Act3WorldDutyView[];
+  readonly scenePresentation: Act3WorldScenePresentation;
   readonly completed: boolean;
 }
 

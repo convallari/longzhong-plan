@@ -13,26 +13,47 @@ describe('third-act world UI', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
     expect(directory.match(/<h1/g)).toHaveLength(1);
     expect(directory).toContain('<p className="chapter-number">第三幕</p>');
-    expect(directory).not.toContain('directory-toolbar');
+    expect(directory).toContain('className="directory-toolbar"');
     expect(directory).not.toContain('正式世界模拟样例');
     expect(scene.match(/<h1/g)).toHaveLength(1);
     expect(scene).toContain('className="book-toolbar"');
     expect(scene).toContain('className="scene-heading"');
-    expect(scene).toContain('<span>第三幕 · 两顾空山</span>');
+    expect(scene).toContain('{presentation.chapterLabel}');
     expect(scene).toContain('<strong>{people}</strong>');
     expect(scene).not.toContain('同行：{people}');
   });
 
   it('renders one continuous event log without a synthetic duplicate environment entry', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
-    expect(scene).toContain('splitWorldEventsByLeftCapacity(view.events)');
+    expect(scene).toContain('splitWorldEventsByLeftCapacity(props.view.events)');
     expect(scene).toContain('左页现场记录');
     expect(scene).toContain('右页续写的现场记录');
     expect(scene).not.toContain('环境 ·');
     expect(scene).not.toContain('scrollTo');
     expect(scene).not.toContain('scrollHeight');
+    expect(scene).not.toContain('eventPresentation');
+    expect(scene).not.toContain('progressLabel(');
+    expect(scene).not.toContain('currentObjective(');
+    expect(scene).not.toContain('DUTY_LABELS');
+    expect(scene).toContain('props.view.scenePresentation');
+    expect(scene).toContain('event.lineKind');
+    expect(scene).toContain('event.speakerName');
   });
 
+  it('consumes the final runtime presentation directly without UI label maps or bridge classes', () => {
+    const app = source('apps/game-web/src/app.tsx');
+    expect(app).toContain('view.duties.map');
+    expect(app).toContain('view.historyEntries.map');
+    expect(app).not.toContain('DUTY_LABELS');
+    expect(app).not.toContain('HISTORY_LABELS');
+    expect(app).not.toContain('world-people-list');
+    expect(app).not.toContain('world-person-card');
+    expect(app).toContain('className="drawer-list"');
+    expect(app).toContain('className="drawer-card"');
+  });
+});
+
+describe('third-act world UI style contract', () => {
   it('restores the accepted narrow sidebar and quiet paper text without fixed scenes', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
     const layout = source('apps/game-web/src/styles/layout.css');
@@ -56,9 +77,10 @@ describe('third-act world UI', () => {
 
   it('keeps immediate progression and free input as the only narrative actions', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
-    expect(scene).toContain('继续剧情');
-    expect(scene).toContain('直接介入');
-    expect(scene).toContain('介入现场');
+    const runtime = source('packages/game-runtime/src/world-runtime.ts');
+    expect(runtime).toContain("continueLabel: '继续剧情'");
+    expect(runtime).toContain("label: '直接介入'");
+    expect(runtime).toContain("submitLabel: '介入现场'");
     expect(scene).toContain('正在接续刚才发生的事…');
     expect(scene).toContain('className="page-turner"');
     expect(scene).not.toContain('固定选项');
@@ -80,13 +102,19 @@ describe('third-act world UI', () => {
   it('keeps the two-page book and edge-bound bookmarks inside the viewport', () => {
     const layout = source('apps/game-web/src/styles/layout.css');
     const tokens = source('apps/game-web/src/styles/tokens.css');
+    const main = source('apps/game-web/src/main.tsx');
+    const theme = source('apps/game-web/src/styles/v3-theme.css');
     expect(tokens).toMatch(/#root\s*{[^}]*height:\s*100dvh;[^}]*overflow:\s*hidden;/s);
     expect(layout).toMatch(/\.book-spread::after\s*{[^}]*top:\s*0;[^}]*bottom:\s*0;/s);
     expect(layout).toMatch(
-      /\.scene-workbench\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\) minmax\(0,\s*1fr\);/s,
+      /\.scene-workbench,[^{]+\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\) minmax\(0,\s*1fr\);/s,
     );
     expect(layout).toContain('.page-turner');
     expect(layout).toContain('.page-folio--left');
     expect(layout).toMatch(/\.book-tab-rail\s*{[^}]*left:\s*calc\(100% - 2px\);/s);
+    expect(main).toContain("import './styles/v3-theme.css';");
+    expect(main).toContain("import './styles/v3-responsive.css';");
+    expect(theme).toContain('.intent-composer::before');
+    expect(theme).toContain('.page-turn--next');
   });
 });

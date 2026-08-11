@@ -131,10 +131,14 @@ export function WorldChapterDirectory({
   }, [focusSaveListVersion]);
   return (
     <BookFrame label="第三幕：两顾空山" className="directory-spread">
-      <figure className="directory-hero" aria-label="新野通往隆中的山路">
-        <div className="directory-hero__ink" aria-hidden="true">
-          <span>两</span>
-          <span>顾</span>
+      <header className="directory-toolbar">
+        <span>第三幕</span>
+        <strong>两顾空山</strong>
+      </header>
+      <figure className="directory-hero media-slot" aria-label="新野通往隆中的山路">
+        <div className="media-slot__wash" aria-hidden="true">
+          <span>隆</span>
+          <span>中</span>
         </div>
         <figcaption>徐庶荐贤之后，你随刘备从新野走向隆中。</figcaption>
       </figure>
@@ -148,9 +152,12 @@ export function WorldChapterDirectory({
       </section>
 
       <section className="directory-saves" aria-label="亲历记录">
-        <h2 ref={saveListHeading} tabIndex={-1}>
-          亲历记录
-        </h2>
+        <header>
+          <p className="eyebrow">已有亲历</p>
+          <h2 ref={saveListHeading} tabIndex={-1}>
+            继续上次亲历
+          </h2>
+        </header>
         {message !== null && (
           <p className="status-message status-message--error" role="alert">
             {message}

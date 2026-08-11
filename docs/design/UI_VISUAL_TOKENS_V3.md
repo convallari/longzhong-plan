@@ -60,3 +60,17 @@ V3在C“明朗绘册”结构上增加更鲜明的手绘战记册性格：粗�
 - 桌面书册使用稳定视口高度计算并为浏览器工具栏留出余量，100%缩放下必须完整显示书册、书签和翻页操作；
 - 最长正文、280字输入、四类抽屉、错误/降级和完成状态不得遮住主要动作；
 - 视觉交付提供目录、剧情、张飞对话和抽屉的实机截图，主观风格由项目负责人试玩验收。
+
+## 7. 工程唯一样式契约
+
+当前玩家构建只按以下顺序加载五个V3源样式模块，它们共同构成唯一正式样式，不再叠加恢复层、兼容层或章节覆盖表：
+
+1. `apps/game-web/src/styles/tokens.css`：颜色、字体、纸张和尺寸令牌；
+2. `apps/game-web/src/styles/layout.css`：书册、双页、中缝、窄侧栏、正文续页和彩签几何；
+3. `apps/game-web/src/styles/components.css`：按钮、记录、输入便签、目录、附页和状态组件；
+4. `apps/game-web/src/styles/v3-theme.css`：V3手绘战记册主题表现；
+5. `apps/game-web/src/styles/v3-responsive.css`：正式窄窗口单叶规则。
+
+页面直接使用这套样式已经定义的语义类：`book-toolbar`、`scene-heading`、`scene-workbench`、`scene-sidebar`、`scene-line--*`、`intent-composer`、`intent-options`、`page-turner`、`drawer-list`与`drawer-card`。不得为运行时世界页面另造同义类，再用附加CSS模拟原组件；不得添加`world-*`桥接选择器、按幕覆盖文件或运行时内联尺寸来修补差异。
+
+样式调整必须直接修改上述职责对应的源模块，同时保持运行时投影与DOM语义边界不变，并重新完成四个冻结视口、窄窗口单叶模式和真实内容长度验收。
