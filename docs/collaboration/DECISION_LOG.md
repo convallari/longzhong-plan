@@ -48,7 +48,7 @@
 | 2026-08-10 | 已接受 | V3采用连续锁线书脊、书页内嵌插图，并以左右包角承担翻页                                                           | `docs/design/UI_VISUAL_TOKENS_V3.md`                 |
 | 2026-08-10 | 已接受 | 双页正文按完整条目分叶，左右各有实体页码，空区域必须让位正文                                                     | `docs/development/PLAYER_FIRST_EXPERIENCE_REVIEW.md` |
 | 2026-08-10 | 已接受 | 连续正文按可读容量先填左页，再从下一条完整记录续到右页                                                           | `docs/design/UI_CONTENT_ARCHITECTURE_V1.md`          |
-| 2026-08-10 | 试作中 | 连续现场试用紧凑侧栏工作台，正文先填左页再续右页；正式插图保持既有插槽，史页按游标同步，问答候选为不改页码的插卡 | `docs/design/UI_CONTENT_ARCHITECTURE_V1.md`          |
+| 2026-08-10 | 已接受 | 连续现场采用紧凑侧栏工作台，正文先填左页再续右页；正式插图保持既有插槽，史页按游标同步，问答候选为不改页码的插卡 | `docs/design/UI_CONTENT_ARCHITECTURE_V1.md`          |
 | 2026-08-11 | 已接受 | 新引擎首个正式样例只覆盖第三幕两顾；真实AI事件提案取代第四幕固定剧情、候选分类与固定表达                         | ADR-0012、`docs/product/SOURCE_OF_TRUTH.md`          |
 | 2026-08-11 | 已接受 | 问题必须暴露而非兜底：玩家运行时删除Mock、默认动作和预写剧情降级；失败冻结最后有效状态                           | `AGENTS.md`、ADR-0012                                |
 | 2026-08-11 | 已接受 | 场景页合并左上角小标题；环境、玩家原话、单一人物回应与后续行动共用一条双页连续记录                               | `docs/design/UI_FOUNDATION.md`                       |

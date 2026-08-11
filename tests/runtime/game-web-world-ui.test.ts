@@ -23,12 +23,27 @@ describe('third-act world UI', () => {
 
   it('renders one continuous event log without a synthetic duplicate environment entry', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
-    expect(scene).toContain('splitEvents(view.events)');
-    expect(scene).toContain('较早的现场记录');
-    expect(scene).toContain('最近的现场记录');
+    expect(scene).toContain('splitWorldEventsByLeftCapacity(view.events)');
+    expect(scene).toContain('左页现场记录');
+    expect(scene).toContain('右页续写的现场记录');
     expect(scene).not.toContain('环境 ·');
     expect(scene).not.toContain('scrollTo');
     expect(scene).not.toContain('scrollHeight');
+  });
+
+  it('keeps the confirmed narrow sidebar and notebook cards without restoring fixed scenes', () => {
+    const scene = source('apps/game-web/src/components/world-scene-page.tsx');
+    const layout = source('apps/game-web/src/styles/layout.css');
+    const components = source('apps/game-web/src/styles/components.css');
+    expect(scene).toContain('className="scene-sidebar"');
+    expect(scene).toContain('现场札记');
+    expect(scene).toContain('手上职责');
+    expect(layout).toMatch(
+      /\.scene-page--workbench\s*\{[^}]*grid-template-columns:\s*minmax\(150px,\s*42%\) minmax\(0,\s*1fr\);/s,
+    );
+    expect(components).toContain('.scene-note::before');
+    expect(components).toMatch(/\.scene-event\s*\{[^}]*box-shadow:/s);
+    expect(scene).not.toContain('张飞问你');
   });
 
   it('keeps immediate progression and free input as the only narrative actions', () => {

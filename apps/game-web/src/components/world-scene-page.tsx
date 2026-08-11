@@ -2,21 +2,11 @@ import { useEffect, useRef } from 'react';
 import type { Act3WorldEventView, Act3WorldRuntimeView } from '@longzhong/game-runtime';
 
 import { BookFrame } from './book-frame';
+import { splitWorldEventsByLeftCapacity } from './world-reading-flow-policy';
 
-function splitEvents(events: readonly Act3WorldEventView[]) {
-  if (events.length < 2) return { earlier: [], later: events };
-  const weights = events.map(
-    (event) => event.text.length + (event.observableAction?.length ?? 0) + 36,
-  );
-  const target = weights.reduce((total, weight) => total + weight, 0) * 0.46;
-  let current = 0;
-  let split = 0;
-  while (split < events.length - 1 && current + weights[split]! <= target) {
-    current += weights[split]!;
-    split += 1;
-  }
-  return { earlier: events.slice(0, split), later: events.slice(split) };
-}
+const DUTY_LABELS: Readonly<Record<string, string>> = {
+  'duty.act3.retinue-preparation': '随行准备与亲卫照应',
+};
 
 function EventList({
   events,
@@ -38,6 +28,38 @@ function EventList({
       ))}
     </div>
   );
+}
+
+function SceneSidebar({
+  view,
+  people,
+}: {
+  readonly view: Act3WorldRuntimeView;
+  readonly people: string;
+}) {
+  const dutyId = view.dutyIds[0];
+  return (
+    <aside className="scene-sidebar" aria-label="当前现场摘要">
+      <section className="scene-note scene-note--context">
+        <p className="scene-note__label">现场札记</p>
+        <p>{view.location.description}</p>
+        {people.length > 0 && <p className="scene-note__people">在场：{people}</p>}
+      </section>
+      {dutyId !== undefined && (
+        <section className="scene-note scene-note--duty">
+          <p className="scene-note__label">手上职责</p>
+          <strong>{DUTY_LABELS[dutyId] ?? '随行亲卫职责'}</strong>
+        </section>
+      )}
+    </aside>
+  );
+}
+
+function presentPeople(view: Act3WorldRuntimeView): string {
+  return view.relationships
+    .filter((relationship) => relationship.present)
+    .map((relationship) => relationship.characterName)
+    .join('、');
 }
 
 function pauseMessage(view: Act3WorldRuntimeView): string {
@@ -154,11 +176,8 @@ export function WorldScenePage({
 }) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), [view.sceneId]);
-  const { earlier, later } = splitEvents(view.events);
-  const people = view.relationships
-    .filter((relationship) => relationship.present)
-    .map((relationship) => relationship.characterName)
-    .join('、');
+  const { left, right } = splitWorldEventsByLeftCapacity(view.events);
+  const people = presentPeople(view);
   return (
     <BookFrame label={`当前位置：${view.location.label}`} className="scene-spread">
       <header className="scene-header">
@@ -177,21 +196,23 @@ export function WorldScenePage({
         </button>
       </header>
 
-      <div className="scene-pages">
-        <section className="scene-page scene-page--left">
-          <div className="scene-context">
-            <p>{view.location.description}</p>
-            {people.length > 0 && <p className="scene-context__people">在场：{people}</p>}
-          </div>
-          <div className="scene-record scene-record--earlier">
-            <EventList events={earlier} label="较早的现场记录" />
+      <div className="scene-pages scene-workbench">
+        <section className="scene-page scene-page--left scene-page--workbench">
+          <SceneSidebar view={view} people={people} />
+          <div className="scene-record scene-record--left" aria-live="polite">
+            <EventList events={left} label="左页现场记录" />
+            {busy && right.length === 0 && (
+              <p className="scene-thinking" role="status">
+                正在接续刚才发生的事…
+              </p>
+            )}
           </div>
         </section>
 
         <section className="scene-page scene-page--right">
-          <div className="scene-record scene-record--later" aria-live="polite">
-            <EventList events={later} label="最近的现场记录" />
-            {busy && (
+          <div className="scene-record scene-record--right" aria-live="polite">
+            <EventList events={right} label="右页续写的现场记录" />
+            {busy && right.length > 0 && (
               <p className="scene-thinking" role="status">
                 正在接续刚才发生的事…
               </p>
