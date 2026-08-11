@@ -16,6 +16,18 @@
     height: 30px;
   }
 
+  .book-decorations::before {
+    inset: 4px;
+    border-radius: 21px 14px 17px 24px;
+  }
+
+  .book-decorations::after {
+    top: 3%;
+    right: -6px;
+    bottom: 4%;
+    width: 11px;
+  }
+
   .directory-saves {
     padding: 18px;
   }
@@ -52,6 +64,8 @@
 
   .book-tab {
     min-height: 58px;
+    border-left-width: 4px;
+    border-radius: 0 16px 14px 0;
   }
 
   .overlay-panel,

@@ -78,14 +78,55 @@ body {
   pointer-events: none;
 }
 
+.book-decorations::before {
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgb(119 86 55 / 13%);
+  border-radius: 33px 21px 27px 38px;
+  box-shadow:
+    inset 4px 0 5px rgb(110 73 42 / 5%),
+    inset -5px 0 7px rgb(110 73 42 / 8%),
+    inset 0 4px 5px rgb(255 255 255 / 58%),
+    inset 0 -5px 6px rgb(119 77 42 / 7%);
+  content: '';
+}
+
+.book-decorations::after {
+  position: absolute;
+  top: 4%;
+  right: -7px;
+  bottom: 5%;
+  width: 13px;
+  border: 1px solid rgb(104 73 45 / 22%);
+  border-left: 0;
+  border-radius: 0 9px 11px 0;
+  content: '';
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgb(113 78 47 / 24%) 0 1px,
+      transparent 1px 5px,
+      rgb(255 255 255 / 54%) 5px 6px,
+      transparent 6px 10px
+    ),
+    linear-gradient(90deg, #ead6b7, #fff8e9 68%, #d7b88f);
+  box-shadow:
+    inset 2px 0 rgb(255 255 255 / 48%),
+    3px 3px 5px rgb(66 42 25 / 13%);
+}
+
 .book-paper-corner {
   position: absolute;
   bottom: -5px;
   width: clamp(60px, 5.5vw, 86px);
   height: clamp(32px, 3vw, 48px);
   border: 1px solid var(--edge-paper-soft);
-  background: linear-gradient(145deg, #f7e7c6, #fff7e8 70%);
-  box-shadow: 0 5px 8px rgb(58 39 27 / 16%);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 5px, rgb(118 80 47 / 7%) 5px 6px),
+    linear-gradient(145deg, #f3dfba, #fff9ec 70%);
+  box-shadow:
+    inset 0 2px rgb(255 255 255 / 62%),
+    0 5px 8px rgb(58 39 27 / 16%);
 }
 
 .book-paper-corner--left {
@@ -398,20 +439,99 @@ h2,
 }
 
 .book-tab {
+  --tab-paper: #ffd775;
+  --tab-paper-light: #ffe7a3;
+  --tab-edge: #c99435;
+
+  position: relative;
+  isolation: isolate;
   min-height: clamp(58px, 5.7vw, 91px);
-  border: 1px solid var(--edge-paper);
-  border-left: 4px solid rgb(94 68 45 / 22%);
-  border-radius: 0 16px 13px 0;
+  overflow: hidden;
+  border: 1px solid rgb(96 65 39 / 30%);
+  border-left: 5px solid var(--tab-edge);
+  border-radius: 0 19px 16px 0;
+  background:
+    radial-gradient(circle at 76% 12%, rgb(255 255 255 / 72%) 0 3px, transparent 3.5px),
+    repeating-linear-gradient(0deg, transparent 0 8px, rgb(88 58 35 / 3.5%) 8px 9px),
+    linear-gradient(100deg, var(--tab-paper) 0 48%, var(--tab-paper-light) 100%);
   box-shadow:
-    5px 6px 0 rgb(91 58 33 / 18%),
-    inset 0 0 0 2px rgb(255 245 213 / 36%);
+    5px 6px 0 rgb(91 58 33 / 17%),
+    8px 10px 14px rgb(75 47 27 / 10%),
+    inset 2px 0 rgb(255 255 255 / 32%),
+    inset 0 2px rgb(255 255 255 / 48%),
+    inset 0 -3px rgb(112 72 38 / 8%);
   font-size: clamp(10px, 0.9vw, 14px);
   letter-spacing: 0.1em;
+  text-shadow: 0 1px rgb(255 255 255 / 42%);
+  transform: rotate(0.5deg);
+  transform-origin: left center;
+  transition:
+    transform 150ms ease,
+    filter 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.book-tab::before {
+  position: absolute;
+  z-index: -1;
+  top: 7px;
+  bottom: 7px;
+  left: 5px;
+  border-left: 2px dotted rgb(84 55 34 / 24%);
+  content: '';
+}
+
+.book-tab::after {
+  position: absolute;
+  top: 8px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border: 1px solid rgb(86 56 34 / 18%);
+  border-radius: 50%;
+  content: '';
+  background: rgb(255 251 228 / 72%);
+  box-shadow: 0 1px 0 rgb(91 59 36 / 13%);
+}
+
+.book-tab--people {
+  --tab-paper: #a9cf7c;
+  --tab-paper-light: #c9e49e;
+  --tab-edge: #709d45;
+
+  transform: rotate(-0.65deg);
+}
+
+.book-tab--history {
+  --tab-paper: #8fc4d8;
+  --tab-paper-light: #b7ddea;
+  --tab-edge: #5b98ae;
+
+  transform: rotate(0.35deg);
+}
+
+.book-tab--system {
+  --tab-paper: #e9a6a0;
+  --tab-paper-light: #f3c4bf;
+  --tab-edge: #bf706b;
+
+  transform: rotate(-0.5deg);
+}
+
+.book-tab:not([aria-pressed='true']):hover {
+  filter: brightness(1.025) saturate(1.04);
+  transform: translateX(-4px) rotate(0deg);
 }
 
 .book-tab[aria-pressed='true'] {
-  transform: translateX(-11px) rotate(-1deg);
-  box-shadow: 7px 8px 0 rgb(75 48 28 / 24%);
+  filter: saturate(1.05);
+  transform: translateX(-12px) rotate(-0.4deg);
+  box-shadow:
+    7px 8px 0 rgb(75 48 28 / 22%),
+    10px 12px 17px rgb(75 47 27 / 13%),
+    inset 3px 0 rgb(255 255 255 / 34%),
+    inset 0 2px rgb(255 255 255 / 55%),
+    inset 0 -3px rgb(112 72 38 / 9%);
 }
 
 .page-turn {
