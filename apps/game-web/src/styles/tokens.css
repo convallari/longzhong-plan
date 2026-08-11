@@ -92,9 +92,16 @@ body {
   min-height: 100%;
   overflow: hidden;
   background:
-    radial-gradient(circle at 13% 18%, rgb(255 243 175 / 78%) 0 7%, transparent 23%),
-    radial-gradient(circle at 86% 12%, rgb(190 231 224 / 72%) 0 8%, transparent 25%),
-    linear-gradient(145deg, #f9e6bb 0%, #f3c996 44%, #d8a77d 100%);
+    radial-gradient(circle at 14% 18%, rgb(255 225 126 / 62%) 0 5%, transparent 21%),
+    radial-gradient(circle at 84% 15%, rgb(135 196 190 / 48%) 0 6%, transparent 22%),
+    repeating-linear-gradient(
+      135deg,
+      rgb(83 45 28 / 7%) 0 2px,
+      transparent 2px 78px,
+      rgb(255 246 213 / 12%) 78px 82px,
+      transparent 82px 158px
+    ),
+    linear-gradient(145deg, #f6dda0 0%, #e9a76f 58%, #bf7653 100%);
 }
 
 button,

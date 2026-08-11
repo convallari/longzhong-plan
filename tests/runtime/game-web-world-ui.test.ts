@@ -16,8 +16,10 @@ describe('third-act world UI', () => {
     expect(directory).not.toContain('directory-toolbar');
     expect(directory).not.toContain('正式世界模拟样例');
     expect(scene.match(/<h1/g)).toHaveLength(1);
-    expect(scene).toContain('<p>第三幕 · 两顾空山</p>');
-    expect(scene).toContain('在场：{people}');
+    expect(scene).toContain('className="book-toolbar"');
+    expect(scene).toContain('className="scene-heading"');
+    expect(scene).toContain('<span>第三幕 · 两顾空山</span>');
+    expect(scene).toContain('<strong>{people}</strong>');
     expect(scene).not.toContain('同行：{people}');
   });
 
@@ -31,26 +33,34 @@ describe('third-act world UI', () => {
     expect(scene).not.toContain('scrollHeight');
   });
 
-  it('keeps the confirmed narrow sidebar and notebook cards without restoring fixed scenes', () => {
+  it('restores the accepted narrow sidebar and quiet paper text without fixed scenes', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
     const layout = source('apps/game-web/src/styles/layout.css');
     const components = source('apps/game-web/src/styles/components.css');
     expect(scene).toContain('className="scene-sidebar"');
-    expect(scene).toContain('现场札记');
+    expect(scene).toContain('scene-sidebar__position');
+    expect(scene).toContain('此刻所见');
     expect(scene).toContain('手上职责');
+    expect(scene).toContain('className="scene-workbench"');
+    expect(scene).toContain('page-story page-story--left story-scroll');
+    expect(scene).toContain('page-story page-story--right story-scroll');
     expect(layout).toMatch(
-      /\.scene-page--workbench\s*\{[^}]*grid-template-columns:\s*minmax\(150px,\s*42%\) minmax\(0,\s*1fr\);/s,
+      /\.left-page--workbench\s*\{[^}]*grid-template-columns:\s*minmax\(150px,\s*42%\) minmax\(0,\s*1fr\);/s,
     );
-    expect(components).toContain('.scene-note::before');
-    expect(components).toMatch(/\.scene-event\s*\{[^}]*box-shadow:/s);
+    expect(components).toContain('.scene-sidebar__section');
+    expect(components).toContain('.scene-line');
+    expect(components).not.toContain('.scene-note');
+    expect(components).not.toContain('.scene-event');
     expect(scene).not.toContain('张飞问你');
   });
 
   it('keeps immediate progression and free input as the only narrative actions', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
     expect(scene).toContain('继续剧情');
-    expect(scene).toContain('说话或行动');
+    expect(scene).toContain('直接介入');
+    expect(scene).toContain('介入现场');
     expect(scene).toContain('正在接续刚才发生的事…');
+    expect(scene).toContain('className="page-turner"');
     expect(scene).not.toContain('固定选项');
   });
 
@@ -73,8 +83,10 @@ describe('third-act world UI', () => {
     expect(tokens).toMatch(/#root\s*{[^}]*height:\s*100dvh;[^}]*overflow:\s*hidden;/s);
     expect(layout).toMatch(/\.book-spread::after\s*{[^}]*top:\s*0;[^}]*bottom:\s*0;/s);
     expect(layout).toMatch(
-      /\.scene-pages\s*{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\) minmax\(0,\s*1fr\);/s,
+      /\.scene-workbench\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\) minmax\(0,\s*1fr\);/s,
     );
+    expect(layout).toContain('.page-turner');
+    expect(layout).toContain('.page-folio--left');
     expect(layout).toMatch(/\.book-tab-rail\s*{[^}]*left:\s*calc\(100% - 2px\);/s);
   });
 });
