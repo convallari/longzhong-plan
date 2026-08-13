@@ -27,8 +27,8 @@ function appEnvironment(mode: string): 'development' | 'preview' | 'production' 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), playerBundleBoundary()],
   define: {
-    __LONGZHONG_APP_ENVIRONMENT__: JSON.stringify(appEnvironment(mode)),
-    __LONGZHONG_AI_GATEWAY_URL__: JSON.stringify(
+    'globalThis.__LONGZHONG_APP_ENVIRONMENT__': JSON.stringify(appEnvironment(mode)),
+    'globalThis.__LONGZHONG_AI_GATEWAY_URL__': JSON.stringify(
       readBuildEnvironmentValue('LONGZHONG_AI_GATEWAY_URL'),
     ),
   },

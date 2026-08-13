@@ -20,7 +20,7 @@
 | 2026-08-07 | 已接受 | 美术按图片/视频交付，衍生处理保留原件与AI/工具记录                                                               | `docs/art/ASSET_BRIEF_STANDARD.md`                   |
 | 2026-08-07 | 已接受 | AI NPC使用结构化完整记忆，跨幕冲突必须有可信逻辑桥接                                                             | ADR-0006                                             |
 | 2026-08-07 | 提议   | 先做跨幕纵向切片，再按幕扩展完整章节                                                                             | `PROJECT_EXECUTION_ROADMAP.md`                       |
-| 2026-08-07 | 已接受 | 监督者通过定期外发的Word审阅稿跟进剧情与插图需求                                                                 | `docs/review/README.md`                              |
+| 2026-08-07 | 已取代 | 曾通过定期外发的Word审阅稿跟进剧情与插图需求；2026-08-13起不再维护该审阅稿                                       | `docs/product/SOURCE_OF_TRUTH.md`                    |
 | 2026-08-07 | 已接受 | 博望坡胜利改为指标、事实、执行与可复现概率共同结算                                                               | `docs/design/CHAPTER_GOALS_AND_OUTCOME.md`           |
 | 2026-08-07 | 已接受 | 玩家正式叙事称呼采用“帐下亲卫”，但不宣称为有品秩的正式官名                                                       | `docs/design/PLAYER_ROLE.md`                         |
 | 2026-08-07 | 已接受 | 监督者按反馈批次独立审阅；意见须辨认诉求、评估后再落地                                                           | `docs/review/SUPERVISOR_FEEDBACK_WORKFLOW.md`        |
@@ -52,3 +52,4 @@
 | 2026-08-11 | 已接受 | 新引擎首个正式样例只覆盖第三幕两顾；真实AI事件提案取代第四幕固定剧情、候选分类与固定表达                         | ADR-0012、`docs/product/SOURCE_OF_TRUTH.md`          |
 | 2026-08-11 | 已接受 | 问题必须暴露而非兜底：玩家运行时删除Mock、默认动作和预写剧情降级；失败冻结最后有效状态                           | `AGENTS.md`、ADR-0012                                |
 | 2026-08-11 | 已接受 | 场景页合并左上角小标题；环境、玩家原话、单一人物回应与后续行动共用一条双页连续记录                               | `docs/design/UI_FOUNDATION.md`                       |
+| 2026-08-13 | 已接受 | 不再维护独立的监督者设计审阅稿及Word版本；反馈处理流程保留，有效结论只进入产品真值、ADR、设计规范和资产登记      | `AGENTS.md`、`docs/product/SOURCE_OF_TRUTH.md`       |

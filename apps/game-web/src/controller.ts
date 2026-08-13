@@ -1,6 +1,8 @@
 import {
+  parseAiSceneArbitrationRequest,
   parseAiWorldEvolutionRequest,
   stableId,
+  type AiSceneArbitrationRequest,
   type Clock,
   type SaveSlotId,
   type WorldAiPort,
@@ -8,13 +10,66 @@ import {
 } from '@longzhong/contracts';
 import {
   createAct3WorldRuntime,
-  type Act3WorldStep,
+  type Act3WorldInteractionStep,
   type Act3WorldRuntimeView,
   type Act3WorldSaveSlotSummary,
+  type Act3WorldStep,
 } from '@longzhong/game-runtime';
 
 export type CommandIdFactory = () => string;
 export type RequestIdFactory = () => string;
+export type WorldBeatProgress = (view: Act3WorldRuntimeView) => void | Promise<void>;
+
+export function worldRepairFeedback(
+  request: Parameters<WorldAiPort['evolveWorld']>[0],
+  error: unknown,
+): string {
+  const message = error instanceof Error ? error.message : '';
+  if (
+    message.includes('without a followup') ||
+    message.includes('followup capacity') ||
+    message.includes('cannot request this followup')
+  ) {
+    return '上一个提案留下了需要在场人物当场回答的问题，却没有正确登记回答义务。若确实在提问，请从followup.eligibleCharacterIds中选择需要回答的人，按顺序写入responseRequiredFromCharacterIds且不超过maxNewResponses；若无需回答，请把本轮写成不等待他人回应也完整成立的陈述或行动。';
+  }
+  if (message.includes('reserved') && message.includes('creation ID')) {
+    return '上一个提案自行拼写了人物连续性ID。每类确有一项新变化时，只能原样使用continuityCreationIds中对应的非null ID；没有真实形成变化时返回空数组。';
+  }
+  if (message.includes('semantic validation failed')) {
+    const instructions: string[] = [];
+    const onlyAction = request.allowedActions.length === 1 ? request.allowedActions[0] : undefined;
+    if (message.includes('hard action outcome')) {
+      instructions.push(`形成动作说明要求的可见结果：${onlyAction?.description ?? '完成所选动作'}`);
+    }
+    if (message.includes('continuity') || message.includes('effect that was not allowed')) {
+      instructions.push(
+        '没有真实形成新的意图、承诺、未决事项或认知变化时，所有结构化变化数组返回空数组且relationshipAttitudeUpdate返回null',
+      );
+    }
+    if (instructions.length > 0) {
+      return `上一个提案同时存在以下问题，请一次全部修正：${instructions.join('；')}。`;
+    }
+  }
+  if (error instanceof Error && error.message.includes('hard action outcome')) {
+    const required = request.allowedActions.find(
+      (action) => action.actionTag === request.allowedActions[0]?.actionTag,
+    )?.description;
+    return `上一个提案没有真正完成本轮唯一要求。必须在有类型的剧本节拍中明确形成以下完整、可见结果：${required ?? '完成所选动作的现场结果'}；不能只写询问、叩门、等待、猜测、准备或打算。`;
+  }
+  if (
+    error instanceof Error &&
+    (error.message.includes('effect that was not allowed') ||
+      error.message.includes('world effect is not allowed'))
+  ) {
+    return '本轮只需完成眼前的现场行动，不应额外新建人物意图、承诺、未决事项、知识、信念或关系变化。所有结构化变化数组必须为空，relationshipAttitudeUpdate必须为null。';
+  }
+  if (error instanceof Error && error.message.includes('continuity identifier')) {
+    return '上一个提案凭空创建了不合法的人物连续性记录。本轮若没有真实形成新的意图、承诺或未决事项，请将相应更新全部返回空数组。';
+  }
+  const detail =
+    error instanceof Error ? error.message.slice(0, 240) : 'unknown local validation error';
+  return `上一个提案未通过本地验证：${detail}`;
+}
 
 export interface Act3WorldControllerResult {
   readonly view: Act3WorldRuntimeView;
@@ -62,34 +117,110 @@ export class Act3WorldController {
     return this.runtime.resume();
   }
 
-  recordPlayerInput(playerText: string): Promise<Act3WorldStep> {
+  recordPlayerInput(playerText: string): Promise<Act3WorldInteractionStep> {
     return this.runtime.submitPlayerInput(this.commandId(), playerText, this.requestId());
+  }
+
+  async runInteraction(
+    arbitrationRequest: AiSceneArbitrationRequest,
+    onProgress?: WorldBeatProgress,
+    signal?: AbortSignal,
+  ): Promise<Act3WorldRuntimeView> {
+    const afterArbitration = await this.arbitrateWithRepair(arbitrationRequest, signal);
+    await onProgress?.(afterArbitration);
+    return this.continueInteraction(onProgress, signal);
   }
 
   evolve(
     request: NonNullable<Act3WorldStep['request']>,
     signal?: AbortSignal,
   ): Promise<Act3WorldRuntimeView> {
-    return this.evolveWithRepair(request, signal);
+    return this.evolveAndContinue(request, undefined, signal);
   }
 
-  async tick(elapsedMs: number, signal?: AbortSignal): Promise<Act3WorldControllerResult> {
+  async tick(
+    elapsedMs: number,
+    onProgress?: WorldBeatProgress,
+    signal?: AbortSignal,
+  ): Promise<Act3WorldControllerResult> {
     const step = await this.runtime.tick(elapsedMs, this.requestId());
     if (step.request === null) return { view: step.view, evolved: false };
-    return { view: await this.evolveWithRepair(step.request, signal), evolved: true };
+    return { view: await this.evolveAndContinue(step.request, onProgress, signal), evolved: true };
   }
 
-  async continueScene(signal?: AbortSignal): Promise<Act3WorldControllerResult> {
+  async continueScene(
+    onProgress?: WorldBeatProgress,
+    signal?: AbortSignal,
+  ): Promise<Act3WorldControllerResult> {
     const step = await this.runtime.continueScene(this.requestId());
     if (step.request === null) return { view: step.view, evolved: false };
-    return { view: await this.evolveWithRepair(step.request, signal), evolved: true };
+    return { view: await this.evolveAndContinue(step.request, onProgress, signal), evolved: true };
   }
 
-  async retryEvolution(signal?: AbortSignal): Promise<Act3WorldRuntimeView> {
+  async retryEvolution(
+    onProgress?: WorldBeatProgress,
+    signal?: AbortSignal,
+  ): Promise<Act3WorldRuntimeView> {
     await this.runtime.resume();
+    await this.runtime.reconsiderSilentInteractionForRetry();
+    const view = this.runtime.snapshot();
+    if (view.interactionStage === 'awaiting_arbitration') {
+      return this.runInteraction(this.runtime.arbitrationFor(this.requestId()), onProgress, signal);
+    }
+    if (view.interactionStage !== null) return this.continueInteraction(onProgress, signal);
     const step = await this.runtime.tick(0, this.requestId());
     if (step.request === null) return step.view;
-    return this.evolveWithRepair(step.request, signal);
+    return this.evolveAndContinue(step.request, onProgress, signal);
+  }
+
+  private async evolveAndContinue(
+    request: Parameters<WorldAiPort['evolveWorld']>[0],
+    onProgress?: WorldBeatProgress,
+    signal?: AbortSignal,
+  ): Promise<Act3WorldRuntimeView> {
+    const view = await this.evolveWithRepair(request, signal);
+    await onProgress?.(view);
+    return view.interactionStage === null ? view : this.continueInteraction(onProgress, signal);
+  }
+
+  private async continueInteraction(
+    onProgress?: WorldBeatProgress,
+    signal?: AbortSignal,
+  ): Promise<Act3WorldRuntimeView> {
+    for (let generated = 0; generated < 3; generated += 1) {
+      const step = this.runtime.nextInteractionStep(this.requestId());
+      if (step.request === null) return step.view;
+      const view = await this.evolveWithRepair(step.request, signal);
+      await onProgress?.(view);
+      if (view.interactionStage === null) return view;
+    }
+    throw new Error('World interaction exceeded its bounded scene beat');
+  }
+
+  private async arbitrateWithRepair(
+    initialRequest: AiSceneArbitrationRequest,
+    signal?: AbortSignal,
+  ): Promise<Act3WorldRuntimeView> {
+    let request = initialRequest;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const response = await this.aiPort.arbitrateScene(request, signal);
+        return await this.runtime.commitArbitration(request, response);
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        if (attempt === 1) {
+          await this.runtime.pauseForAiFailure();
+          throw error;
+        }
+        await this.runtime.resume();
+        const replacement = this.runtime.arbitrationFor(this.requestId());
+        request = parseAiSceneArbitrationRequest({
+          ...replacement,
+          repairOfRequestId: request.requestId,
+        });
+      }
+    }
+    throw new Error('Scene arbitration retry exhausted');
   }
 
   private async evolveWithRepair(
@@ -113,11 +244,9 @@ export class Act3WorldController {
           this.requestId(),
           request.playerInput,
         );
-        const feedback =
-          error instanceof Error ? error.message.slice(0, 240) : 'unknown local validation error';
         request = parseAiWorldEvolutionRequest({
           ...replacement,
-          constraints: [...replacement.constraints, `上一个提案未通过本地验证：${feedback}`],
+          constraints: [...replacement.constraints, worldRepairFeedback(request, error)],
           repairOfRequestId: request.requestId,
         });
       }

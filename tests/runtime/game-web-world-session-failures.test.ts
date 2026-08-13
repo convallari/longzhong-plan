@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+  type AiSceneArbitrationRequest,
+  type AiSceneArbitrationResponse,
+  type AiWorldEvolutionRequest,
+  type AiWorldEvolutionResponse,
+  type WorldAiPort,
+} from '../../packages/contracts/src/index';
+import { AcceptingWorldAi, testSession } from './support/game-web-world-session-support';
+
+class AlwaysIllegalWorldAi implements WorldAiPort {
+  readonly requests: AiWorldEvolutionRequest[] = [];
+
+  arbitrateScene(request: AiSceneArbitrationRequest): Promise<AiSceneArbitrationResponse> {
+    return new AcceptingWorldAi().arbitrateScene(request);
+  }
+
+  evolveWorld(request: AiWorldEvolutionRequest): Promise<AiWorldEvolutionResponse> {
+    this.requests.push(request);
+    if (request.playerInput === undefined) return new AcceptingWorldAi().evolveWorld(request);
+    return Promise.resolve({
+      contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+      requestId: request.requestId,
+      basedOnRevision: request.worldRevision,
+      actionTag: 'world-action.act3.meet-kongming',
+      beats: [
+        {
+          kind: 'dialogue',
+          phase: 'current_scene',
+          speakerId: request.actor.characterId,
+          addressedCharacterIds: [],
+          text: '跳过眼前过程。',
+        },
+        { kind: 'stage_direction', phase: 'current_scene', text: '一个不合法的事件试图写入。' },
+      ],
+      responseRequiredFromCharacterIds: [],
+      timeAdvanceMs: 0,
+      evidence: [],
+      beliefUpdates: [],
+      knowledgeUpdates: [],
+      intentionUpdates: [],
+      commitmentUpdates: [],
+      matterUpdates: [],
+      relationshipAttitudeUpdate: null,
+      emotionalState: '异常',
+      destinationLocationId: null,
+      completedActionTag: null,
+      nextDecisionInMs: 5_000,
+    });
+  }
+}
+
+class NetworkUnavailableWorldAi extends AcceptingWorldAi {
+  private playerRequestSeen = false;
+
+  override evolveWorld(request: AiWorldEvolutionRequest): Promise<AiWorldEvolutionResponse> {
+    if (request.playerInput === undefined && !this.playerRequestSeen) {
+      return super.evolveWorld(request);
+    }
+    this.playerRequestSeen = true;
+    return Promise.reject(new TypeError('Failed to fetch'));
+  }
+}
+
+class UnexpectedFailureWorldAi extends AcceptingWorldAi {
+  private playerRequestSeen = false;
+
+  override evolveWorld(request: AiWorldEvolutionRequest): Promise<AiWorldEvolutionResponse> {
+    if (request.playerInput === undefined && !this.playerRequestSeen) {
+      return super.evolveWorld(request);
+    }
+    this.playerRequestSeen = true;
+    return Promise.reject(new Error('Unexpected provider adapter bug'));
+  }
+}
+
+describe('Act3WorldSessionModel failure handling', () => {
+  it('repairs once, then automatically pauses without losing the accepted player event', async () => {
+    const ai = new AlwaysIllegalWorldAi();
+    const { session } = testSession(ai);
+    await session.boot();
+    await session.startNew();
+
+    expect(await session.submit('我不会替主公写信，只先检查随行物件。')).toBe(false);
+    expect(ai.requests).toHaveLength(3);
+    expect(ai.requests[2]?.repairOfRequestId).toBe(ai.requests[1]?.requestId);
+    expect(session.getSnapshot().view).toMatchObject({
+      paused: true,
+      pauseReason: 'ai_failure',
+      revision: 2,
+    });
+    expect(session.getSnapshot().view?.events.at(-1)?.beats[0]?.text).toBe(
+      '我不会替主公写信，只先检查随行物件。',
+    );
+    expect(session.getSnapshot().message).toBe('这次回应试图做当前人物或当前现场不允许的事。');
+  });
+
+  it('tells the player a connection failed without blaming their input', async () => {
+    const { session } = testSession(new NetworkUnavailableWorldAi());
+    await session.boot();
+    await session.startNew();
+
+    expect(await session.submit('主公，我听候吩咐。')).toBe(false);
+    expect(session.getSnapshot().view).toMatchObject({
+      paused: true,
+      pauseReason: 'ai_failure',
+      interactionStage: 'awaiting_reactions',
+    });
+    expect(session.getSnapshot().message).toBe(
+      '当前无法连接现场回应服务；请检查网络或服务是否仍在运行。',
+    );
+  });
+
+  it('does not misreport an unknown implementation failure as a story-rule judgment', async () => {
+    const { session } = testSession(new UnexpectedFailureWorldAi());
+    await session.boot();
+    await session.startNew();
+
+    expect(await session.submit('主公，接下来如何安排？')).toBe(false);
+    expect(session.getSnapshot().view).toMatchObject({
+      paused: true,
+      pauseReason: 'ai_failure',
+      interactionStage: 'awaiting_reactions',
+    });
+    expect(session.getSnapshot().message).toBe(
+      '现场处理遇到了意外问题。你的原话和已经发生的内容都已保留；可以重新尝试这一步。',
+    );
+  });
+});

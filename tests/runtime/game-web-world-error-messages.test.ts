@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  type AiWorldEvolutionRequest,
+  type AiWorldEvolutionResponse,
+} from '../../packages/contracts/src/index';
+import { AiGatewayRequestError } from '../../apps/game-web/src/ai/http-world-ai-port';
+import { AcceptingWorldAi, testSession } from './support/game-web-world-session-support';
+
+class GatewayFailureWorldAi extends AcceptingWorldAi {
+  private playerRequestSeen = false;
+
+  constructor(private readonly gatewayError: AiGatewayRequestError) {
+    super();
+  }
+
+  override evolveWorld(request: AiWorldEvolutionRequest): Promise<AiWorldEvolutionResponse> {
+    if (request.playerInput === undefined && !this.playerRequestSeen) {
+      return super.evolveWorld(request);
+    }
+    this.playerRequestSeen = true;
+    return Promise.reject(this.gatewayError);
+  }
+}
+
+describe('Act3WorldSessionModel player-facing gateway errors', () => {
+  it.each([
+    [new AiGatewayRequestError(503, 'provider_rate_limited'), '当前请求较多；请稍等片刻再重试。'],
+    [
+      new AiGatewayRequestError(502, 'provider_access_denied'),
+      '现场回应服务还没有正确连接；请检查服务配置后再试。',
+    ],
+    [
+      new AiGatewayRequestError(502, 'invalid_provider_response'),
+      '这次生成的回应不完整，系统没有把它写进剧情。',
+    ],
+  ])('gives a specific recovery reason for %s', async (gatewayError, expected) => {
+    const { session } = testSession(new GatewayFailureWorldAi(gatewayError));
+    await session.boot();
+    await session.startNew();
+
+    expect(await session.submit('主公，我听候吩咐。')).toBe(false);
+
+    expect(session.getSnapshot().message).toBe(expected);
+  });
+});

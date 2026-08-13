@@ -72,6 +72,17 @@ function SlotCard({
       />
     );
   }
+  if (!slot.readable) {
+    return (
+      <UnavailableSlotCard
+        slotId={slot.slotId}
+        title="无法读取的记录"
+        description="这份记录本身有问题；其它记录和新游戏不受影响。你可以保留它，或自行删除。"
+        busy={busy}
+        onDelete={onDelete}
+      />
+    );
+  }
   if (!slot.compatible) {
     return (
       <UnavailableSlotCard
@@ -125,7 +136,7 @@ export function WorldChapterDirectory({
   onDelete,
 }: WorldChapterDirectoryProps) {
   const saveListHeading = useRef<HTMLHeadingElement>(null);
-  const preferredSlot = slots.find((slot) => slot.kind === 'world-v3' && slot.compatible)?.slotId;
+  const preferredSlot = slots.find((slot) => slot.kind === 'world-v6' && slot.compatible)?.slotId;
   useEffect(() => {
     if (focusSaveListVersion > 0) saveListHeading.current?.focus();
   }, [focusSaveListVersion]);

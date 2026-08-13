@@ -1,0 +1,234 @@
+import {
+  AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+  parseAiWorldEvolutionRequest,
+  stableId,
+  type AiWorldAllowedAction,
+  type AiWorldEvolutionRequest,
+  type AiWorldTurnMode,
+  type CharacterId,
+  type WorldCharacterState,
+  type WorldInteractionTurnRole,
+  type WorldState,
+} from '@longzhong/contracts';
+
+import { act3OpenSceneAction } from './act3-open-scenes';
+import { act3NearbyLocalCharacterIds } from './act3-presence';
+import { act3StoryProgressionAction, genericAct3Actions } from './act3-progression';
+import { act3WorldRequestConstraints } from './act3-request-constraints';
+import { act3HardActions } from './simulation';
+import {
+  buildContinuityCreationIds,
+  buildWorldFollowupContext,
+} from './world-request-capabilities';
+import {
+  buildAiWorldActorContext,
+  buildAiWorldPresentCharacters,
+  relevantWorldEvents,
+} from './world-request-context';
+
+function requestActions(
+  state: WorldState,
+  actor: WorldCharacterState,
+  playerInput: string | undefined,
+  hasPreviousActorEvent: boolean,
+  turnMode: AiWorldTurnMode,
+) {
+  if (turnMode === 'npc_reply') {
+    const requiredActions = act3HardActions(state, actor.characterId);
+    if (requiredActions.length > 0) return requiredActions;
+    return [
+      {
+        actionTag: 'world-action.act3.respond-to-character',
+        kind: 'speak' as const,
+        presentation: 'dialogue' as const,
+        completion: 'open' as const,
+        description: '直接回应replyToEvent中的在场人物，不把对方的话归给玩家',
+        allowedLocationIds: [],
+      },
+      ...genericAct3Actions(actor, false).filter(
+        (action) => action.kind === 'observe' || action.kind === 'wait',
+      ),
+    ];
+  }
+  if (turnMode === 'observer_reaction') {
+    return genericAct3Actions(actor, true).filter(
+      (action) => action.kind === 'speak' || action.kind === 'observe' || action.kind === 'wait',
+    );
+  }
+  if (turnMode === 'player_reply') {
+    const actions = genericAct3Actions(actor, true);
+    return state.activeInteraction?.playerActionRequested === true
+      ? actions
+      : actions.filter((action) => action.kind !== 'move');
+  }
+  const openSceneAction = playerInput === undefined ? act3OpenSceneAction(state, actor) : null;
+  if (openSceneAction !== null) return [openSceneAction];
+  const requiredActions = act3HardActions(state, actor.characterId);
+  if (playerInput === undefined && requiredActions.length > 0) return requiredActions;
+  const progressionAction = act3StoryProgressionAction(
+    state,
+    actor,
+    playerInput !== undefined,
+    hasPreviousActorEvent,
+  );
+  if (progressionAction !== null) return [progressionAction];
+  return [...genericAct3Actions(actor, playerInput !== undefined), ...requiredActions];
+}
+
+function requestTurnMode(
+  role: WorldInteractionTurnRole | undefined,
+  playerInput: string | undefined,
+): AiWorldTurnMode {
+  if (role === 'interjector') return 'observer_reaction';
+  if (role === 'followup') return 'npc_reply';
+  if (role === 'primary' || playerInput !== undefined) return 'player_reply';
+  return 'story_advance';
+}
+
+function requestReplyEvent(
+  state: WorldState,
+  characterId: CharacterId,
+  role: WorldInteractionTurnRole | undefined,
+) {
+  const interaction = state.activeInteraction;
+  if (interaction === null || role === undefined) return undefined;
+  if (role === 'followup') {
+    const sourceEventId = state.interactionObligations.find(
+      (obligation) =>
+        obligation.status === 'open' &&
+        obligation.targetCharacterIds.includes(characterId) &&
+        state.eventLog.some(
+          (event) =>
+            event.eventId === obligation.sourceEventId &&
+            event.interactionId === interaction.interactionId,
+        ),
+    )?.sourceEventId;
+    if (sourceEventId !== undefined) {
+      return state.eventLog.find((event) => event.eventId === sourceEventId);
+    }
+  }
+  if (role !== 'followup') {
+    return state.eventLog.find((event) => event.eventId === interaction.triggerEventId);
+  }
+  return [...state.eventLog]
+    .reverse()
+    .find(
+      (event) =>
+        event.interactionId === interaction.interactionId &&
+        event.audienceCharacterIds.includes(characterId),
+    );
+}
+
+function requestEffects(
+  turnMode: AiWorldTurnMode,
+  allowedActions: readonly AiWorldAllowedAction[],
+) {
+  if (turnMode === 'story_advance') {
+    return allowedActions.some(
+      (action) => action.actionTag === 'world-action.act3.zhuge-jun-receive-letter',
+    )
+      ? ['commitment']
+      : [];
+  }
+  if (turnMode === 'observer_reaction') {
+    return ['trust_evidence', 'belief', 'intention', 'attitude'];
+  }
+  if (turnMode === 'npc_reply') {
+    return ['belief', 'knowledge', 'intention', 'commitment', 'matter', 'attitude'];
+  }
+  return ['trust_evidence', 'belief', 'knowledge', 'intention', 'commitment', 'matter', 'attitude'];
+}
+
+function encounterableCharacters(state: WorldState, actor: WorldCharacterState) {
+  const nearbyIds = act3NearbyLocalCharacterIds(state, actor.locationId);
+  const withNearby = {
+    ...state,
+    characterStates: state.characterStates.map((character) => ({
+      ...character,
+      present: character.present || nearbyIds.has(character.characterId),
+    })),
+  };
+  return buildAiWorldPresentCharacters(withNearby, actor).filter(
+    (character) =>
+      !state.characterStates.find(
+        (candidate) => candidate.characterId === character.characterId && candidate.present,
+      ),
+  );
+}
+
+export function buildAct3WorldEvolutionRequest(
+  state: WorldState,
+  requestId: string,
+  actorId: CharacterId | string,
+  playerInput?: string,
+): AiWorldEvolutionRequest {
+  const characterId = stableId.character(actorId);
+  const actor = state.characterStates.find((item) => item.characterId === characterId);
+  if (actor === undefined || !actor.present) throw new Error('World actor is not present');
+  const interaction = state.activeInteraction;
+  const interactionTurn = interaction?.plannedTurns.find(
+    (turn) => turn.actorId === characterId && !interaction.completedActorIds.includes(turn.actorId),
+  );
+  const turnMode = requestTurnMode(interactionTurn?.role, playerInput);
+  const actorEvents = relevantWorldEvents(state, actor);
+  const hasPreviousActorEvent = actorEvents.some((event) => event.actorId === characterId);
+  const allowedActions = requestActions(state, actor, playerInput, hasPreviousActorEvent, turnMode);
+  const replyEvent = requestReplyEvent(state, characterId, interactionTurn?.role);
+  const obligation = state.interactionObligations.find(
+    (item) =>
+      item.status === 'open' &&
+      item.sourceEventId === replyEvent?.eventId &&
+      item.targetCharacterIds.includes(characterId),
+  );
+  const allowedEffects = requestEffects(turnMode, allowedActions);
+  return parseAiWorldEvolutionRequest({
+    contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+    requestId,
+    chapterId: state.chapterId,
+    actId: state.actId,
+    sceneId: state.sceneId,
+    worldRevision: state.revision,
+    simulationTimeMs: state.simulationTimeMs,
+    turnMode,
+    interaction:
+      interaction === null || interactionTurn === undefined
+        ? null
+        : {
+            interactionId: interaction.interactionId,
+            rootEventId: interaction.triggerEventId,
+            role: interactionTurn.role,
+            reason: interactionTurn.reason,
+            obligationId: obligation?.obligationId ?? null,
+            obligationKind: obligation?.kind ?? null,
+          },
+    followup: buildWorldFollowupContext(state, actor, interactionTurn?.role, allowedActions),
+    actor: buildAiWorldActorContext(state, actor),
+    presentCharacters: buildAiWorldPresentCharacters(state, actor),
+    encounterableCharacters: encounterableCharacters(state, actor),
+    visibleEvents: actorEvents.map((event) => ({
+      eventId: event.eventId,
+      actorId: event.actorId,
+      beats: event.beats,
+    })),
+    replyToEvent:
+      replyEvent === undefined
+        ? null
+        : {
+            eventId: replyEvent.eventId,
+            actorId: replyEvent.actorId,
+            beats: replyEvent.beats,
+          },
+    allowedActions,
+    allowedEffects,
+    continuityCreationIds: buildContinuityCreationIds(actor, state.revision + 1, allowedEffects),
+    constraints: act3WorldRequestConstraints(
+      state,
+      actor,
+      playerInput,
+      hasPreviousActorEvent,
+      turnMode,
+    ),
+    ...(playerInput === undefined ? {} : { playerInput }),
+    repairOfRequestId: null,
+  });
+}

@@ -1,5 +1,6 @@
 import {
   parseWorldSaveEnvelope,
+  parseOrMigrateWorldSaveEnvelope,
   stableId,
   type SaveSlotId,
   type WorldSaveEnvelope,
@@ -19,13 +20,19 @@ function storageFailure(error: unknown): BrowserSaveError {
 
 export class LocalStorageWorldSavePort implements WorldSavePort {
   readonly keyPrefix: string;
+  readonly legacyKeyPrefixes: readonly string[];
 
   constructor(
     private readonly storage: Storage,
     saveNamespace: string,
     private readonly assertWritable: () => void,
   ) {
-    this.keyPrefix = `${saveNamespace}:world-save-v3:`;
+    this.keyPrefix = `${saveNamespace}:world-save-v6:`;
+    this.legacyKeyPrefixes = [
+      `${saveNamespace}:world-save-v5:`,
+      `${saveNamespace}:world-save-v4:`,
+      `${saveNamespace}:world-save-v3:`,
+    ];
   }
 
   private key(slotId: SaveSlotId): string {
@@ -37,9 +44,16 @@ export class LocalStorageWorldSavePort implements WorldSavePort {
       const slots: SaveSlotId[] = [];
       for (let index = 0; index < this.storage.length; index += 1) {
         const key = this.storage.key(index);
-        if (key === null || !key.startsWith(this.keyPrefix)) continue;
+        if (
+          key === null ||
+          ![this.keyPrefix, ...this.legacyKeyPrefixes].some((prefix) => key.startsWith(prefix))
+        )
+          continue;
         try {
-          slots.push(stableId.saveSlot(key.slice(this.keyPrefix.length)));
+          const prefix = [this.keyPrefix, ...this.legacyKeyPrefixes].find((candidate) =>
+            key.startsWith(candidate),
+          )!;
+          slots.push(stableId.saveSlot(key.slice(prefix.length)));
         } catch {
           // Foreign malformed keys never become save slots.
         }
@@ -54,13 +68,23 @@ export class LocalStorageWorldSavePort implements WorldSavePort {
     let serialized: string | null;
     try {
       serialized = this.storage.getItem(this.key(slotId));
+      for (const prefix of this.legacyKeyPrefixes) {
+        serialized ??= this.storage.getItem(`${prefix}${slotId}`);
+      }
     } catch (error) {
       throw storageFailure(error);
     }
     if (serialized === null) return null;
     try {
-      const envelope = parseWorldSaveEnvelope(JSON.parse(serialized));
+      const envelope = parseOrMigrateWorldSaveEnvelope(JSON.parse(serialized));
       if (envelope.slotId !== slotId) throw new TypeError('World save slot mismatch');
+      if (this.storage.getItem(this.key(slotId)) === null) {
+        this.assertWritable();
+        this.storage.setItem(this.key(slotId), JSON.stringify(envelope));
+        for (const prefix of this.legacyKeyPrefixes) {
+          this.storage.removeItem(`${prefix}${slotId}`);
+        }
+      }
       return parseWorldSaveEnvelope(JSON.parse(JSON.stringify(envelope)));
     } catch (error) {
       throw new BrowserSaveError('corrupt', `World save ${slotId} is corrupt`, { cause: error });
@@ -81,6 +105,9 @@ export class LocalStorageWorldSavePort implements WorldSavePort {
     this.assertWritable();
     try {
       this.storage.removeItem(this.key(slotId));
+      for (const prefix of this.legacyKeyPrefixes) {
+        this.storage.removeItem(`${prefix}${slotId}`);
+      }
     } catch (error) {
       throw storageFailure(error);
     }

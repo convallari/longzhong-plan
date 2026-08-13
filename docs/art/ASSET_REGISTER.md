@@ -4,26 +4,27 @@
 
 ## 当前登记
 
-| 需求包ID                      | 范围                                       | 当前状态   | 进入“可制作”的前置条件                                  | 现有参考                                                  |
-| ----------------------------- | ------------------------------------------ | ---------- | ------------------------------------------------------- | --------------------------------------------------------- |
-| `ui.core.visual-system`       | 书册/翻页意象、颜色、字体、图标、纹理      | 灰阶待试玩 | 视觉方向和设计令牌v1确认                                | `docs/design/UI_GRAYBOX_SPEC.md`                          |
-| `art.first-batch.20260807`    | 新野序言、徐庶送别、卧龙岗晴/雪四张成品图  | 可委托     | 无；修改需求须先退出冻结状态                            | `docs/art/FIRST_ART_PRODUCTION_REQUESTS.md`               |
-| `act.scene.backgrounds`       | 六幕场景背景与必要环境变体                 | 待场景清单 | 每幕镜头用途、安全区和裁切策略确认                      | `materials/art/style/主风格风景图-新野.png`               |
-| `act.key.illustrations`       | 历史节点、情感高潮和回报插图               | 待节拍表   | 插图出现时刻、叙事目的和构图清单确认                    | `materials/art/ai-dialogue/`中的试做图                    |
-| `character.portraits`         | 人物志、对话头像、铭牌与状态变体           | 待组件原型 | 人物组件尺寸、表情/姿态范围和复用规则确认               | `materials/art/characters/`                               |
-| `art.first-slice.third-visit` | 第三顾切片：隆中外景10:3、张飞半身2:3      | 待正式需求 | 书页安全区、裁切和人物组件验收；不按每条AI分支增加图片  | `materials/art/characters/`、`materials/art/ai-dialogue/` |
-| `transition.animation`        | 推衍、转场和关键过场动画                   | 待交互原型 | 时长、跳过/中断、同步和减弱动效规则确认                 | `materials/art/animation/推衍过场_赵云_透明循环.gif`      |
-| `minigame.combat.visuals`     | 破曹仁、博望坡的单位、场景、VFX与反馈      | 待玩法冻结 | 操作模型、镜头、性能预算与清屏节拍确认                  | 暂无已确认终稿                                            |
-| `audio.delivery.20260807`     | UI、书册、判断、转场与雷雨音效36项         | 已技术初检 | 1项数字削波；其余待听感选版、权利、响度、尾音和循环确认 | `docs/art/AUDIO_ASSET_INTAKE_2026-08-07.md`               |
-| `audio.ui.core`               | UI操作、确认、错误、抽屉和菜单反馈         | 部分已交付 | 选择具体版本，冻结声音语义、并发和混音基线              | `materials/audio/deliveries/2026-08-07_sfx-delivery/`     |
-| `audio.world.ambience`        | 六幕环境、场景转换与空间氛围               | 部分已交付 | 确认转场/雷雨用途、循环、尾音和ducking                  | 同上                                                      |
-| `audio.combat.layers`         | 小游戏动作、命中、技能、清屏和结算组合音效 | 仅列需求   | 事件时间轴、并发上限和音乐关系确认                      | 首个切片可不制作                                          |
-| `audio.music.chapter`         | 章节主题、人物、危机和高潮音乐             | 仅列需求   | 曲目表、情绪弧线、循环与过场同步确认                    | 首个切片可不制作                                          |
-| `audio.voice.chapter`         | 旁白或角色配音                             | 暂不制作   | 后续重新确认配音范围、字幕与预算                        | 保留台词ID和字幕接口                                      |
+| 需求包ID                      | 范围                                        | 当前状态   | 进入“可制作”的前置条件                                  | 现有参考                                              |
+| ----------------------------- | ------------------------------------------- | ---------- | ------------------------------------------------------- | ----------------------------------------------------- |
+| `ui.core.visual-system`       | 书册/翻页意象、颜色、字体、图标、纹理       | 灰阶待试玩 | 视觉方向和设计令牌v1确认                                | `docs/design/UI_GRAYBOX_SPEC.md`                      |
+| `art.first-batch.20260807`    | 新野序言、徐庶送别、卧龙岗晴/雪四张成品图   | 可委托     | 无；修改需求须先退出冻结状态                            | `docs/art/FIRST_ART_PRODUCTION_REQUESTS.md`           |
+| `art.chapter.minimum-seven`   | 六幕外部叙事成品图硬上限7张；全部规格已冻结 | 可委托     | 无；新增或替换必须由项目负责人重新确认                  | `docs/art/SIX_ACT_MINIMUM_ART_PLAN.md`                |
+| `act.scene.backgrounds`       | 旧六幕场景背景候选包                        | 已收敛     | 不再独立扩图；需求已并入7张硬上限                       | `docs/art/SIX_ACT_MINIMUM_ART_PLAN.md`                |
+| `act.key.illustrations`       | 旧历史节点、情感高潮和回报插图候选包        | 已收敛     | 不再独立扩图；需求已并入7张硬上限                       | `docs/art/SIX_ACT_MINIMUM_ART_PLAN.md`                |
+| `character.portraits`         | 人物志、对话头像、铭牌与状态变体            | 暂不制作   | 不是当前六幕通关必需；未来重开须单独确认总量            | `materials/art/characters/`仅作参考                   |
+| `art.first-slice.third-visit` | 旧第三顾切片隆中外景与张飞半身候选          | 已撤销     | 当前第三幕复用卧龙岗晴/雪；不制作张飞专属半身图         | `docs/art/SIX_ACT_MINIMUM_ART_PLAN.md`                |
+| `transition.animation`        | 推衍、转场和关键过场动画                    | 暂不制作   | 当前静态图与程序转场足够；未来重开须先确认硬上限        | `materials/art/animation/`仅作参考                    |
+| `minigame.combat.visuals`     | 破曹仁、博望坡的单位、场景、VFX与反馈       | 待玩法冻结 | 操作模型、镜头、性能预算与清屏节拍确认                  | 暂无已确认终稿                                        |
+| `audio.delivery.20260807`     | UI、书册、判断、转场与雷雨音效36项          | 已技术初检 | 1项数字削波；其余待听感选版、权利、响度、尾音和循环确认 | `docs/art/AUDIO_ASSET_INTAKE_2026-08-07.md`           |
+| `audio.ui.core`               | UI操作、确认、错误、抽屉和菜单反馈          | 部分已交付 | 选择具体版本，冻结声音语义、并发和混音基线              | `materials/audio/deliveries/2026-08-07_sfx-delivery/` |
+| `audio.world.ambience`        | 六幕环境、场景转换与空间氛围                | 部分已交付 | 确认转场/雷雨用途、循环、尾音和ducking                  | 同上                                                  |
+| `audio.combat.layers`         | 小游戏动作、命中、技能、清屏和结算组合音效  | 仅列需求   | 事件时间轴、并发上限和音乐关系确认                      | 首个切片可不制作                                      |
+| `audio.music.chapter`         | 章节主题、人物、危机和高潮音乐              | 仅列需求   | 曲目表、情绪弧线、循环与过场同步确认                    | 首个切片可不制作                                      |
+| `audio.voice.chapter`         | 旁白或角色配音                              | 暂不制作   | 后续重新确认配音范围、字幕与预算                        | 保留台词ID和字幕接口                                  |
 
 ## 首批成品委托规则
 
-当前第三顾连续场景与静默反应改造不新增正式插图：仍只使用`art.first-slice.third-visit`登记的隆中外景10:3与张飞半身2:3。关羽、童子、刘备的直接台词先由书页排版和说话人标记承担；不为每段旁白、每次AI回复或每个小状况制作一张图。后续人物志立绘在`character.portraits`组件、安全区和状态族冻结后另行接入。
+当前六幕外部叙事图只使用`art.chapter.minimum-seven`冻结的7张成品。第三幕使用卧龙岗晴/雪，第四幕复用晴图并在孔明出山时使用唯一人物事件图；张飞、关羽、童子、刘备的直接台词由书页排版和说话人标记承担，不制作专属半身图，也不为每段旁白、每次AI回复或每个小状况新增图片。
 
 监督者提出可以尽早确定插图需求；美术实际工作方式是按正式要求一次性交付成品。因此当前采用“逐项冻结、一次委托”：
 

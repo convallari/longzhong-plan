@@ -1,5 +1,6 @@
 import type { SaveEnvelope } from './save';
 import type { AiWorldEvolutionRequest, AiWorldEvolutionResponse } from './ai-world';
+import type { AiSceneArbitrationRequest, AiSceneArbitrationResponse } from './ai-scene-arbitration';
 import type { SaveSlotId } from './ids';
 
 export interface Clock {
@@ -11,6 +12,10 @@ export interface RandomSource {
 }
 
 export interface WorldAiPort {
+  arbitrateScene(
+    request: AiSceneArbitrationRequest,
+    signal?: AbortSignal,
+  ): Promise<AiSceneArbitrationResponse>;
   evolveWorld(
     request: AiWorldEvolutionRequest,
     signal?: AbortSignal,

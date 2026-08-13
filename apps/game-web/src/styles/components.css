@@ -489,6 +489,10 @@ button:disabled {
   animation: none;
 }
 
+.scene-lines--entering .scene-line {
+  animation: scene-line-reveal 360ms ease-out both;
+}
+
 .scene-lines__reveal {
   justify-self: end;
   min-height: 34px;
@@ -526,6 +530,20 @@ button:disabled {
   padding: 0.08em 0.42em;
   border-radius: 3px 8px 4px 6px;
   background: rgb(233 111 87 / 12%);
+}
+
+.scene-line--ambient_voice {
+  padding: 0.42em 0.72em 0.48em 0.86em;
+  border-left: 3px solid var(--lake);
+  border-radius: 3px 12px 8px 5px;
+  color: #4f665f;
+  background: linear-gradient(96deg, rgb(93 151 134 / 12%), transparent 74%);
+  font-family: var(--font-literary);
+  line-height: var(--leading-reading);
+}
+
+.scene-line--ambient_voice strong {
+  color: #467565;
 }
 
 .scene-line--narration {
@@ -683,6 +701,43 @@ button:disabled {
   gap: 14px;
   border-radius: 10px;
   line-height: 1.45;
+}
+
+.right-page--workbench .status-message {
+  display: grid;
+  align-items: start;
+  justify-content: stretch;
+  padding: 9px 11px;
+  gap: 5px 10px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.right-page--workbench .status-message__title,
+.right-page--workbench .status-message__detail,
+.right-page--workbench .status-message__retained {
+  margin: 0;
+  grid-column: 1;
+}
+
+.right-page--workbench .status-message__title {
+  line-height: 1.35;
+}
+
+.right-page--workbench .status-message__detail,
+.right-page--workbench .status-message__retained {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.right-page--workbench .status-message__retained {
+  color: color-mix(in srgb, currentcolor 82%, transparent);
+}
+
+.right-page--workbench .status-message > button {
+  align-self: center;
+  grid-column: 2;
+  grid-row: 1 / 4;
+  white-space: nowrap;
 }
 
 .status-message--error {

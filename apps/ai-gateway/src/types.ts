@@ -1,8 +1,14 @@
-import type { AiWorldEvolutionRequest, Clock, RequestId } from '@longzhong/contracts';
+import type {
+  AiSceneArbitrationRequest,
+  AiWorldEvolutionRequest,
+  Clock,
+  RequestId,
+} from '@longzhong/contracts';
 
-export type GatewayRoute = 'world' | 'unknown';
+export type GatewayRoute = 'world' | 'arbitration' | 'unknown';
 
 export interface AiGatewayProvider {
+  arbitrateScene(request: AiSceneArbitrationRequest, signal: AbortSignal): Promise<unknown>;
   evolveWorld(request: AiWorldEvolutionRequest, signal: AbortSignal): Promise<unknown>;
 }
 

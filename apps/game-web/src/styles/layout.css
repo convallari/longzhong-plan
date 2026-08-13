@@ -254,7 +254,7 @@
 
 .scene-spread {
   grid-template: 1fr / minmax(0, 1fr) minmax(0, 1fr);
-  padding: clamp(132px, 18vh, 156px) clamp(52px, 4.5vw, 76px) clamp(50px, 7vh, 76px);
+  padding: clamp(112px, 13vh, 120px) clamp(52px, 4.5vw, 76px) clamp(42px, 4.5vh, 48px);
   column-gap: var(--book-gutter);
 }
 
@@ -337,6 +337,10 @@
   column-gap: var(--book-gutter);
 }
 
+.scene-workbench {
+  overflow: hidden;
+}
+
 .left-page {
   position: relative;
   display: grid;
@@ -357,9 +361,8 @@
   min-width: 0;
   min-height: 0;
   overflow-x: hidden;
-  overflow-y: auto;
+  overflow-y: hidden;
   padding: 2px clamp(12px, 1.25vw, 20px) 8px 0;
-  overscroll-behavior: contain;
 }
 
 .right-page {
@@ -367,6 +370,10 @@
   overflow: hidden;
   grid-template-rows: minmax(0, 1fr) auto;
   padding: 1% 0 2% clamp(20px, 2.4vw, 38px);
+}
+
+.right-page--workbench {
+  grid-template-rows: minmax(72px, 1fr) auto;
 }
 
 .scene-illustration-layout--establishing {
@@ -522,6 +529,25 @@
   scrollbar-color: var(--panel-strong) transparent;
 }
 
+.page-story-viewport {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding-block: clamp(8px, 0.7vw, 12px);
+}
+
+.page-story {
+  height: 100%;
+}
+
+.page-story--left {
+  overflow-y: auto;
+}
+
+.page-story--right {
+  overflow-y: auto;
+}
+
 .page-story--left:empty {
   display: none;
 }
@@ -571,6 +597,42 @@
   padding: 2.5% 0 0;
   gap: 12px;
   border-top: 0;
+}
+
+.right-page--workbench > .action-dock {
+  max-height: none;
+  overflow: visible;
+  padding-top: 8px;
+  gap: 8px;
+}
+
+.right-page--workbench .intent-entry,
+.right-page--workbench .intent-composer {
+  gap: 6px;
+}
+
+.right-page--workbench .intent-composer {
+  padding: 10px 12px;
+}
+
+.right-page--workbench .intent-composer__prompt {
+  line-height: 1.35;
+}
+
+.right-page--workbench .intent-composer textarea {
+  min-height: 52px;
+  max-height: 72px;
+  resize: none;
+}
+
+.right-page--workbench .intent-options {
+  padding-top: 6px;
+  gap: 6px;
+}
+
+.right-page--workbench .intent-option {
+  min-height: 44px;
+  padding-block: 7px;
 }
 
 .action-dock--dialogue {

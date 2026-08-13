@@ -1,5 +1,6 @@
 import {
   parseWorldState,
+  stableId,
   type WorldCharacterMemoryDepth,
   type WorldState,
 } from '@longzhong/contracts';
@@ -19,8 +20,9 @@ function character(
   present: boolean,
   memoryDepth: WorldCharacterMemoryDepth,
   trustToPlayer: number,
-  goals: readonly string[],
+  goalSummaries: readonly string[],
   emotionalState: string,
+  knownFactIds: readonly string[] = [],
 ) {
   const initialDecision: Readonly<Record<string, number>> = {
     'liu-bei': 3_000,
@@ -35,7 +37,25 @@ function character(
     trustToPlayer,
     trustEvidence: [],
     beliefs: [],
-    goals,
+    knowledge: knownFactIds.map((factId, index) => ({
+      knowledgeId: `knowledge.act3.${characterId}.${index + 1}`,
+      factId,
+      sourceKind: 'reported' as const,
+      sourceEventId: null,
+    })),
+    intentions: goalSummaries.map((summary, index) => ({
+      intentionId: `intention.act3.${characterId}.${index + 1}`,
+      summary,
+      urgency: index === 0 ? ('high' as const) : ('normal' as const),
+      status: 'active' as const,
+      sourceEventId: null,
+    })),
+    commitments: [],
+    unresolvedMatters: [],
+    relationshipToPlayer: {
+      attitude: trustToPlayer >= 55 ? ('receptive' as const) : ('neutral' as const),
+      sourceEventId: null,
+    },
     emotionalState,
     memoryEventIds: [],
     nextDecisionAtMs: present ? (initialDecision[characterId] ?? 60_000) : 86_400_000,
@@ -93,6 +113,7 @@ function coreCharacters() {
       55,
       ['亲往隆中求访诸葛亮', '让随行准备不失礼数'],
       '郑重而有所期待',
+      ['fact.act2.xushu-recommended-kongming'],
     ),
     character(
       'guan-yu',
@@ -102,6 +123,7 @@ function coreCharacters() {
       45,
       ['护卫兄长', '核验卧龙之名是否有实'],
       '持重而保留判断',
+      ['fact.act2.xushu-recommended-kongming'],
     ),
     character(
       'zhang-fei',
@@ -111,12 +133,22 @@ function coreCharacters() {
       45,
       ['护卫兄长', '不让求贤礼数变成对兄长的轻慢'],
       '不耐空名但愿随行',
+      ['fact.act2.xushu-recommended-kongming'],
     ),
   ];
 }
 
 function localCharacters() {
   return [
+    character(
+      'cottage-boy',
+      LOCATION.cottage,
+      false,
+      'transient',
+      30,
+      ['照看柴门并如实说明先生是否在家'],
+      '守礼而谨慎',
+    ),
     character(
       'zhuge-jun',
       LOCATION.cottage,
@@ -128,7 +160,7 @@ function localCharacters() {
     ),
     character(
       'cui-zhouping',
-      LOCATION.foothill,
+      LOCATION.returnRoad,
       false,
       'supporting',
       30,
@@ -178,13 +210,13 @@ function act3Characters() {
   return [...coreCharacters(), ...localCharacters()];
 }
 
-export const ACT3_WORLD_CONTENT_VERSION = 'world-live-ai-001';
+export const ACT3_WORLD_CONTENT_VERSION = 'world-live-ai-006';
 
 export function createAct3WorldInitialState(
   contentVersion = ACT3_WORLD_CONTENT_VERSION,
 ): WorldState {
   return parseWorldState({
-    schemaVersion: 3,
+    schemaVersion: 6,
     contentVersion,
     chapterId: 'longzhong',
     actId: 'act3.two-visits',
@@ -205,6 +237,14 @@ export function createAct3WorldInitialState(
       'fact.act3.visit-count': 0,
       'fact.act3.player-met-kongming': false,
       'fact.act3.returned-after-first-visit': false,
+      'fact.act3.encountered-longzhong-farmer': false,
+      'fact.act3.encountered-cottage-boy': false,
+      'fact.act3.encountered-cui-zhouping': false,
+      'fact.act3.second-visit-prepared': false,
+      'fact.act3.snow-objection-addressed': false,
+      'fact.act3.encountered-shi-meng': false,
+      'fact.act3.encountered-zhuge-jun': false,
+      'fact.act3.encountered-huang-chengyan': false,
       'fact.act3.second-visit-arrived': false,
       'fact.act3.letter-written-by-liu-bei': false,
       'fact.act3.letter-received-by-zhuge-jun': false,
@@ -223,6 +263,101 @@ export function createAct3WorldInitialState(
     })),
     eventLog: [],
     processedCommandIds: [],
+    activeInteraction: null,
+    interactionObligations: [],
+  });
+}
+
+const LEGACY_CONTENT_VERSIONS = new Set([
+  'world-live-ai-001',
+  'world-live-ai-002',
+  'world-live-ai-003',
+  'world-live-ai-004',
+  'world-live-ai-005',
+]);
+
+const LEGACY_SCENE_NARRATION_ACTIONS = new Set([
+  'world-action.act3.advance-story',
+  'world-action.act3.observe-situation',
+  'world-action.act3.move',
+  'world-action.act3.wait',
+  'world-action.act3.liu-bei-write-letter',
+]);
+
+/** Adds only state introduced by newer content; accepted events and existing continuity win. */
+export function upgradeAct3WorldContent(state: WorldState): WorldState {
+  if (state.contentVersion === ACT3_WORLD_CONTENT_VERSION) return state;
+  if (!LEGACY_CONTENT_VERSIONS.has(state.contentVersion)) {
+    throw new RangeError('World save content version is incompatible');
+  }
+  const baseline = createAct3WorldInitialState();
+  const existingIds = new Set(state.characterStates.map((character) => character.characterId));
+  const establishedIds = new Set(state.eventLog.flatMap((event) => event.establishedCharacterIds));
+  const actionOccurred = (actionTag: string) =>
+    state.eventLog.some((event) => event.actionTag === actionTag);
+  const encountered = (characterId: string, factId: string) => {
+    const id = stableId.character(characterId);
+    return (
+      state.facts[factId] === true ||
+      establishedIds.has(id) ||
+      state.eventLog.some(
+        (event) => event.actorId === id || event.audienceCharacterIds.includes(id),
+      )
+    );
+  };
+  return parseWorldState({
+    ...state,
+    contentVersion: ACT3_WORLD_CONTENT_VERSION,
+    eventLog: state.eventLog.map((event) => {
+      if (!LEGACY_SCENE_NARRATION_ACTIONS.has(event.actionTag)) return event;
+      return {
+        ...event,
+        kind: 'npc_action' as const,
+        audienceCharacterIds: [],
+        beats: event.beats.map((beat) =>
+          beat.kind === 'dialogue'
+            ? { kind: 'stage_direction' as const, phase: beat.phase, text: beat.text }
+            : beat,
+        ),
+      };
+    }),
+    characterStates: [
+      ...state.characterStates,
+      ...baseline.characterStates.filter((character) => !existingIds.has(character.characterId)),
+    ],
+    facts: {
+      ...baseline.facts,
+      ...state.facts,
+      'fact.act3.encountered-longzhong-farmer': encountered(
+        'longzhong-farmer',
+        'fact.act3.encountered-longzhong-farmer',
+      ),
+      'fact.act3.encountered-cottage-boy': encountered(
+        'cottage-boy',
+        'fact.act3.encountered-cottage-boy',
+      ),
+      'fact.act3.encountered-cui-zhouping': encountered(
+        'cui-zhouping',
+        'fact.act3.encountered-cui-zhouping',
+      ),
+      'fact.act3.second-visit-prepared':
+        state.facts['fact.act3.second-visit-prepared'] === true ||
+        actionOccurred('world-action.act3.prepare-second-visit'),
+      'fact.act3.snow-objection-addressed':
+        state.facts['fact.act3.snow-objection-addressed'] === true ||
+        actionOccurred('world-action.act3.raise-snow-objection'),
+      'fact.act3.encountered-shi-meng':
+        encountered('shi-guangyuan', 'fact.act3.encountered-shi-meng') ||
+        encountered('meng-gongwei', 'fact.act3.encountered-shi-meng'),
+      'fact.act3.encountered-zhuge-jun': encountered(
+        'zhuge-jun',
+        'fact.act3.encountered-zhuge-jun',
+      ),
+      'fact.act3.encountered-huang-chengyan': encountered(
+        'huang-chengyan',
+        'fact.act3.encountered-huang-chengyan',
+      ),
+    },
   });
 }
 

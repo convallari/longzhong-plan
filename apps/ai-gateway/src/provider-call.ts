@@ -1,8 +1,26 @@
 import { GatewayError } from './errors';
+import { ProviderFailure } from './provider-failure';
 
 export interface ProviderCallResult {
   readonly value: unknown;
   readonly attempts: number;
+}
+
+function gatewayErrorForProviderFailure(failure: ProviderFailure): GatewayError {
+  switch (failure.kind) {
+    case 'access_denied':
+      return new GatewayError(502, 'provider_access_denied');
+    case 'rate_limited':
+      return new GatewayError(503, 'provider_rate_limited');
+    case 'invalid_response':
+      return new GatewayError(502, 'invalid_provider_response');
+    case 'unavailable':
+      return new GatewayError(502, 'provider_unavailable');
+  }
+}
+
+function canRetry(failure: ProviderFailure): boolean {
+  return failure.kind === 'rate_limited' || failure.kind === 'unavailable';
 }
 
 function runAbortable(operation: () => Promise<unknown>, signal: AbortSignal): Promise<unknown> {
@@ -49,12 +67,16 @@ export async function callProvider(
       try {
         const value = await runAbortable(() => operation(controller.signal), controller.signal);
         return { value, attempts: attempt };
-      } catch {
+      } catch (error) {
         if (controller.signal.aborted) {
           throw new GatewayError(
             timeoutReached ? 504 : 499,
             timeoutReached ? 'provider_timeout' : 'request_aborted',
           );
+        }
+        if (error instanceof GatewayError) throw error;
+        if (error instanceof ProviderFailure && (!canRetry(error) || attempt === maxAttempts)) {
+          throw gatewayErrorForProviderFailure(error);
         }
         if (attempt === maxAttempts) throw new GatewayError(502, 'provider_unavailable');
       }

@@ -119,19 +119,26 @@ function PeopleDrawer({ view }: { readonly view: Act3WorldRuntimeView | null }) 
           <header>
             <div>
               <h3>{relationship.characterName}</h3>
-              <p>{relationship.present ? '正在现场' : '不在当前地点'}</p>
+              <p>{relationship.publicRole}</p>
             </div>
-            <strong>信任 {relationship.trust}/100</strong>
+            <strong>{relationship.attitude}</strong>
           </header>
+          <p>{relationship.present ? '正在现场' : '不在当前地点'}</p>
+          <p>{relationship.baseRelationToPlayer}</p>
+          <p>{relationship.manifestedRecognition}</p>
           {relationship.recentEvidence.length === 0 ? (
-            <p className="empty-state">还没有可说明信任变化的事件。</p>
+            <p className="empty-state">还没有新的可见关系依据。</p>
           ) : (
             <ul>
               {relationship.recentEvidence.map((evidence, index) => (
-                <li key={`${relationship.characterId}.${index}.${evidence.resultingTrust}`}>
-                  {evidence.delta > 0 ? '+' : ''}
-                  {evidence.delta}：{evidence.summary}（现为 {evidence.resultingTrust}）
-                </li>
+                <li key={`${relationship.characterId}.${index}`}>{evidence.summary}</li>
+              ))}
+            </ul>
+          )}
+          {relationship.visibleOpenMatters.length > 0 && (
+            <ul>
+              {relationship.visibleOpenMatters.map((matter) => (
+                <li key={matter}>未决：{matter}</li>
               ))}
             </ul>
           )}
@@ -265,6 +272,14 @@ export function App() {
       <WorldScenePage
         view={session.view}
         busy={session.busy}
+        concealedBeats={session.concealedBeats}
+        busyLabel={
+          session.busyStage === 'arbitrating'
+            ? '正在判断谁会回应…'
+            : session.busyStage === 'reacting'
+              ? '在场人物正在回应…'
+              : '现场正在继续发展…'
+        }
         message={session.message}
         draft={draft}
         onDraftChange={setDraft}

@@ -1,145 +1,165 @@
-import { describe, expect, it, vi } from 'vitest';
+﻿import { describe, expect, it, vi } from 'vitest';
 
-import { createGameWebConfig } from '../../apps/game-web/src/config';
-import { Act3WorldController } from '../../apps/game-web/src/controller';
-import type { LocalStorageLegacySavePort } from '../../apps/game-web/src/storage/local-storage-legacy-save-port';
-import { Act3WorldSessionModel } from '../../apps/game-web/src/use-act3-world-session';
 import {
+  AI_SCENE_ARBITRATION_CONTRACT_VERSION,
   AI_WORLD_EVOLUTION_CONTRACT_VERSION,
   stableId,
+  type AiSceneArbitrationRequest,
+  type AiSceneArbitrationResponse,
   type AiWorldEvolutionRequest,
   type AiWorldEvolutionResponse,
   type WorldAiPort,
 } from '../../packages/contracts/src/index';
-import { MemoryWorldSavePort } from '../../packages/game-runtime/src/index';
+import { MemoryWorldSavePort, createAct3WorldRuntime } from '../../packages/game-runtime/src/index';
+import { AcceptingWorldAi, testSession } from './support/game-web-world-session-support';
 
-const DESTINATION_TEXT: Readonly<Record<string, string>> = {
-  'location.act3.longzhong-road': '隆中山道',
-  'location.act3.longzhong-foothill': '卧龙岗下',
-  'location.act3.cottage-exterior': '草庐外',
-  'location.act3.longzhong-village': '隆中村舍',
-  'location.act3.return-road': '归途',
-};
-
-function testWindow(): Window {
-  return {
-    setTimeout: globalThis.setTimeout,
-    clearTimeout: globalThis.clearTimeout,
-    setInterval: globalThis.setInterval,
-    clearInterval: globalThis.clearInterval,
-  } as unknown as Window;
+class InterjectingWorldAi extends AcceptingWorldAi {
+  override arbitrateScene(request: AiSceneArbitrationRequest): Promise<AiSceneArbitrationResponse> {
+    const zhangFei = request.candidates.find((candidate) => candidate.characterId === 'zhang-fei')!;
+    const liuBei = request.candidates.find((candidate) => candidate.characterId === 'liu-bei')!;
+    return Promise.resolve({
+      contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
+      requestId: request.requestId,
+      basedOnRevision: request.worldRevision,
+      speechAct: 'statement',
+      responseNeed: 'optional',
+      continuationEventId: null,
+      silenceReason: null,
+      turns: [
+        { actorId: zhangFei.characterId, role: 'interjector', reason: 'protective_reaction' },
+        { actorId: liuBei.characterId, role: 'primary', reason: 'addressed' },
+      ],
+    });
+  }
 }
 
-class AcceptingWorldAi implements WorldAiPort {
-  readonly requests: AiWorldEvolutionRequest[] = [];
+class MovingPrimaryWorldAi extends AcceptingWorldAi {
+  override arbitrateScene(request: AiSceneArbitrationRequest): Promise<AiSceneArbitrationResponse> {
+    return super.arbitrateScene(request).then((response) => ({ ...response, speechAct: 'action' }));
+  }
 
-  evolveWorld(request: AiWorldEvolutionRequest): Promise<AiWorldEvolutionResponse> {
+  override evolveWorld(request: AiWorldEvolutionRequest): Promise<AiWorldEvolutionResponse> {
+    if (request.turnMode !== 'player_reply') return super.evolveWorld(request);
     this.requests.push(request);
-    const action =
-      request.allowedActions.find(
-        (candidate) => candidate.actionTag === 'world-action.act3.respond-to-player',
-      ) ??
-      (request.visibleEvents.length > 0
-        ? request.allowedActions.find(
-            (candidate) => candidate.actionTag === 'world-action.act3.move',
-          )
-        : undefined) ??
-      request.allowedActions[0]!;
-    const destination = action.allowedLocationIds[0] ?? null;
-    const progressionLabel = ['草庐外', '归途'].find((label) => action.description.includes(label));
-    const progressionText =
-      progressionLabel === '草庐外'
-        ? '人物略过寻常路程，已经抵达草庐外。'
-        : progressionLabel === '归途'
-          ? '人物离开草庐，已经踏上归途。'
-          : null;
+    const action = request.allowedActions.find((candidate) => candidate.kind === 'move')!;
     return Promise.resolve({
       contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
       requestId: request.requestId,
       basedOnRevision: request.worldRevision,
       actionTag: action.actionTag,
-      publicText:
-        request.playerInput === undefined
-          ? destination === null
-            ? progressionText === null
-              ? '人物继续观察眼前现场。'
-              : progressionText
-            : `人物带队前往${DESTINATION_TEXT[destination] ?? destination}。`
-          : `我听见了：${request.playerInput}`,
-      observableAction: '人物只依据自己知道的事作出可观察回应。',
-      addressedCharacterIds: [],
+      beats: [
+        { kind: 'stage_direction', phase: 'current_scene', text: '刘备先沿路查看。' },
+        { kind: 'stage_direction', phase: 'action_result', text: '刘备带领随行人员抵达隆中山道。' },
+      ],
+      responseRequiredFromCharacterIds: [],
       timeAdvanceMs: 2_000,
-      evidence:
-        request.playerInput === undefined
-          ? []
-          : [{ kind: 'considered_expression', summary: '玩家主动表达了当前判断' }],
+      evidence: [],
       beliefUpdates: [],
-      goalUpdate: null,
+      knowledgeUpdates: [],
+      intentionUpdates: [],
+      commitmentUpdates: [],
+      matterUpdates: [],
+      relationshipAttitudeUpdate: null,
       emotionalState: request.actor.emotionalState,
-      destinationLocationId: destination,
+      destinationLocationId: action.allowedLocationIds[0]!,
+      completedActionTag: action.completion === 'required' ? action.actionTag : null,
       nextDecisionInMs: 45_000,
     });
   }
 }
 
-function testSession(worldAi: WorldAiPort = new AcceptingWorldAi(), liveAi = true) {
-  const worldSavePort = new MemoryWorldSavePort();
-  let commandSequence = 0;
-  let requestSequence = 0;
-  const commandId = () => stableId.command(`command.world-session.${++commandSequence}`);
-  const requestId = () => stableId.request(`request.world-session.${++requestSequence}`);
-  const resources = {
-    config: createGameWebConfig('preview', liveAi ? 'https://gateway.example.invalid' : null),
-    worldController: new Act3WorldController(
-      worldSavePort,
-      { nowMs: () => 100 + commandSequence },
-      commandId,
-      requestId,
-      worldAi,
-    ),
-    legacySavePort: {
-      listSlots: async () => [],
-      delete: async () => undefined,
-    } as unknown as LocalStorageLegacySavePort,
-    close: async () => undefined,
-  };
-  const session = new Act3WorldSessionModel(testWindow(), async () => ({
-    status: 'ready',
-    resources,
-  }));
-  return { session, worldSavePort };
-}
-
-class AlwaysIllegalWorldAi implements WorldAiPort {
-  readonly requests: AiWorldEvolutionRequest[] = [];
-
-  evolveWorld(request: AiWorldEvolutionRequest): Promise<AiWorldEvolutionResponse> {
+class RelayingWorldAi extends AcceptingWorldAi {
+  override evolveWorld(request: AiWorldEvolutionRequest): Promise<AiWorldEvolutionResponse> {
+    if (request.turnMode === 'story_advance') return super.evolveWorld(request);
     this.requests.push(request);
-    if (request.playerInput === undefined) {
-      return new AcceptingWorldAi().evolveWorld(request);
-    }
     return Promise.resolve({
       contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
       requestId: request.requestId,
       basedOnRevision: request.worldRevision,
-      actionTag: 'world-action.act3.meet-kongming',
-      publicText: '跳过眼前过程。',
-      observableAction: '一个不合法的事件试图写入。',
-      addressedCharacterIds: [],
-      timeAdvanceMs: 0,
+      actionTag: request.allowedActions[0]!.actionTag,
+      beats: [
+        {
+          kind: 'dialogue',
+          phase: 'current_scene',
+          speakerId: request.actor.characterId,
+          addressedCharacterIds:
+            request.turnMode === 'npc_reply' ? [] : [stableId.character('zhang-fei')],
+          text:
+            request.turnMode === 'npc_reply'
+              ? '方才有个樵夫从东边山道过去，我没见着先生。'
+              : '翼德，你方才可看见有人从山道经过？',
+        },
+        {
+          kind: 'stage_direction',
+          phase: 'current_scene',
+          text:
+            request.turnMode === 'npc_reply'
+              ? '张飞朝东边山道一指，把自己见到的情形说清。'
+              : '刘备转向张飞，停下来等他回答。',
+        },
+      ],
+      responseRequiredFromCharacterIds:
+        request.turnMode === 'npc_reply' ? [] : [stableId.character('zhang-fei')],
+      interactionObligationKind: request.turnMode === 'npc_reply' ? null : 'answer',
+      interactionObligationResolution: request.turnMode === 'npc_reply' ? 'answered' : null,
+      timeAdvanceMs: 1_000,
       evidence: [],
       beliefUpdates: [],
-      goalUpdate: null,
-      emotionalState: '异常',
+      knowledgeUpdates: [],
+      intentionUpdates: [],
+      commitmentUpdates: [],
+      matterUpdates: [],
+      relationshipAttitudeUpdate: null,
+      emotionalState: request.actor.emotionalState,
       destinationLocationId: null,
-      nextDecisionInMs: 5_000,
+      completedActionTag: null,
+      nextDecisionInMs: 45_000,
     });
+  }
+}
+
+class ReconsideringSilentWorldAi extends AcceptingWorldAi {
+  arbitrationCalls = 0;
+  rejectSceneAction = true;
+
+  override arbitrateScene(request: AiSceneArbitrationRequest): Promise<AiSceneArbitrationResponse> {
+    this.arbitrationCalls += 1;
+    if (this.arbitrationCalls === 1) {
+      return Promise.resolve({
+        contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
+        requestId: request.requestId,
+        basedOnRevision: request.worldRevision,
+        speechAct: 'statement',
+        responseNeed: 'none',
+        continuationEventId: null,
+        silenceReason: 'no_social_response_warranted',
+        turns: [],
+      });
+    }
+    return super.arbitrateScene(request);
+  }
+
+  override evolveWorld(request: AiWorldEvolutionRequest): Promise<AiWorldEvolutionResponse> {
+    if (
+      this.rejectSceneAction &&
+      request.playerInput === undefined &&
+      request.allowedActions.some(
+        (action) => action.actionTag === 'world-action.act3.advance-story',
+      )
+    ) {
+      return Promise.reject(new TypeError('World proposal is invalid'));
+    }
+    return super.evolveWorld(request);
   }
 }
 
 class DeferredWorldAi implements WorldAiPort {
   private resolveResponse: ((response: AiWorldEvolutionResponse) => void) | null = null;
   request: AiWorldEvolutionRequest | null = null;
+
+  arbitrateScene(request: AiSceneArbitrationRequest): Promise<AiSceneArbitrationResponse> {
+    return new AcceptingWorldAi().arbitrateScene(request);
+  }
 
   evolveWorld(request: AiWorldEvolutionRequest): Promise<AiWorldEvolutionResponse> {
     this.request = request;
@@ -174,12 +194,14 @@ describe('Act3WorldSessionModel', () => {
     await session.startNew();
     const playerText = '我先问路上的泥泞，再同主公商量该带哪些物件。';
 
-    expect(await session.submit(playerText)).toBe(true);
+    const submitted = await session.submit(playerText);
+    if (!submitted) throw new Error(`submission failed: ${session.getSnapshot().message}`);
 
     const events = session.getSnapshot().view?.events ?? [];
-    expect(events.slice(-2).map((event) => event.text)).toEqual([
+    expect(events.slice(-3).map((event) => event.beats[0]?.text)).toEqual([
       playerText,
       expect.stringContaining(playerText.slice(0, 20)),
+      expect.stringContaining('卧龙岗下'),
     ]);
     const slotId = (await worldSavePort.listSlots())[0]!;
     expect(JSON.stringify(await worldSavePort.read(slotId))).toContain(playerText);
@@ -187,7 +209,10 @@ describe('Act3WorldSessionModel', () => {
       session
         .getSnapshot()
         .view?.relationships.find((relationship) => relationship.characterId === 'liu-bei'),
-    ).toMatchObject({ trust: 56, recentEvidence: [{ delta: 1 }] });
+    ).toMatchObject({
+      attitude: '愿意听取',
+      recentEvidence: [{ summary: '玩家主动表达了当前判断' }],
+    });
   });
 
   it('publishes the exact player words before waiting for the real AI response', async () => {
@@ -205,15 +230,162 @@ describe('Act3WorldSessionModel', () => {
     expect(session.getSnapshot()).toMatchObject({ busy: true });
     expect(session.getSnapshot().view?.events.at(-1)).toMatchObject({
       actorId: 'player',
-      text: '哈哈',
+      beats: [expect.objectContaining({ text: '哈哈' })],
     });
 
+    ai.resolve();
+    await vi.waitFor(() => {
+      expect(ai.request).not.toBeNull();
+      expect(ai.request?.playerInput).toBeUndefined();
+    });
     ai.resolve();
     await expect(submission).resolves.toBe(true);
   });
 });
 
 describe('Act3WorldSessionModel narrative continuation', () => {
+  it('lets an observer interject, then the addressed actor respond, then advances once', async () => {
+    const ai = new InterjectingWorldAi();
+    const { session } = testSession(ai);
+    await session.boot();
+    await session.startNew();
+
+    expect(await session.submit('刘备不过如此。')).toBe(true);
+
+    expect(
+      session
+        .getSnapshot()
+        .view?.events.slice(-4)
+        .map((event) => ({ actorId: event.actorId, turnRole: event.kind })),
+    ).toEqual([
+      { actorId: 'player', turnRole: 'player' },
+      { actorId: 'zhang-fei', turnRole: 'character' },
+      { actorId: 'liu-bei', turnRole: 'character' },
+      { actorId: 'liu-bei', turnRole: 'character' },
+    ]);
+    expect(ai.requests.slice(-3).map((request) => request.turnMode)).toEqual([
+      'observer_reaction',
+      'player_reply',
+      'story_advance',
+    ]);
+    expect(ai.requests.at(-1)?.playerInput).toBeUndefined();
+    expect(ai.requests.at(-1)?.replyToEvent).toBeNull();
+  });
+
+  it('counts an authorized primary movement as the single scene action', async () => {
+    const ai = new MovingPrimaryWorldAi();
+    const { session } = testSession(ai);
+    await session.boot();
+    await session.startNew();
+
+    expect(await session.submit('主公，我们先沿路查看泥泞，再决定如何赶往隆中。')).toBe(true);
+
+    expect(session.getSnapshot().view).toMatchObject({
+      interactionStage: null,
+      location: { locationId: 'location.act3.longzhong-road' },
+    });
+    expect(ai.requests.slice(-1).map((request) => request.turnMode)).toEqual(['player_reply']);
+    expect(
+      session
+        .getSnapshot()
+        .view?.events.slice(-2)
+        .map((event) => event.actorId),
+    ).toEqual(['player', 'liu-bei']);
+  });
+
+  it('finishes a public NPC-to-NPC question before advancing the scene', async () => {
+    const ai = new RelayingWorldAi();
+    const { session } = testSession(ai);
+    await session.boot();
+    await session.startNew();
+
+    expect(await session.submit('主公，不如问问身边的人。')).toBe(true);
+
+    expect(ai.requests.slice(-3).map((item) => item.turnMode)).toEqual([
+      'player_reply',
+      'npc_reply',
+      'story_advance',
+    ]);
+    const followupRequest = ai.requests.at(-2)!;
+    expect(followupRequest.replyToEvent).toMatchObject({ actorId: 'liu-bei' });
+    expect(followupRequest.playerInput).toBeUndefined();
+    expect(followupRequest.allowedActions.map((action) => action.actionTag)).toContain(
+      'world-action.act3.respond-to-character',
+    );
+    expect(
+      session
+        .getSnapshot()
+        .view?.events.slice(-4)
+        .map((event) => event.actorId),
+    ).toEqual(['player', 'liu-bei', 'zhang-fei', 'liu-bei']);
+  });
+});
+
+describe('Act3WorldSessionModel interrupted beat recovery', () => {
+  it('waits for an explicit player click after reload, then resumes the saved stage', async () => {
+    const worldSavePort = new MemoryWorldSavePort();
+    const runtime = createAct3WorldRuntime({
+      savePort: worldSavePort,
+      clock: { nowMs: () => 100 },
+    });
+    const slotId = stableId.saveSlot('slot.world-session.reload-interaction');
+    await runtime.startNew(slotId);
+    const submitted = await runtime.submitPlayerInput(
+      'command.world-session.reload-interaction',
+      '主公，此事还请继续说完。',
+      'request.world-session.reload-arbitration',
+    );
+    await runtime.commitArbitration(submitted.arbitrationRequest, {
+      contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
+      requestId: submitted.arbitrationRequest.requestId,
+      basedOnRevision: submitted.arbitrationRequest.worldRevision,
+      speechAct: 'request',
+      responseNeed: 'required',
+      continuationEventId: null,
+      silenceReason: null,
+      turns: [{ actorId: 'liu-bei', role: 'primary', reason: 'addressed' }],
+    });
+
+    const { session } = testSession(new AcceptingWorldAi(), true, worldSavePort);
+    await session.boot();
+    expect(await session.load(slotId)).toBe(true);
+    expect(session.getSnapshot().view?.interactionStage).toBe('awaiting_reactions');
+
+    expect(await session.retryEvolution()).toBe(true);
+    expect(session.getSnapshot().view?.interactionStage).toBeNull();
+    expect(
+      session.getSnapshot().view?.events.filter((event) => event.actorId === 'player'),
+    ).toHaveLength(1);
+  });
+
+  it('reconsiders a previously silent arbitration after its scene action fails', async () => {
+    const ai = new ReconsideringSilentWorldAi();
+    const { session } = testSession(ai);
+    await session.boot();
+    await session.startNew();
+
+    expect(await session.submit('我们现在该如何处置？')).toBe(false);
+    expect(session.getSnapshot().view).toMatchObject({
+      paused: true,
+      interactionStage: 'awaiting_scene_action',
+    });
+
+    ai.rejectSceneAction = false;
+    expect(await session.retryEvolution()).toBe(true);
+    expect(ai.arbitrationCalls).toBe(2);
+    expect(session.getSnapshot().view?.interactionStage).toBeNull();
+    expect(
+      session.getSnapshot().view?.events.filter((event) => event.actorId === 'player'),
+    ).toHaveLength(1);
+    expect(
+      session
+        .getSnapshot()
+        .view?.events.some((event) => event.actorId === 'liu-bei' && event.kind === 'character'),
+    ).toBe(true);
+  });
+});
+
+describe('Act3WorldSessionModel direct narrative controls', () => {
   it('starts the first real world evolution from the new-game click without a timer delay', async () => {
     const ai = new AcceptingWorldAi();
     const { session } = testSession(ai);
@@ -238,7 +410,7 @@ describe('Act3WorldSessionModel narrative continuation', () => {
     expect(session.getSnapshot().view?.events).toHaveLength(2);
   });
 
-  it('commits one explicitly addressed reply after the player event in strict revision order', async () => {
+  it('commits an explicitly addressed reply and then one scene action in strict revision order', async () => {
     const { session } = testSession();
     await session.boot();
     await session.startNew();
@@ -248,11 +420,12 @@ describe('Act3WorldSessionModel narrative continuation', () => {
     expect(
       session
         .getSnapshot()
-        .view?.events.slice(-2)
+        .view?.events.slice(-3)
         .map((event) => ({ revision: event.revision, actorId: event.actorId })),
     ).toEqual([
       { revision: 2, actorId: 'player' },
       { revision: 3, actorId: 'zhang-fei' },
+      { revision: 4, actorId: 'liu-bei' },
     ]);
   });
 
@@ -269,31 +442,5 @@ describe('Act3WorldSessionModel narrative continuation', () => {
     expect(await session.resume()).toBe(true);
     expect(await session.returnToDirectory()).toBe(true);
     expect(session.getSnapshot()).toMatchObject({ phase: 'directory', view: null });
-  });
-});
-
-describe('Act3WorldSessionModel failure handling', () => {
-  it('repairs once, then automatically pauses without losing the accepted player event', async () => {
-    const ai = new AlwaysIllegalWorldAi();
-    const { session } = testSession(ai);
-    await session.boot();
-    await session.startNew();
-
-    expect(await session.submit('我不会替主公写信，只先检查随行物件。')).toBe(false);
-
-    expect(ai.requests).toHaveLength(3);
-    expect(ai.requests[2]?.repairOfRequestId).toBe(ai.requests[1]?.requestId);
-    expect(ai.requests[2]?.constraints).toContain(
-      '上一个提案未通过本地验证：AI world action is not allowed',
-    );
-    expect(session.getSnapshot().view).toMatchObject({
-      paused: true,
-      pauseReason: 'ai_failure',
-      revision: 2,
-    });
-    expect(session.getSnapshot().view?.events.at(-1)?.text).toBe(
-      '我不会替主公写信，只先检查随行物件。',
-    );
-    expect(session.getSnapshot().message).toContain('AI 选择了当前现场不允许的行动');
   });
 });

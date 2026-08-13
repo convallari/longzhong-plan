@@ -51,7 +51,16 @@ async function main(): Promise<void> {
   );
   const web = spawn(
     process.execPath,
-    [viteCli, '--host', '127.0.0.1', '--port', String(webPort), '--strictPort'],
+    [
+      viteCli,
+      '--configLoader',
+      'runner',
+      '--host',
+      '127.0.0.1',
+      '--port',
+      String(webPort),
+      '--strictPort',
+    ],
     {
       cwd: path.join(PROJECT_ROOT, 'apps/game-web'),
       env: { ...process.env, LONGZHONG_AI_GATEWAY_URL: gatewayUrl },

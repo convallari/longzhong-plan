@@ -1,0 +1,94 @@
+import { characterContinuityProfile } from '@longzhong/chapter-content';
+import {
+  type AiWorldActorContext,
+  type AiWorldPresentCharacter,
+  type WorldCharacterState,
+  type WorldState,
+} from '@longzhong/contracts';
+
+export function relevantWorldEvents(state: WorldState, actor: WorldCharacterState) {
+  const limit = actor.memoryDepth === 'core' ? 20 : actor.memoryDepth === 'supporting' ? 10 : 5;
+  return state.eventLog
+    .filter(
+      (event) =>
+        event.actorId === actor.characterId ||
+        event.audienceCharacterIds.includes(actor.characterId) ||
+        actor.memoryEventIds.includes(event.eventId),
+    )
+    .slice(-limit);
+}
+
+export function buildAiWorldActorContext(
+  state: WorldState,
+  actor: WorldCharacterState,
+): AiWorldActorContext {
+  const profile = characterContinuityProfile(actor.characterId);
+  if (profile === undefined) throw new Error(`Missing character profile: ${actor.characterId}`);
+  return {
+    characterId: actor.characterId,
+    displayName: profile.displayName,
+    locationId: actor.locationId,
+    publicRole: profile.publicRole,
+    baseRelationToPlayer: profile.baseRelationToPlayer,
+    authority: profile.authority,
+    persona: profile.persona,
+    values: profile.values,
+    taboos: profile.taboos,
+    speechStyle: profile.speechStyle,
+    addressGuidance: profile.addressGuidance,
+    reactionTraits: profile.reactionTraits,
+    relationshipAttitude: actor.relationshipToPlayer.attitude,
+    trustToPlayer: actor.trustToPlayer,
+    beliefs: actor.beliefs.map(({ beliefId, proposition, confidence }) => ({
+      beliefId,
+      proposition,
+      confidence,
+    })),
+    knowledge: actor.knowledge.map(({ knowledgeId, factId, sourceKind }) => ({
+      knowledgeId,
+      factId,
+      factValue: state.facts[factId]!,
+      sourceKind,
+    })),
+    intentions: actor.intentions.map(({ intentionId, summary, urgency, status }) => ({
+      intentionId,
+      summary,
+      urgency,
+      status,
+    })),
+    commitments: actor.commitments.map(({ commitmentId, summary, status }) => ({
+      commitmentId,
+      summary,
+      status,
+    })),
+    unresolvedMatters: actor.unresolvedMatters.map(({ matterId, summary, status }) => ({
+      matterId,
+      summary,
+      status,
+    })),
+    emotionalState: actor.emotionalState,
+    relevantMemories: relevantWorldEvents(state, actor).map(
+      (event) =>
+        `${event.actorId}：${event.beats.map((beat) => `[${beat.kind}]${beat.text}`).join(' ')}`,
+    ),
+  };
+}
+
+export function buildAiWorldPresentCharacters(
+  state: WorldState,
+  actor: WorldCharacterState,
+): readonly AiWorldPresentCharacter[] {
+  return state.characterStates
+    .filter((candidate) => candidate.present && candidate.locationId === actor.locationId)
+    .map((candidate) => {
+      const profile = characterContinuityProfile(candidate.characterId);
+      if (profile === undefined) {
+        throw new Error(`Missing character profile: ${candidate.characterId}`);
+      }
+      return {
+        characterId: candidate.characterId,
+        displayName: profile.displayName,
+        publicRole: profile.publicRole,
+      };
+    });
+}

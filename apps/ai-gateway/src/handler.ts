@@ -1,7 +1,11 @@
 import {
+  assertAiSceneArbitrationMatchesRequest,
   assertAiWorldEvolutionResponseMatchesRequest,
+  parseAiSceneArbitrationRequest,
+  parseAiSceneArbitrationResponse,
   parseAiWorldEvolutionRequest,
   parseAiWorldEvolutionResponse,
+  type AiSceneArbitrationRequest,
   type AiWorldEvolutionRequest,
   type RequestId,
 } from '@longzhong/contracts';
@@ -22,7 +26,34 @@ import type {
 } from './types';
 
 function routeFor(request: Request): GatewayRoute {
-  return new URL(request.url).pathname === '/v1/ai/world-evolution' ? 'world' : 'unknown';
+  const path = new URL(request.url).pathname;
+  if (path === '/v1/ai/world-evolution') return 'world';
+  if (path === '/v1/ai/scene-arbitration') return 'arbitration';
+  return 'unknown';
+}
+
+async function arbitrationResult(
+  config: GatewayConfig,
+  request: AiSceneArbitrationRequest,
+  signal: AbortSignal,
+): Promise<GatewayHttpResult> {
+  const provider = await callProvider(
+    (providerSignal) => config.provider.arbitrateScene(request, providerSignal),
+    signal,
+    config.timeoutMs,
+    config.maxProviderAttempts,
+  );
+  try {
+    return jsonResult(
+      assertAiSceneArbitrationMatchesRequest(
+        request,
+        parseAiSceneArbitrationResponse(provider.value),
+      ),
+      provider.attempts,
+    );
+  } catch {
+    throw new GatewayError(502, 'invalid_provider_response');
+  }
 }
 
 function validatePost(request: Request, route: GatewayRoute): void {
@@ -71,6 +102,7 @@ async function worldResult(
 }
 
 function completedLog(
+  route: Exclude<GatewayRoute, 'unknown'>,
   requestId: RequestId,
   result: GatewayHttpResult,
   cache: 'hit' | 'miss',
@@ -78,7 +110,7 @@ function completedLog(
   return {
     level: 'info',
     event: 'request_completed',
-    route: 'world',
+    route,
     status: result.status,
     code: 'ok',
     requestId,
@@ -122,14 +154,26 @@ export function createAiGatewayHandler(options: AiGatewayOptions): AiGatewayHand
       }
       validatePost(request, route);
       if (request.signal.aborted) throw new GatewayError(499, 'request_aborted');
-      const parsed = parseAiWorldEvolutionRequest(
-        await readJsonBody(request, config.maxBodyBytes, config.timeoutMs),
-      );
+      const body = await readJsonBody(request, config.maxBodyBytes, config.timeoutMs);
+      const parsed =
+        route === 'arbitration'
+          ? parseAiSceneArbitrationRequest(body)
+          : parseAiWorldEvolutionRequest(body);
       requestId = parsed.requestId;
       const execution = await cache.execute(requestId, requestFingerprint(route, parsed), () =>
-        worldResult(config, parsed, request.signal),
+        route === 'arbitration'
+          ? arbitrationResult(config, parsed as AiSceneArbitrationRequest, request.signal)
+          : worldResult(config, parsed as AiWorldEvolutionRequest, request.signal),
       );
-      safeLog(config, completedLog(requestId, execution.result, execution.cache));
+      safeLog(
+        config,
+        completedLog(
+          route as Exclude<GatewayRoute, 'unknown'>,
+          requestId,
+          execution.result,
+          execution.cache,
+        ),
+      );
       return successResponse(execution.result, origin);
     } catch (error) {
       const gatewayError =

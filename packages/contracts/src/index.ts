@@ -1,4 +1,7 @@
 export * from './ai-world';
+export * from './ai-world-context';
+export * from './ai-world-response';
+export * from './ai-scene-arbitration';
 export * from './game';
 export * from './game-state';
 export * from './ids';
@@ -11,3 +14,5 @@ export * from './validation';
 export * from './world';
 export * from './world-state';
 export * from './world-save';
+export * from './world-v4-migration';
+export * from './world-v5-migration';

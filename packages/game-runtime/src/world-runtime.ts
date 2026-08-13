@@ -1,25 +1,37 @@
 import {
+  WORLD_SAVE_CONTRACT_VERSION,
+  parseAiSceneArbitrationResponse,
   parseAiWorldEvolutionResponse,
+  parseWorldState,
   parseWorldSaveEnvelope,
   stableId,
+  type AiSceneArbitrationRequest,
   type AiWorldEvolutionRequest,
   type CharacterId,
   type Clock,
+  type WorldEvent,
   type WorldSaveEnvelope,
   type WorldSavePort,
   type WorldState,
 } from '@longzhong/contracts';
+import { characterContinuityProfile } from '@longzhong/chapter-content';
 import {
   ACT3_WORLD_CONTENT_VERSION,
   advanceWorldToNextOpportunity,
   advanceWorldClock,
   applyAct3WorldProposal,
   buildAct3WorldEvolutionRequest,
+  buildAct3SceneArbitrationRequest,
+  commitAct3SceneArbitration,
   createAct3WorldInitialState,
   nextAct3WorldOpportunity,
+  nextInteractionTurn,
   pauseWorld,
+  replayAct3PresentationTimeline,
   recordPlayerWorldInput,
   resumeWorld,
+  sceneActionActorId,
+  upgradeAct3WorldContent,
 } from '@longzhong/game-domain';
 
 import type {
@@ -27,7 +39,10 @@ import type {
   Act3WorldSaveSlotSummary,
   Act3WorldScenePresentation,
   Act3WorldStep,
+  Act3WorldInteractionStep,
 } from './world-types';
+import { dutyLabel, objectiveLabel } from './act3-scene-objectives';
+import { listAct3WorldSaveSlots } from './world-save-directory';
 
 const CHARACTER_NAMES: Readonly<Record<string, string>> = {
   'liu-bei': '刘备',
@@ -39,6 +54,7 @@ const CHARACTER_NAMES: Readonly<Record<string, string>> = {
   'meng-gongwei': '孟公威',
   'huang-chengyan': '黄承彦',
   'longzhong-farmer': '隆中农人',
+  'cottage-boy': '草庐童子',
 };
 
 const DUTY_NAMES: Readonly<Record<string, string>> = {
@@ -63,31 +79,38 @@ function actorName(actorId: string): string {
   return CHARACTER_NAMES[actorId] ?? '在场人物';
 }
 
-function linePresentation(actorId: string, eventKind: string) {
-  if (actorId === 'player') return { lineKind: 'thought' as const, speakerName: '我' };
-  if (actorId === 'environment') return { lineKind: 'narration' as const, speakerName: null };
-  if (eventKind === 'history_anchor' || eventKind === 'history_bridge') {
-    return { lineKind: 'system' as const, speakerName: null };
+const ATTITUDE_LABELS: Readonly<Record<string, string>> = {
+  neutral: '按职分相待',
+  receptive: '愿意听取',
+  wary: '有所保留',
+  irritated: '明显不悦',
+  hostile: '公开敌意',
+};
+
+function beatPresentation(actorId: string, kind: WorldEvent['beats'][number]['kind']) {
+  if (kind === 'player_input') return { lineKind: 'thought' as const, speakerName: '我' };
+  if (kind === 'dialogue') {
+    return { lineKind: 'dialogue' as const, speakerName: actorName(actorId) };
   }
-  return { lineKind: 'dialogue' as const, speakerName: actorName(actorId) };
+  if (kind === 'ambient_voice') {
+    return { lineKind: 'ambient_voice' as const, speakerName: null };
+  }
+  if (kind === 'system') return { lineKind: 'system' as const, speakerName: null };
+  return { lineKind: 'narration' as const, speakerName: null };
 }
 
 function progressLabel(state: WorldState): string {
   const firstComplete = state.attractors[0]?.status === 'satisfied';
   const secondComplete = state.attractors[1]?.status === 'satisfied';
   if (secondComplete) return '二顾 · 归途';
-  if (firstComplete) return '二顾 · 隆中';
+  if (firstComplete) {
+    if (state.facts['fact.act3.second-visit-arrived'] === true) return '二顾 · 隆中';
+    if (state.facts['fact.act3.returned-after-first-visit'] === true) return '两顾之间 · 归途';
+    return '一顾 · 未遇';
+  }
   return state.playerState.locationId === 'location.act3.xinye-residence'
     ? '一顾 · 准备'
     : '一顾 · 隆中';
-}
-
-function objectiveLabel(state: WorldState): string {
-  if (state.facts['fact.act3.third-visit-decided'] === true) return '择日第三顾';
-  if (state.attractors[2]?.status === 'satisfied') return '妥善收束第二次求访';
-  if (state.attractors[1]?.status === 'satisfied') return '由刘备亲笔留书';
-  if (state.attractors[0]?.status === 'satisfied') return '完成第二次求访';
-  return '完成第一次求访';
 }
 
 function scenePresentation(
@@ -105,7 +128,7 @@ function scenePresentation(
     observation: location.description,
     presentCharacterNames,
     objectiveLabel: objectiveLabel(state),
-    dutyLabel: dutyId === undefined ? null : (DUTY_NAMES[dutyId] ?? '随行亲卫职责'),
+    dutyLabel: dutyId === undefined ? null : dutyLabel(state),
     folio: { left: 2, right: 3 },
     interaction: {
       label: '直接介入',
@@ -114,9 +137,67 @@ function scenePresentation(
       maxLength: 1_000,
       submitLabel: '介入现场',
       continueLabel: '继续剧情',
-      continueSummary: '推进眼前的现场。',
+      continueSummary: '暂不发言，让眼前人物处理下一件事。',
     },
   };
+}
+
+function eventKind(event: WorldEvent): Act3WorldRuntimeView['events'][number]['kind'] {
+  if (event.actorId === 'player') return 'player';
+  if (event.kind === 'environment') return 'environment';
+  if (event.kind === 'history_anchor' || event.kind === 'history_bridge') return 'history';
+  return 'character';
+}
+
+function projectWorldEvents(
+  state: WorldState,
+  presentationTimeline: readonly WorldState[],
+): Act3WorldRuntimeView['events'] {
+  return state.eventLog.map((event, index) => {
+    const eventState = presentationTimeline[index];
+    if (eventState === undefined) throw new Error('World event presentation state is missing');
+    const priorEventState =
+      index === 0
+        ? createAct3WorldInitialState(state.contentVersion)
+        : presentationTimeline[index - 1];
+    if (priorEventState === undefined) throw new Error('World prior presentation state is missing');
+    const primaryState = event.destinationLocationId !== null ? priorEventState : eventState;
+    const eventLocation = eventState.locations.find(
+      (candidate) => candidate.locationId === eventState.playerState.locationId,
+    );
+    const primaryLocation = primaryState.locations.find(
+      (candidate) => candidate.locationId === primaryState.playerState.locationId,
+    );
+    if (eventLocation === undefined || primaryLocation === undefined) {
+      throw new Error('World event location cannot be projected');
+    }
+    const primaryBoundaryKey = `${primaryState.sceneId}:${primaryState.playerState.locationId}`;
+    const actionBoundaryKey = `${eventState.sceneId}:${eventState.playerState.locationId}`;
+    const primaryPresentation = scenePresentation(primaryState, primaryLocation);
+    const actionPresentation = scenePresentation(eventState, eventLocation);
+    return {
+      eventId: event.eventId,
+      revision: event.revision,
+      actorId: event.actorId,
+      actorName: actorName(event.actorId),
+      kind: eventKind(event),
+      beats: event.beats.map((beat, beatIndex) => ({
+        beatIndex,
+        kind: beat.kind,
+        phase: beat.phase,
+        ...beatPresentation(event.actorId, beat.kind),
+        ...(beat.kind === 'ambient_voice' ? { speakerName: beat.sourceLabel } : {}),
+        text: beat.text,
+        sceneBoundaryKey: beat.phase === 'action_result' ? actionBoundaryKey : primaryBoundaryKey,
+        scenePresentation:
+          beat.phase === 'action_result' ? actionPresentation : primaryPresentation,
+      })),
+      sceneBoundaryKey: primaryBoundaryKey,
+      scenePresentation: primaryPresentation,
+      destinationSceneBoundaryKey: actionBoundaryKey,
+      destinationScenePresentation: actionPresentation,
+    };
+  });
 }
 
 export function projectAct3WorldView(state: WorldState): Act3WorldRuntimeView {
@@ -124,48 +205,39 @@ export function projectAct3WorldView(state: WorldState): Act3WorldRuntimeView {
     (candidate) => candidate.locationId === state.playerState.locationId,
   );
   if (location === undefined) throw new Error('World player location cannot be projected');
+  const presentationTimeline = replayAct3PresentationTimeline(state);
   return {
     contentVersion: state.contentVersion,
     sceneId: state.sceneId,
     revision: state.revision,
     paused: state.paused,
     pauseReason: state.pauseReason,
+    interactionStage: state.activeInteraction?.stage ?? null,
     location: {
       locationId: location.locationId,
       label: location.label,
       description: location.description,
     },
-    events: state.eventLog.map((event) => {
-      const presentation = linePresentation(event.actorId, event.kind);
+    events: projectWorldEvents(state, presentationTimeline),
+    relationships: state.characterStates.map((character) => {
+      const profile = characterContinuityProfile(character.characterId);
       return {
-        eventId: event.eventId,
-        revision: event.revision,
-        actorId: event.actorId,
-        actorName: actorName(event.actorId),
-        kind:
-          event.actorId === 'player'
-            ? 'player'
-            : event.kind === 'environment'
-              ? 'environment'
-              : event.kind === 'history_anchor' || event.kind === 'history_bridge'
-                ? 'history'
-                : 'character',
-        ...presentation,
-        text: event.publicText,
-        observableAction: event.observableAction,
+        characterId: character.characterId,
+        characterName: actorName(character.characterId),
+        present: character.present && character.locationId === state.playerState.locationId,
+        publicRole: profile?.publicRole ?? '现场人物',
+        baseRelationToPlayer: profile?.baseRelationToPlayer ?? '关系尚未明确。',
+        attitude: ATTITUDE_LABELS[character.relationshipToPlayer.attitude] ?? '态度尚不明确',
+        manifestedRecognition:
+          character.trustEvidence.at(-1)?.summary ?? '目前只按公开身份和职分相待。',
+        recentEvidence: character.trustEvidence.slice(-5).map((evidence) => ({
+          summary: evidence.summary,
+        })),
+        visibleOpenMatters: character.unresolvedMatters
+          .filter((matter) => matter.playerVisible && matter.status === 'open')
+          .map((matter) => matter.summary),
       };
     }),
-    relationships: state.characterStates.map((character) => ({
-      characterId: character.characterId,
-      characterName: actorName(character.characterId),
-      present: character.present && character.locationId === state.playerState.locationId,
-      trust: character.trustToPlayer,
-      recentEvidence: character.trustEvidence.slice(-5).map((evidence) => ({
-        summary: evidence.summary,
-        delta: evidence.delta,
-        resultingTrust: evidence.resultingTrust,
-      })),
-    })),
     historyEntries: state.attractors
       .filter((attractor) => attractor.status === 'satisfied')
       .map((attractor) => ({
@@ -205,7 +277,7 @@ export class Act3WorldRuntime {
       }
       const now = this.dependencies.clock.nowMs();
       const envelope = parseWorldSaveEnvelope({
-        contractVersion: 3,
+        contractVersion: WORLD_SAVE_CONTRACT_VERSION,
         slotId,
         contentVersion: ACT3_WORLD_CONTENT_VERSION,
         createdAtMs: now,
@@ -223,33 +295,26 @@ export class Act3WorldRuntime {
     return this.enqueue(async () => {
       const envelope = await this.dependencies.savePort.read(slotId);
       if (envelope === null) throw new Error(`World save ${slotId} does not exist`);
-      if (envelope.contentVersion !== ACT3_WORLD_CONTENT_VERSION) {
-        throw new RangeError('World save content version is incompatible');
-      }
-      this.envelope = parseWorldSaveEnvelope(envelope);
+      const upgradingContent = envelope.contentVersion !== ACT3_WORLD_CONTENT_VERSION;
+      const upgradedState = upgradingContent
+        ? upgradeAct3WorldContent(envelope.state)
+        : envelope.state;
+      this.envelope = parseWorldSaveEnvelope(
+        !upgradingContent
+          ? envelope
+          : {
+              ...envelope,
+              contentVersion: ACT3_WORLD_CONTENT_VERSION,
+              state: upgradedState,
+            },
+      );
+      if (upgradingContent) await this.dependencies.savePort.write(this.envelope);
       return this.snapshot();
     });
   }
 
   async listSlots(): Promise<readonly Act3WorldSaveSlotSummary[]> {
-    const slotIds = await this.dependencies.savePort.listSlots();
-    const summaries = await Promise.all(
-      slotIds.map(async (slotId) => {
-        const envelope = await this.dependencies.savePort.read(slotId);
-        if (envelope === null) return null;
-        return {
-          slotId,
-          updatedAtMs: envelope.updatedAtMs,
-          sceneId: envelope.state.sceneId,
-          compatible: envelope.contentVersion === ACT3_WORLD_CONTENT_VERSION,
-          paused: envelope.state.paused,
-          completed: envelope.state.facts['fact.act3.third-visit-decided'] === true,
-        } satisfies Act3WorldSaveSlotSummary;
-      }),
-    );
-    return summaries
-      .filter((summary): summary is Act3WorldSaveSlotSummary => summary !== null)
-      .sort((left, right) => right.updatedAtMs - left.updatedAtMs);
+    return listAct3WorldSaveSlots(this.dependencies.savePort);
   }
 
   async deleteSlot(slotIdInput: unknown): Promise<void> {
@@ -272,28 +337,93 @@ export class Act3WorldRuntime {
     commandId: string,
     playerText: string,
     requestId: string,
-  ): Promise<Act3WorldStep> {
+  ): Promise<Act3WorldInteractionStep> {
     return this.enqueue(async () => {
       const next = recordPlayerWorldInput(this.state(), commandId, playerText);
       await this.persist(next);
-      const opportunity = nextAct3WorldOpportunity(next);
       return {
         view: this.snapshot(),
-        request:
-          opportunity === null
-            ? null
-            : buildAct3WorldEvolutionRequest(
-                next,
-                requestId,
-                opportunity.actorId,
-                playerText.trim(),
-              ),
+        arbitrationRequest: buildAct3SceneArbitrationRequest(next, requestId),
       };
     });
   }
 
+  arbitrationFor(requestId: string): AiSceneArbitrationRequest {
+    return buildAct3SceneArbitrationRequest(this.state(), requestId);
+  }
+
+  async reconsiderSilentInteractionForRetry(): Promise<boolean> {
+    return this.enqueue(async () => {
+      const state = this.state();
+      const interaction = state.activeInteraction;
+      if (
+        interaction === null ||
+        interaction.stage !== 'awaiting_scene_action' ||
+        interaction.plannedTurns.length > 0 ||
+        interaction.completedActorIds.length > 0
+      ) {
+        return false;
+      }
+      const next = parseWorldState({
+        ...state,
+        activeInteraction: { ...interaction, stage: 'awaiting_arbitration' },
+      });
+      await this.persist(next);
+      return true;
+    });
+  }
+
+  async commitArbitration(
+    request: AiSceneArbitrationRequest,
+    responseInput: unknown,
+  ): Promise<Act3WorldRuntimeView> {
+    return this.enqueue(async () => {
+      try {
+        parseAiSceneArbitrationResponse(responseInput);
+        const next = commitAct3SceneArbitration(this.state(), request, responseInput);
+        await this.persist(next);
+        return this.snapshot();
+      } catch (error) {
+        await this.persist(pauseWorld(this.state(), 'invalid_arbitration'));
+        throw error;
+      }
+    });
+  }
+
+  nextInteractionStep(requestId: string): Act3WorldStep {
+    const state = this.state();
+    const interaction = state.activeInteraction;
+    if (interaction === null) return { view: this.snapshot(), request: null };
+    if (interaction.stage === 'awaiting_arbitration') {
+      throw new Error('World interaction still requires arbitration');
+    }
+    const turn = nextInteractionTurn(state);
+    if (turn !== null) {
+      const trigger = state.eventLog.find((event) => event.eventId === interaction.triggerEventId);
+      if (trigger === undefined) throw new Error('World interaction trigger is missing');
+      return {
+        view: this.snapshot(),
+        request: buildAct3WorldEvolutionRequest(
+          state,
+          requestId,
+          turn.actorId,
+          turn.role === 'followup' ? undefined : trigger.beats.map((beat) => beat.text).join(' '),
+        ),
+      };
+    }
+    const actorId = sceneActionActorId(state);
+    if (actorId === null) throw new Error('World scene has no authorized action owner');
+    return {
+      view: this.snapshot(),
+      request: buildAct3WorldEvolutionRequest(state, requestId, actorId),
+    };
+  }
+
   async tick(elapsedMs: number, requestId: string): Promise<Act3WorldStep> {
     return this.enqueue(async () => {
+      if (this.state().activeInteraction !== null) {
+        throw new Error('The active scene beat must finish before autonomous scheduling');
+      }
       const next = advanceWorldClock(this.state(), elapsedMs);
       if (next !== this.state()) await this.persist(next);
       const opportunity = nextAct3WorldOpportunity(next);
@@ -309,6 +439,9 @@ export class Act3WorldRuntime {
 
   async continueScene(requestId: string): Promise<Act3WorldStep> {
     return this.enqueue(async () => {
+      if (this.state().activeInteraction !== null) {
+        throw new Error('The active scene beat must finish before continuing');
+      }
       const next = advanceWorldToNextOpportunity(this.state());
       if (next !== this.state()) await this.persist(next);
       const opportunity = nextAct3WorldOpportunity(next);
@@ -377,10 +510,4 @@ export class Act3WorldRuntime {
     );
     return result;
   }
-}
-
-export function createAct3WorldRuntime(
-  dependencies: Act3WorldRuntimeDependencies,
-): Act3WorldRuntime {
-  return new Act3WorldRuntime(dependencies);
 }

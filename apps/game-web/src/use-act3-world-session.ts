@@ -7,6 +7,7 @@ import {
 } from './act3-world-session-types';
 import { bootstrapGameWeb, type GameWebBootstrapResult, type GameWebResources } from './bootstrap';
 import { createBrowserWorldSlotId } from './controller';
+import { AiGatewayRequestError } from './ai/http-world-ai-port';
 import { browserSaveMessage } from './storage/browser-save-error';
 
 type BootstrapGameWeb = (
@@ -14,29 +15,63 @@ type BootstrapGameWeb = (
   onExternalChange: () => void,
 ) => Promise<GameWebBootstrapResult>;
 
+type PresentationPause = (durationMs: number) => Promise<void>;
+const EVENT_PRESENTATION_PAUSE_MS = 520;
+const BEAT_REVEAL_PAUSE_MS = 360;
+
 function safeWorldErrorMessage(error: unknown): string {
   const browserMessage = browserSaveMessage(error);
   if (browserMessage !== '发生了无法识别的本地错误，请重试。') return browserMessage;
   if (error instanceof RangeError)
-    return '这份记录不属于世界状态 v3，不能载入。你可以删除旧试玩记录。';
-  if (error instanceof Error) {
-    if (error.message.includes('action is not allowed')) {
-      return 'AI 选择了当前现场不允许的行动；两次修复仍未通过，世界已暂停。';
+    return '这份记录不能安全迁移到世界状态 v6。你可以保留或删除这份旧试玩记录。';
+  if (
+    error instanceof TypeError &&
+    /(?:Failed to fetch|NetworkError|Load failed|fetch failed)/iu.test(error.message)
+  ) {
+    return '当前无法连接现场回应服务；请检查网络或服务是否仍在运行。';
+  }
+  if (error instanceof AiGatewayRequestError) {
+    if (error.code === 'provider_timeout' || error.code === 'request_timeout') {
+      return '这次等待回应超时了；可以直接重试，系统不会重复已经发生的内容。';
     }
-    if (error.message.includes('hard action outcome')) {
-      return 'AI 的文字没有真正形成这个历史事件的可见结果；两次修复仍未通过，世界已暂停。';
+    if (error.code === 'provider_rate_limited') {
+      return '当前请求较多；请稍等片刻再重试。';
     }
-    if (error.message.includes('progression destination')) {
-      return 'AI 的叙述方向与结构化目的地相反；两次修复仍未通过，世界已暂停。';
+    if (error.code === 'provider_access_denied') {
+      return '现场回应服务还没有正确连接；请检查服务配置后再试。';
     }
-    if (error.message.includes('repeats previously accepted text')) {
-      return 'AI 重复了同一人物已经说过的完整内容；两次修复仍未通过，世界已暂停。';
+    if (error.code === 'invalid_provider_response') {
+      return '这次生成的回应不完整，系统没有把它写进剧情。';
     }
-    if (error.message.includes('unavailable character')) {
-      return 'AI 让不在场的人物参与了事件；两次修复仍未通过，世界已暂停。';
+    if (error.code === 'provider_unavailable' || error.status >= 500) {
+      return '现场回应服务暂时不可用；请稍后重试，若持续出现再检查网络或服务。';
     }
   }
-  return '世界推演没有通过校验，已停在最后一个有效现场。请重试或返回目录。';
+  if (error instanceof Error) {
+    if (
+      error.message.includes('without a followup') ||
+      error.message.includes('followup capacity') ||
+      error.message.includes('cannot request this followup')
+    ) {
+      return '人物提出了需要当场回答的问题，但这次回应没有把回答顺序交代完整。已发生的内容都在；可以重新尝试这一步。';
+    }
+    if (error.message.includes('action is not allowed')) {
+      return '这次回应试图做当前人物或当前现场不允许的事。';
+    }
+    if (error.message.includes('hard action outcome')) {
+      return '这次回应只停在询问、等待或打算，没有明确写出本轮已经发生的可见结果。';
+    }
+    if (error.message.includes('unavailable character')) {
+      return '这次回应让不在现场的人物参与了事件。';
+    }
+    if (
+      error.message.includes('continuity') ||
+      error.message.includes('effect that was not allowed')
+    ) {
+      return '这次回应额外写入了当前对话没有真正形成的人物决定、约定或认知变化。';
+    }
+  }
+  return '现场处理遇到了意外问题。你的原话和已经发生的内容都已保留；可以重新尝试这一步。';
 }
 
 const LIVE_AI_REQUIRED_MESSAGE =
@@ -53,6 +88,8 @@ export class Act3WorldSessionModel {
   constructor(
     private readonly target: Window,
     private readonly bootstrap: BootstrapGameWeb = bootstrapGameWeb,
+    private readonly presentationPause: PresentationPause = (durationMs) =>
+      new Promise((resolve) => target.setTimeout(resolve, durationMs)),
   ) {}
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -68,18 +105,46 @@ export class Act3WorldSessionModel {
   }
 
   private controller(resources = this.resources) {
-    if (resources === null) throw new Error('WorldState v3 controller is unavailable');
+    if (resources === null) throw new Error('WorldState v6 controller is unavailable');
     return resources.worldController;
   }
 
+  private readonly presentProgress = async (
+    view: NonNullable<Act3WorldSessionSnapshot['view']>,
+  ) => {
+    const previousRevision = this.snapshot.view?.revision ?? view.revision;
+    const acceptedEvent = view.events.at(-1);
+    const revealsBeats = view.revision > previousRevision && (acceptedEvent?.beats.length ?? 0) > 1;
+    this.update({
+      view,
+      busy: true,
+      busyStage: view.interactionStage === 'awaiting_reactions' ? 'reacting' : 'advancing',
+      concealedBeats: revealsBeats ? { eventId: acceptedEvent!.eventId, fromIndex: 1 } : null,
+    });
+    if (view.revision > previousRevision) {
+      if (revealsBeats && acceptedEvent !== undefined) {
+        for (let index = 1; index < acceptedEvent.beats.length; index += 1) {
+          await this.presentationPause(BEAT_REVEAL_PAUSE_MS);
+          this.update({
+            concealedBeats:
+              index + 1 < acceptedEvent.beats.length
+                ? { eventId: acceptedEvent.eventId, fromIndex: index + 1 }
+                : null,
+          });
+        }
+      }
+      await this.presentationPause(EVENT_PRESENTATION_PAUSE_MS);
+    }
+  };
+
   private async directorySlots(resources = this.resources) {
-    if (resources === null) throw new Error('WorldState v3 resources are unavailable');
+    if (resources === null) throw new Error('WorldState v6 resources are unavailable');
     const [worldSlots, legacySlotIds] = await Promise.all([
       resources.worldController.listSlots(),
       resources.legacySavePort.listSlots(),
     ]);
     return [
-      ...worldSlots.map((slot) => ({ ...slot, kind: 'world-v3' as const })),
+      ...worldSlots.map((slot) => ({ ...slot, kind: 'world-v6' as const })),
       ...legacySlotIds.map((slotId) => ({ kind: 'legacy' as const, slotId })),
     ];
   }
@@ -92,7 +157,7 @@ export class Act3WorldSessionModel {
   readonly boot = async (): Promise<void> => {
     const generation = ++this.generation;
     this.stopEvolution();
-    this.update({ phase: 'booting', busy: false, message: null });
+    this.update({ phase: 'booting', busy: false, busyStage: null, message: null });
     const previous = this.resources;
     this.resources = null;
     if (previous !== null) await previous.close();
@@ -146,17 +211,17 @@ export class Act3WorldSessionModel {
     try {
       const view = await this.controller().startNew(createBrowserWorldSlotId(Date.now()));
       this.hasLoadedWorld = true;
-      this.update({ phase: 'playing', view, busy: true });
+      this.update({ phase: 'playing', view, busy: true, busyStage: 'advancing' });
       const abort = new AbortController();
       this.aiAbort = abort;
-      const result = await this.controller().continueScene(abort.signal);
+      const result = await this.controller().continueScene(this.presentProgress, abort.signal);
       this.aiAbort = null;
-      this.update({ view: result.view, busy: false });
+      this.update({ view: result.view, busy: false, busyStage: null });
       return true;
     } catch (error) {
       this.aiAbort = null;
       const view = this.hasLoadedWorld ? this.controller().snapshot() : this.snapshot.view;
-      this.update({ view, busy: false, message: safeWorldErrorMessage(error) });
+      this.update({ view, busy: false, busyStage: null, message: safeWorldErrorMessage(error) });
       return false;
     }
   };
@@ -167,7 +232,7 @@ export class Act3WorldSessionModel {
       this.update({ message: LIVE_AI_REQUIRED_MESSAGE });
       return false;
     }
-    this.update({ busy: true, message: null });
+    this.update({ busy: true, busyStage: 'arbitrating', message: null });
     try {
       const view = await this.controller().load(slotId);
       this.hasLoadedWorld = true;
@@ -188,20 +253,20 @@ export class Act3WorldSessionModel {
     this.aiAbort = abort;
     try {
       const step = await this.controller().recordPlayerInput(text);
-      this.update({ view: step.view, busy: step.request !== null });
+      this.update({ view: step.view, busy: true, busyStage: 'arbitrating' });
       onPlayerRecorded?.();
-      if (step.request === null) {
-        this.aiAbort = null;
-        return true;
-      }
-      const view = await this.controller().evolve(step.request, abort.signal);
+      const view = await this.controller().runInteraction(
+        step.arbitrationRequest,
+        this.presentProgress,
+        abort.signal,
+      );
       this.aiAbort = null;
-      this.update({ view, busy: false });
+      this.update({ view, busy: false, busyStage: null });
       return true;
     } catch (error) {
       this.aiAbort = null;
       const view = this.hasLoadedWorld ? this.controller().snapshot() : this.snapshot.view;
-      this.update({ view, busy: false, message: safeWorldErrorMessage(error) });
+      this.update({ view, busy: false, busyStage: null, message: safeWorldErrorMessage(error) });
       return false;
     }
   };
@@ -215,18 +280,18 @@ export class Act3WorldSessionModel {
     ) {
       return false;
     }
-    this.update({ busy: true, message: null });
+    this.update({ busy: true, busyStage: 'advancing', message: null });
     const abort = new AbortController();
     this.aiAbort = abort;
     try {
-      const result = await this.controller().tick(elapsedMs, abort.signal);
+      const result = await this.controller().tick(elapsedMs, this.presentProgress, abort.signal);
       this.aiAbort = null;
-      this.update({ view: result.view, busy: false });
+      this.update({ view: result.view, busy: false, busyStage: null });
       return true;
     } catch (error) {
       this.aiAbort = null;
       const view = this.controller().snapshot();
-      this.update({ view, busy: false, message: safeWorldErrorMessage(error) });
+      this.update({ view, busy: false, busyStage: null, message: safeWorldErrorMessage(error) });
       return false;
     }
   };
@@ -241,19 +306,20 @@ export class Act3WorldSessionModel {
     ) {
       return false;
     }
-    this.update({ busy: true, message: null });
+    this.update({ busy: true, busyStage: 'advancing', message: null });
     const abort = new AbortController();
     this.aiAbort = abort;
     try {
-      const result = await this.controller().continueScene(abort.signal);
+      const result = await this.controller().continueScene(this.presentProgress, abort.signal);
       this.aiAbort = null;
-      this.update({ view: result.view, busy: false });
+      this.update({ view: result.view, busy: false, busyStage: null });
       return result.evolved;
     } catch (error) {
       this.aiAbort = null;
       this.update({
         view: this.controller().snapshot(),
         busy: false,
+        busyStage: null,
         message: safeWorldErrorMessage(error),
       });
       return false;
@@ -265,7 +331,7 @@ export class Act3WorldSessionModel {
     this.stopEvolution();
     try {
       const view = await this.controller().pause();
-      this.update({ view, busy: false, message: null });
+      this.update({ view, busy: false, busyStage: null, message: null });
       return true;
     } catch (error) {
       this.update({ busy: false, message: safeWorldErrorMessage(error) });
@@ -276,11 +342,21 @@ export class Act3WorldSessionModel {
   readonly resume = async (): Promise<boolean> => {
     if (this.resources === null || !this.hasLoadedWorld || this.snapshot.busy) return false;
     try {
-      const view = await this.controller().resume();
-      this.update({ view, message: null });
+      const resumed = await this.controller().resume();
+      if (resumed.interactionStage === null) {
+        this.update({ view: resumed, message: null });
+        return true;
+      }
+      this.update({ view: resumed, busy: true, busyStage: 'reacting', message: null });
+      const abort = new AbortController();
+      this.aiAbort = abort;
+      const view = await this.controller().retryEvolution(this.presentProgress, abort.signal);
+      this.aiAbort = null;
+      this.update({ view, busy: false, busyStage: null, message: null });
       return true;
     } catch (error) {
-      this.update({ message: safeWorldErrorMessage(error) });
+      this.aiAbort = null;
+      this.update({ busy: false, busyStage: null, message: safeWorldErrorMessage(error) });
       return false;
     }
   };
@@ -290,23 +366,26 @@ export class Act3WorldSessionModel {
       this.resources === null ||
       !this.hasLoadedWorld ||
       this.snapshot.busy ||
-      this.snapshot.view?.pauseReason !== 'ai_failure'
+      (this.snapshot.view?.pauseReason !== 'ai_failure' &&
+        this.snapshot.view?.interactionStage === null)
     ) {
       return false;
     }
-    this.update({ busy: true, message: null });
+    this.update({ busy: true, busyStage: 'reacting', message: null });
     const abort = new AbortController();
     this.aiAbort = abort;
     try {
-      const view = await this.controller().retryEvolution(abort.signal);
+      if (this.snapshot.view?.paused) await this.controller().resume();
+      const view = await this.controller().retryEvolution(this.presentProgress, abort.signal);
       this.aiAbort = null;
-      this.update({ view, busy: false });
+      this.update({ view, busy: false, busyStage: null });
       return true;
     } catch (error) {
       this.aiAbort = null;
       this.update({
         view: this.controller().snapshot(),
         busy: false,
+        busyStage: null,
         message: safeWorldErrorMessage(error),
       });
       return false;

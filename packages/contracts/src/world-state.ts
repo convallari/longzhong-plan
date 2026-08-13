@@ -1,19 +1,21 @@
 import { stableId, parseStableId } from './ids';
 import { parseJsonValue } from './json';
+import { parseWorldCharacterState } from './world-character-state';
 import {
   HISTORY_ATTRACTOR_STATUSES,
-  WORLD_CHARACTER_MEMORY_DEPTHS,
+  WORLD_ARBITRATION_REASONS,
   WORLD_EVENT_KINDS,
+  WORLD_EVENT_BEAT_KINDS,
+  WORLD_EVENT_BEAT_PHASES,
+  WORLD_EVENT_TURN_ROLES,
+  WORLD_INTERACTION_STAGES,
+  WORLD_INTERACTION_TURN_ROLES,
   WORLD_PAUSE_REASONS,
   WORLD_STATE_SCHEMA_VERSION,
-  WORLD_TRUST_EVIDENCE_KINDS,
   type HistoryAttractorProgress,
-  type WorldBeliefState,
-  type WorldCharacterState,
   type WorldEvent,
   type WorldLocationState,
   type WorldState,
-  type WorldTrustEvidence,
 } from './world';
 import {
   assertExactKeys,
@@ -24,6 +26,10 @@ import {
   readObject,
   readString,
 } from './validation';
+import {
+  parseWorldInteractionObligations,
+  validateWorldInteractionReferences,
+} from './world-interaction-obligation-parser';
 
 function unique(values: readonly string[], context: string): void {
   if (new Set(values).size !== values.length) throw new TypeError(`${context} must be unique`);
@@ -33,129 +39,14 @@ function id(value: unknown, context: string): string {
   return parseStableId<string>(value, context);
 }
 
+function nullableEventId(value: unknown, context: string) {
+  return value === null ? null : stableId.domainEvent(readString(value, context));
+}
+
 function stringIds(value: unknown, context: string, maxLength = 200): readonly string[] {
   const values = readArray(value, context, { maxLength }).map((item) => id(item, context));
   unique(values, context);
   return values;
-}
-
-function parseBelief(value: unknown, context: string): WorldBeliefState {
-  const object = readObject(value, context);
-  assertExactKeys(
-    object,
-    [
-      'beliefId',
-      'proposition',
-      'confidence',
-      'evidenceEventIds',
-      'contradictionEventIds',
-      'updatedRevision',
-    ],
-    context,
-  );
-  return {
-    beliefId: id(object.beliefId, `${context}.beliefId`),
-    proposition: readString(object.proposition, `${context}.proposition`, {
-      minLength: 1,
-      maxLength: 400,
-    }),
-    confidence: readInteger(object.confidence, `${context}.confidence`, { min: 0, max: 100 }),
-    evidenceEventIds: stringIds(object.evidenceEventIds, `${context}.evidenceEventIds`).map(
-      stableId.domainEvent,
-    ),
-    contradictionEventIds: stringIds(
-      object.contradictionEventIds,
-      `${context}.contradictionEventIds`,
-    ).map(stableId.domainEvent),
-    updatedRevision: readInteger(object.updatedRevision, `${context}.updatedRevision`, { min: 0 }),
-  };
-}
-
-function parseTrustEvidence(value: unknown, context: string): WorldTrustEvidence {
-  const object = readObject(value, context);
-  assertExactKeys(
-    object,
-    ['evidenceId', 'kind', 'sourceEventId', 'summary', 'delta', 'resultingTrust'],
-    context,
-  );
-  return {
-    evidenceId: id(object.evidenceId, `${context}.evidenceId`),
-    kind: readEnum(object.kind, WORLD_TRUST_EVIDENCE_KINDS, `${context}.kind`),
-    sourceEventId: stableId.domainEvent(object.sourceEventId),
-    summary: readString(object.summary, `${context}.summary`, { minLength: 1, maxLength: 240 }),
-    delta: readInteger(object.delta, `${context}.delta`, { min: -10, max: 10 }),
-    resultingTrust: readInteger(object.resultingTrust, `${context}.resultingTrust`, {
-      min: 0,
-      max: 100,
-    }),
-  };
-}
-
-function parseCharacter(value: unknown, index: number): WorldCharacterState {
-  const context = `WorldState.characterStates[${index}]`;
-  const object = readObject(value, context);
-  assertExactKeys(
-    object,
-    [
-      'characterId',
-      'locationId',
-      'present',
-      'memoryDepth',
-      'trustToPlayer',
-      'trustEvidence',
-      'beliefs',
-      'goals',
-      'emotionalState',
-      'memoryEventIds',
-      'nextDecisionAtMs',
-    ],
-    context,
-  );
-  const trustEvidence = readArray(object.trustEvidence, `${context}.trustEvidence`, {
-    maxLength: 500,
-  }).map((item, evidenceIndex) =>
-    parseTrustEvidence(item, `${context}.trustEvidence[${evidenceIndex}]`),
-  );
-  const beliefs = readArray(object.beliefs, `${context}.beliefs`, { maxLength: 200 }).map(
-    (item, beliefIndex) => parseBelief(item, `${context}.beliefs[${beliefIndex}]`),
-  );
-  unique(
-    trustEvidence.map((item) => item.evidenceId),
-    `${context}.trustEvidence`,
-  );
-  unique(
-    beliefs.map((item) => item.beliefId),
-    `${context}.beliefs`,
-  );
-  return {
-    characterId: stableId.character(object.characterId),
-    locationId: id(object.locationId, `${context}.locationId`),
-    present: readBoolean(object.present, `${context}.present`),
-    memoryDepth: readEnum(
-      object.memoryDepth,
-      WORLD_CHARACTER_MEMORY_DEPTHS,
-      `${context}.memoryDepth`,
-    ),
-    trustToPlayer: readInteger(object.trustToPlayer, `${context}.trustToPlayer`, {
-      min: 0,
-      max: 100,
-    }),
-    trustEvidence,
-    beliefs,
-    goals: readArray(object.goals, `${context}.goals`, { maxLength: 20 }).map((goal, goalIndex) =>
-      readString(goal, `${context}.goals[${goalIndex}]`, { minLength: 1, maxLength: 200 }),
-    ),
-    emotionalState: readString(object.emotionalState, `${context}.emotionalState`, {
-      minLength: 1,
-      maxLength: 120,
-    }),
-    memoryEventIds: stringIds(object.memoryEventIds, `${context}.memoryEventIds`, 2_000).map(
-      stableId.domainEvent,
-    ),
-    nextDecisionAtMs: readInteger(object.nextDecisionAtMs, `${context}.nextDecisionAtMs`, {
-      min: 0,
-    }),
-  };
 }
 
 function parseLocation(value: unknown, index: number): WorldLocationState {
@@ -188,6 +79,8 @@ function parseAttractor(value: unknown, index: number): HistoryAttractorProgress
   };
 }
 
+// Event shape and cross-field segment invariants belong to the same strict boundary.
+// eslint-disable-next-line max-lines-per-function
 function parseEvent(value: unknown, index: number): WorldEvent {
   const context = `WorldState.eventLog[${index}]`;
   const object = readObject(value, context);
@@ -201,8 +94,12 @@ function parseEvent(value: unknown, index: number): WorldEvent {
       'actorId',
       'audienceCharacterIds',
       'actionTag',
-      'publicText',
-      'observableAction',
+      'beats',
+      'destinationLocationId',
+      'establishedCharacterIds',
+      'interactionId',
+      'rootEventId',
+      'turnRole',
     ],
     context,
   );
@@ -210,7 +107,7 @@ function parseEvent(value: unknown, index: number): WorldEvent {
     minLength: 1,
     maxLength: 80,
   });
-  return {
+  const event: WorldEvent = {
     eventId: stableId.domainEvent(object.eventId),
     revision: readInteger(object.revision, `${context}.revision`, { min: 1 }),
     occurredAtMs: readInteger(object.occurredAtMs, `${context}.occurredAtMs`, { min: 0 }),
@@ -221,20 +118,107 @@ function parseEvent(value: unknown, index: number): WorldEvent {
       object.audienceCharacterIds,
       `${context}.audienceCharacterIds`,
       100,
-    ).map(stableId.character),
+    ).map((characterId) => (characterId === 'player' ? 'player' : stableId.character(characterId))),
     actionTag: id(object.actionTag, `${context}.actionTag`),
-    publicText: readString(object.publicText, `${context}.publicText`, {
+    beats: readArray(object.beats, `${context}.beats`, {
       minLength: 1,
-      maxLength: 1_200,
-    }),
-    observableAction:
-      object.observableAction === null
-        ? null
-        : readString(object.observableAction, `${context}.observableAction`, {
+      maxLength: 8,
+    }).map((value, beatIndex) => {
+      const beatContext = `${context}.beats[${beatIndex}]`;
+      const beat = readObject(value, beatContext);
+      const kind = readEnum(beat.kind, WORLD_EVENT_BEAT_KINDS, `${beatContext}.kind`);
+      const phase = readEnum(beat.phase, WORLD_EVENT_BEAT_PHASES, `${beatContext}.phase`);
+      const text = readString(beat.text, `${beatContext}.text`, { minLength: 1, maxLength: 360 });
+      if (kind === 'dialogue') {
+        assertExactKeys(
+          beat,
+          ['kind', 'phase', 'speakerId', 'addressedCharacterIds', 'text'],
+          beatContext,
+        );
+        return {
+          kind,
+          phase,
+          speakerId: stableId.character(beat.speakerId),
+          addressedCharacterIds: stringIds(
+            beat.addressedCharacterIds,
+            `${beatContext}.addressedCharacterIds`,
+            20,
+          ).map((characterId) =>
+            characterId === 'player' ? 'player' : stableId.character(characterId),
+          ),
+          text,
+        };
+      }
+      if (kind === 'ambient_voice') {
+        assertExactKeys(beat, ['kind', 'phase', 'sourceLabel', 'text'], beatContext);
+        return {
+          kind,
+          phase,
+          sourceLabel: readString(beat.sourceLabel, `${beatContext}.sourceLabel`, {
             minLength: 1,
-            maxLength: 500,
+            maxLength: 80,
           }),
+          text,
+        };
+      }
+      assertExactKeys(beat, ['kind', 'phase', 'text'], beatContext);
+      return { kind, phase, text };
+    }),
+    destinationLocationId:
+      object.destinationLocationId === undefined || object.destinationLocationId === null
+        ? null
+        : id(object.destinationLocationId, `${context}.destinationLocationId`),
+    establishedCharacterIds:
+      object.establishedCharacterIds === undefined
+        ? []
+        : stringIds(object.establishedCharacterIds, `${context}.establishedCharacterIds`, 20).map(
+            stableId.character,
+          ),
+    interactionId:
+      object.interactionId === null ? null : id(object.interactionId, `${context}.interactionId`),
+    rootEventId: nullableEventId(object.rootEventId, `${context}.rootEventId`),
+    turnRole: readEnum(object.turnRole, WORLD_EVENT_TURN_ROLES, `${context}.turnRole`),
   };
+  const dialogues = event.beats.filter((beat) => beat.kind === 'dialogue');
+  if (dialogues.length > 1) throw new TypeError(`${context} has more than one dialogue beat`);
+  if (
+    (event.kind === 'player_utterance' || event.kind === 'player_action') &&
+    !event.beats.every((beat) => beat.kind === 'player_input')
+  ) {
+    throw new TypeError(`${context} player event contains a non-player beat`);
+  }
+  if (event.kind === 'npc_utterance' && dialogues.length !== 1) {
+    throw new TypeError(`${context} NPC utterance event requires one dialogue beat`);
+  }
+  if (event.kind === 'npc_action' && dialogues.length !== 0) {
+    throw new TypeError(`${context} NPC action event cannot contain a dialogue beat`);
+  }
+  const dialogue = dialogues[0];
+  if (dialogue !== undefined) {
+    if (dialogue.speakerId !== event.actorId) {
+      throw new TypeError(`${context} dialogue speaker does not match its actor`);
+    }
+    if (
+      dialogue.addressedCharacterIds.length !== event.audienceCharacterIds.length ||
+      dialogue.addressedCharacterIds.some(
+        (characterId, index) => event.audienceCharacterIds[index] !== characterId,
+      )
+    ) {
+      throw new TypeError(`${context} dialogue audience does not match its event audience`);
+    }
+  } else if (event.actorId !== 'player' && event.audienceCharacterIds.length > 0) {
+    throw new TypeError(`${context} cannot have an NPC audience without dialogue`);
+  }
+  let reachedActionResult = false;
+  for (const beat of event.beats) {
+    if (beat.phase === 'action_result') reachedActionResult = true;
+    else if (reachedActionResult)
+      throw new TypeError(`${context} returns to its prior scene phase`);
+  }
+  if (event.destinationLocationId !== null && !reachedActionResult) {
+    throw new TypeError(`${context} destination requires an action-result beat`);
+  }
+  return event;
 }
 
 function parseFacts(value: unknown): Readonly<Record<string, ReturnType<typeof parseJsonValue>>> {
@@ -256,7 +240,7 @@ function parseWorldCollections(object: Record<string, unknown>) {
   const characters = readArray(object.characterStates, 'WorldState.characterStates', {
     minLength: 1,
     maxLength: 100,
-  }).map(parseCharacter);
+  }).map(parseWorldCharacterState);
   const attractors = readArray(object.attractors, 'WorldState.attractors', {
     maxLength: 100,
   }).map(parseAttractor);
@@ -285,15 +269,36 @@ function parseWorldCollections(object: Record<string, unknown>) {
 function validateWorldReferences(
   collections: ReturnType<typeof parseWorldCollections>,
   revision: number,
+  factIds: ReadonlySet<string>,
 ): Set<string> {
   const eventIds = new Set(collections.eventLog.map((item) => item.eventId));
   const locationIds = new Set(collections.locations.map((item) => item.locationId));
   for (const character of collections.characters) {
     if (!locationIds.has(character.locationId))
       throw new TypeError('Character location is unknown');
+    if (character.knowledge.some((knowledge) => !factIds.has(knowledge.factId))) {
+      throw new TypeError('WorldState character knowledge references an unknown fact');
+    }
     const references = [
       ...character.memoryEventIds,
       ...character.trustEvidence.map((item) => item.sourceEventId),
+      ...character.knowledge.flatMap((item) =>
+        item.sourceEventId === null ? [] : [item.sourceEventId],
+      ),
+      ...character.intentions.flatMap((item) =>
+        item.sourceEventId === null ? [] : [item.sourceEventId],
+      ),
+      ...character.commitments.flatMap((item) => [
+        item.sourceEventId,
+        ...(item.resolutionEventId === null ? [] : [item.resolutionEventId]),
+      ]),
+      ...character.unresolvedMatters.flatMap((item) => [
+        item.sourceEventId,
+        ...(item.resolutionEventId === null ? [] : [item.resolutionEventId]),
+      ]),
+      ...(character.relationshipToPlayer.sourceEventId === null
+        ? []
+        : [character.relationshipToPlayer.sourceEventId]),
       ...character.beliefs.flatMap((belief) => [
         ...belief.evidenceEventIds,
         ...belief.contradictionEventIds,
@@ -309,6 +314,70 @@ function validateWorldReferences(
   return locationIds;
 }
 
+function parseActiveInteraction(value: unknown) {
+  if (value === null) return null;
+  const context = 'WorldState.activeInteraction';
+  const object = readObject(value, context);
+  assertExactKeys(
+    object,
+    [
+      'interactionId',
+      'triggerEventId',
+      'stage',
+      'plannedTurns',
+      'completedActorIds',
+      'sceneActionCommitted',
+      'playerActionRequested',
+    ],
+    context,
+  );
+  const plannedTurns = readArray(object.plannedTurns, `${context}.plannedTurns`, {
+    maxLength: 2,
+  }).map((item, index) => {
+    const turnContext = `${context}.plannedTurns[${index}]`;
+    const turn = readObject(item, turnContext);
+    assertExactKeys(turn, ['actorId', 'role', 'reason'], turnContext);
+    return {
+      actorId: stableId.character(turn.actorId),
+      role: readEnum(turn.role, WORLD_INTERACTION_TURN_ROLES, `${turnContext}.role`),
+      reason: readEnum(turn.reason, WORLD_ARBITRATION_REASONS, `${turnContext}.reason`),
+    };
+  });
+  unique(
+    plannedTurns.map((turn) => turn.actorId),
+    `${context}.plannedTurns actorId`,
+  );
+  if (plannedTurns.filter((turn) => turn.role === 'primary').length > 1) {
+    throw new TypeError(`${context} contains more than one primary turn`);
+  }
+  if (plannedTurns.filter((turn) => turn.role === 'interjector').length > 1) {
+    throw new TypeError(`${context} contains more than one interjector turn`);
+  }
+  const completedActorIds = stringIds(
+    object.completedActorIds,
+    `${context}.completedActorIds`,
+    2,
+  ).map(stableId.character);
+  if (completedActorIds.some((actorId) => !plannedTurns.some((turn) => turn.actorId === actorId))) {
+    throw new TypeError(`${context} completed actor was not planned`);
+  }
+  return {
+    interactionId: id(object.interactionId, `${context}.interactionId`),
+    triggerEventId: stableId.domainEvent(object.triggerEventId),
+    stage: readEnum(object.stage, WORLD_INTERACTION_STAGES, `${context}.stage`),
+    plannedTurns,
+    completedActorIds,
+    sceneActionCommitted: readBoolean(
+      object.sceneActionCommitted,
+      `${context}.sceneActionCommitted`,
+    ),
+    playerActionRequested:
+      object.playerActionRequested === undefined
+        ? false
+        : readBoolean(object.playerActionRequested, `${context}.playerActionRequested`),
+  };
+}
+
 function parsePause(object: Record<string, unknown>) {
   const paused = readBoolean(object.paused, 'WorldState.paused');
   const pauseReason =
@@ -319,6 +388,19 @@ function parsePause(object: Record<string, unknown>) {
     throw new TypeError('WorldState pause reason must match paused state');
   }
   return { paused, pauseReason };
+}
+
+function parsePlayerState(
+  player: Record<string, unknown>,
+  locationIds: ReadonlySet<string>,
+): WorldState['playerState'] {
+  const locationId = id(player.locationId, 'WorldState.playerState.locationId');
+  if (!locationIds.has(locationId)) throw new TypeError('Player location is unknown');
+  return {
+    roleId: stableId.role(player.roleId),
+    locationId,
+    dutyIds: stringIds(player.dutyIds, 'WorldState.playerState.dutyIds', 100).map(stableId.duty),
+  };
 }
 
 export function parseWorldState(value: unknown): WorldState {
@@ -342,6 +424,8 @@ export function parseWorldState(value: unknown): WorldState {
       'attractors',
       'eventLog',
       'processedCommandIds',
+      'activeInteraction',
+      'interactionObligations',
     ],
     'WorldState',
   );
@@ -352,11 +436,19 @@ export function parseWorldState(value: unknown): WorldState {
   const player = readObject(object.playerState, 'WorldState.playerState');
   assertExactKeys(player, ['roleId', 'locationId', 'dutyIds'], 'WorldState.playerState');
   const collections = parseWorldCollections(object);
+  const facts = parseFacts(object.facts);
   const revision = readInteger(object.revision, 'WorldState.revision', { min: 0 });
-  const locationIds = validateWorldReferences(collections, revision);
+  const locationIds = validateWorldReferences(collections, revision, new Set(Object.keys(facts)));
   const pause = parsePause(object);
-  const playerLocationId = id(player.locationId, 'WorldState.playerState.locationId');
-  if (!locationIds.has(playerLocationId)) throw new TypeError('Player location is unknown');
+  const activeInteraction = parseActiveInteraction(object.activeInteraction);
+  const interactionObligations = parseWorldInteractionObligations(object.interactionObligations);
+  const characterIds = new Set(collections.characters.map((character) => character.characterId));
+  validateWorldInteractionReferences(
+    collections.eventLog,
+    activeInteraction,
+    interactionObligations,
+    characterIds,
+  );
   return {
     schemaVersion: WORLD_STATE_SCHEMA_VERSION,
     contentVersion: readString(object.contentVersion, 'WorldState.contentVersion', {
@@ -371,14 +463,10 @@ export function parseWorldState(value: unknown): WorldState {
       min: 0,
     }),
     ...pause,
-    playerState: {
-      roleId: stableId.role(player.roleId),
-      locationId: playerLocationId,
-      dutyIds: stringIds(player.dutyIds, 'WorldState.playerState.dutyIds', 100).map(stableId.duty),
-    },
+    playerState: parsePlayerState(player, locationIds),
     locations: collections.locations,
     characterStates: collections.characters,
-    facts: parseFacts(object.facts),
+    facts,
     attractors: collections.attractors,
     eventLog: collections.eventLog,
     processedCommandIds: stringIds(
@@ -386,5 +474,7 @@ export function parseWorldState(value: unknown): WorldState {
       'WorldState.processedCommandIds',
       10_000,
     ),
+    activeInteraction,
+    interactionObligations,
   };
 }

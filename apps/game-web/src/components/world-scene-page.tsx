@@ -9,31 +9,34 @@ import { BookFrame } from './book-frame';
 import {
   moveWorldReadingPosition,
   paginateWorldEvents,
+  presentationForReadingPosition,
+  splitWorldReadingEntries,
+  type WorldReadingFragment,
   type WorldReadingSide,
 } from './world-reading-flow-policy';
 
 function EventList({
   events,
   label,
+  revealingEventId,
 }: {
-  readonly events: readonly Act3WorldEventView[];
+  readonly events: readonly WorldReadingFragment<Act3WorldEventView>[];
   readonly label: string;
+  readonly revealingEventId: string | null;
 }) {
   return (
     <div className="scene-timeline" aria-label={label}>
       {events.map((event) => (
-        <article className="scene-lines scene-lines--revealed" key={event.eventId}>
+        <article
+          className={`scene-lines ${event.eventId === revealingEventId ? 'scene-lines--entering' : 'scene-lines--revealed'}`}
+          key={`${event.eventId}:${event.beatIndex}`}
+        >
           <p
             className={`scene-line scene-line--${event.lineKind} ${event.speakerName === null ? 'scene-line--unspoken' : 'scene-line--spoken'}`}
           >
             {event.speakerName !== null && <strong>{event.speakerName}</strong>}
             <span>{event.text}</span>
           </p>
-          {event.observableAction !== null && (
-            <p className="scene-line scene-line--narration scene-line--unspoken">
-              <span>{event.observableAction}</span>
-            </p>
-          )}
         </article>
       ))}
     </div>
@@ -69,12 +72,10 @@ function SceneSidebar({ presentation }: { readonly presentation: Act3WorldSceneP
   );
 }
 
-function pauseMessage(view: Act3WorldRuntimeView): string {
-  if (view.pauseReason === 'player') return '游戏已暂停，现场和后台推进均已冻结。';
-  if (view.pauseReason === 'ai_failure') {
-    return '真实 AI 推演连续失败，已停在最后一个有效状态；你的原话仍在记录中。';
-  }
-  return '刚才的事件没有通过世界规则，现场没有被改写。';
+function pauseStep(view: Act3WorldRuntimeView): string {
+  if (view.interactionStage === 'awaiting_arbitration') return '判断谁会回应';
+  if (view.interactionStage === 'awaiting_reactions') return '人物回应';
+  return '现场继续发展';
 }
 
 function SceneStatus({
@@ -88,14 +89,41 @@ function SceneStatus({
   readonly message: string | null;
   readonly onRetry: () => void;
 }) {
-  if (!view.paused && message === null && !view.completed) return null;
+  const interrupted = !busy && !view.paused && view.interactionStage !== null;
+  if (!view.paused && message === null && !view.completed && !interrupted) return null;
+  const failedBeat = view.pauseReason === 'ai_failure';
+  const title = view.completed
+    ? '第三幕已经结束'
+    : interrupted
+      ? '现场节拍等待继续'
+      : failedBeat
+        ? `${pauseStep(view)}没有完成`
+        : view.pauseReason === 'player'
+          ? '游戏已暂停'
+          : '现场停在最后一个有效位置';
+  const detail = view.completed
+    ? '刘备已经决定择日第三顾，第三幕在此收束。'
+    : interrupted
+      ? '不会自动追赶；继续后将从未完成阶段接续。'
+      : (message ??
+        (view.pauseReason === 'player'
+          ? '现场和后台推进均已冻结。'
+          : '刚才生成的内容没有写入剧情。'));
   return (
-    <aside className="status-message status-message--error" role="status">
-      <p>{view.completed ? '刘备已经决定择日第三顾，第三幕在此收束。' : pauseMessage(view)}</p>
-      {message !== null && <p>{message}</p>}
-      {view.pauseReason === 'ai_failure' && (
+    <aside
+      className={`status-message ${view.completed ? 'status-message--success' : 'status-message--error'}`}
+      role="status"
+    >
+      <strong className="status-message__title">{title}</strong>
+      <p className="status-message__detail">{detail}</p>
+      {(failedBeat || interrupted) && (
+        <p className="status-message__retained">
+          这不是剧情结束；你的原话和此前已发生的回应都已保留，未通过的内容没有写入剧情。
+        </p>
+      )}
+      {(view.pauseReason === 'ai_failure' || interrupted) && (
         <button className="primary-button" type="button" disabled={busy} onClick={onRetry}>
-          重试推演
+          {interrupted ? '继续未完成节拍' : '重新尝试这一步'}
         </button>
       )}
     </aside>
@@ -281,16 +309,17 @@ function PageTurner({
 
 function SceneToolbar({
   view,
+  presentation,
   title,
   onPause,
   onResume,
 }: {
   readonly view: Act3WorldRuntimeView;
+  readonly presentation: Act3WorldScenePresentation;
   readonly title: RefObject<HTMLHeadingElement | null>;
   readonly onPause: () => void;
   readonly onResume: () => void;
 }) {
-  const presentation = view.scenePresentation;
   return (
     <header className="book-toolbar">
       <button
@@ -310,11 +339,11 @@ function SceneToolbar({
   );
 }
 
-function ProgressLine() {
+function ProgressLine({ label }: { readonly label: string }) {
   return (
     <div className="ai-progress ai-progress--inline" role="status">
       <span className="progress-mark" aria-hidden="true" />
-      <p>正在接续刚才发生的事…</p>
+      <p>{label}</p>
     </div>
   );
 }
@@ -322,6 +351,8 @@ function ProgressLine() {
 interface WorldScenePageProps {
   readonly view: Act3WorldRuntimeView;
   readonly busy: boolean;
+  readonly busyLabel: string;
+  readonly concealedBeats: { readonly eventId: string; readonly fromIndex: number } | null;
   readonly message: string | null;
   readonly draft: string;
   readonly onDraftChange: (value: string) => void;
@@ -332,51 +363,71 @@ interface WorldScenePageProps {
   readonly onRetry: () => void;
 }
 
+// This component owns one complete book spread so reading position and action position stay atomic.
+// eslint-disable-next-line max-lines-per-function
 function WorldSceneBook(props: WorldScenePageProps) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), [props.view.sceneId]);
   const singlePage = useSinglePageMode();
-  const spreads = paginateWorldEvents(props.view.events);
+  const readingEntries = splitWorldReadingEntries(props.view.events, props.concealedBeats);
+  const spreads = paginateWorldEvents(readingEntries);
   const reading = useReadingPosition(spreads.length, singlePage);
   const currentSpread = spreads[reading.spreadIndex] ?? { left: [], right: [] };
-  const { left, right } = currentSpread;
   const latestSpread = reading.spreadIndex === spreads.length - 1;
-  const presentation = props.view.scenePresentation;
-  const submitAtLatest = () => {
+  const readingPresentation = presentationForReadingPosition(
+    currentSpread,
+    reading.side,
+    props.view.scenePresentation,
+    singlePage,
+  );
+  const runAtLatest = (action: () => void) => {
     reading.returnToLatest();
-    props.onSubmit();
-  };
-  const continueAtLatest = () => {
-    reading.returnToLatest();
-    props.onContinue();
+    action();
   };
   return (
     <BookFrame
-      label={`当前位置：${presentation.title}`}
+      label={`当前位置：${readingPresentation.title}`}
       className={`scene-spread scene-spread--reading-${reading.side}`}
     >
       <SceneToolbar
         view={props.view}
+        presentation={readingPresentation}
         title={title}
         onPause={props.onPause}
         onResume={props.onResume}
       />
       <div className="scene-workbench">
         <section className="left-page left-page--workbench">
-          <SceneSidebar presentation={presentation} />
-          <div className="page-story page-story--left story-scroll" aria-live="polite">
-            <EventList events={left} label="左页现场记录" />
-            {props.busy &&
-              latestSpread &&
-              (!singlePage ? right.length === 0 : reading.side === 'left') && <ProgressLine />}
+          <SceneSidebar presentation={readingPresentation} />
+          <div className="page-story-viewport page-story-viewport--left">
+            <div className="page-story page-story--left story-scroll" aria-live="polite">
+              <EventList
+                events={currentSpread.left}
+                label="左页现场记录"
+                revealingEventId={props.busy ? (props.view.events.at(-1)?.eventId ?? null) : null}
+              />
+              {props.busy &&
+                latestSpread &&
+                (!singlePage ? currentSpread.right.length === 0 : reading.side === 'left') && (
+                  <ProgressLine label={props.busyLabel} />
+                )}
+            </div>
           </div>
         </section>
         <section className="right-page right-page--workbench">
-          <div className="page-story page-story--right story-scroll" aria-live="polite">
-            <EventList events={right} label="右页续写的现场记录" />
-            {props.busy &&
-              latestSpread &&
-              (!singlePage ? right.length > 0 : reading.side === 'right') && <ProgressLine />}
+          <div className="page-story-viewport page-story-viewport--right">
+            <div className="page-story page-story--right story-scroll" aria-live="polite">
+              <EventList
+                events={currentSpread.right}
+                label="右页续写的现场记录"
+                revealingEventId={props.busy ? (props.view.events.at(-1)?.eventId ?? null) : null}
+              />
+              {props.busy &&
+                latestSpread &&
+                (!singlePage ? currentSpread.right.length > 0 : reading.side === 'right') && (
+                  <ProgressLine label={props.busyLabel} />
+                )}
+            </div>
           </div>
           <div className="action-dock">
             <SceneStatus
@@ -386,19 +437,19 @@ function WorldSceneBook(props: WorldScenePageProps) {
               onRetry={props.onRetry}
             />
             <InputDock
-              presentation={presentation}
+              presentation={props.view.scenePresentation}
               view={props.view}
               busy={props.busy}
               draft={props.draft}
               onDraftChange={props.onDraftChange}
-              onSubmit={submitAtLatest}
-              onContinue={continueAtLatest}
+              onSubmit={() => runAtLatest(props.onSubmit)}
+              onContinue={() => runAtLatest(props.onContinue)}
             />
           </div>
         </section>
       </div>
       <PageTurner
-        folio={presentation.folio}
+        folio={readingPresentation.folio}
         singlePage={singlePage}
         spreadIndex={reading.spreadIndex}
         side={reading.side}

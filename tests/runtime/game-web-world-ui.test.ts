@@ -25,7 +25,8 @@ describe('third-act world UI', () => {
 
   it('renders one continuous event log without a synthetic duplicate environment entry', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
-    expect(scene).toContain('paginateWorldEvents(props.view.events)');
+    expect(scene).toContain('splitWorldReadingEntries(');
+    expect(scene).toContain('paginateWorldEvents(readingEntries)');
     expect(scene).toContain('左页现场记录');
     expect(scene).toContain('右页续写的现场记录');
     expect(scene).not.toContain('环境 ·');
@@ -53,6 +54,8 @@ describe('third-act world UI', () => {
   });
 });
 
+// The assertions intentionally audit the complete workbench CSS boundary in one place.
+// eslint-disable-next-line max-lines-per-function
 describe('third-act world UI style contract', () => {
   it('restores the accepted narrow sidebar and quiet paper text without fixed scenes', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
@@ -63,8 +66,24 @@ describe('third-act world UI style contract', () => {
     expect(scene).toContain('此刻所见');
     expect(scene).toContain('手上职责');
     expect(scene).toContain('className="scene-workbench"');
+    expect(scene).toContain('className="page-story-viewport page-story-viewport--left"');
+    expect(scene).toContain('className="page-story-viewport page-story-viewport--right"');
     expect(scene).toContain('page-story page-story--left story-scroll');
     expect(scene).toContain('page-story page-story--right story-scroll');
+    expect(layout).toMatch(
+      /\.page-story-viewport\s*\{[^}]*min-height:\s*0;[^}]*overflow:\s*hidden;[^}]*padding-block:\s*clamp\(/s,
+    );
+    expect(layout).toMatch(/\.page-story\s*\{[^}]*height:\s*100%;/s);
+    expect(layout).toMatch(/\.scene-sidebar\s*\{[^}]*overflow-y:\s*hidden;/s);
+    expect(layout).toMatch(/\.page-story--left\s*\{[^}]*overflow-y:\s*auto;/s);
+    expect(layout).toMatch(/\.page-story--right\s*\{[^}]*overflow-y:\s*auto;/s);
+    expect(layout).toMatch(
+      /\.right-page--workbench\s*\{[^}]*grid-template-rows:\s*minmax\(72px,\s*1fr\) auto;/s,
+    );
+    expect(layout).toMatch(
+      /\.right-page--workbench > \.action-dock\s*\{[^}]*max-height:\s*none;[^}]*overflow:\s*visible;/s,
+    );
+    expect(layout).not.toMatch(/\.scene-workbench \.story-scroll\s*\{[^}]*overflow-y:\s*hidden;/s);
     expect(layout).toMatch(
       /\.left-page--workbench\s*\{[^}]*grid-template-columns:\s*minmax\(150px,\s*42%\) minmax\(0,\s*1fr\);/s,
     );
@@ -77,11 +96,27 @@ describe('third-act world UI style contract', () => {
 
   it('keeps immediate progression and free input as the only narrative actions', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
+    const app = source('apps/game-web/src/app.tsx');
     const runtime = source('packages/game-runtime/src/world-runtime.ts');
     expect(runtime).toContain("continueLabel: '继续剧情'");
     expect(runtime).toContain("label: '直接介入'");
     expect(runtime).toContain("submitLabel: '介入现场'");
-    expect(scene).toContain('正在接续刚才发生的事…');
+    expect(scene).toContain('props.busyLabel');
+    expect(app).toContain('正在判断谁会回应…');
+    expect(app).toContain('在场人物正在回应…');
+    expect(app).toContain('现场正在继续发展…');
+    expect(app).toContain('relationship.attitude');
+    expect(app).not.toContain('信任 {relationship.trust}/100');
+    expect(scene).toContain('继续未完成节拍');
+    expect(scene).toContain('重新尝试这一步');
+    expect(scene).toContain('没有写入剧情');
+    expect(scene).toContain('这不是剧情结束');
+    expect(scene).toContain('status-message__title');
+    expect(scene).toContain('status-message__retained');
+    expect(scene).not.toContain('{message !== null && <p>{message}</p>}');
+    expect(scene).toContain("view.completed ? 'status-message--success'");
+    expect(scene).not.toContain('真实 AI 推演连续失败');
+    expect(scene).not.toContain('重试推演');
     expect(scene).toContain('className="page-turner"');
     expect(scene).not.toContain('固定选项');
   });
@@ -139,7 +174,7 @@ describe('third-act reading affordances', () => {
 
   it('wires previous and next page buttons to actual reading spreads', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
-    expect(scene).toContain('paginateWorldEvents(props.view.events)');
+    expect(scene).toContain('paginateWorldEvents(readingEntries)');
     expect(scene).toContain('disabled={!canPrevious}');
     expect(scene).toContain('disabled={!canNext}');
     expect(scene).toContain('onClick={onPrevious}');

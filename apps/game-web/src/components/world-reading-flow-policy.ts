@@ -1,56 +1,63 @@
 export interface WorldReadingEntry {
+  readonly beats: readonly {
+    readonly beatIndex: number;
+    readonly kind: string;
+    readonly text: string;
+    readonly sceneBoundaryKey?: string;
+    readonly scenePresentation?: unknown;
+  }[];
+  readonly sceneBoundaryKey?: string;
+  readonly scenePresentation?: unknown;
+}
+
+export type WorldReadingFragment<T extends WorldReadingEntry> = Omit<T, 'beats'> & {
+  readonly beatIndex: number;
+  readonly kind: string;
+  readonly lineKind?: string;
+  readonly speakerName?: string | null;
   readonly text: string;
-  readonly observableAction: string | null;
-}
-
-const LEFT_PAGE_CHARACTERS_PER_LINE = 17;
-const LEFT_PAGE_ACTION_CHARACTERS_PER_LINE = 19;
-const LEFT_PAGE_LINE_BUDGET = 19;
-const RIGHT_PAGE_CHARACTERS_PER_LINE = 29;
-const RIGHT_PAGE_ACTION_CHARACTERS_PER_LINE = 31;
-const RIGHT_PAGE_LINE_BUDGET = 16;
-const ENTRY_CHROME_LINES = 2.5;
-
-interface PageMeasure {
-  readonly charactersPerLine: number;
-  readonly actionCharactersPerLine: number;
-  readonly lineBudget: number;
-}
-
-const LEFT_PAGE_MEASURE: PageMeasure = {
-  charactersPerLine: LEFT_PAGE_CHARACTERS_PER_LINE,
-  actionCharactersPerLine: LEFT_PAGE_ACTION_CHARACTERS_PER_LINE,
-  lineBudget: LEFT_PAGE_LINE_BUDGET,
+  readonly eventBeats: T['beats'];
+  readonly sceneBoundaryKey?: string;
+  readonly scenePresentation?: unknown;
 };
 
-const RIGHT_PAGE_MEASURE: PageMeasure = {
-  charactersPerLine: RIGHT_PAGE_CHARACTERS_PER_LINE,
-  actionCharactersPerLine: RIGHT_PAGE_ACTION_CHARACTERS_PER_LINE,
-  lineBudget: RIGHT_PAGE_LINE_BUDGET,
-};
-
-function estimatedLines(entry: WorldReadingEntry, measure: PageMeasure): number {
-  const textLines = Math.max(1, Math.ceil(entry.text.length / measure.charactersPerLine));
-  const actionLines =
-    entry.observableAction === null
-      ? 0
-      : Math.max(1, Math.ceil(entry.observableAction.length / measure.actionCharactersPerLine));
-  return textLines + actionLines + ENTRY_CHROME_LINES;
+export function splitWorldReadingEntries<T extends WorldReadingEntry>(
+  entries: readonly T[],
+  concealedBeat: { readonly eventId: string; readonly fromIndex: number } | null = null,
+): readonly WorldReadingFragment<T>[] {
+  return entries.flatMap((entry) => {
+    const eventId = 'eventId' in entry && typeof entry.eventId === 'string' ? entry.eventId : null;
+    return entry.beats
+      .filter(
+        (beat) =>
+          concealedBeat === null ||
+          eventId !== concealedBeat.eventId ||
+          beat.beatIndex < concealedBeat.fromIndex,
+      )
+      .map((beat) => {
+        const sceneBoundaryKey = beat.sceneBoundaryKey ?? entry.sceneBoundaryKey;
+        const scenePresentation = beat.scenePresentation ?? entry.scenePresentation;
+        return {
+          ...entry,
+          ...beat,
+          eventBeats: entry.beats,
+          ...(sceneBoundaryKey === undefined ? {} : { sceneBoundaryKey }),
+          ...(scenePresentation === undefined ? {} : { scenePresentation }),
+        };
+      });
+  });
 }
 
-function takePage<T extends WorldReadingEntry>(
+function takeScene<T extends { readonly sceneBoundaryKey?: string }>(
   entries: readonly T[],
   startAt: number,
-  measure: PageMeasure,
 ): { readonly entries: readonly T[]; readonly nextIndex: number } {
-  let usedLines = 0;
   let nextIndex = startAt;
+  const boundaryKey = entries[startAt]?.sceneBoundaryKey;
   while (nextIndex < entries.length) {
     const entry = entries[nextIndex];
     if (entry === undefined) break;
-    const nextLines = estimatedLines(entry, measure);
-    if (nextIndex > startAt && usedLines + nextLines > measure.lineBudget) break;
-    usedLines += nextLines;
+    if (nextIndex > startAt && entry.sceneBoundaryKey !== boundaryKey) break;
     nextIndex += 1;
   }
   return { entries: entries.slice(startAt, nextIndex), nextIndex };
@@ -59,6 +66,30 @@ function takePage<T extends WorldReadingEntry>(
 export interface WorldReadingSpread<T> {
   readonly left: readonly T[];
   readonly right: readonly T[];
+}
+
+/**
+ * Resolves page chrome from the scene represented by the current spread. The right leaf is the
+ * fixed interaction surface, so a narrow-screen turn to an empty right reading column keeps the
+ * left leaf's scene context instead of jumping to the latest world context.
+ */
+export function presentationForReadingPosition<
+  TPresentation,
+  T extends {
+    readonly scenePresentation: TPresentation;
+  },
+>(
+  spread: WorldReadingSpread<T>,
+  side: WorldReadingSide,
+  latestPresentation: TPresentation,
+  singlePage: boolean,
+): TPresentation {
+  const visibleEvents = singlePage
+    ? side === 'right' && spread.right.length > 0
+      ? spread.right
+      : spread.left
+    : [...spread.left, ...spread.right];
+  return visibleEvents.at(-1)?.scenePresentation ?? latestPresentation;
 }
 
 export type WorldReadingSide = 'left' | 'right';
@@ -93,17 +124,16 @@ export function moveWorldReadingPosition(
   return { spreadIndex, side: 'right' };
 }
 
-export function paginateWorldEvents<T extends WorldReadingEntry>(
+export function paginateWorldEvents<T extends { readonly sceneBoundaryKey?: string }>(
   entries: readonly T[],
 ): readonly WorldReadingSpread<T>[] {
   if (entries.length === 0) return [{ left: [], right: [] }];
   const spreads: WorldReadingSpread<T>[] = [];
   let nextIndex = 0;
   while (nextIndex < entries.length) {
-    const left = takePage(entries, nextIndex, LEFT_PAGE_MEASURE);
-    const right = takePage(entries, left.nextIndex, RIGHT_PAGE_MEASURE);
-    spreads.push({ left: left.entries, right: right.entries });
-    nextIndex = right.nextIndex;
+    const scene = takeScene(entries, nextIndex);
+    spreads.push({ left: scene.entries, right: [] });
+    nextIndex = scene.nextIndex;
   }
   return spreads;
 }
