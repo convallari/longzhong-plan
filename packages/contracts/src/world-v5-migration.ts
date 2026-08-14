@@ -1,6 +1,7 @@
 import { WORLD_STATE_SCHEMA_VERSION, type WorldState } from './world';
 import { parseWorldState } from './world-state';
 import { assertExactKeys, readArray, readInteger, readObject } from './validation';
+import { initialWorldCampaignState } from './world-campaign';
 
 const V5_WORLD_KEYS = [
   'schemaVersion',
@@ -46,6 +47,7 @@ function migrateEvent(value: unknown, index: number) {
   const segments = readArray(event.segments, `${context}.segments`, { minLength: 1, maxLength: 8 });
   return {
     ...event,
+    visibility: 'character_experience',
     beats: segments.map((value, segmentIndex) => {
       const segmentContext = `${context}.segments[${segmentIndex}]`;
       const segment = readObject(value, segmentContext);
@@ -83,6 +85,9 @@ export function migrateWorldStateV5(value: unknown): WorldState {
     schemaVersion: WORLD_STATE_SCHEMA_VERSION,
     eventLog: readArray(object.eventLog, 'WorldStateV5.eventLog', { maxLength: 10_000 }).map(
       migrateEvent,
+    ),
+    campaign: initialWorldCampaignState(
+      readInteger(object.simulationTimeMs, 'WorldStateV5.simulationTimeMs', { min: 0 }),
     ),
   };
   for (const event of migrated.eventLog) Reflect.deleteProperty(event, 'segments');

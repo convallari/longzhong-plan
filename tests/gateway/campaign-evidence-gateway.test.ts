@@ -1,0 +1,212 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { createDeepSeekProvider } from '../../apps/ai-gateway/src/deepseek-provider';
+import { createAiGatewayHandler, type AiGatewayProvider } from '../../apps/ai-gateway/src/index';
+import {
+  HttpCampaignActionEvidencePort,
+  UnavailableCampaignActionEvidencePort,
+} from '../../apps/game-web/src/ai/http-campaign-action-evidence-port';
+import { parseCampaignEvidenceAssessmentRequest } from '../../packages/contracts/src/index';
+
+const request = parseCampaignEvidenceAssessmentRequest({
+  contractVersion: 1,
+  requestId: 'request.campaign-evidence.act1.1',
+  worldRevision: 12,
+  interactionId: 'interaction.campaign.act1.1',
+  actId: 'act1.xinye-trial',
+  sceneId: 'scene.act1.verify-gate',
+  subjectEventIds: ['event.campaign.act1.player.1'],
+  dutyIds: ['duty.act1.verify-gate'],
+  objective: '核验阵门现场并把观察结果如实带回。',
+  dutyBoundary: '只报告亲眼所见，不替主将下令，也不宣称胜负。',
+  visibleSourceEventIds: ['event.campaign.act1.player.1', 'event.campaign.act1.guard-response.1'],
+  visibleSources: [
+    {
+      eventId: 'event.campaign.act1.player.1',
+      actorId: 'player',
+      text: '我沿阵门查过三处木栅，西侧插销松了；我只报亲眼所见。',
+    },
+    {
+      eventId: 'event.campaign.act1.guard-response.1',
+      actorId: 'gate-guard',
+      text: '守门军士复核西侧木栅后，确认插销确有松动。',
+    },
+  ],
+  repairOfRequestId: null,
+});
+
+const validProviderResponse = {
+  contractVersion: 1,
+  requestId: request.requestId,
+  basedOnRevision: request.worldRevision,
+  interactionId: request.interactionId,
+  claims: [
+    {
+      category: 'observation',
+      level: 'reliable',
+      dutyRelevance: 'direct',
+      sourceEventIds: ['event.campaign.act1.player.1'],
+      rationale: '亲卫核验了阵门可见状况，并明确限定为亲眼所见。',
+      remediationNeeded: false,
+    },
+  ],
+  noClaimReason: null,
+};
+
+function gatewayProvider(
+  response: unknown,
+  assess = vi.fn(async () => response),
+): AiGatewayProvider {
+  return {
+    summarize: async () => ({}),
+    arbitrateScene: async () => ({}),
+    evolveWorld: async () => ({}),
+    assessCampaignActionEvidence: assess,
+  };
+}
+
+describe('campaign action evidence gateway', () => {
+  it('strictly validates and idempotently serves the independent assessment route', async () => {
+    const assess = vi.fn(async () => validProviderResponse);
+    const handler = createAiGatewayHandler({
+      provider: gatewayProvider(validProviderResponse, assess),
+      clock: { nowMs: () => 100 },
+      allowedOrigins: ['http://localhost:4174'],
+    });
+
+    const call = () =>
+      handler(
+        new Request('http://gateway.local/v1/ai/campaign-action-evidence', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', origin: 'http://localhost:4174' },
+          body: JSON.stringify(request),
+        }),
+      );
+    const first = await call();
+    const second = await call();
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(await first.json()).toEqual(validProviderResponse);
+    expect(await second.json()).toEqual(validProviderResponse);
+    expect(assess).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects provider output that smuggles a metric or numerical effect into a claim', async () => {
+    const handler = createAiGatewayHandler({
+      provider: gatewayProvider({
+        ...validProviderResponse,
+        claims: [{ ...validProviderResponse.claims[0], metricId: 'coordination', delta: 8 }],
+      }),
+      clock: { nowMs: () => 100 },
+      allowedOrigins: ['http://localhost:4174'],
+    });
+    const response = await handler(
+      new Request('http://gateway.local/v1/ai/campaign-action-evidence', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'http://localhost:4174' },
+        body: JSON.stringify(request),
+      }),
+    );
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toMatchObject({ error: { code: 'invalid_provider_response' } });
+  });
+
+  it('rejects a request that adds a hidden route or policy menu', async () => {
+    const assess = vi.fn(async () => validProviderResponse);
+    const handler = createAiGatewayHandler({
+      provider: gatewayProvider(validProviderResponse, assess),
+      clock: { nowMs: () => 100 },
+      allowedOrigins: ['http://localhost:4174'],
+    });
+    const response = await handler(
+      new Request('http://gateway.local/v1/ai/campaign-action-evidence', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'http://localhost:4174' },
+        body: JSON.stringify({ ...request, offeredPolicies: ['route.verify-gate'] }),
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: { code: 'invalid_request' } });
+    expect(assess).not.toHaveBeenCalled();
+  });
+});
+
+describe('DeepSeek campaign action evidence provider', () => {
+  it('asks only for qualitative sourced evidence and validates the returned JSON', async () => {
+    const fetcher = vi.fn<typeof fetch>(async (input, init) => {
+      void input;
+      void init;
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    claims: validProviderResponse.claims,
+                    noClaimReason: null,
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      );
+    });
+    const provider = createDeepSeekProvider({
+      baseUrl: 'https://api.example.test/v1',
+      apiKey: 'secret-key',
+      model: 'evidence-model',
+      fetcher,
+    });
+
+    await expect(
+      provider.assessCampaignActionEvidence!(request, new AbortController().signal),
+    ).resolves.toEqual(validProviderResponse);
+    const body = String(fetcher.mock.calls[0]![1]!.body);
+    expect(body).toContain('不得选择或建议任何路线、选项、策略');
+    expect(body).toContain('不得输出指标ID、指标数值、数值变化、胜负');
+    expect(body).toContain('只返回JSON字段claims,noClaimReason');
+    expect(body).not.toContain('offeredPolicies');
+    const providerRequest = JSON.parse(body) as {
+      messages: readonly { readonly role: string; readonly content: string }[];
+    };
+    const userMessage = providerRequest.messages.find((message) => message.role === 'user');
+    expect(userMessage).toBeDefined();
+    const assessmentInput = JSON.parse(userMessage!.content) as {
+      visibleSources: readonly { eventId: string; actorId: string; text: string }[];
+    };
+    expect(assessmentInput.visibleSources).toEqual(request.visibleSources);
+    expect(userMessage!.content).toContain('我只报亲眼所见');
+    expect(userMessage!.content).toContain('确认插销确有松动');
+  });
+});
+
+describe('browser campaign action evidence ports', () => {
+  it('posts to the dedicated gateway route and parses the bound response', async () => {
+    const fetcher = vi.fn(async () =>
+      Promise.resolve(
+        new Response(JSON.stringify(validProviderResponse), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      ),
+    );
+    const port = new HttpCampaignActionEvidencePort('https://gateway.example.test', fetcher);
+
+    await expect(port.assess(request)).resolves.toEqual(validProviderResponse);
+    expect(fetcher).toHaveBeenCalledWith(
+      'https://gateway.example.test/v1/ai/campaign-action-evidence',
+      expect.objectContaining({ method: 'POST', credentials: 'omit' }),
+    );
+  });
+
+  it('fails explicitly when live assessment is unavailable', async () => {
+    const port = new UnavailableCampaignActionEvidencePort();
+    await expect(port.assess()).rejects.toThrow('unavailable');
+  });
+});

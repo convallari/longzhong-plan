@@ -11,9 +11,10 @@ export function relevantWorldEvents(state: WorldState, actor: WorldCharacterStat
   return state.eventLog
     .filter(
       (event) =>
-        event.actorId === actor.characterId ||
-        event.audienceCharacterIds.includes(actor.characterId) ||
-        actor.memoryEventIds.includes(event.eventId),
+        event.visibility === 'character_experience' &&
+        (event.actorId === actor.characterId ||
+          event.audienceCharacterIds.includes(actor.characterId) ||
+          actor.memoryEventIds.includes(event.eventId)),
     )
     .slice(-limit);
 }

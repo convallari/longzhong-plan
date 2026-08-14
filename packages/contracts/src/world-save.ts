@@ -7,7 +7,7 @@ import { migrateWorldStateV3 } from './world-v3-migration';
 import { migrateWorldStateV4 } from './world-v4-migration';
 import { migrateWorldStateV5 } from './world-v5-migration';
 
-export const WORLD_SAVE_CONTRACT_VERSION = 6 as const;
+export const WORLD_SAVE_CONTRACT_VERSION = 7 as const;
 
 export interface WorldSaveEnvelope {
   readonly contractVersion: typeof WORLD_SAVE_CONTRACT_VERSION;
@@ -109,9 +109,6 @@ export function parseOrMigrateWorldSaveEnvelope(value: unknown): WorldSaveEnvelo
   const object = readObject(value, 'WorldSaveEnvelope');
   const version = readInteger(object.contractVersion, 'WorldSaveEnvelope.contractVersion');
   if (version === WORLD_SAVE_CONTRACT_VERSION) return parseWorldSaveEnvelope(value);
-  if (version === 5) return migrateWorldSaveEnvelopeV5(value);
-  if (version === 4) return migrateWorldSaveEnvelopeV4(value);
-  if (version === 3) return migrateWorldSaveEnvelopeV3(value);
   throw new RangeError(`Unsupported WorldSaveEnvelope version: ${version}`);
 }
 

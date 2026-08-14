@@ -4,6 +4,7 @@ import {
   findClaimConflicts,
   isPathCovered,
   normalizeScope,
+  parsePorcelainStatus,
   scopesOverlap,
   type TaskRecord,
 } from '../../tools/task-coordinator';
@@ -38,6 +39,18 @@ describe('task coordinator scope rules', () => {
   it('checks whether current changes are covered by the claimed scope', () => {
     expect(isPathCovered('apps/game-web/src/main.ts', ['apps/game-web'])).toBe(true);
     expect(isPathCovered('docs/product/SOURCE_OF_TRUTH.md', ['apps/game-web'])).toBe(false);
+  });
+
+  it('parses nul-delimited status paths without treating Git quotes as path text', () => {
+    const status =
+      '?? materials/art/deliveries/章节图/lz act06 (2).png\0' +
+      'R  apps/game-web/src/new name.tsx\0apps/game-web/src/old name.tsx\0';
+
+    expect(parsePorcelainStatus(status)).toEqual([
+      'materials/art/deliveries/章节图/lz act06 (2).png',
+      'apps/game-web/src/new name.tsx',
+      'apps/game-web/src/old name.tsx',
+    ]);
   });
 
   it('blocks overlapping write scopes even across separate worktrees', () => {

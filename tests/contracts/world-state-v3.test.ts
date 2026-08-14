@@ -39,6 +39,7 @@ function legacyV3Envelope() {
   const withoutInteraction = { ...legacyState } as Record<string, unknown>;
   Reflect.deleteProperty(withoutInteraction, 'activeInteraction');
   Reflect.deleteProperty(withoutInteraction, 'interactionObligations');
+  Reflect.deleteProperty(withoutInteraction, 'campaign');
   return {
     contractVersion: 3,
     slotId: 'slot.world.act3',
@@ -49,7 +50,7 @@ function legacyV3Envelope() {
   };
 }
 
-describe('WorldState v6', () => {
+describe('WorldState v7', () => {
   it('strictly round-trips the canonical third-act entry state', () => {
     const state = createAct3WorldInitialState('world-draft-001');
     expect(parseWorldState(JSON.parse(JSON.stringify(state)))).toEqual(state);
@@ -121,7 +122,9 @@ describe('WorldState v6', () => {
   });
 });
 
-describe('WorldState v6 ordered screenplay', () => {
+// The two migration assertions intentionally share one legacy screenplay fixture.
+// eslint-disable-next-line max-lines-per-function
+describe('WorldState v7 ordered screenplay', () => {
   it('round-trips the player as an explicit dialogue audience without inventing an NPC identity', () => {
     const state = createAct3WorldInitialState();
     const event = {
@@ -129,6 +132,7 @@ describe('WorldState v6 ordered screenplay', () => {
       revision: 1,
       occurredAtMs: 1_000,
       kind: 'npc_utterance' as const,
+      visibility: 'character_experience' as const,
       actorId: state.characterStates[0]!.characterId,
       audienceCharacterIds: ['player'] as const,
       actionTag: 'world-action.act3.respond-to-player',
@@ -180,7 +184,11 @@ describe('WorldState v6 ordered screenplay', () => {
       contentVersion: state.contentVersion,
       createdAtMs: 10,
       updatedAtMs: 20,
-      state: { ...state, schemaVersion: 4, revision: 1, eventLog: [legacyEvent] },
+      state: (() => {
+        const legacyState = { ...state } as Record<string, unknown>;
+        Reflect.deleteProperty(legacyState, 'campaign');
+        return { ...legacyState, schemaVersion: 4, revision: 1, eventLog: [legacyEvent] };
+      })(),
     };
 
     const migrated = migrateWorldSaveEnvelopeV4(envelope);

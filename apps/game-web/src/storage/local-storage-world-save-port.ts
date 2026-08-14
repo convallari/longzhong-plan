@@ -27,8 +27,9 @@ export class LocalStorageWorldSavePort implements WorldSavePort {
     saveNamespace: string,
     private readonly assertWritable: () => void,
   ) {
-    this.keyPrefix = `${saveNamespace}:world-save-v6:`;
+    this.keyPrefix = `${saveNamespace}:world-save-v7:`;
     this.legacyKeyPrefixes = [
+      `${saveNamespace}:world-save-v6:`,
       `${saveNamespace}:world-save-v5:`,
       `${saveNamespace}:world-save-v4:`,
       `${saveNamespace}:world-save-v3:`,
@@ -44,16 +45,9 @@ export class LocalStorageWorldSavePort implements WorldSavePort {
       const slots: SaveSlotId[] = [];
       for (let index = 0; index < this.storage.length; index += 1) {
         const key = this.storage.key(index);
-        if (
-          key === null ||
-          ![this.keyPrefix, ...this.legacyKeyPrefixes].some((prefix) => key.startsWith(prefix))
-        )
-          continue;
+        if (key === null || !key.startsWith(this.keyPrefix)) continue;
         try {
-          const prefix = [this.keyPrefix, ...this.legacyKeyPrefixes].find((candidate) =>
-            key.startsWith(candidate),
-          )!;
-          slots.push(stableId.saveSlot(key.slice(prefix.length)));
+          slots.push(stableId.saveSlot(key.slice(this.keyPrefix.length)));
         } catch {
           // Foreign malformed keys never become save slots.
         }
@@ -68,9 +62,6 @@ export class LocalStorageWorldSavePort implements WorldSavePort {
     let serialized: string | null;
     try {
       serialized = this.storage.getItem(this.key(slotId));
-      for (const prefix of this.legacyKeyPrefixes) {
-        serialized ??= this.storage.getItem(`${prefix}${slotId}`);
-      }
     } catch (error) {
       throw storageFailure(error);
     }
@@ -78,17 +69,25 @@ export class LocalStorageWorldSavePort implements WorldSavePort {
     try {
       const envelope = parseOrMigrateWorldSaveEnvelope(JSON.parse(serialized));
       if (envelope.slotId !== slotId) throw new TypeError('World save slot mismatch');
-      if (this.storage.getItem(this.key(slotId)) === null) {
-        this.assertWritable();
-        this.storage.setItem(this.key(slotId), JSON.stringify(envelope));
-        for (const prefix of this.legacyKeyPrefixes) {
-          this.storage.removeItem(`${prefix}${slotId}`);
-        }
-      }
       return parseWorldSaveEnvelope(JSON.parse(JSON.stringify(envelope)));
     } catch (error) {
       throw new BrowserSaveError('corrupt', `World save ${slotId} is corrupt`, { cause: error });
     }
+  }
+
+  async listIncompatibleSlots(): Promise<readonly SaveSlotId[]> {
+    const slots: SaveSlotId[] = [];
+    for (let index = 0; index < this.storage.length; index += 1) {
+      const key = this.storage.key(index);
+      const prefix = this.legacyKeyPrefixes.find((candidate) => key?.startsWith(candidate));
+      if (key === null || prefix === undefined) continue;
+      try {
+        slots.push(stableId.saveSlot(key.slice(prefix.length)));
+      } catch {
+        // Foreign malformed keys never become player save records.
+      }
+    }
+    return [...new Set(slots)].sort();
   }
 
   async write(save: WorldSaveEnvelope): Promise<void> {
@@ -105,6 +104,14 @@ export class LocalStorageWorldSavePort implements WorldSavePort {
     this.assertWritable();
     try {
       this.storage.removeItem(this.key(slotId));
+    } catch (error) {
+      throw storageFailure(error);
+    }
+  }
+
+  async deleteIncompatible(slotId: SaveSlotId): Promise<void> {
+    this.assertWritable();
+    try {
       for (const prefix of this.legacyKeyPrefixes) {
         this.storage.removeItem(`${prefix}${slotId}`);
       }

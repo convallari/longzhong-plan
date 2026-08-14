@@ -26,6 +26,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "test:e2e:six-act": "tsx tools/run-six-act-browser-e2e.ts",
     "verify:fast": "npm run format:check && npm run lint && npm run typecheck && npm run test",
     "check:boundaries": "node tools/check-boundaries.mjs",
     "check:governance": "node tools/check-governance.mjs",

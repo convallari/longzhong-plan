@@ -216,7 +216,7 @@ export function createAct3WorldInitialState(
   contentVersion = ACT3_WORLD_CONTENT_VERSION,
 ): WorldState {
   return parseWorldState({
-    schemaVersion: 6,
+    schemaVersion: 7,
     contentVersion,
     chapterId: 'longzhong',
     actId: 'act3.two-visits',
@@ -265,6 +265,23 @@ export function createAct3WorldInitialState(
     processedCommandIds: [],
     activeInteraction: null,
     interactionObligations: [],
+    campaign: {
+      metrics: {
+        intelligence: 50,
+        coordination: 50,
+        readiness: 50,
+        standing: 50,
+      },
+      metricEvidence: [],
+      playerKnowledge: [],
+      actionEvidence: [],
+      actionResolutions: [],
+      actStartedAtMs: 0,
+      crossActDutyIds: [],
+      actSummaries: [],
+      biography: { status: 'pending', text: null, citedSourceIds: [] },
+      completionStatus: 'playing',
+    },
   });
 }
 

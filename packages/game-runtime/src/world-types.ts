@@ -8,7 +8,7 @@ import type {
   WorldInteractionStage,
 } from '@longzhong/contracts';
 
-export type Act3WorldSaveSlotSummary =
+export type CampaignWorldSaveSlotSummary =
   | {
       readonly slotId: SaveSlotId;
       readonly updatedAtMs: null;
@@ -28,21 +28,22 @@ export type Act3WorldSaveSlotSummary =
       readonly completed: boolean;
     };
 
-export interface Act3WorldEventView {
+export interface CampaignWorldEventView {
   readonly eventId: string;
   readonly revision: number;
   readonly actorId: CharacterId | 'player' | 'environment';
   readonly actorName: string;
   readonly kind: 'player' | 'character' | 'environment' | 'history';
-  readonly beats: readonly Act3WorldEventBeatView[];
+  readonly visibility: 'character_experience' | 'reader_interlude';
+  readonly beats: readonly CampaignWorldEventBeatView[];
   readonly sceneBoundaryKey: string;
-  readonly scenePresentation: Act3WorldScenePresentation;
+  readonly scenePresentation: CampaignWorldScenePresentation;
   /** Scene reached by this event; individual segment views already carry their exact context. */
   readonly destinationSceneBoundaryKey: string;
-  readonly destinationScenePresentation: Act3WorldScenePresentation;
+  readonly destinationScenePresentation: CampaignWorldScenePresentation;
 }
 
-export interface Act3WorldEventBeatView {
+export interface CampaignWorldEventBeatView {
   readonly beatIndex: number;
   readonly kind: 'player_input' | 'dialogue' | 'stage_direction' | 'ambient_voice' | 'system';
   readonly phase: 'current_scene' | 'action_result';
@@ -50,10 +51,10 @@ export interface Act3WorldEventBeatView {
   readonly speakerName: string | null;
   readonly text: string;
   readonly sceneBoundaryKey: string;
-  readonly scenePresentation: Act3WorldScenePresentation;
+  readonly scenePresentation: CampaignWorldScenePresentation;
 }
 
-export interface Act3WorldScenePresentation {
+export interface CampaignWorldScenePresentation {
   readonly chapterLabel: string;
   readonly title: string;
   readonly progressLabel: string;
@@ -76,7 +77,7 @@ export interface Act3WorldScenePresentation {
   };
 }
 
-export interface Act3WorldRelationshipView {
+export interface CampaignWorldRelationshipView {
   readonly characterId: CharacterId;
   readonly characterName: string;
   readonly present: boolean;
@@ -90,17 +91,45 @@ export interface Act3WorldRelationshipView {
   readonly visibleOpenMatters: readonly string[];
 }
 
-export interface Act3WorldDutyView {
+export interface CampaignWorldDutyView {
   readonly dutyId: string;
   readonly label: string;
 }
 
-export interface Act3WorldHistoryEntryView {
+export interface CampaignWorldHistoryEntryView {
   readonly attractorId: string;
   readonly title: string;
 }
 
-export interface Act3WorldRuntimeView {
+export interface CampaignWorldMetricView {
+  readonly metricId: 'intelligence' | 'coordination' | 'readiness' | 'standing';
+  readonly label: string;
+  readonly value: number;
+}
+
+export interface CampaignWorldMetricEvidenceView {
+  readonly evidenceId: string;
+  readonly actId: string;
+  readonly metricId: CampaignWorldMetricView['metricId'];
+  readonly metricLabel: string;
+  readonly delta: number;
+  readonly reason: string;
+  readonly priorValue: number;
+  readonly resultingValue: number;
+}
+
+export interface CampaignWorldRecapView {
+  readonly actId: string;
+  readonly status: 'pending' | 'ready' | 'failed';
+  readonly text: string | null;
+  readonly facts: readonly {
+    readonly sourceId: string;
+    readonly category: string;
+    readonly text: string;
+  }[];
+}
+
+export interface CampaignWorldRuntimeView {
   readonly contentVersion: string;
   readonly sceneId: SceneId;
   readonly revision: number;
@@ -112,20 +141,81 @@ export interface Act3WorldRuntimeView {
     readonly label: string;
     readonly description: string;
   };
-  readonly events: readonly Act3WorldEventView[];
-  readonly relationships: readonly Act3WorldRelationshipView[];
-  readonly historyEntries: readonly Act3WorldHistoryEntryView[];
-  readonly duties: readonly Act3WorldDutyView[];
-  readonly scenePresentation: Act3WorldScenePresentation;
+  readonly events: readonly CampaignWorldEventView[];
+  readonly relationships: readonly CampaignWorldRelationshipView[];
+  readonly historyEntries: readonly CampaignWorldHistoryEntryView[];
+  readonly duties: readonly CampaignWorldDutyView[];
+  readonly scenePresentation: CampaignWorldScenePresentation;
+  readonly act: {
+    readonly actId: string;
+    readonly label: string;
+    readonly title: string;
+    readonly ordinal: number;
+    readonly total: number;
+    readonly sceneIndex: number;
+    readonly sceneTotal: number;
+  };
+  readonly media:
+    | {
+        readonly mediaId: string;
+        readonly kind: 'image';
+        readonly src: string;
+        readonly alt: string;
+        readonly caption: string;
+        readonly objectPosition: string;
+      }
+    | {
+        readonly mediaId: string;
+        readonly kind: 'strategy_map';
+        readonly alt: string;
+        readonly caption: string;
+      }
+    | null;
+  readonly metrics: readonly CampaignWorldMetricView[];
+  readonly recentMetricEvidence: readonly CampaignWorldMetricEvidenceView[];
+  readonly action: {
+    readonly phase:
+      | 'awaiting_player'
+      | 'awaiting_ai'
+      | 'scene_can_advance'
+      | 'repair_available'
+      | 'ready_for_recap';
+    readonly opportunityId: string | null;
+    readonly objective: string;
+    readonly dutyBoundary: string;
+    readonly latestFeedback: string | null;
+    readonly canContinue: boolean;
+    readonly canSettle: boolean;
+    readonly pendingEvidenceInteractionId: string | null;
+  };
+  readonly recap: CampaignWorldRecapView | null;
+  readonly actRecaps: readonly CampaignWorldRecapView[];
+  readonly biography: {
+    readonly status: 'pending' | 'ready' | 'failed';
+    readonly text: string | null;
+  };
+  readonly campaignStatus: 'playing' | 'biography_pending' | 'completed';
   readonly completed: boolean;
 }
 
-export interface Act3WorldStep {
-  readonly view: Act3WorldRuntimeView;
+export interface CampaignWorldStep {
+  readonly view: CampaignWorldRuntimeView;
   readonly request: AiWorldEvolutionRequest | null;
 }
 
-export interface Act3WorldInteractionStep {
-  readonly view: Act3WorldRuntimeView;
+export interface CampaignWorldInteractionStep {
+  readonly view: CampaignWorldRuntimeView;
   readonly arbitrationRequest: AiSceneArbitrationRequest;
 }
+
+/** @deprecated Compatibility aliases for the sealed third-act vertical slice. */
+export type Act3WorldSaveSlotSummary = CampaignWorldSaveSlotSummary;
+export type Act3WorldEventView = CampaignWorldEventView;
+export type Act3WorldEventBeatView = CampaignWorldEventBeatView;
+export type Act3WorldScenePresentation = CampaignWorldScenePresentation;
+export type Act3WorldRelationshipView = CampaignWorldRelationshipView;
+export type Act3WorldDutyView = CampaignWorldDutyView;
+export type Act3WorldHistoryEntryView = CampaignWorldHistoryEntryView;
+export type Act3WorldRuntimeView = CampaignWorldRuntimeView;
+export type Act3WorldStep = CampaignWorldStep;
+export type Act3WorldInteractionStep = CampaignWorldInteractionStep;

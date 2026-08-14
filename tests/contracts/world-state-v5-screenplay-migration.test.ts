@@ -34,7 +34,11 @@ describe('WorldState v5 to screenplay migration', () => {
       contentVersion: state.contentVersion,
       createdAtMs: 10,
       updatedAtMs: 20,
-      state: { ...state, schemaVersion: 5, revision: 1, eventLog: [event] },
+      state: (() => {
+        const legacyState = { ...state } as Record<string, unknown>;
+        Reflect.deleteProperty(legacyState, 'campaign');
+        return { ...legacyState, schemaVersion: 5, revision: 1, eventLog: [event] };
+      })(),
     };
 
     const migrated = migrateWorldSaveEnvelopeV5(envelope);

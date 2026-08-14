@@ -1,4 +1,20 @@
 @media (max-width: 900px), (orientation: portrait) {
+  .recap-spread {
+    display: block;
+    padding: 72px 28px 48px;
+    overflow-y: auto;
+  }
+
+  .recap-page--left,
+  .recap-page--right {
+    padding: 14px;
+  }
+
+  .drawer-metrics,
+  .recap-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .book-spread {
     border-radius: 25px 18px 20px 29px;
     background:
@@ -50,6 +66,15 @@
   .scene-spread--reading-left .scene-workbench .left-page--workbench,
   .scene-spread--reading-right .scene-workbench .right-page--workbench {
     grid-row: 1;
+  }
+
+  .intent-guidance,
+  .scene-action-control {
+    grid-template-columns: 1fr;
+  }
+
+  .scene-action-control .primary-button {
+    width: 100%;
   }
 
   .page-folio--single {

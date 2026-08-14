@@ -1,14 +1,14 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { SaveSlotId } from '@longzhong/contracts';
 
 import {
   INITIAL_ACT3_WORLD_SESSION_SNAPSHOT,
+  type Act3WorldDeleteTarget,
   type Act3WorldSessionSnapshot,
 } from './act3-world-session-types';
 import { bootstrapGameWeb, type GameWebBootstrapResult, type GameWebResources } from './bootstrap';
 import { createBrowserWorldSlotId } from './controller';
-import { AiGatewayRequestError } from './ai/http-world-ai-port';
-import { browserSaveMessage } from './storage/browser-save-error';
+import type { CampaignAudioCue } from './audio';
+import { safeWorldErrorMessage } from './world-error-message';
 
 type BootstrapGameWeb = (
   target: Window,
@@ -19,63 +19,8 @@ type PresentationPause = (durationMs: number) => Promise<void>;
 const EVENT_PRESENTATION_PAUSE_MS = 520;
 const BEAT_REVEAL_PAUSE_MS = 360;
 
-function safeWorldErrorMessage(error: unknown): string {
-  const browserMessage = browserSaveMessage(error);
-  if (browserMessage !== '发生了无法识别的本地错误，请重试。') return browserMessage;
-  if (error instanceof RangeError)
-    return '这份记录不能安全迁移到世界状态 v6。你可以保留或删除这份旧试玩记录。';
-  if (
-    error instanceof TypeError &&
-    /(?:Failed to fetch|NetworkError|Load failed|fetch failed)/iu.test(error.message)
-  ) {
-    return '当前无法连接现场回应服务；请检查网络或服务是否仍在运行。';
-  }
-  if (error instanceof AiGatewayRequestError) {
-    if (error.code === 'provider_timeout' || error.code === 'request_timeout') {
-      return '这次等待回应超时了；可以直接重试，系统不会重复已经发生的内容。';
-    }
-    if (error.code === 'provider_rate_limited') {
-      return '当前请求较多；请稍等片刻再重试。';
-    }
-    if (error.code === 'provider_access_denied') {
-      return '现场回应服务还没有正确连接；请检查服务配置后再试。';
-    }
-    if (error.code === 'invalid_provider_response') {
-      return '这次生成的回应不完整，系统没有把它写进剧情。';
-    }
-    if (error.code === 'provider_unavailable' || error.status >= 500) {
-      return '现场回应服务暂时不可用；请稍后重试，若持续出现再检查网络或服务。';
-    }
-  }
-  if (error instanceof Error) {
-    if (
-      error.message.includes('without a followup') ||
-      error.message.includes('followup capacity') ||
-      error.message.includes('cannot request this followup')
-    ) {
-      return '人物提出了需要当场回答的问题，但这次回应没有把回答顺序交代完整。已发生的内容都在；可以重新尝试这一步。';
-    }
-    if (error.message.includes('action is not allowed')) {
-      return '这次回应试图做当前人物或当前现场不允许的事。';
-    }
-    if (error.message.includes('hard action outcome')) {
-      return '这次回应只停在询问、等待或打算，没有明确写出本轮已经发生的可见结果。';
-    }
-    if (error.message.includes('unavailable character')) {
-      return '这次回应让不在现场的人物参与了事件。';
-    }
-    if (
-      error.message.includes('continuity') ||
-      error.message.includes('effect that was not allowed')
-    ) {
-      return '这次回应额外写入了当前对话没有真正形成的人物决定、约定或认知变化。';
-    }
-  }
-  return '现场处理遇到了意外问题。你的原话和已经发生的内容都已保留；可以重新尝试这一步。';
-}
-
 const LIVE_AI_REQUIRED_MESSAGE =
-  '第三幕世界模拟必须连接真实 AI 网关。当前不会用模板剧情代替，也不会创建或载入世界记录。';
+  '六幕战役的人物互动与幕记必须连接真实 AI 网关。当前不会用模板剧情代替，也不会创建或载入世界记录。';
 
 export class Act3WorldSessionModel {
   private resources: GameWebResources | null = null;
@@ -105,7 +50,7 @@ export class Act3WorldSessionModel {
   }
 
   private controller(resources = this.resources) {
-    if (resources === null) throw new Error('WorldState v6 controller is unavailable');
+    if (resources === null) throw new Error('Campaign WorldState v7 controller is unavailable');
     return resources.worldController;
   }
 
@@ -138,13 +83,15 @@ export class Act3WorldSessionModel {
   };
 
   private async directorySlots(resources = this.resources) {
-    if (resources === null) throw new Error('WorldState v6 resources are unavailable');
-    const [worldSlots, legacySlotIds] = await Promise.all([
+    if (resources === null) throw new Error('Campaign WorldState v7 resources are unavailable');
+    const [worldSlots, oldWorldSlots, legacySlotIds] = await Promise.all([
       resources.worldController.listSlots(),
+      resources.worldController.listIncompatibleSlots(),
       resources.legacySavePort.listSlots(),
     ]);
     return [
-      ...worldSlots.map((slot) => ({ ...slot, kind: 'world-v6' as const })),
+      ...worldSlots.map((slot) => ({ ...slot, kind: 'world-v7' as const })),
+      ...oldWorldSlots.map((slotId) => ({ kind: 'old-world' as const, slotId })),
       ...legacySlotIds.map((slotId) => ({ kind: 'legacy' as const, slotId })),
     ];
   }
@@ -153,6 +100,32 @@ export class Act3WorldSessionModel {
     this.aiAbort?.abort();
     this.aiAbort = null;
   }
+
+  private sound(cue: CampaignAudioCue, variation = 0): void {
+    const port = this.resources?.audioPort;
+    if (port === undefined) return;
+    void port.unlock().then(() => port.playCue(cue, variation));
+  }
+
+  readonly playAudioCue = (cue: CampaignAudioCue): void => {
+    this.sound(cue, this.snapshot.view?.revision ?? 0);
+  };
+
+  readonly setAudioMuted = (muted: boolean): void => {
+    if (this.resources === null) return;
+    if (!muted) this.sound('uiConfirm');
+    const audioSettings = this.resources.audioSettingsStore.setMuted(muted);
+    if (muted) this.resources.audioPort.stopAll();
+    this.update({ audioSettings });
+  };
+
+  readonly setEffectsVolume = (effectsVolume: number): void => {
+    if (this.resources === null) return;
+    this.sound('uiConfirm');
+    this.update({
+      audioSettings: this.resources.audioSettingsStore.setEffectsVolume(effectsVolume),
+    });
+  };
 
   readonly boot = async (): Promise<void> => {
     const generation = ++this.generation;
@@ -186,9 +159,81 @@ export class Act3WorldSessionModel {
         busy: false,
         message: result.resources.config.ai.mode === 'live' ? null : LIVE_AI_REQUIRED_MESSAGE,
         aiMode: result.resources.config.ai.mode,
+        audioSettings: result.resources.audioSettingsStore.read(),
       });
     } catch (error) {
       this.update({ phase: 'blocked', busy: false, message: safeWorldErrorMessage(error) });
+    }
+  };
+
+  readonly settleAct = async (): Promise<boolean> => {
+    if (this.resources === null || this.snapshot.busy) return false;
+    this.update({ busy: true, busyStage: 'advancing', message: null });
+    try {
+      const view = await this.controller().settleAct();
+      this.update({ view, busy: false, busyStage: null });
+      this.sound(view.recap?.status === 'ready' ? 'judgmentFavorable' : 'judgmentUnfavorable');
+      return true;
+    } catch (error) {
+      this.update({ busy: false, busyStage: null, message: safeWorldErrorMessage(error) });
+      return false;
+    }
+  };
+
+  readonly retryRecap = async (actId?: string): Promise<boolean> => {
+    if (this.resources === null || this.snapshot.busy) return false;
+    this.update({ busy: true, busyStage: 'advancing', message: null });
+    try {
+      const view = await this.controller().retryRecap(actId);
+      this.update({ view, busy: false, busyStage: null });
+      return true;
+    } catch (error) {
+      this.update({ busy: false, busyStage: null, message: safeWorldErrorMessage(error) });
+      return false;
+    }
+  };
+
+  readonly enterNextAct = async (): Promise<boolean> => {
+    if (this.resources === null || this.snapshot.busy) return false;
+    this.update({ busy: true, busyStage: 'advancing', message: null });
+    try {
+      const view = await this.controller().enterNextAct();
+      this.update({ view, busy: false, busyStage: null });
+      this.sound(
+        view.act.ordinal === 6 ? 'importantSceneTransition' : 'pageTurn',
+        view.act.ordinal,
+      );
+      return true;
+    } catch (error) {
+      this.update({ busy: false, busyStage: null, message: safeWorldErrorMessage(error) });
+      return false;
+    }
+  };
+
+  readonly generateBiography = async (): Promise<boolean> => {
+    if (this.resources === null || this.snapshot.busy) return false;
+    this.update({ busy: true, busyStage: 'advancing', message: null });
+    try {
+      const pending =
+        this.snapshot.view?.actRecaps.filter((recap) => recap.status !== 'ready') ?? [];
+      let latest = this.snapshot.view;
+      for (const recap of pending) latest = await this.controller().retryRecap(recap.actId);
+      if (latest?.actRecaps.some((recap) => recap.status !== 'ready')) {
+        this.update({
+          view: latest,
+          busy: false,
+          busyStage: null,
+          message: '仍有幕记未能成文；六幕史实已保存，可以稍后再次补写。',
+        });
+        return false;
+      }
+      const view = await this.controller().generateBiography();
+      this.update({ view, busy: false, busyStage: null });
+      if (view.biography.status === 'ready') this.sound('achievementUnlocked');
+      return true;
+    } catch (error) {
+      this.update({ busy: false, busyStage: null, message: safeWorldErrorMessage(error) });
+      return false;
     }
   };
 
@@ -212,6 +257,7 @@ export class Act3WorldSessionModel {
       const view = await this.controller().startNew(createBrowserWorldSlotId(Date.now()));
       this.hasLoadedWorld = true;
       this.update({ phase: 'playing', view, busy: true, busyStage: 'advancing' });
+      this.sound('bookOpen');
       const abort = new AbortController();
       this.aiAbort = abort;
       const result = await this.controller().continueScene(this.presentProgress, abort.signal);
@@ -406,13 +452,14 @@ export class Act3WorldSessionModel {
     }
   };
 
-  readonly deleteSlot = async (slotId: SaveSlotId): Promise<boolean> => {
+  readonly deleteSlot = async (target: Act3WorldDeleteTarget): Promise<boolean> => {
     if (this.resources === null || this.snapshot.busy) return false;
     this.update({ busy: true, message: null });
     try {
-      const selected = this.snapshot.slots.find((slot) => slot.slotId === slotId);
-      if (selected?.kind === 'legacy') await this.resources.legacySavePort.delete(slotId);
-      else await this.controller().deleteSlot(slotId);
+      if (target.kind === 'legacy') await this.resources.legacySavePort.delete(target.slotId);
+      else if (target.kind === 'old-world') {
+        await this.controller().deleteIncompatibleSlot(target.slotId);
+      } else await this.controller().deleteSlot(target.slotId);
       const slots = await this.directorySlots();
       this.update({ slots, busy: false });
       return true;
@@ -434,30 +481,5 @@ export class Act3WorldSessionModel {
       await current.close();
     }
     this.hasLoadedWorld = false;
-  };
-}
-
-export function useAct3WorldSession(target: Window) {
-  const modelRef = useRef<Act3WorldSessionModel | null>(null);
-  modelRef.current ??= new Act3WorldSessionModel(target);
-  const model = modelRef.current;
-  const snapshot = useSyncExternalStore(model.subscribe, model.getSnapshot);
-  useEffect(() => {
-    void model.boot();
-    return () => void model.close();
-  }, [model]);
-  return {
-    ...snapshot,
-    boot: model.boot,
-    startNew: model.startNew,
-    load: model.load,
-    submit: model.submit,
-    tick: model.tick,
-    continueScene: model.continueScene,
-    pause: model.pause,
-    resume: model.resume,
-    retryEvolution: model.retryEvolution,
-    returnToDirectory: model.returnToDirectory,
-    deleteSlot: model.deleteSlot,
   };
 }

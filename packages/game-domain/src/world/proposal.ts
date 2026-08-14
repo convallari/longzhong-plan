@@ -249,6 +249,7 @@ function buildProposalEvent(
     revision,
     occurredAtMs,
     kind: dialogue !== undefined ? ('npc_utterance' as const) : ('npc_action' as const),
+    visibility: 'character_experience' as const,
     actorId: actor.characterId,
     audienceCharacterIds: dialogue?.addressedCharacterIds ?? [],
     actionTag: response.actionTag,

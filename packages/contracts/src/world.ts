@@ -1,7 +1,8 @@
 import type { ActId, ChapterId, CharacterId, DomainEventId, DutyId, RoleId, SceneId } from './ids';
 import type { JsonValue } from './json';
+import type { WorldCampaignState } from './world-campaign';
 
-export const WORLD_STATE_SCHEMA_VERSION = 6 as const;
+export const WORLD_STATE_SCHEMA_VERSION = 7 as const;
 export const WORLD_EVENT_BEAT_PHASES = ['current_scene', 'action_result'] as const;
 export const WORLD_EVENT_BEAT_KINDS = [
   'player_input',
@@ -85,6 +86,7 @@ export const WORLD_EVENT_TURN_ROLES = [
   'scene_action',
   'autonomous',
 ] as const;
+export const WORLD_EVENT_VISIBILITIES = ['character_experience', 'reader_interlude'] as const;
 
 export type WorldPauseReason = (typeof WORLD_PAUSE_REASONS)[number];
 export type WorldCharacterMemoryDepth = (typeof WORLD_CHARACTER_MEMORY_DEPTHS)[number];
@@ -107,6 +109,7 @@ export type WorldInteractionObligationStatus =
 export type WorldArbitrationReason = (typeof WORLD_ARBITRATION_REASONS)[number];
 export type WorldEventTurnRole = (typeof WORLD_EVENT_TURN_ROLES)[number];
 export type WorldEventBeatPhase = (typeof WORLD_EVENT_BEAT_PHASES)[number];
+export type WorldEventVisibility = (typeof WORLD_EVENT_VISIBILITIES)[number];
 
 export interface WorldKnowledgeState {
   readonly knowledgeId: string;
@@ -194,6 +197,8 @@ export interface WorldEvent {
   readonly revision: number;
   readonly occurredAtMs: number;
   readonly kind: WorldEventKind;
+  /** Reader interludes are visible to the real player but never grant character knowledge. */
+  readonly visibility: WorldEventVisibility;
   readonly actorId: CharacterId | 'player' | 'environment';
   readonly audienceCharacterIds: readonly (CharacterId | 'player')[];
   readonly actionTag: string;
@@ -305,4 +310,5 @@ export interface WorldState {
   readonly processedCommandIds: readonly string[];
   readonly activeInteraction: WorldActiveInteraction | null;
   readonly interactionObligations: readonly WorldInteractionObligation[];
+  readonly campaign: WorldCampaignState;
 }

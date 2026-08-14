@@ -79,6 +79,7 @@ const requestBody = parseAiWorldEvolutionRequest({
 
 function provider(response: unknown): AiGatewayProvider {
   return {
+    summarize: async () => ({}),
     arbitrateScene: async () => ({
       contractVersion: 1,
       requestId: 'request.unused',
@@ -185,6 +186,7 @@ describe('world evolution gateway', () => {
       const logs: unknown[] = [];
       const handler = createAiGatewayHandler({
         provider: {
+          summarize: async () => ({}),
           arbitrateScene: async () => ({}),
           evolveWorld: async () => {
             throw new ProviderFailure(kind, 'sensitive upstream detail');
@@ -255,6 +257,7 @@ describe('scene arbitration gateway', () => {
     const logs: unknown[] = [];
     const handler = createAiGatewayHandler({
       provider: {
+        summarize: async () => ({}),
         arbitrateScene: async () => ({
           contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
           requestId: request.requestId,

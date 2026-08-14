@@ -6,6 +6,7 @@ import type {
 } from '@longzhong/game-runtime';
 
 import { BookFrame } from './book-frame';
+import { CampaignSceneMedia } from './campaign-scene-media';
 import {
   moveWorldReadingPosition,
   paginateWorldEvents,
@@ -43,11 +44,28 @@ function EventList({
   );
 }
 
-function SceneSidebar({ presentation }: { readonly presentation: Act3WorldScenePresentation }) {
+function SceneSidebar({
+  presentation,
+  view,
+}: {
+  readonly presentation: Act3WorldScenePresentation;
+  readonly view: Act3WorldRuntimeView;
+}) {
   const people = presentation.presentCharacterNames.join('、');
+  const sceneTotal = Math.max(1, view.act.sceneTotal);
+  const sceneProgress = view.action.canSettle
+    ? sceneTotal
+    : Math.min(sceneTotal, view.act.sceneIndex + 1);
   return (
     <aside className="scene-sidebar" aria-label="当前现场摘要">
+      <CampaignSceneMedia view={view} />
       <p className="scene-sidebar__position">{presentation.progressLabel}</p>
+      <progress
+        className="scene-sidebar__progress"
+        aria-label="本幕现场进展"
+        value={sceneProgress}
+        max={sceneTotal}
+      />
       <section className="scene-sidebar__section">
         <p className="eyebrow">此刻所见</p>
         <p>{presentation.observation}</p>
@@ -60,14 +78,12 @@ function SceneSidebar({ presentation }: { readonly presentation: Act3WorldSceneP
       )}
       <section className="scene-sidebar__section">
         <span>眼下要紧</span>
-        <strong>{presentation.objectiveLabel}</strong>
+        <strong>{view.action.objective}</strong>
       </section>
-      {presentation.dutyLabel !== null && (
-        <section className="scene-sidebar__section scene-sidebar__duty">
-          <span>手上职责</span>
-          <strong>{presentation.dutyLabel}</strong>
-        </section>
-      )}
+      <section className="scene-sidebar__section scene-sidebar__duty">
+        <span>职责边界</span>
+        <strong>{view.action.dutyBoundary}</strong>
+      </section>
     </aside>
   );
 }
@@ -93,7 +109,7 @@ function SceneStatus({
   if (!view.paused && message === null && !view.completed && !interrupted) return null;
   const failedBeat = view.pauseReason === 'ai_failure';
   const title = view.completed
-    ? '第三幕已经结束'
+    ? `${view.act.label}已经结束`
     : interrupted
       ? '现场节拍等待继续'
       : failedBeat
@@ -102,7 +118,7 @@ function SceneStatus({
           ? '游戏已暂停'
           : '现场停在最后一个有效位置';
   const detail = view.completed
-    ? '刘备已经决定择日第三顾，第三幕在此收束。'
+    ? '本幕现场已经收束，接下来进入必经幕记。'
     : interrupted
       ? '不会自动追赶；继续后将从未完成阶段接续。'
       : (message ??
@@ -130,23 +146,60 @@ function SceneStatus({
   );
 }
 
-interface InputDockProps {
-  readonly presentation: Act3WorldScenePresentation;
-  readonly view: Act3WorldRuntimeView;
-  readonly busy: boolean;
-  readonly draft: string;
-  readonly onDraftChange: (value: string) => void;
-  readonly onSubmit: () => void;
-  readonly onContinue: () => void;
+type InputDockProps = Pick<
+  WorldScenePageProps,
+  'view' | 'busy' | 'draft' | 'onDraftChange' | 'onSubmit' | 'onContinue'
+>;
+
+function ActionGuidance({ view }: { readonly view: Act3WorldRuntimeView }) {
+  return (
+    <section className="intent-guidance" aria-label="当前行动边界">
+      <p>
+        <span>眼下要紧</span>
+        <strong>{view.action.objective}</strong>
+      </p>
+      <p>
+        <span>职责边界</span>
+        <strong>{view.action.dutyBoundary}</strong>
+      </p>
+    </section>
+  );
+}
+
+function SceneActionControl({
+  view,
+  busy,
+  continueSummary,
+  onContinue,
+}: Pick<InputDockProps, 'view' | 'busy' | 'onContinue'> & {
+  readonly continueSummary: string;
+}) {
+  const canContinue =
+    !busy && !view.paused && !view.completed && (view.action.canSettle || view.action.canContinue);
+  let label = view.action.canSettle ? '进入本幕结算' : '继续现场';
+  if (busy) label = view.action.canSettle ? '正在结算…' : '现场正在发展…';
+  return (
+    <div className="scene-action-control">
+      <p>{continueSummary}</p>
+      <button className="primary-button" type="button" disabled={!canContinue} onClick={onContinue}>
+        {label}
+      </button>
+    </div>
+  );
 }
 
 function InputDock(props: InputDockProps) {
   const canAct = !props.busy && !props.view.paused && !props.view.completed;
-  const canSubmit = canAct && props.draft.trim().length > 0;
+  const canIntervene =
+    canAct && props.view.action.phase !== 'awaiting_ai' && !props.view.action.canSettle;
+  const canSubmit = canIntervene && props.draft.trim().length > 0;
   const submit = () => {
     if (canSubmit) props.onSubmit();
   };
-  const interaction = props.presentation.interaction;
+  const interaction = props.view.scenePresentation.interaction;
+  const continueSummary = props.view.action.canSettle
+    ? '现场已经自然收束，已发生的事实将进入本幕幕记。'
+    : interaction.continueSummary;
   return (
     <form
       className="intent-entry"
@@ -158,11 +211,12 @@ function InputDock(props: InputDockProps) {
       <div className="intent-composer">
         <label htmlFor="worldActionInput">{interaction.label}</label>
         <p className="intent-composer__prompt">{interaction.prompt}</p>
+        <ActionGuidance view={props.view} />
         <textarea
           id="worldActionInput"
           value={props.draft}
           maxLength={interaction.maxLength}
-          disabled={props.view.completed}
+          disabled={!canIntervene}
           placeholder={interaction.placeholder}
           onChange={(event) => props.onDraftChange(event.target.value)}
           onKeyDown={(event) => {
@@ -181,17 +235,18 @@ function InputDock(props: InputDockProps) {
           </button>
         </div>
       </div>
-      <div className="intent-options" aria-label="当前可执行动作">
-        <button
-          className="intent-option intent-option--continue"
-          type="button"
-          disabled={!canAct}
-          onClick={props.onContinue}
-        >
-          <strong>{props.busy ? '正在推进…' : interaction.continueLabel}</strong>
-          <small>{interaction.continueSummary}</small>
-        </button>
-      </div>
+      {props.view.action.latestFeedback !== null && (
+        <p className="intent-feedback" role="status">
+          <span>刚才的反馈</span>
+          <strong>{props.view.action.latestFeedback}</strong>
+        </p>
+      )}
+      <SceneActionControl
+        view={props.view}
+        busy={props.busy}
+        continueSummary={continueSummary}
+        onContinue={props.onContinue}
+      />
     </form>
   );
 }
@@ -398,7 +453,7 @@ function WorldSceneBook(props: WorldScenePageProps) {
       />
       <div className="scene-workbench">
         <section className="left-page left-page--workbench">
-          <SceneSidebar presentation={readingPresentation} />
+          <SceneSidebar presentation={readingPresentation} view={props.view} />
           <div className="page-story-viewport page-story-viewport--left">
             <div className="page-story page-story--left story-scroll" aria-live="polite">
               <EventList
@@ -437,7 +492,6 @@ function WorldSceneBook(props: WorldScenePageProps) {
               onRetry={props.onRetry}
             />
             <InputDock
-              presentation={props.view.scenePresentation}
               view={props.view}
               busy={props.busy}
               draft={props.draft}

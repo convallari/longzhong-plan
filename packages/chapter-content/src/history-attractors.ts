@@ -18,13 +18,11 @@ export interface HistoryAttractorDefinition {
 }
 
 const attractor = (
-  input: Omit<HistoryAttractorDefinition, 'strength' | 'actId' | 'ownerCharacterId'> & {
+  input: Omit<HistoryAttractorDefinition, 'actId' | 'ownerCharacterId'> & {
     readonly actId: string;
     readonly ownerCharacterId: string | null;
-    readonly strength?: HistoryAttractorStrength;
   },
 ): HistoryAttractorDefinition => ({
-  strength: 'hard',
   ...input,
   actId: stableId.act(input.actId),
   ownerCharacterId:
@@ -35,6 +33,7 @@ export const SIX_ACT_HISTORY_ATTRACTORS: readonly HistoryAttractorDefinition[] =
   attractor({
     attractorId: 'attractor.act1.xushu-recognizes-formation',
     actId: 'act1.xinye-trial',
+    strength: 'elastic',
     label: '徐庶识破八门金锁阵',
     earliestTimeMs: 0,
     targetTimeMs: 300_000,
@@ -47,6 +46,7 @@ export const SIX_ACT_HISTORY_ATTRACTORS: readonly HistoryAttractorDefinition[] =
   attractor({
     attractorId: 'attractor.act1.zhaoyun-breaks-formation',
     actId: 'act1.xinye-trial',
+    strength: 'elastic',
     label: '赵云完成破阵',
     earliestTimeMs: 300_000,
     targetTimeMs: 720_000,
@@ -59,6 +59,7 @@ export const SIX_ACT_HISTORY_ATTRACTORS: readonly HistoryAttractorDefinition[] =
   attractor({
     attractorId: 'attractor.act1.caoren-setback',
     actId: 'act1.xinye-trial',
+    strength: 'elastic',
     label: '曹仁受挫退却',
     earliestTimeMs: 720_000,
     targetTimeMs: 1_020_000,
@@ -71,6 +72,7 @@ export const SIX_ACT_HISTORY_ATTRACTORS: readonly HistoryAttractorDefinition[] =
   attractor({
     attractorId: 'attractor.act2.forged-letter-arrives',
     actId: 'act2.xushu-departure',
+    strength: 'elastic',
     label: '伪书送到新野',
     earliestTimeMs: 0,
     targetTimeMs: 240_000,
@@ -83,6 +85,7 @@ export const SIX_ACT_HISTORY_ATTRACTORS: readonly HistoryAttractorDefinition[] =
   attractor({
     attractorId: 'attractor.act2.xushu-leaves',
     actId: 'act2.xushu-departure',
+    strength: 'hard',
     label: '徐庶因母赴许昌',
     earliestTimeMs: 0,
     targetTimeMs: 600_000,
@@ -95,6 +98,7 @@ export const SIX_ACT_HISTORY_ATTRACTORS: readonly HistoryAttractorDefinition[] =
   attractor({
     attractorId: 'attractor.act2.xushu-recommends-kongming',
     actId: 'act2.xushu-departure',
+    strength: 'elastic',
     label: '徐庶回马荐诸葛',
     earliestTimeMs: 600_000,
     targetTimeMs: 900_000,
@@ -107,6 +111,7 @@ export const SIX_ACT_HISTORY_ATTRACTORS: readonly HistoryAttractorDefinition[] =
   attractor({
     attractorId: 'attractor.act3.first-visit-absence',
     actId: 'act3.two-visits',
+    strength: 'elastic',
     label: '一顾不遇',
     earliestTimeMs: 60_000,
     targetTimeMs: 240_000,
@@ -119,6 +124,7 @@ export const SIX_ACT_HISTORY_ATTRACTORS: readonly HistoryAttractorDefinition[] =
   attractor({
     attractorId: 'attractor.act3.second-visit-absence',
     actId: 'act3.two-visits',
+    strength: 'elastic',
     label: '二顾不遇',
     earliestTimeMs: 420_000,
     targetTimeMs: 720_000,
@@ -131,6 +137,7 @@ export const SIX_ACT_HISTORY_ATTRACTORS: readonly HistoryAttractorDefinition[] =
   attractor({
     attractorId: 'attractor.act3.liu-bei-letter',
     actId: 'act3.two-visits',
+    strength: 'elastic',
     label: '刘备亲笔留书并交诸葛均',
     earliestTimeMs: 720_000,
     targetTimeMs: 840_000,
@@ -147,6 +154,7 @@ export const SIX_ACT_HISTORY_ATTRACTORS: readonly HistoryAttractorDefinition[] =
   attractor({
     attractorId: 'attractor.act3.decide-third-visit',
     actId: 'act3.two-visits',
+    strength: 'elastic',
     label: '刘备决定择日三顾',
     earliestTimeMs: 840_000,
     targetTimeMs: 1_020_000,
@@ -159,6 +167,7 @@ export const SIX_ACT_HISTORY_ATTRACTORS: readonly HistoryAttractorDefinition[] =
   attractor({
     attractorId: 'attractor.act4.dismount-half-li',
     actId: 'act4.third-visit',
+    strength: 'elastic',
     label: '刘备半里下马',
     earliestTimeMs: 0,
     targetTimeMs: 120_000,
@@ -171,6 +180,7 @@ export const SIX_ACT_HISTORY_ATTRACTORS: readonly HistoryAttractorDefinition[] =
   attractor({
     attractorId: 'attractor.act4.liu-bei-waits-alone',
     actId: 'act4.third-visit',
+    strength: 'elastic',
     label: '刘备独候阶下',
     earliestTimeMs: 120_000,
     targetTimeMs: 300_000,
@@ -183,6 +193,7 @@ export const SIX_ACT_HISTORY_ATTRACTORS: readonly HistoryAttractorDefinition[] =
   attractor({
     attractorId: 'attractor.act4.guan-yu-restrains-zhang-fei',
     actId: 'act4.third-visit',
+    strength: 'elastic',
     label: '张飞欲纵火并由关羽劝止',
     earliestTimeMs: 300_000,
     targetTimeMs: 480_000,
@@ -195,6 +206,7 @@ export const SIX_ACT_HISTORY_ATTRACTORS: readonly HistoryAttractorDefinition[] =
   attractor({
     attractorId: 'attractor.act4.kongming-wakes-naturally',
     actId: 'act4.third-visit',
+    strength: 'elastic',
     label: '孔明自然醒来',
     earliestTimeMs: 480_000,
     targetTimeMs: 720_000,
@@ -207,6 +219,7 @@ export const SIX_ACT_HISTORY_ATTRACTORS: readonly HistoryAttractorDefinition[] =
   attractor({
     attractorId: 'attractor.act4.longzhong-private-counsel',
     actId: 'act4.third-visit',
+    strength: 'elastic',
     label: '刘备与孔明私谈隆中对',
     earliestTimeMs: 720_000,
     targetTimeMs: 960_000,
@@ -219,6 +232,7 @@ export const SIX_ACT_HISTORY_ATTRACTORS: readonly HistoryAttractorDefinition[] =
   attractor({
     attractorId: 'attractor.act4.kongming-serves',
     actId: 'act4.third-visit',
+    strength: 'hard',
     label: '孔明出山',
     earliestTimeMs: 960_000,
     targetTimeMs: 1_200_000,
@@ -231,6 +245,7 @@ export const SIX_ACT_HISTORY_ATTRACTORS: readonly HistoryAttractorDefinition[] =
   attractor({
     attractorId: 'attractor.act5.xiahoudun-attacks',
     actId: 'act5.new-command',
+    strength: 'elastic',
     label: '夏侯惇来攻',
     earliestTimeMs: 0,
     targetTimeMs: 300_000,
@@ -243,6 +258,7 @@ export const SIX_ACT_HISTORY_ATTRACTORS: readonly HistoryAttractorDefinition[] =
   attractor({
     attractorId: 'attractor.act5.kongming-deploys-bowang',
     actId: 'act5.new-command',
+    strength: 'elastic',
     label: '孔明取得调度权并部署博望',
     earliestTimeMs: 0,
     targetTimeMs: 900_000,
@@ -255,6 +271,7 @@ export const SIX_ACT_HISTORY_ATTRACTORS: readonly HistoryAttractorDefinition[] =
   attractor({
     attractorId: 'attractor.act5.generals-obey-orders',
     actId: 'act5.new-command',
+    strength: 'elastic',
     label: '关张虽有疑虑仍按军令行动',
     earliestTimeMs: 900_000,
     targetTimeMs: 1_200_000,
@@ -267,6 +284,7 @@ export const SIX_ACT_HISTORY_ATTRACTORS: readonly HistoryAttractorDefinition[] =
   attractor({
     attractorId: 'attractor.act6.lure-enemy',
     actId: 'act6.bowang',
+    strength: 'elastic',
     label: '诱敌进入博望伏击区',
     earliestTimeMs: 0,
     targetTimeMs: 360_000,
@@ -279,6 +297,7 @@ export const SIX_ACT_HISTORY_ATTRACTORS: readonly HistoryAttractorDefinition[] =
   attractor({
     attractorId: 'attractor.act6.ambush-and-fire',
     actId: 'act6.bowang',
+    strength: 'elastic',
     label: '伏击与火攻协同发动',
     earliestTimeMs: 360_000,
     targetTimeMs: 720_000,
@@ -291,6 +310,7 @@ export const SIX_ACT_HISTORY_ATTRACTORS: readonly HistoryAttractorDefinition[] =
   attractor({
     attractorId: 'attractor.act6.bowang-victory',
     actId: 'act6.bowang',
+    strength: 'hard',
     label: '博望坡公开首胜',
     earliestTimeMs: 0,
     targetTimeMs: 900_000,

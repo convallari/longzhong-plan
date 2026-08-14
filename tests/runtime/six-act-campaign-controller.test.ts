@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest';
+
+import { CampaignWorldController } from '../../apps/game-web/src/controller';
+import {
+  parseCampaignEvidenceAssessmentResponse,
+  parseNarrativeSummaryResponse,
+  stableId,
+  type CampaignActionEvidencePort,
+  type CampaignEvidenceAssessmentRequest,
+  type NarrativeSummaryPort,
+  type NarrativeSummaryRequest,
+} from '../../packages/contracts/src/index';
+import { MemoryWorldSavePort } from '../../packages/game-runtime/src/index';
+import { AcceptingWorldAi } from './support/game-web-world-session-support';
+
+function exactProse(length: number): string {
+  const sentence = '无名亲卫守其职分，据亲见复命，失误与补救皆照实记下，不夺谋臣名将之功。';
+  return sentence.repeat(Math.ceil(length / sentence.length)).slice(0, length - 1) + '。';
+}
+
+class DeterministicSummaryPort implements NarrativeSummaryPort {
+  readonly requests: NarrativeSummaryRequest[] = [];
+
+  async summarize(request: NarrativeSummaryRequest) {
+    this.requests.push(request);
+    return parseNarrativeSummaryResponse(request, {
+      contractVersion: 1,
+      requestId: request.requestId,
+      paragraphs: [
+        {
+          text: exactProse(request.kind === 'act_recap' ? 120 : 800),
+          citedSourceIds: request.facts.map((fact) => fact.sourceId),
+        },
+      ],
+    });
+  }
+}
+
+class DeterministicEvidencePort implements CampaignActionEvidencePort {
+  constructor(private readonly mode: 'reliable' | 'no_effect' = 'reliable') {}
+
+  assess(request: CampaignEvidenceAssessmentRequest) {
+    return Promise.resolve(
+      parseCampaignEvidenceAssessmentResponse(request, {
+        contractVersion: 1,
+        requestId: request.requestId,
+        basedOnRevision: request.worldRevision,
+        interactionId: request.interactionId,
+        claims:
+          this.mode === 'reliable'
+            ? [
+                {
+                  category: 'observation',
+                  level: 'reliable',
+                  dutyRelevance: 'direct',
+                  sourceEventIds: [request.subjectEventIds[0]],
+                  rationale: '亲卫依据现场可复查的旗号与退路作出可靠核验。',
+                  remediationNeeded: false,
+                },
+              ]
+            : [],
+        noClaimReason: this.mode === 'no_effect' ? '这次表达没有形成可复查的职责行动。' : null,
+      }),
+    );
+  }
+}
+
+function controllerWith(
+  evidencePort: CampaignActionEvidencePort = new DeterministicEvidencePort(),
+  summaryPort: NarrativeSummaryPort = new DeterministicSummaryPort(),
+) {
+  let command = 0;
+  let request = 0;
+  return new CampaignWorldController(
+    new MemoryWorldSavePort(),
+    { nowMs: () => 10_000 + command },
+    () => stableId.command(`command.controller.open.${++command}`),
+    () => stableId.request(`request.controller.open.${++request}`),
+    new AcceptingWorldAi(),
+    summaryPort,
+    evidencePort,
+  );
+}
+
+async function advanceCurrentAct(controller: CampaignWorldController) {
+  for (let step = 0; step < 80; step += 1) {
+    const view = controller.snapshot();
+    if (view.action.canSettle) return controller.settleAct();
+    const result = await controller.continueScene();
+    if (!result.evolved && !result.view.action.canSettle) {
+      throw new Error(`Act ${result.view.act.actId} stopped before its exit milestone`);
+    }
+  }
+  throw new Error('Campaign act exceeded the bounded test progression');
+}
+
+describe('six-act open campaign controller', () => {
+  it('contains no route choices and keeps all six recaps plus the final biography', async () => {
+    const summaryPort = new DeterministicSummaryPort();
+    const controller = controllerWith(new DeterministicEvidencePort(), summaryPort);
+    let view = await controller.startNew(stableId.saveSlot('slot.controller.open-campaign'));
+
+    for (let ordinal = 1; ordinal <= 6; ordinal += 1) {
+      expect('choices' in view).toBe(false);
+      view = await advanceCurrentAct(controller);
+      expect(view.recap?.status).toBe('ready');
+      if (ordinal < 6) view = await controller.enterNextAct();
+    }
+
+    view = await controller.generateBiography();
+    expect(view.actRecaps).toHaveLength(6);
+    expect(view.biography.status).toBe('ready');
+    expect(view.biography.text).toHaveLength(800);
+    expect(summaryPort.requests).toHaveLength(7);
+  }, 20_000);
+
+  it('assesses a free player action without matching it to a hidden route', async () => {
+    const controller = controllerWith();
+    await controller.startNew(stableId.saveSlot('slot.controller.free-action'));
+    const interaction =
+      await controller.recordPlayerInput('我先核验旗号，再沿退路留下可复查标记。');
+    const view = await controller.runInteraction(interaction.arbitrationRequest);
+
+    expect(view.metrics.find((item) => item.metricId === 'intelligence')?.value).toBe(55);
+    expect(view.action.pendingEvidenceInteractionId).toBeNull();
+    expect(view.action.latestFeedback).toContain('可靠核验');
+    expect(JSON.stringify(view)).not.toContain('choiceId');
+    expect(JSON.stringify(view)).not.toContain('routeId');
+  });
+
+  it('records an explicit no-effect result without inventing a metric change', async () => {
+    const controller = controllerWith(new DeterministicEvidencePort('no_effect'));
+    await controller.startNew(stableId.saveSlot('slot.controller.no-effect'));
+    const interaction = await controller.recordPlayerInput('我看看。');
+    const view = await controller.runInteraction(interaction.arbitrationRequest);
+
+    expect(view.metrics.map((item) => item.value)).toEqual([50, 50, 50, 50]);
+    expect(view.recentMetricEvidence).toEqual([]);
+    expect(view.action.latestFeedback).toContain('没有形成可复查');
+  });
+});

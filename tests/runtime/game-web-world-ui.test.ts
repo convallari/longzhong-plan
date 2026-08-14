@@ -7,12 +7,22 @@ function source(path: string): string {
   return readFileSync(join(process.cwd(), path), 'utf8');
 }
 
-describe('third-act world UI', () => {
+describe('six-act world UI', () => {
+  it('keeps the record kind attached to directory delete confirmations', () => {
+    const directory = source('apps/game-web/src/components/world-chapter-directory.tsx');
+    const app = source('apps/game-web/src/app.tsx');
+    const session = source('apps/game-web/src/use-act3-world-session.ts');
+    expect(directory).toContain('onDelete({ kind: slot.kind, slotId: slot.slotId })');
+    expect(app).toContain('useState<Act3WorldDeleteTarget | null>');
+    expect(session).toContain("target.kind === 'old-world'");
+    expect(session).toContain('deleteIncompatibleSlot(target.slotId)');
+  });
+
   it('uses one chapter heading hierarchy without repeated toolbar titles', () => {
     const directory = source('apps/game-web/src/components/world-chapter-directory.tsx');
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
     expect(directory.match(/<h1/g)).toHaveLength(1);
-    expect(directory).toContain('<p className="chapter-number">第三幕</p>');
+    expect(directory).toContain('<p className="chapter-number">第一幕至第六幕</p>');
     expect(directory).toContain('className="directory-toolbar"');
     expect(directory).not.toContain('正式世界模拟样例');
     expect(scene.match(/<h1/g)).toHaveLength(1);
@@ -64,7 +74,7 @@ describe('third-act world UI style contract', () => {
     expect(scene).toContain('className="scene-sidebar"');
     expect(scene).toContain('scene-sidebar__position');
     expect(scene).toContain('此刻所见');
-    expect(scene).toContain('手上职责');
+    expect(scene).toContain('职责边界');
     expect(scene).toContain('className="scene-workbench"');
     expect(scene).toContain('className="page-story-viewport page-story-viewport--left"');
     expect(scene).toContain('className="page-story-viewport page-story-viewport--right"');
@@ -74,7 +84,7 @@ describe('third-act world UI style contract', () => {
       /\.page-story-viewport\s*\{[^}]*min-height:\s*0;[^}]*overflow:\s*hidden;[^}]*padding-block:\s*clamp\(/s,
     );
     expect(layout).toMatch(/\.page-story\s*\{[^}]*height:\s*100%;/s);
-    expect(layout).toMatch(/\.scene-sidebar\s*\{[^}]*overflow-y:\s*hidden;/s);
+    expect(layout).toMatch(/\.scene-sidebar\s*\{[^}]*overflow-y:\s*auto;/s);
     expect(layout).toMatch(/\.page-story--left\s*\{[^}]*overflow-y:\s*auto;/s);
     expect(layout).toMatch(/\.page-story--right\s*\{[^}]*overflow-y:\s*auto;/s);
     expect(layout).toMatch(
@@ -94,11 +104,12 @@ describe('third-act world UI style contract', () => {
     expect(scene).not.toContain('张飞问你');
   });
 
-  it('keeps immediate progression and free input as the only narrative actions', () => {
+  it('keeps free input and one semantic scene control without narrative choices', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
     const app = source('apps/game-web/src/app.tsx');
-    const runtime = source('packages/game-runtime/src/world-runtime.ts');
-    expect(runtime).toContain("continueLabel: '继续剧情'");
+    const components = source('apps/game-web/src/styles/components.css');
+    const runtime = source('packages/game-runtime/src/campaign-projection.ts');
+    expect(runtime).toContain("continueLabel: '继续现场'");
     expect(runtime).toContain("label: '直接介入'");
     expect(runtime).toContain("submitLabel: '介入现场'");
     expect(scene).toContain('props.busyLabel');
@@ -118,7 +129,23 @@ describe('third-act world UI style contract', () => {
     expect(scene).not.toContain('真实 AI 推演连续失败');
     expect(scene).not.toContain('重试推演');
     expect(scene).toContain('className="page-turner"');
-    expect(scene).not.toContain('固定选项');
+    expect(scene).toContain('view.act.sceneIndex + 1');
+    expect(scene).toContain('view.act.sceneTotal');
+    expect(scene).toContain('view.action.objective');
+    expect(scene).toContain('view.action.dutyBoundary');
+    expect(scene).toContain('props.view.action.latestFeedback');
+    expect(scene).toContain("view.action.canSettle ? '进入本幕结算' : '继续现场'");
+    expect(scene).toContain('className="scene-action-control"');
+    expect(scene).not.toContain('props.view.choices');
+    expect(scene).not.toContain('choice.checkpointId');
+    expect(scene).not.toContain('onChoice');
+    expect(scene).not.toContain('0/6');
+    expect(app).toContain('session.view?.action.canSettle');
+    expect(app).toContain('session.view?.action.canContinue');
+    expect(app).toContain('session.continueScene()');
+    expect(app).not.toContain('session.choose');
+    expect(components).not.toContain('.intent-option');
+    expect(components).not.toContain('.intent-options');
   });
 
   it('does not ship the deleted fixed-flow UI, styles, or mock adapter', () => {

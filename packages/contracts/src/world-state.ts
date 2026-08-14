@@ -5,6 +5,7 @@ import {
   HISTORY_ATTRACTOR_STATUSES,
   WORLD_ARBITRATION_REASONS,
   WORLD_EVENT_KINDS,
+  WORLD_EVENT_VISIBILITIES,
   WORLD_EVENT_BEAT_KINDS,
   WORLD_EVENT_BEAT_PHASES,
   WORLD_EVENT_TURN_ROLES,
@@ -17,6 +18,7 @@ import {
   type WorldLocationState,
   type WorldState,
 } from './world';
+import { parseWorldCampaignState, validateWorldCampaignReferences } from './world-campaign';
 import {
   assertExactKeys,
   readArray,
@@ -91,6 +93,7 @@ function parseEvent(value: unknown, index: number): WorldEvent {
       'revision',
       'occurredAtMs',
       'kind',
+      'visibility',
       'actorId',
       'audienceCharacterIds',
       'actionTag',
@@ -112,6 +115,7 @@ function parseEvent(value: unknown, index: number): WorldEvent {
     revision: readInteger(object.revision, `${context}.revision`, { min: 1 }),
     occurredAtMs: readInteger(object.occurredAtMs, `${context}.occurredAtMs`, { min: 0 }),
     kind: readEnum(object.kind, WORLD_EVENT_KINDS, `${context}.kind`),
+    visibility: readEnum(object.visibility, WORLD_EVENT_VISIBILITIES, `${context}.visibility`),
     actorId:
       actorRaw === 'player' || actorRaw === 'environment' ? actorRaw : stableId.character(actorRaw),
     audienceCharacterIds: stringIds(
@@ -218,6 +222,9 @@ function parseEvent(value: unknown, index: number): WorldEvent {
   if (event.destinationLocationId !== null && !reachedActionResult) {
     throw new TypeError(`${context} destination requires an action-result beat`);
   }
+  if (event.visibility === 'reader_interlude' && event.audienceCharacterIds.includes('player')) {
+    throw new TypeError(`${context} reader interlude cannot address the player character`);
+  }
   return event;
 }
 
@@ -272,12 +279,27 @@ function validateWorldReferences(
   factIds: ReadonlySet<string>,
 ): Set<string> {
   const eventIds = new Set(collections.eventLog.map((item) => item.eventId));
+  const readerInterludeEventIds = new Set(
+    collections.eventLog
+      .filter((event) => event.visibility === 'reader_interlude')
+      .map((event) => event.eventId),
+  );
   const locationIds = new Set(collections.locations.map((item) => item.locationId));
   for (const character of collections.characters) {
     if (!locationIds.has(character.locationId))
       throw new TypeError('Character location is unknown');
     if (character.knowledge.some((knowledge) => !factIds.has(knowledge.factId))) {
       throw new TypeError('WorldState character knowledge references an unknown fact');
+    }
+    if (
+      character.knowledge.some(
+        (knowledge) =>
+          knowledge.sourceEventId !== null && readerInterludeEventIds.has(knowledge.sourceEventId),
+      )
+    ) {
+      throw new TypeError(
+        'WorldState character knowledge cannot originate from a reader interlude',
+      );
     }
     const references = [
       ...character.memoryEventIds,
@@ -426,6 +448,7 @@ export function parseWorldState(value: unknown): WorldState {
       'processedCommandIds',
       'activeInteraction',
       'interactionObligations',
+      'campaign',
     ],
     'WorldState',
   );
@@ -442,6 +465,8 @@ export function parseWorldState(value: unknown): WorldState {
   const pause = parsePause(object);
   const activeInteraction = parseActiveInteraction(object.activeInteraction);
   const interactionObligations = parseWorldInteractionObligations(object.interactionObligations);
+  const campaign = parseWorldCampaignState(object.campaign);
+  validateWorldCampaignReferences(campaign, collections.eventLog, new Set(Object.keys(facts)));
   const characterIds = new Set(collections.characters.map((character) => character.characterId));
   validateWorldInteractionReferences(
     collections.eventLog,
@@ -476,5 +501,6 @@ export function parseWorldState(value: unknown): WorldState {
     ),
     activeInteraction,
     interactionObligations,
+    campaign,
   };
 }

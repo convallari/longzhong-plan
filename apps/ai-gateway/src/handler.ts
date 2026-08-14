@@ -1,12 +1,18 @@
 import {
   assertAiSceneArbitrationMatchesRequest,
   assertAiWorldEvolutionResponseMatchesRequest,
+  parseCampaignEvidenceAssessmentRequest,
+  parseCampaignEvidenceAssessmentResponse,
   parseAiSceneArbitrationRequest,
   parseAiSceneArbitrationResponse,
   parseAiWorldEvolutionRequest,
   parseAiWorldEvolutionResponse,
+  parseNarrativeSummaryRequest,
+  parseNarrativeSummaryResponse,
   type AiSceneArbitrationRequest,
   type AiWorldEvolutionRequest,
+  type CampaignEvidenceAssessmentRequest,
+  type NarrativeSummaryRequest,
   type RequestId,
 } from '@longzhong/contracts';
 
@@ -29,6 +35,8 @@ function routeFor(request: Request): GatewayRoute {
   const path = new URL(request.url).pathname;
   if (path === '/v1/ai/world-evolution') return 'world';
   if (path === '/v1/ai/scene-arbitration') return 'arbitration';
+  if (path === '/v1/ai/narrative-summary') return 'summary';
+  if (path === '/v1/ai/campaign-action-evidence') return 'campaign_evidence';
   return 'unknown';
 }
 
@@ -101,6 +109,47 @@ async function worldResult(
   }
 }
 
+async function summaryResult(
+  config: GatewayConfig,
+  request: NarrativeSummaryRequest,
+  signal: AbortSignal,
+): Promise<GatewayHttpResult> {
+  const provider = await callProvider(
+    (providerSignal) => config.provider.summarize(request, providerSignal),
+    signal,
+    config.timeoutMs,
+    config.maxProviderAttempts,
+  );
+  try {
+    return jsonResult(parseNarrativeSummaryResponse(request, provider.value), provider.attempts);
+  } catch {
+    throw new GatewayError(502, 'invalid_provider_response');
+  }
+}
+
+async function campaignEvidenceResult(
+  config: GatewayConfig,
+  request: CampaignEvidenceAssessmentRequest,
+  signal: AbortSignal,
+): Promise<GatewayHttpResult> {
+  const assess = config.provider.assessCampaignActionEvidence;
+  if (assess === undefined) throw new GatewayError(502, 'provider_unavailable');
+  const provider = await callProvider(
+    (providerSignal) => assess.call(config.provider, request, providerSignal),
+    signal,
+    config.timeoutMs,
+    config.maxProviderAttempts,
+  );
+  try {
+    return jsonResult(
+      parseCampaignEvidenceAssessmentResponse(request, provider.value),
+      provider.attempts,
+    );
+  } catch {
+    throw new GatewayError(502, 'invalid_provider_response');
+  }
+}
+
 function completedLog(
   route: Exclude<GatewayRoute, 'unknown'>,
   requestId: RequestId,
@@ -158,12 +207,24 @@ export function createAiGatewayHandler(options: AiGatewayOptions): AiGatewayHand
       const parsed =
         route === 'arbitration'
           ? parseAiSceneArbitrationRequest(body)
-          : parseAiWorldEvolutionRequest(body);
+          : route === 'summary'
+            ? parseNarrativeSummaryRequest(body)
+            : route === 'campaign_evidence'
+              ? parseCampaignEvidenceAssessmentRequest(body)
+              : parseAiWorldEvolutionRequest(body);
       requestId = parsed.requestId;
       const execution = await cache.execute(requestId, requestFingerprint(route, parsed), () =>
         route === 'arbitration'
           ? arbitrationResult(config, parsed as AiSceneArbitrationRequest, request.signal)
-          : worldResult(config, parsed as AiWorldEvolutionRequest, request.signal),
+          : route === 'summary'
+            ? summaryResult(config, parsed as NarrativeSummaryRequest, request.signal)
+            : route === 'campaign_evidence'
+              ? campaignEvidenceResult(
+                  config,
+                  parsed as CampaignEvidenceAssessmentRequest,
+                  request.signal,
+                )
+              : worldResult(config, parsed as AiWorldEvolutionRequest, request.signal),
       );
       safeLog(
         config,

@@ -429,15 +429,6 @@ h2,
   font-weight: 400;
 }
 
-.intent-option,
-.choice-button {
-  border: 1px solid var(--edge-paper-soft);
-  border-left: 5px solid var(--sunny);
-  border-radius: 7px 16px 9px 13px;
-  background: #fff6d6;
-  box-shadow: 3px 4px 0 rgb(180 120 58 / 12%);
-}
-
 .book-tab {
   --tab-paper: #ffd775;
   --tab-paper-light: #ffe7a3;

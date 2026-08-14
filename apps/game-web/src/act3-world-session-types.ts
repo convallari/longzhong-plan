@@ -1,25 +1,36 @@
 import type { SaveSlotId } from '@longzhong/contracts';
-import type { Act3WorldRuntimeView, Act3WorldSaveSlotSummary } from '@longzhong/game-runtime';
+import type {
+  CampaignWorldRuntimeView,
+  CampaignWorldSaveSlotSummary,
+} from '@longzhong/game-runtime';
+import type { CampaignAudioSettings } from './audio';
 
 export type Act3WorldSessionPhase = 'booting' | 'blocked' | 'directory' | 'playing';
 
 export type Act3WorldDirectorySlot =
-  | ({ readonly kind: 'world-v6' } & Act3WorldSaveSlotSummary)
+  | ({ readonly kind: 'world-v7' } & CampaignWorldSaveSlotSummary)
+  | {
+      readonly kind: 'old-world';
+      readonly slotId: SaveSlotId;
+    }
   | {
       readonly kind: 'legacy';
       readonly slotId: SaveSlotId;
     };
 
+export type Act3WorldDeleteTarget = Pick<Act3WorldDirectorySlot, 'kind' | 'slotId'>;
+
 export interface Act3WorldSessionSnapshot {
   readonly phase: Act3WorldSessionPhase;
   readonly slots: readonly Act3WorldDirectorySlot[];
-  readonly view: Act3WorldRuntimeView | null;
+  readonly view: CampaignWorldRuntimeView | null;
   readonly busy: boolean;
   readonly busyStage: 'arbitrating' | 'reacting' | 'advancing' | null;
   /** Beats at and after fromIndex stay concealed until their own presentation pause elapses. */
   readonly concealedBeats: { readonly eventId: string; readonly fromIndex: number } | null;
   readonly message: string | null;
   readonly aiMode: 'live' | 'disabled';
+  readonly audioSettings: CampaignAudioSettings;
 }
 
 export const INITIAL_ACT3_WORLD_SESSION_SNAPSHOT: Act3WorldSessionSnapshot = {
@@ -31,4 +42,5 @@ export const INITIAL_ACT3_WORLD_SESSION_SNAPSHOT: Act3WorldSessionSnapshot = {
   concealedBeats: null,
   message: null,
   aiMode: 'disabled',
+  audioSettings: { enabled: true, effectsVolume: 0.7, muted: false },
 };

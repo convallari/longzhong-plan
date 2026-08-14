@@ -2,6 +2,11 @@ import type { SaveEnvelope } from './save';
 import type { AiWorldEvolutionRequest, AiWorldEvolutionResponse } from './ai-world';
 import type { AiSceneArbitrationRequest, AiSceneArbitrationResponse } from './ai-scene-arbitration';
 import type { SaveSlotId } from './ids';
+import type { NarrativeSummaryRequest, NarrativeSummaryResponse } from './narrative-summary';
+import type {
+  CampaignEvidenceAssessmentRequest,
+  CampaignEvidenceAssessmentResponse,
+} from './campaign-evidence-assessment';
 
 export interface Clock {
   nowMs(): number;
@@ -20,6 +25,22 @@ export interface WorldAiPort {
     request: AiWorldEvolutionRequest,
     signal?: AbortSignal,
   ): Promise<AiWorldEvolutionResponse>;
+}
+
+/** Supplier-neutral prose port. The response cannot mutate game state. */
+export interface NarrativeSummaryPort {
+  summarize(
+    request: NarrativeSummaryRequest,
+    signal?: AbortSignal,
+  ): Promise<NarrativeSummaryResponse>;
+}
+
+/** Supplier-neutral qualitative assessment. Numerical and historical effects remain local. */
+export interface CampaignActionEvidencePort {
+  assess(
+    request: CampaignEvidenceAssessmentRequest,
+    signal?: AbortSignal,
+  ): Promise<CampaignEvidenceAssessmentResponse>;
 }
 
 export interface SavePort {

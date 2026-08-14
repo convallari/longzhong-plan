@@ -1,0 +1,214 @@
+import { SIX_ACT_CAMPAIGN_DEFINITIONS } from '@longzhong/chapter-content';
+import type { WorldEvent, WorldState } from '@longzhong/contracts';
+import {
+  createAct3WorldInitialState,
+  replayAct3PresentationTimeline,
+} from '@longzhong/game-domain';
+
+import { dutyLabel, objectiveLabel } from './act3-scene-objectives';
+import {
+  projectAct3Metrics,
+  projectAct3Relationships as projectRelationships,
+} from './act3-projection-support';
+import type { Act3WorldRuntimeView, Act3WorldScenePresentation } from './world-types';
+
+const CHARACTER_NAMES: Readonly<Record<string, string>> = {
+  'liu-bei': '刘备',
+  'guan-yu': '关羽',
+  'zhang-fei': '张飞',
+  'zhuge-jun': '诸葛均',
+  'cui-zhouping': '崔州平',
+  'shi-guangyuan': '石广元',
+  'meng-gongwei': '孟公威',
+  'huang-chengyan': '黄承彦',
+  'longzhong-farmer': '隆中农人',
+  'cottage-boy': '草庐童子',
+};
+
+const DUTY_NAMES: Readonly<Record<string, string>> = {
+  'duty.act3.retinue-preparation': '随行准备与亲卫照应',
+};
+
+const ATTRACTOR_TITLES: Readonly<Record<string, string>> = {
+  'attractor.act3.first-visit-absence': '一顾不遇',
+  'attractor.act3.second-visit-absence': '二顾不遇',
+  'attractor.act3.liu-bei-letter': '刘备亲笔留书，由诸葛均接收',
+  'attractor.act3.decide-third-visit': '刘备决定择日第三顾',
+};
+
+function actorName(actorId: string): string {
+  if (actorId === 'player') return '我';
+  if (actorId === 'environment') return '现场';
+  return CHARACTER_NAMES[actorId] ?? '在场人物';
+}
+
+function beatPresentation(actorId: string, kind: WorldEvent['beats'][number]['kind']) {
+  if (kind === 'player_input') return { lineKind: 'thought' as const, speakerName: '我' };
+  if (kind === 'dialogue')
+    return { lineKind: 'dialogue' as const, speakerName: actorName(actorId) };
+  if (kind === 'ambient_voice') return { lineKind: 'ambient_voice' as const, speakerName: null };
+  if (kind === 'system') return { lineKind: 'system' as const, speakerName: null };
+  return { lineKind: 'narration' as const, speakerName: null };
+}
+
+function progressLabel(state: WorldState): string {
+  const firstComplete = state.attractors[0]?.status === 'satisfied';
+  const secondComplete = state.attractors[1]?.status === 'satisfied';
+  if (secondComplete) return '二顾 · 归途';
+  if (firstComplete) {
+    if (state.facts['fact.act3.second-visit-arrived'] === true) return '二顾 · 隆中';
+    if (state.facts['fact.act3.returned-after-first-visit'] === true) return '两顾之间 · 归途';
+    return '一顾 · 未遇';
+  }
+  return state.playerState.locationId === 'location.act3.xinye-residence'
+    ? '一顾 · 准备'
+    : '一顾 · 隆中';
+}
+
+function scenePresentation(
+  state: WorldState,
+  location: WorldState['locations'][number],
+): Act3WorldScenePresentation {
+  const presentCharacterNames = state.characterStates
+    .filter((character) => character.present && character.locationId === location.locationId)
+    .map((character) => actorName(character.characterId));
+  const dutyId = state.playerState.dutyIds[0];
+  return {
+    chapterLabel: '第三幕 · 两顾空山',
+    title: location.label,
+    progressLabel: progressLabel(state),
+    observation: location.description,
+    presentCharacterNames,
+    objectiveLabel: objectiveLabel(state),
+    dutyLabel: dutyId === undefined ? null : dutyLabel(state),
+    folio: { left: 2, right: 3 },
+    interaction: {
+      label: '直接介入',
+      prompt: '直接写下想说的话或准备采取的行动。原话会立即进入现场，人物与后续事件会接着它回应。',
+      placeholder: '直接说一句话、问一个问题，或写下此刻准备采取的行动。',
+      maxLength: 1_000,
+      submitLabel: '介入现场',
+      continueLabel: '继续剧情',
+      continueSummary: '暂不发言，让眼前人物处理下一件事。',
+    },
+  };
+}
+
+function eventKind(event: WorldEvent): Act3WorldRuntimeView['events'][number]['kind'] {
+  if (event.actorId === 'player') return 'player';
+  if (event.kind === 'environment') return 'environment';
+  if (event.kind === 'history_anchor' || event.kind === 'history_bridge') return 'history';
+  return 'character';
+}
+
+function projectWorldEvents(
+  state: WorldState,
+  timeline: readonly WorldState[],
+): Act3WorldRuntimeView['events'] {
+  return state.eventLog.map((event, index) => {
+    const eventState = timeline[index];
+    const prior =
+      index === 0 ? createAct3WorldInitialState(state.contentVersion) : timeline[index - 1];
+    if (eventState === undefined || prior === undefined)
+      throw new Error('World event presentation state is missing');
+    const primary = event.destinationLocationId !== null ? prior : eventState;
+    const eventLocation = eventState.locations.find(
+      (item) => item.locationId === eventState.playerState.locationId,
+    );
+    const primaryLocation = primary.locations.find(
+      (item) => item.locationId === primary.playerState.locationId,
+    );
+    if (eventLocation === undefined || primaryLocation === undefined)
+      throw new Error('World event location cannot be projected');
+    const primaryKey = `${primary.sceneId}:${primary.playerState.locationId}`;
+    const actionKey = `${eventState.sceneId}:${eventState.playerState.locationId}`;
+    const primaryView = scenePresentation(primary, primaryLocation);
+    const actionView = scenePresentation(eventState, eventLocation);
+    return {
+      eventId: event.eventId,
+      revision: event.revision,
+      actorId: event.actorId,
+      actorName: actorName(event.actorId),
+      kind: eventKind(event),
+      visibility: event.visibility,
+      beats: event.beats.map((beat, beatIndex) => ({
+        beatIndex,
+        kind: beat.kind,
+        phase: beat.phase,
+        ...beatPresentation(event.actorId, beat.kind),
+        ...(beat.kind === 'ambient_voice' ? { speakerName: beat.sourceLabel } : {}),
+        text: beat.text,
+        sceneBoundaryKey: beat.phase === 'action_result' ? actionKey : primaryKey,
+        scenePresentation: beat.phase === 'action_result' ? actionView : primaryView,
+      })),
+      sceneBoundaryKey: primaryKey,
+      scenePresentation: primaryView,
+      destinationSceneBoundaryKey: actionKey,
+      destinationScenePresentation: actionView,
+    };
+  });
+}
+
+export function projectAct3WorldView(state: WorldState): Act3WorldRuntimeView {
+  const location = state.locations.find((item) => item.locationId === state.playerState.locationId);
+  if (location === undefined) throw new Error('World player location cannot be projected');
+  const act = SIX_ACT_CAMPAIGN_DEFINITIONS.find((item) => item.actId === state.actId);
+  if (act === undefined) throw new Error('World campaign act definition is missing');
+  const sceneIndex = Math.max(
+    0,
+    act.opportunities.findIndex((opportunity) => opportunity.sceneId === state.sceneId),
+  );
+  const activeOpportunity = act.opportunities[sceneIndex] ?? null;
+  return {
+    contentVersion: state.contentVersion,
+    sceneId: state.sceneId,
+    revision: state.revision,
+    paused: state.paused,
+    pauseReason: state.pauseReason,
+    interactionStage: state.activeInteraction?.stage ?? null,
+    location: {
+      locationId: location.locationId,
+      label: location.label,
+      description: location.description,
+    },
+    events: projectWorldEvents(state, replayAct3PresentationTimeline(state)),
+    relationships: projectRelationships(state, actorName),
+    historyEntries: state.attractors
+      .filter((item) => item.status === 'satisfied')
+      .map((item) => ({
+        attractorId: item.attractorId,
+        title: ATTRACTOR_TITLES[item.attractorId] ?? '现场节点',
+      })),
+    duties: state.playerState.dutyIds.map((dutyId) => ({
+      dutyId,
+      label: DUTY_NAMES[dutyId] ?? '随行亲卫职责',
+    })),
+    scenePresentation: scenePresentation(state, location),
+    act: {
+      actId: act.actId,
+      label: act.label,
+      title: act.title,
+      ordinal: act.ordinal,
+      total: SIX_ACT_CAMPAIGN_DEFINITIONS.length,
+      sceneIndex,
+      sceneTotal: act.opportunities.length,
+    },
+    media: null,
+    ...projectAct3Metrics(state),
+    action: {
+      phase: state.activeInteraction === null ? 'awaiting_player' : 'awaiting_ai',
+      opportunityId: activeOpportunity?.opportunityId ?? null,
+      objective: activeOpportunity?.objective ?? objectiveLabel(state),
+      dutyBoundary: activeOpportunity?.dutyBoundary ?? '遵守随行亲卫职责。',
+      latestFeedback: null,
+      canContinue: !state.paused && state.activeInteraction === null,
+      canSettle: state.facts['fact.act3.third-visit-decided'] === true,
+      pendingEvidenceInteractionId: null,
+    },
+    recap: null,
+    actRecaps: [],
+    biography: state.campaign.biography,
+    campaignStatus: state.campaign.completionStatus,
+    completed: state.facts['fact.act3.third-visit-decided'] === true,
+  };
+}

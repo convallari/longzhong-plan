@@ -12,8 +12,10 @@ describe('Act3 world legacy presentation upgrade', () => {
   it('upgrades legacy story-advance utterances to uncredited narration without rewriting text', () => {
     const baseline = createAct3WorldInitialState('world-live-ai-004');
     const publicText = '次日清晨，刘备带着关羽、张飞出发。刘备勒住马道：“前面便是卧龙岗了。”';
+    const legacyBaseline = structuredClone(baseline) as unknown as Record<string, unknown>;
+    delete legacyBaseline.campaign;
     const legacy = migrateWorldStateV5({
-      ...baseline,
+      ...legacyBaseline,
       schemaVersion: 5,
       revision: 1,
       contentVersion: 'world-live-ai-004',

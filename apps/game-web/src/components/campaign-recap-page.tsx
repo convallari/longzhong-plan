@@ -1,0 +1,199 @@
+import { useEffect, useRef } from 'react';
+import type { CampaignWorldRuntimeView } from '@longzhong/game-runtime';
+
+import { BookFrame } from './book-frame';
+
+interface CampaignRecapPageProps {
+  readonly view: CampaignWorldRuntimeView;
+  readonly busy: boolean;
+  readonly message: string | null;
+  readonly onRetryRecap: () => void;
+  readonly onNextAct: () => void;
+  readonly onGenerateBiography: () => void;
+}
+
+function RecapText({ view }: { readonly view: CampaignWorldRuntimeView }) {
+  const recap = view.recap;
+  if (recap === null) return null;
+  if (recap.status === 'ready' && recap.text !== null)
+    return <p className="recap-prose">{recap.text}</p>;
+  return (
+    <div className="recap-fallback">
+      <p>幕记尚未成文，已确认的事实和结算已经安全保存。</p>
+      <ul>
+        {recap.facts.map((fact) => (
+          <li key={fact.sourceId}>{fact.text}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function MetricLedger({ view }: { readonly view: CampaignWorldRuntimeView }) {
+  const actEvidence = view.recentMetricEvidence.filter((item) => item.actId === view.act.actId);
+  return (
+    <section className="recap-metrics" aria-label="四项指标结算">
+      {view.metrics.map((metric) => (
+        <article key={metric.metricId}>
+          <span>{metric.label}</span>
+          <strong>
+            {actEvidence.find((item) => item.metricId === metric.metricId)?.priorValue ??
+              metric.value}
+            <span aria-hidden="true"> → </span>
+            {metric.value}
+          </strong>
+        </article>
+      ))}
+    </section>
+  );
+}
+
+function BiographyPanel({
+  view,
+  busy,
+  onGenerate,
+}: {
+  readonly view: CampaignWorldRuntimeView;
+  readonly busy: boolean;
+  readonly onGenerate: () => void;
+}) {
+  if (view.biography.status === 'ready' && view.biography.text !== null) {
+    return (
+      <section className="biography-sheet">
+        <p className="eyebrow">六幕史页</p>
+        <h2>《无名亲卫小传》</h2>
+        {view.biography.text.split(/\n+/u).map((paragraph, index) => (
+          <p key={`${index}.${paragraph.slice(0, 12)}`}>{paragraph}</p>
+        ))}
+      </section>
+    );
+  }
+  return (
+    <section className="biography-pending">
+      <h2>传记待写</h2>
+      <p>六幕史实已结算。系统会先补齐尚未成文的幕记，再据已保存事实写成小传。</p>
+      <button className="primary-button" type="button" disabled={busy} onClick={onGenerate}>
+        {busy ? '正在核对六幕史页…' : '生成《无名亲卫小传》'}
+      </button>
+    </section>
+  );
+}
+
+function RecapLeftPage({
+  view,
+  finalAct,
+}: {
+  readonly view: CampaignWorldRuntimeView;
+  readonly finalAct: boolean;
+}) {
+  const dutyResult = view.recap?.facts.find((fact) => fact.category === 'duty_result');
+  const cost = view.recap?.facts.find((fact) => fact.category === 'cost');
+  return (
+    <section className="recap-page recap-page--left">
+      <p className="chapter-number">
+        {view.act.label} · {view.act.title}
+      </p>
+      <h1>{finalAct ? '博望战后评定' : '本幕幕记'}</h1>
+      {finalAct && view.media?.kind === 'image' && (
+        <figure className="media-slot recap-victory-art">
+          <img
+            src={view.media.src}
+            alt={view.media.alt}
+            style={{ objectPosition: view.media.objectPosition }}
+          />
+          <figcaption>{view.media.caption}</figcaption>
+        </figure>
+      )}
+      <RecapText view={view} />
+      <section className="recap-settlement" aria-label="职责与代价结算">
+        <article>
+          <span>职责结果</span>
+          <strong>{dutyResult?.text ?? '职责结果已按本幕证据冻结。'}</strong>
+        </article>
+        <article>
+          <span>实际代价</span>
+          <strong>{cost?.text ?? '实际代价已按本幕证据冻结。'}</strong>
+        </article>
+      </section>
+      <MetricLedger view={view} />
+      <ul className="metric-evidence-list">
+        {view.recentMetricEvidence.slice(-6).map((item) => (
+          <li key={item.evidenceId}>
+            <strong>
+              {item.metricLabel} {item.delta > 0 ? '+' : ''}
+              {item.delta}
+            </strong>
+            <span>
+              {item.reason}（现为 {item.resultingValue}）
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function CampaignRecapPage(props: CampaignRecapPageProps) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, [props.view.act.actId, props.view.biography.status]);
+  const finalAct = props.view.act.ordinal === props.view.act.total;
+  const recapFailed = props.view.recap?.status === 'failed';
+  const rightPage = finalAct ? (
+    <>
+      <section className="six-act-review">
+        <p className="eyebrow">六幕回顾</p>
+        {props.view.actRecaps.map((recap, index) => (
+          <article key={recap.actId}>
+            <strong>第{index + 1}幕</strong>
+            <p>{recap.text ?? recap.facts.map((fact) => fact.text).join('；')}</p>
+          </article>
+        ))}
+      </section>
+      <BiographyPanel view={props.view} busy={props.busy} onGenerate={props.onGenerateBiography} />
+    </>
+  ) : (
+    <>
+      <p className="eyebrow">职责已经兑现</p>
+      <h2>历史向前，人物记得过程</h2>
+      <p>原有疏漏和已经发生的代价不会被补救抹去；下一幕会带着这些事实继续。</p>
+      <div className="recap-actions">
+        {recapFailed && (
+          <button
+            className="secondary-button"
+            type="button"
+            disabled={props.busy}
+            onClick={props.onRetryRecap}
+          >
+            重试幕记成文
+          </button>
+        )}
+        <button
+          className="primary-button"
+          type="button"
+          disabled={props.busy}
+          onClick={props.onNextAct}
+        >
+          {props.busy ? '正在翻到下一幕…' : '进入下一幕'}
+        </button>
+      </div>
+    </>
+  );
+  return (
+    <BookFrame label={`${props.view.act.label}幕记`} className="recap-spread">
+      <h1 className="sr-only" ref={headingRef} tabIndex={-1}>
+        {finalAct ? '博望战后评定与无名亲卫小传' : `${props.view.act.label}幕记`}
+      </h1>
+      <RecapLeftPage view={props.view} finalAct={finalAct} />
+      <section className="recap-page recap-page--right">
+        {rightPage}
+        {props.message !== null && (
+          <p className="status-message status-message--error" role="alert">
+            {props.message}
+          </p>
+        )}
+      </section>
+    </BookFrame>
+  );
+}

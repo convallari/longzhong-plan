@@ -6,7 +6,28 @@ import {
   SIX_ACT_HISTORY_ATTRACTORS,
 } from '../../packages/chapter-content/src/index';
 
+const HARD_ATTRACTOR_IDS = [
+  'attractor.act2.xushu-leaves',
+  'attractor.act4.kongming-serves',
+  'attractor.act6.bowang-victory',
+] as const;
+
+function expectThreeHardAttractors(): void {
+  expect(
+    SIX_ACT_HISTORY_ATTRACTORS.filter((attractor) => attractor.strength === 'hard').map(
+      (attractor) => attractor.attractorId,
+    ),
+  ).toEqual(HARD_ATTRACTOR_IDS);
+  expect(
+    SIX_ACT_HISTORY_ATTRACTORS.filter((attractor) => attractor.strength !== 'hard').every(
+      (attractor) => attractor.strength === 'elastic',
+    ),
+  ).toBe(true);
+}
+
 describe('six-act history attractors', () => {
+  it('reserves hard history strength for the three campaign outcomes', expectThreeHardAttractors);
+
   it('freezes the six-act skeleton without scripting blank-space dialogue', () => {
     expect(new Set(SIX_ACT_HISTORY_ATTRACTORS.map((item) => item.actId))).toEqual(
       new Set([

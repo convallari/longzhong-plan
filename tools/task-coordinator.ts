@@ -280,20 +280,30 @@ async function commandStatus(context: GitContext, options: Map<string, string | 
   }
 }
 
-function changedFiles(context: GitContext): string[] {
-  const output = execFileSync(
-    'git',
-    ['-c', 'core.quotepath=false', 'status', '--porcelain=v1', '--untracked-files=all'],
-    { cwd: context.currentRoot, encoding: 'utf8' },
-  ).trimEnd();
-  if (!output) {
-    return [];
+export function parsePorcelainStatus(output: string): string[] {
+  if (!output) return [];
+  const entries = output.split('\0');
+  const files: string[] = [];
+  for (let index = 0; index < entries.length; index += 1) {
+    const entry = entries[index];
+    if (!entry) continue;
+    const status = entry.slice(0, 2);
+    files.push(normalizeScope(entry.slice(3)));
+    if (status.includes('R') || status.includes('C')) {
+      const source = entries[index + 1];
+      if (source) files.push(normalizeScope(source));
+      index += 1;
+    }
   }
-  return output.split(/\r?\n/).map((line) => {
-    const value = line.slice(3);
-    const renameTarget = value.includes(' -> ') ? value.split(' -> ').at(-1) : value;
-    return normalizeScope(renameTarget ?? value);
+  return files;
+}
+
+function changedFiles(context: GitContext): string[] {
+  const output = execFileSync('git', ['status', '--porcelain=v1', '-z', '--untracked-files=all'], {
+    cwd: context.currentRoot,
+    encoding: 'utf8',
   });
+  return parsePorcelainStatus(output);
 }
 
 async function commandAudit(context: GitContext, options: Map<string, string | boolean>) {

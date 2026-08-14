@@ -8,6 +8,7 @@ import {
   type AiSceneArbitrationResponse,
   type AiWorldEvolutionRequest,
   type AiWorldEvolutionResponse,
+  type SaveSlotId,
   type WorldAiPort,
 } from '../../packages/contracts/src/index';
 import { MemoryWorldSavePort, createAct3WorldRuntime } from '../../packages/game-runtime/src/index';
@@ -177,7 +178,50 @@ class DeferredWorldAi implements WorldAiPort {
   }
 }
 
+class CoexistingWorldSavePort extends MemoryWorldSavePort {
+  readonly incompatible = new Set<SaveSlotId>();
+
+  listIncompatibleSlots(): Promise<readonly SaveSlotId[]> {
+    return Promise.resolve([...this.incompatible]);
+  }
+
+  deleteIncompatible(slotId: SaveSlotId): Promise<void> {
+    this.incompatible.delete(slotId);
+    return Promise.resolve();
+  }
+}
+
 describe('Act3WorldSessionModel', () => {
+  it('routes current and incompatible duplicate slot IDs to isolated deletion paths', async () => {
+    const worldSavePort = new CoexistingWorldSavePort();
+    const slotId = stableId.saveSlot('slot.world.shared-delete-id');
+    const runtime = createAct3WorldRuntime({
+      savePort: worldSavePort,
+      clock: { nowMs: () => 100 },
+    });
+    await runtime.startNew(slotId);
+    worldSavePort.incompatible.add(slotId);
+    const { session } = testSession(new AcceptingWorldAi(), true, worldSavePort);
+    await session.boot();
+
+    expect(
+      session
+        .getSnapshot()
+        .slots.map(({ kind }) => kind)
+        .sort(),
+    ).toEqual(['old-world', 'world-v7']);
+    expect(await session.deleteSlot({ kind: 'old-world', slotId })).toBe(true);
+    expect(await worldSavePort.read(slotId)).not.toBeNull();
+    expect(worldSavePort.incompatible.has(slotId)).toBe(false);
+
+    worldSavePort.incompatible.add(slotId);
+    expect(await session.deleteSlot({ kind: 'world-v7', slotId })).toBe(true);
+    expect(await worldSavePort.read(slotId)).toBeNull();
+    expect(worldSavePort.incompatible.has(slotId)).toBe(true);
+  });
+});
+
+describe('Act3WorldSessionModel world play', () => {
   it('does not create or load a third-act world without a real AI gateway', async () => {
     const { session, worldSavePort } = testSession(new AcceptingWorldAi(), false);
     await session.boot();

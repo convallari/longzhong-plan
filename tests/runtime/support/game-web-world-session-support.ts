@@ -1,13 +1,18 @@
 ﻿import { createGameWebConfig } from '../../../apps/game-web/src/config';
-import { Act3WorldController } from '../../../apps/game-web/src/controller';
+import { Act3WorldController } from '../../../apps/game-web/src/act3-world-controller';
 import type { LocalStorageLegacySavePort } from '../../../apps/game-web/src/storage/local-storage-legacy-save-port';
 import { Act3WorldSessionModel } from '../../../apps/game-web/src/use-act3-world-session';
+import {
+  BrowserCampaignAudioPort,
+  CampaignAudioSettingsStore,
+} from '../../../apps/game-web/src/audio';
 import {
   AI_SCENE_ARBITRATION_CONTRACT_VERSION,
   AI_WORLD_EVOLUTION_CONTRACT_VERSION,
   stableId,
   type AiSceneArbitrationRequest,
   type AiSceneArbitrationResponse,
+  type AiWorldAllowedAction,
   type AiWorldEvolutionRequest,
   type AiWorldEvolutionResponse,
   type WorldAiPort,
@@ -29,6 +34,81 @@ function testWindow(): Window {
     setInterval: globalThis.setInterval,
     clearInterval: globalThis.clearInterval,
   } as unknown as Window;
+}
+
+function acceptingResponse(
+  request: AiWorldEvolutionRequest,
+  action: AiWorldAllowedAction,
+): AiWorldEvolutionResponse {
+  const establishedCharacterIds = action.establishCharacterIds ?? [];
+  const responseRequiredFromCharacterIds = action.requiredFollowupCharacterIds ?? [];
+  const destination = action.allowedLocationIds[0] ?? null;
+  const progressionLabel = ['草庐外', '归途'].find((label) => action.description.includes(label));
+  const progressionText =
+    progressionLabel === '草庐外'
+      ? '人物略过寻常路程，已经抵达草庐外。'
+      : progressionLabel === '归途'
+        ? '人物离开草庐，已经踏上归途。'
+        : null;
+  return {
+    contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+    requestId: request.requestId,
+    basedOnRevision: request.worldRevision,
+    actionTag: action.actionTag,
+    beats: [
+      action.presentation === 'dialogue'
+        ? {
+            kind: 'dialogue',
+            phase: 'current_scene',
+            speakerId: request.actor.characterId,
+            addressedCharacterIds: responseRequiredFromCharacterIds,
+            text:
+              request.playerInput === undefined
+                ? (progressionText ?? '我会继续处理眼前现场。')
+                : `我听见了：${request.playerInput}`,
+          }
+        : {
+            kind: 'stage_direction',
+            phase: destination === null ? 'current_scene' : 'action_result',
+            text:
+              request.playerInput === undefined
+                ? destination === null
+                  ? (progressionText ?? '人物继续观察眼前现场。')
+                  : `人物带队前往${DESTINATION_TEXT[destination] ?? destination}。`
+                : `人物听见了亲卫的表达。`,
+          },
+      {
+        kind: 'stage_direction',
+        phase: destination === null ? 'current_scene' : 'action_result',
+        text:
+          destination === null
+            ? '人物只依据自己知道的事作出可观察回应。'
+            : '这次行动在抵达后形成了可见结果。',
+      },
+    ],
+    establishedCharacterIds,
+    responseRequiredFromCharacterIds,
+    interactionObligationKind: action.interactionObligationKind ?? null,
+    interactionObligationResolution:
+      request.interaction?.obligationId === null || request.interaction?.obligationId === undefined
+        ? null
+        : 'answered',
+    timeAdvanceMs: 2_000,
+    evidence:
+      request.playerInput === undefined
+        ? []
+        : [{ kind: 'considered_expression', summary: '玩家主动表达了当前判断' }],
+    beliefUpdates: [],
+    knowledgeUpdates: [],
+    intentionUpdates: [],
+    commitmentUpdates: [],
+    matterUpdates: [],
+    relationshipAttitudeUpdate: null,
+    emotionalState: request.actor.emotionalState,
+    destinationLocationId: destination,
+    completedActionTag: action.completion === 'required' ? action.actionTag : null,
+    nextDecisionInMs: 45_000,
+  };
 }
 
 export class AcceptingWorldAi implements WorldAiPort {
@@ -61,67 +141,7 @@ export class AcceptingWorldAi implements WorldAiPort {
         ? request.allowedActions.find((candidate) => candidate.kind === 'move')
         : undefined) ??
       request.allowedActions[0]!;
-    const destination = action.allowedLocationIds[0] ?? null;
-    const progressionLabel = ['草庐外', '归途'].find((label) => action.description.includes(label));
-    const progressionText =
-      progressionLabel === '草庐外'
-        ? '人物略过寻常路程，已经抵达草庐外。'
-        : progressionLabel === '归途'
-          ? '人物离开草庐，已经踏上归途。'
-          : null;
-    return Promise.resolve({
-      contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
-      requestId: request.requestId,
-      basedOnRevision: request.worldRevision,
-      actionTag: action.actionTag,
-      beats: [
-        action.presentation === 'dialogue'
-          ? {
-              kind: 'dialogue' as const,
-              phase: 'current_scene' as const,
-              speakerId: request.actor.characterId,
-              addressedCharacterIds: [],
-              text:
-                request.playerInput === undefined
-                  ? (progressionText ?? '我会继续处理眼前现场。')
-                  : `我听见了：${request.playerInput}`,
-            }
-          : {
-              kind: 'stage_direction' as const,
-              phase: destination === null ? ('current_scene' as const) : ('action_result' as const),
-              text:
-                request.playerInput === undefined
-                  ? destination === null
-                    ? (progressionText ?? '人物继续观察眼前现场。')
-                    : `人物带队前往${DESTINATION_TEXT[destination] ?? destination}。`
-                  : `人物听见了亲卫的表达。`,
-            },
-        {
-          kind: 'stage_direction',
-          phase: destination === null ? 'current_scene' : 'action_result',
-          text:
-            destination === null
-              ? '人物只依据自己知道的事作出可观察回应。'
-              : '这次行动在抵达后形成了可见结果。',
-        },
-      ],
-      responseRequiredFromCharacterIds: [],
-      timeAdvanceMs: 2_000,
-      evidence:
-        request.playerInput === undefined
-          ? []
-          : [{ kind: 'considered_expression', summary: '玩家主动表达了当前判断' }],
-      beliefUpdates: [],
-      knowledgeUpdates: [],
-      intentionUpdates: [],
-      commitmentUpdates: [],
-      matterUpdates: [],
-      relationshipAttitudeUpdate: null,
-      emotionalState: request.actor.emotionalState,
-      destinationLocationId: destination,
-      completedActionTag: action.completion === 'required' ? action.actionTag : null,
-      nextDecisionInMs: 45_000,
-    });
+    return Promise.resolve(acceptingResponse(request, action));
   }
 }
 
@@ -132,6 +152,24 @@ export function testSession(
 ) {
   let commandSequence = 0;
   let requestSequence = 0;
+  const audioStorage = new Map<string, string>();
+  const audioSettingsStore = new CampaignAudioSettingsStore({
+    getItem: (key) => audioStorage.get(key) ?? null,
+    setItem: (key, value) => {
+      audioStorage.set(key, value);
+    },
+  });
+  const audioPort = new BrowserCampaignAudioPort({
+    settings: () => audioSettingsStore.read(),
+    resumeAudio: async () => undefined,
+    createElement: () => ({
+      volume: 0,
+      loop: false,
+      currentTime: 0,
+      play: async () => undefined,
+      pause: () => undefined,
+    }),
+  });
   const resources = {
     config: createGameWebConfig('preview', liveAi ? 'https://gateway.example.invalid' : null),
     worldController: new Act3WorldController(
@@ -145,6 +183,13 @@ export function testSession(
       listSlots: async () => [],
       delete: async () => undefined,
     } as unknown as LocalStorageLegacySavePort,
+    narrativeSummaryPort: {
+      summarize: async () => {
+        throw new Error('Narrative summary test double is not configured');
+      },
+    },
+    audioPort,
+    audioSettingsStore,
     close: async () => undefined,
   };
   const session = new Act3WorldSessionModel(

@@ -1,0 +1,316 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  parseWorldState,
+  stableId,
+  type WorldEvent,
+  type WorldState,
+} from '../../packages/contracts/src/index';
+import {
+  buildCampaignEvidenceAssessmentRequest,
+  commitCampaignEvidenceAssessment,
+  createCampaignWorldInitialState,
+} from '../../packages/game-domain/src/index';
+
+function event(
+  revision: number,
+  input: Pick<
+    WorldEvent,
+    'eventId' | 'kind' | 'visibility' | 'actorId' | 'beats' | 'interactionId' | 'turnRole'
+  >,
+): WorldEvent {
+  return {
+    ...input,
+    revision,
+    occurredAtMs: revision * 1_000,
+    audienceCharacterIds:
+      input.kind === 'npc_utterance'
+        ? ['player']
+        : input.actorId === 'player'
+          ? [stableId.character('xu-shu')]
+          : [],
+    actionTag: `world-action.test.${revision}`,
+    destinationLocationId: null,
+    establishedCharacterIds: [],
+    rootEventId:
+      input.actorId === 'player' ? input.eventId : stableId.domainEvent('event.test.player'),
+  };
+}
+
+function completedInteraction(
+  state: WorldState = createCampaignWorldInitialState(),
+  interactionId = 'interaction.test.one',
+): WorldState {
+  const suffix = interactionId === 'interaction.test.one' ? '' : '.repair';
+  const offset = state.revision;
+  const prior = event(offset + 1, {
+    eventId: stableId.domainEvent('event.test.prior'),
+    kind: 'environment',
+    visibility: 'character_experience',
+    actorId: 'environment',
+    beats: [{ kind: 'stage_direction', phase: 'current_scene', text: '尘烟掠过阵前。' }],
+    interactionId: null,
+    turnRole: 'autonomous',
+  });
+  const player = event(offset + 2, {
+    eventId: `event.test.player${suffix}` as WorldEvent['eventId'],
+    kind: 'player_utterance',
+    visibility: 'character_experience',
+    actorId: 'player',
+    beats: [{ kind: 'player_input', phase: 'current_scene', text: '我先核验旗号与退路。' }],
+    interactionId,
+    turnRole: 'player_input',
+  });
+  const reply = event(offset + 3, {
+    eventId: `event.test.reply${suffix}` as WorldEvent['eventId'],
+    kind: 'npc_utterance',
+    visibility: 'character_experience',
+    actorId: stableId.character('xu-shu'),
+    beats: [
+      {
+        kind: 'dialogue',
+        phase: 'action_result',
+        speakerId: stableId.character('xu-shu'),
+        addressedCharacterIds: ['player'],
+        text: '先据实核验，再来回报。',
+      },
+    ],
+    interactionId,
+    turnRole: 'primary_response',
+  });
+  const readerOnly = event(offset + 4, {
+    eventId: `event.test.reader${suffix}` as WorldEvent['eventId'],
+    kind: 'history_bridge',
+    visibility: 'reader_interlude',
+    actorId: 'environment',
+    beats: [{ kind: 'stage_direction', phase: 'current_scene', text: '读者可见的幕后调动。' }],
+    interactionId,
+    turnRole: 'autonomous',
+  });
+  return parseWorldState({
+    ...state,
+    revision: offset + 4,
+    eventLog: [...state.eventLog, ...(offset === 0 ? [prior] : []), player, reply, readerOnly],
+    activeInteraction: null,
+  });
+}
+
+function response(
+  request: ReturnType<typeof buildCampaignEvidenceAssessmentRequest>,
+  claim: Record<string, unknown> | null,
+) {
+  return {
+    contractVersion: 1,
+    requestId: request.requestId,
+    basedOnRevision: request.worldRevision,
+    interactionId: request.interactionId,
+    claims: claim === null ? [] : [claim],
+    noClaimReason: claim === null ? '现场回应不足以形成可验证的职责证据。' : null,
+  };
+}
+
+describe('campaign evidence request', () => {
+  it('builds a canonical request only from a completed visible interaction', () => {
+    const state = completedInteraction();
+    const request = buildCampaignEvidenceAssessmentRequest(
+      state,
+      'request.evidence.one',
+      'interaction.test.one',
+    );
+
+    expect(request.subjectEventIds).toEqual(['event.test.player', 'event.test.reply']);
+    expect(request.visibleSourceEventIds).toContain('event.test.prior');
+    expect(request.visibleSourceEventIds).not.toContain('event.test.reader');
+    expect(request.visibleSources.map((source) => source.eventId)).toEqual(
+      request.visibleSourceEventIds,
+    );
+    expect(request.visibleSources).toContainEqual({
+      eventId: 'event.test.player',
+      actorId: 'player',
+      text: '我先核验旗号与退路。',
+    });
+    expect(request.visibleSources.map((source) => source.text).join('\n')).not.toContain(
+      '幕后调动',
+    );
+    expect(request).toMatchObject({
+      actId: 'act1.xinye-trial',
+      sceneId: 'scene.act1.verify-formation',
+      objective: '在阵门、旗号与退路之间确定核验次序。',
+    });
+
+    const incomplete = parseWorldState({
+      ...state,
+      activeInteraction: {
+        interactionId: 'interaction.test.one',
+        triggerEventId: 'event.test.player',
+        stage: 'awaiting_reactions',
+        plannedTurns: [],
+        completedActorIds: [],
+        sceneActionCommitted: false,
+        playerActionRequested: false,
+      },
+    });
+    expect(() =>
+      buildCampaignEvidenceAssessmentRequest(
+        incomplete,
+        'request.evidence.incomplete',
+        'interaction.test.one',
+      ),
+    ).toThrow(/complete|active/i);
+  });
+});
+
+describe('campaign evidence commit', () => {
+  it('records no-effect once without creating metric or action evidence', () => {
+    const initial = completedInteraction();
+    const request = buildCampaignEvidenceAssessmentRequest(
+      initial,
+      'request.evidence.none',
+      'interaction.test.one',
+    );
+    const payload = response(request, null);
+    const committed = commitCampaignEvidenceAssessment(initial, request, payload);
+    const replayed = commitCampaignEvidenceAssessment(committed, request, payload);
+
+    expect(committed.campaign.actionResolutions).toHaveLength(1);
+    expect(committed.campaign.actionResolutions[0]).toMatchObject({
+      interactionId: 'interaction.test.one',
+      status: 'no_effect',
+      evidenceId: null,
+    });
+    expect(committed.campaign.actionEvidence).toEqual([]);
+    expect(committed.campaign.metricEvidence).toEqual([]);
+    expect(replayed).toEqual(committed);
+  });
+
+  it('maps accepted qualitative evidence without inventing authored content facts', () => {
+    const initial = completedInteraction();
+    const request = buildCampaignEvidenceAssessmentRequest(
+      initial,
+      'request.evidence.observation',
+      'interaction.test.one',
+    );
+    const committed = commitCampaignEvidenceAssessment(
+      initial,
+      request,
+      response(request, {
+        category: 'observation',
+        level: 'reliable',
+        dutyRelevance: 'direct',
+        sourceEventIds: ['event.test.player', 'event.test.reply'],
+        rationale: '玩家先核验旗号与退路，并向徐庶保留了事实边界。',
+        remediationNeeded: false,
+      }),
+    );
+
+    expect(committed.campaign.metrics.intelligence).toBe(55);
+    expect(committed.campaign.metricEvidence[0]).toMatchObject({
+      metricId: 'intelligence',
+      delta: 5,
+    });
+    expect(committed.campaign.actionEvidence[0]).toMatchObject({
+      category: 'observation',
+      level: 'reliable',
+      opportunityId: 'opportunity.act1.verify-approach',
+    });
+    expect(committed.campaign.actionResolutions[0]?.status).toBe('accepted');
+    expect(committed.facts).toEqual(initial.facts);
+  });
+});
+
+describe('campaign evidence remediation and rejection', () => {
+  it('keeps failure evidence when a later remediation restores part of the same metric', () => {
+    const initial = completedInteraction();
+    const failedRequest = buildCampaignEvidenceAssessmentRequest(
+      initial,
+      'request.evidence.failure',
+      'interaction.test.one',
+    );
+    const failed = commitCampaignEvidenceAssessment(
+      initial,
+      failedRequest,
+      response(failedRequest, {
+        category: 'communication',
+        level: 'clear_failure',
+        dutyRelevance: 'overreach',
+        sourceEventIds: ['event.test.player'],
+        rationale: '回报把尚未核实的判断说成定论，越过了当前职责边界。',
+        remediationNeeded: true,
+      }),
+    );
+    const repairedInteraction = completedInteraction(failed, 'interaction.test.repair');
+    const repairRequest = buildCampaignEvidenceAssessmentRequest(
+      repairedInteraction,
+      'request.evidence.repair',
+      'interaction.test.repair',
+      failedRequest.requestId,
+    );
+    const repaired = commitCampaignEvidenceAssessment(
+      repairedInteraction,
+      repairRequest,
+      response(repairRequest, {
+        category: 'remediation',
+        level: 'limited_effective',
+        dutyRelevance: 'direct',
+        sourceEventIds: ['event.test.player.repair', 'event.test.reply.repair'],
+        rationale: '玩家重新说明证据边界，补正了此前失实回报。',
+        remediationNeeded: false,
+      }),
+    );
+
+    expect(repaired.campaign.metrics.coordination).toBe(48);
+    expect(repaired.campaign.actionEvidence.map((item) => item.level)).toEqual([
+      'clear_failure',
+      'limited_effective',
+    ]);
+    expect(repaired.campaign.metricEvidence.map((item) => item.delta)).toEqual([-5, 3]);
+  });
+});
+
+describe('campaign evidence rejection', () => {
+  it('rejects stale requests and reader-only sources without mutating state', () => {
+    const initial = completedInteraction();
+    const request = buildCampaignEvidenceAssessmentRequest(
+      initial,
+      'request.evidence.stale',
+      'interaction.test.one',
+    );
+    const changed = parseWorldState({ ...initial, revision: initial.revision + 1 });
+    expect(() =>
+      commitCampaignEvidenceAssessment(
+        changed,
+        request,
+        response(request, {
+          category: 'observation',
+          level: 'reliable',
+          dutyRelevance: 'direct',
+          sourceEventIds: ['event.test.player', 'event.test.reader'],
+          rationale: '引用了角色不可知的读者过场。',
+          remediationNeeded: false,
+        }),
+      ),
+    ).toThrow(/revision|canonical|visible/i);
+    expect(changed.campaign.metricEvidence).toEqual([]);
+  });
+
+  it('rejects visible event text that no longer matches the canonical world event', () => {
+    const initial = completedInteraction();
+    const request = buildCampaignEvidenceAssessmentRequest(
+      initial,
+      'request.evidence.forged-text',
+      'interaction.test.one',
+    );
+    const forged = {
+      ...request,
+      visibleSources: request.visibleSources.map((source) =>
+        source.eventId === 'event.test.player'
+          ? { ...source, text: '我已经完成全部核验并取得主功。' }
+          : source,
+      ),
+    };
+    expect(() => commitCampaignEvidenceAssessment(initial, forged, response(forged, null))).toThrow(
+      /canonical/i,
+    );
+    expect(initial.campaign.metricEvidence).toEqual([]);
+  });
+});

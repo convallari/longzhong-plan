@@ -74,6 +74,6 @@ V3在C“明朗绘册”结构上增加更鲜明的手绘战记册性格：粗�
 4. `apps/game-web/src/styles/v3-theme.css`：V3手绘战记册主题表现；
 5. `apps/game-web/src/styles/v3-responsive.css`：正式窄窗口单叶规则。
 
-页面直接使用这套样式已经定义的语义类：`book-toolbar`、`scene-heading`、`scene-workbench`、`scene-sidebar`、`scene-line--*`、`intent-composer`、`intent-options`、`page-turner`、`drawer-list`与`drawer-card`。不得为运行时世界页面另造同义类，再用附加CSS模拟原组件；不得添加`world-*`桥接选择器、按幕覆盖文件或运行时内联尺寸来修补差异。
+页面直接使用这套样式已经定义的语义类：`book-toolbar`、`scene-heading`、`scene-workbench`、`scene-sidebar`、`scene-line--*`、`intent-entry`、`intent-composer`、`intent-guidance`、`scene-action-control`、`page-turner`、`drawer-list`与`drawer-card`。现场只保留自由输入和非分支的继续控制，不设置剧情选项容器。不得为运行时世界页面另造同义类，再用附加CSS模拟原组件；不得添加`world-*`桥接选择器、按幕覆盖文件或运行时内联尺寸来修补差异。
 
 样式调整必须直接修改上述职责对应的源模块，同时保持运行时投影与DOM语义边界不变，并重新完成四个冻结视口、窄窗口单叶模式和真实内容长度验收。

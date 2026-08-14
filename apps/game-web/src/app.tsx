@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { SaveSlotId } from '@longzhong/contracts';
 import type { Act3WorldRuntimeView } from '@longzhong/game-runtime';
 
 import { BookFrame } from './components/book-frame';
@@ -7,7 +6,9 @@ import { Overlay } from './components/overlay';
 import { TabRail, type BookTab } from './components/tab-rail';
 import { WorldChapterDirectory } from './components/world-chapter-directory';
 import { WorldScenePage } from './components/world-scene-page';
-import { useAct3WorldSession } from './use-act3-world-session';
+import { CampaignRecapPage } from './components/campaign-recap-page';
+import { useAct3WorldSession } from './use-campaign-world-session';
+import type { Act3WorldDeleteTarget } from './act3-world-session-types';
 
 type Session = ReturnType<typeof useAct3WorldSession>;
 
@@ -45,16 +46,16 @@ function DirectoryView({
   readonly session: Session;
   readonly focusOnMount: boolean;
 }) {
-  const [deleteSlotId, setDeleteSlotId] = useState<SaveSlotId | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Act3WorldDeleteTarget | null>(null);
   const [focusSaveListVersion, setFocusSaveListVersion] = useState(focusOnMount ? 1 : 0);
-  const closeDelete = useCallback(() => setDeleteSlotId(null), []);
+  const closeDelete = useCallback(() => setDeleteTarget(null), []);
   const confirmDelete = useCallback(async () => {
-    if (deleteSlotId === null) return;
-    if (await session.deleteSlot(deleteSlotId)) {
-      setDeleteSlotId(null);
+    if (deleteTarget === null) return;
+    if (await session.deleteSlot(deleteTarget)) {
+      setDeleteTarget(null);
       setFocusSaveListVersion((version) => version + 1);
     }
-  }, [deleteSlotId, session]);
+  }, [deleteTarget, session]);
   return (
     <>
       <WorldChapterDirectory
@@ -65,9 +66,9 @@ function DirectoryView({
         liveAiAvailable={session.aiMode === 'live'}
         onStart={() => void session.startNew()}
         onLoad={(slotId) => void session.load(slotId)}
-        onDelete={setDeleteSlotId}
+        onDelete={setDeleteTarget}
       />
-      {deleteSlotId !== null && (
+      {deleteTarget !== null && (
         <Overlay title="删除这段记录" kind="modal" onClose={closeDelete}>
           <p>删除后无法恢复，其他记录不会受到影响。</p>
           <div className="modal-actions">
@@ -94,9 +95,28 @@ function TaskDrawer({ view }: { readonly view: Act3WorldRuntimeView | null }) {
   return (
     <div className="drawer-list">
       <article className="drawer-card drawer-card--current">
-        <h3>{view.location.label}</h3>
+        <h3>
+          {view.act.label} · {view.act.title}
+        </h3>
         <p>{view.location.description}</p>
       </article>
+      <section>
+        <h3>四项记录</h3>
+        <div className="drawer-metrics">
+          {view.metrics.map((metric) => (
+            <article className="drawer-card" key={metric.metricId}>
+              <span>{metric.label}</span>
+              <strong>{metric.value}</strong>
+            </article>
+          ))}
+        </div>
+        {view.recentMetricEvidence.slice(-4).map((evidence) => (
+          <p className="metric-evidence" key={evidence.evidenceId}>
+            {evidence.metricLabel} {evidence.delta > 0 ? '+' : ''}
+            {evidence.delta}：{evidence.reason}
+          </p>
+        ))}
+      </section>
       <section>
         <h3>当前职责</h3>
         {view.duties.map((duty) => (
@@ -105,7 +125,7 @@ function TaskDrawer({ view }: { readonly view: Act3WorldRuntimeView | null }) {
           </article>
         ))}
       </section>
-      {view.completed && <p className="completion-note">两次拜访已经收束。</p>}
+      {view.completed && <p className="completion-note">本幕已结算，幕记已进入史页。</p>}
     </div>
   );
 }
@@ -154,6 +174,12 @@ function HistoryDrawer({ view }: { readonly view: Act3WorldRuntimeView | null })
   }
   return (
     <div className="history-list">
+      {view.actRecaps.map((recap, index) => (
+        <article className="history-entry" key={recap.actId}>
+          <h3>第{index + 1}幕幕记</h3>
+          <p>{recap.text ?? `待成文：${recap.facts.map((fact) => fact.text).join('；')}`}</p>
+        </article>
+      ))}
       {view.historyEntries.map((entry) => (
         <article className="history-entry" key={entry.attractorId}>
           <h3>{entry.title}</h3>
@@ -185,8 +211,27 @@ function SystemDrawer({
       <p>
         {session.aiMode === 'live'
           ? '当前连接真实 AI。人物会提出对白和可观察行动；只有通过在场、知识、能力与历史边界校验后，事件才会进入记录。'
-          : '当前没有连接真实 AI。第三幕不会用模板剧情代替，因此不能开始或载入世界记录。'}
+          : '当前没有连接真实 AI。六幕人物互动与幕记不会用模板内容代替，因此不能开始或载入记录。'}
       </p>
+      <h3>效果音</h3>
+      <p>音效只响应当下操作，不写入剧情存档，也不会在重载时重播历史。</p>
+      <label className="audio-setting">
+        <span>效果音量 {Math.round(session.audioSettings.effectsVolume * 100)}%</span>
+        <input
+          type="range"
+          min="0"
+          max="100"
+          value={Math.round(session.audioSettings.effectsVolume * 100)}
+          onChange={(event) => session.setEffectsVolume(Number(event.target.value) / 100)}
+        />
+      </label>
+      <button
+        className="secondary-button"
+        type="button"
+        onClick={() => session.setAudioMuted(!session.audioSettings.muted)}
+      >
+        {session.audioSettings.muted ? '恢复效果音' : '一键静音'}
+      </button>
       <div className="modal-actions">
         <button className="text-button" type="button" onClick={onClose}>
           合上书签
@@ -239,9 +284,25 @@ function BookDrawer({
   );
 }
 
+function useBookTab(session: Session) {
+  const [activeTab, setActiveTab] = useState<BookTab | null>(null);
+  const openTab = useCallback(
+    (tab: BookTab) => {
+      if (activeTab !== tab) {
+        session.playAudioCue(
+          tab === 'people' || tab === 'history' ? 'characterRecordOpen' : 'uiConfirm',
+        );
+      }
+      setActiveTab((current) => (current === tab ? null : tab));
+    },
+    [activeTab, session],
+  );
+  return { activeTab, setActiveTab, openTab };
+}
+
 export function App() {
   const session = useAct3WorldSession(window);
-  const [activeTab, setActiveTab] = useState<BookTab | null>(null);
+  const { activeTab, setActiveTab, openTab } = useBookTab(session);
   const [draft, setDraft] = useState('');
   const previousPhase = useRef(session.phase);
   const focusDirectory = previousPhase.current === 'playing' && session.phase === 'directory';
@@ -258,15 +319,23 @@ export function App() {
     window.addEventListener('keydown', keydown);
     return () => window.removeEventListener('keydown', keydown);
   }, []);
-  const openTab = useCallback((tab: BookTab) => {
-    setActiveTab((current) => (current === tab ? null : tab));
-  }, []);
   let page;
   if (session.phase === 'booting') page = <LoadingBook />;
   else if (session.phase === 'blocked') {
     page = <BlockedBook message={session.message ?? '当前无法安全打开。'} onRetry={session.boot} />;
   } else if (session.phase === 'directory' || session.view === null) {
     page = <DirectoryView session={session} focusOnMount={focusDirectory} />;
+  } else if (session.view.recap !== null) {
+    page = (
+      <CampaignRecapPage
+        view={session.view}
+        busy={session.busy}
+        message={session.message}
+        onRetryRecap={() => void session.retryRecap()}
+        onNextAct={() => void session.enterNextAct()}
+        onGenerateBiography={() => void session.generateBiography()}
+      />
+    );
   } else {
     page = (
       <WorldScenePage
@@ -287,7 +356,10 @@ export function App() {
           const submittedDraft = draft;
           void session.submit(submittedDraft, () => setDraft(''));
         }}
-        onContinue={() => void session.continueScene()}
+        onContinue={() => {
+          if (session.view?.action.canSettle) void session.settleAct();
+          else if (session.view?.action.canContinue) void session.continueScene();
+        }}
         onPause={() => void session.pause()}
         onResume={() => void session.resume()}
         onRetry={() => void session.retryEvolution()}

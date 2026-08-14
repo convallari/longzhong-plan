@@ -3,13 +3,15 @@ import {
   parseAiWorldEvolutionRequest,
   stableId,
   type AiSceneArbitrationRequest,
+  type CampaignActionEvidencePort,
   type Clock,
   type SaveSlotId,
   type WorldAiPort,
+  type NarrativeSummaryPort,
   type WorldSavePort,
 } from '@longzhong/contracts';
 import {
-  createAct3WorldRuntime,
+  createCampaignWorldRuntime,
   type Act3WorldInteractionStep,
   type Act3WorldRuntimeView,
   type Act3WorldSaveSlotSummary,
@@ -76,8 +78,9 @@ export interface Act3WorldControllerResult {
   readonly evolved: boolean;
 }
 
-export class Act3WorldController {
+export class CampaignWorldController {
   private readonly runtime;
+  private readonly savePort: WorldSavePort;
 
   constructor(
     savePort: WorldSavePort,
@@ -85,12 +88,70 @@ export class Act3WorldController {
     private readonly commandId: CommandIdFactory,
     private readonly requestId: RequestIdFactory,
     private readonly aiPort: WorldAiPort,
+    private readonly summaryPort?: NarrativeSummaryPort,
+    private readonly evidencePort?: CampaignActionEvidencePort,
   ) {
-    this.runtime = createAct3WorldRuntime({ savePort, clock });
+    this.savePort = savePort;
+    this.runtime = createCampaignWorldRuntime({ savePort, clock });
+  }
+
+  async settleAct(signal?: AbortSignal) {
+    await this.runtime.settleAct();
+    const request = this.runtime.recapRequest();
+    if (this.summaryPort === undefined) return this.runtime.failRecap(request.actId!);
+    try {
+      const response = await this.summaryPort.summarize(request, signal);
+      return this.runtime.commitRecap(request, response);
+    } catch {
+      return this.runtime.failRecap(request.actId!);
+    }
+  }
+
+  async retryRecap(actId?: string, signal?: AbortSignal) {
+    const request = this.runtime.recapRequest(actId);
+    if (this.summaryPort === undefined) return this.runtime.failRecap(request.actId!);
+    try {
+      const response = await this.summaryPort.summarize(request, signal);
+      return this.runtime.commitRecap(request, response);
+    } catch {
+      return this.runtime.failRecap(request.actId!);
+    }
+  }
+
+  enterNextAct() {
+    return this.runtime.enterNextAct();
+  }
+
+  async generateBiography(signal?: AbortSignal) {
+    if (this.summaryPort === undefined) return this.runtime.failBiography();
+    const request = this.runtime.biographyRequest();
+    try {
+      const response = await this.summaryPort.summarize(request, signal);
+      return this.runtime.commitBiography(request, response);
+    } catch {
+      return this.runtime.failBiography();
+    }
   }
 
   listSlots(): Promise<readonly Act3WorldSaveSlotSummary[]> {
     return this.runtime.listSlots();
+  }
+
+  listIncompatibleSlots(): Promise<readonly SaveSlotId[]> {
+    const port = this.savePort as WorldSavePort & {
+      listIncompatibleSlots?: () => Promise<readonly SaveSlotId[]>;
+    };
+    return port.listIncompatibleSlots?.() ?? Promise.resolve([]);
+  }
+
+  deleteIncompatibleSlot(slotId: SaveSlotId): Promise<void> {
+    const port = this.savePort as WorldSavePort & {
+      deleteIncompatible?: (slotId: SaveSlotId) => Promise<void>;
+    };
+    if (port.deleteIncompatible === undefined) {
+      return Promise.reject(new Error('Incompatible save deletion is unavailable'));
+    }
+    return port.deleteIncompatible(slotId);
   }
 
   startNew(slotId: SaveSlotId): Promise<Act3WorldRuntimeView> {
@@ -128,7 +189,8 @@ export class Act3WorldController {
   ): Promise<Act3WorldRuntimeView> {
     const afterArbitration = await this.arbitrateWithRepair(arbitrationRequest, signal);
     await onProgress?.(afterArbitration);
-    return this.continueInteraction(onProgress, signal);
+    await this.continueInteraction(onProgress, signal);
+    return this.assessInteraction(arbitrationRequest.interactionId, onProgress, signal);
   }
 
   evolve(
@@ -164,6 +226,9 @@ export class Act3WorldController {
     await this.runtime.resume();
     await this.runtime.reconsiderSilentInteractionForRetry();
     const view = this.runtime.snapshot();
+    if (view.action.pendingEvidenceInteractionId !== null) {
+      return this.assessInteraction(view.action.pendingEvidenceInteractionId, onProgress, signal);
+    }
     if (view.interactionStage === 'awaiting_arbitration') {
       return this.runInteraction(this.runtime.arbitrationFor(this.requestId()), onProgress, signal);
     }
@@ -195,6 +260,33 @@ export class Act3WorldController {
       if (view.interactionStage === null) return view;
     }
     throw new Error('World interaction exceeded its bounded scene beat');
+  }
+
+  private async assessInteraction(
+    interactionId: string,
+    onProgress?: WorldBeatProgress,
+    signal?: AbortSignal,
+  ): Promise<Act3WorldRuntimeView> {
+    if (this.evidencePort === undefined) {
+      await this.runtime.pauseForAiFailure();
+      throw new Error('Campaign action evidence service is unavailable');
+    }
+    let lastError: unknown;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const request = this.runtime.evidenceRequest(this.requestId(), interactionId);
+        const response = await this.evidencePort.assess(request, signal);
+        const view = await this.runtime.commitEvidence(request, response);
+        await onProgress?.(view);
+        return view;
+      } catch (error) {
+        lastError = error;
+        if (signal?.aborted) throw error;
+        if (attempt === 0) await this.runtime.resume();
+      }
+    }
+    await this.runtime.pauseForAiFailure();
+    throw lastError;
   }
 
   private async arbitrateWithRepair(
@@ -255,6 +347,8 @@ export class Act3WorldController {
   }
 }
 
+export { Act3WorldController } from './act3-world-controller';
+
 export function createBrowserCommandId(): string {
   return stableId.command(`command.game-web.${crypto.randomUUID()}`);
 }
@@ -264,5 +358,5 @@ export function createBrowserRequestId(): string {
 }
 
 export function createBrowserWorldSlotId(nowMs: number): SaveSlotId {
-  return stableId.saveSlot(`slot.world-act3.${nowMs.toString(36)}`);
+  return stableId.saveSlot(`slot.campaign.${nowMs.toString(36)}`);
 }

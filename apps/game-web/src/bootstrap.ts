@@ -1,7 +1,17 @@
 import type { AppConfig } from '@longzhong/config';
 
-import { createBrowserWorldAiPort } from './ai';
-import { Act3WorldController, createBrowserCommandId, createBrowserRequestId } from './controller';
+import {
+  createBrowserCampaignActionEvidencePort,
+  createBrowserNarrativeSummaryPort,
+  createBrowserWorldAiPort,
+} from './ai';
+import { BrowserCampaignAudioPort, CampaignAudioSettingsStore } from './audio';
+import type { NarrativeSummaryPort } from '@longzhong/contracts';
+import {
+  CampaignWorldController,
+  createBrowserCommandId,
+  createBrowserRequestId,
+} from './controller';
 import { createGameWebConfig } from './config';
 import { BrowserSaveError } from './storage/browser-save-error';
 import { LocalStorageLegacySavePort } from './storage/local-storage-legacy-save-port';
@@ -15,8 +25,31 @@ import {
 
 export interface GameWebResources {
   readonly config: AppConfig;
-  readonly worldController: Act3WorldController;
+  readonly worldController: Pick<
+    CampaignWorldController,
+    | 'settleAct'
+    | 'retryRecap'
+    | 'enterNextAct'
+    | 'generateBiography'
+    | 'listSlots'
+    | 'listIncompatibleSlots'
+    | 'deleteIncompatibleSlot'
+    | 'startNew'
+    | 'load'
+    | 'deleteSlot'
+    | 'snapshot'
+    | 'pause'
+    | 'resume'
+    | 'recordPlayerInput'
+    | 'runInteraction'
+    | 'tick'
+    | 'continueScene'
+    | 'retryEvolution'
+  >;
   readonly legacySavePort: LocalStorageLegacySavePort;
+  readonly narrativeSummaryPort: NarrativeSummaryPort;
+  readonly audioPort: BrowserCampaignAudioPort;
+  readonly audioSettingsStore: CampaignAudioSettingsStore;
   close(): Promise<void>;
 }
 
@@ -45,12 +78,17 @@ function resourceBundle(
   session: WriterSession,
   onExternalChange: () => void,
 ): GameWebResources {
-  const worldController = new Act3WorldController(
+  const audioSettingsStore = new CampaignAudioSettingsStore(storage);
+  const audioPort = new BrowserCampaignAudioPort({ settings: () => audioSettingsStore.read() });
+  const narrativeSummaryPort = createBrowserNarrativeSummaryPort(config, target.fetch.bind(target));
+  const worldController = new CampaignWorldController(
     new LocalStorageWorldSavePort(storage, config.saveNamespace, () => session.assertWritable()),
     { nowMs: () => Date.now() },
     createBrowserCommandId,
     createBrowserRequestId,
     createBrowserWorldAiPort(config, target.fetch.bind(target)),
+    narrativeSummaryPort,
+    createBrowserCampaignActionEvidencePort(config, target.fetch.bind(target)),
   );
   const stopWatching = watchNamespaceStorage(target, storage, `${config.saveNamespace}:`, () => {
     session.invalidate();
@@ -62,7 +100,11 @@ function resourceBundle(
     legacySavePort: new LocalStorageLegacySavePort(storage, config.saveNamespace, () =>
       session.assertWritable(),
     ),
+    narrativeSummaryPort,
+    audioPort,
+    audioSettingsStore,
     async close() {
+      audioPort.stopAll();
       stopWatching();
       await session.close();
     },

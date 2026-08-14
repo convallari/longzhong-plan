@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { LocalStorageWorldSavePort } from '../../apps/game-web/src/storage/local-storage-world-save-port';
 import { stableId } from '../../packages/contracts/src/index';
-import { createAct3WorldInitialState } from '../../packages/game-domain/src/index';
-import { createAct3WorldRuntime } from '../../packages/game-runtime/src/index';
+import { createCampaignWorldInitialState } from '../../packages/game-domain/src/index';
+import { createCampaignWorldRuntime } from '../../packages/game-runtime/src/index';
 
 class MemoryStorage implements Storage {
   private readonly values = new Map<string, string>();
@@ -27,12 +27,36 @@ class MemoryStorage implements Storage {
   }
 }
 
-describe('browser world save v6 namespace', () => {
-  it('writes v6 records separately and migrates an accepted v5 record into that namespace', async () => {
+describe('browser world save v7 namespace', () => {
+  it('deletes current and incompatible records independently even when their slot IDs match', async () => {
+    const storage = new MemoryStorage();
+    const namespace = 'longzhong:development:game-web';
+    const slotId = stableId.saveSlot('slot.world.shared-id');
+    const port = new LocalStorageWorldSavePort(storage, namespace, () => undefined);
+    const runtime = createCampaignWorldRuntime({ savePort: port, clock: { nowMs: () => 2 } });
+    await runtime.startNew(slotId);
+    const currentKey = `${namespace}:world-save-v7:${slotId}`;
+    const incompatibleKey = `${namespace}:world-save-v6:${slotId}`;
+    const currentSave = storage.getItem(currentKey)!;
+    storage.setItem(incompatibleKey, '{"contractVersion":6}');
+
+    await port.delete(slotId);
+
+    expect(storage.getItem(currentKey)).toBeNull();
+    expect(storage.getItem(incompatibleKey)).toBe('{"contractVersion":6}');
+
+    storage.setItem(currentKey, currentSave);
+    await port.deleteIncompatible(slotId);
+
+    expect(storage.getItem(currentKey)).toBe(currentSave);
+    expect(storage.getItem(incompatibleKey)).toBeNull();
+  });
+
+  it('keeps v6/v5 records visible as incompatible without migrating them', async () => {
     const storage = new MemoryStorage();
     const namespace = 'longzhong:development:game-web';
     const slotId = stableId.saveSlot('slot.world.v5');
-    const state = createAct3WorldInitialState('world-live-ai-005');
+    const state = createCampaignWorldInitialState();
     const envelope = {
       contractVersion: 5,
       slotId,
@@ -44,31 +68,27 @@ describe('browser world save v6 namespace', () => {
     storage.setItem(`${namespace}:world-save-v5:${slotId}`, JSON.stringify(envelope));
     const port = new LocalStorageWorldSavePort(storage, namespace, () => undefined);
 
-    expect(port.keyPrefix).toBe(`${namespace}:world-save-v6:`);
-    expect(await port.listSlots()).toEqual([slotId]);
-    await port.read(slotId);
-    expect(storage.getItem(`${namespace}:world-save-v6:${slotId}`)).not.toBeNull();
-    expect(storage.getItem(`${namespace}:world-save-v5:${slotId}`)).toBeNull();
-    const runtime = createAct3WorldRuntime({ savePort: port, clock: { nowMs: () => 2 } });
-    expect(await runtime.listSlots()).toContainEqual(
-      expect.objectContaining({ slotId, compatible: true }),
-    );
-    expect((await runtime.load(slotId)).contentVersion).toBe('world-live-ai-006');
+    expect(port.keyPrefix).toBe(`${namespace}:world-save-v7:`);
+    expect(await port.listSlots()).toEqual([]);
+    expect(await port.listIncompatibleSlots()).toEqual([slotId]);
+    expect(await port.read(slotId)).toBeNull();
+    expect(storage.getItem(`${namespace}:world-save-v7:${slotId}`)).toBeNull();
+    expect(storage.getItem(`${namespace}:world-save-v5:${slotId}`)).not.toBeNull();
   });
 
   it('isolates a corrupt record so the directory stays usable and the record remains deletable', async () => {
     const storage = new MemoryStorage();
     const namespace = 'longzhong:development:game-web';
     const slotId = stableId.saveSlot('slot.world.corrupt');
-    storage.setItem(`${namespace}:world-save-v5:${slotId}`, '{not-json');
+    storage.setItem(`${namespace}:world-save-v7:${slotId}`, '{not-json');
     const port = new LocalStorageWorldSavePort(storage, namespace, () => undefined);
-    const runtime = createAct3WorldRuntime({ savePort: port, clock: { nowMs: () => 2 } });
+    const runtime = createCampaignWorldRuntime({ savePort: port, clock: { nowMs: () => 2 } });
 
     expect(await runtime.listSlots()).toEqual([
       expect.objectContaining({ slotId, compatible: false, readable: false }),
     ]);
-    expect(storage.getItem(`${namespace}:world-save-v5:${slotId}`)).toBe('{not-json');
+    expect(storage.getItem(`${namespace}:world-save-v7:${slotId}`)).toBe('{not-json');
     await runtime.deleteSlot(slotId);
-    expect(storage.getItem(`${namespace}:world-save-v5:${slotId}`)).toBeNull();
+    expect(storage.getItem(`${namespace}:world-save-v7:${slotId}`)).toBeNull();
   });
 });

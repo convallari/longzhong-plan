@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@longzhong/chapter-content": "*",
     "@longzhong/contracts": "*",
     "@longzhong/game-domain": "*"
   },

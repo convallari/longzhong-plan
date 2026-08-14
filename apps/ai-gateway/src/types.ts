@@ -1,15 +1,23 @@
 import type {
   AiSceneArbitrationRequest,
   AiWorldEvolutionRequest,
+  CampaignEvidenceAssessmentRequest,
+  NarrativeSummaryRequest,
   Clock,
   RequestId,
 } from '@longzhong/contracts';
 
-export type GatewayRoute = 'world' | 'arbitration' | 'unknown';
+export type GatewayRoute = 'world' | 'arbitration' | 'summary' | 'campaign_evidence' | 'unknown';
 
 export interface AiGatewayProvider {
   arbitrateScene(request: AiSceneArbitrationRequest, signal: AbortSignal): Promise<unknown>;
   evolveWorld(request: AiWorldEvolutionRequest, signal: AbortSignal): Promise<unknown>;
+  summarize(request: NarrativeSummaryRequest, signal: AbortSignal): Promise<unknown>;
+  /** Optional only for backwards-compatible injected providers; live providers implement it. */
+  assessCampaignActionEvidence?(
+    request: CampaignEvidenceAssessmentRequest,
+    signal: AbortSignal,
+  ): Promise<unknown>;
 }
 
 export interface GatewayLogEvent {
