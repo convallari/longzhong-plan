@@ -48,6 +48,13 @@ export function splitWorldReadingEntries<T extends WorldReadingEntry>(
   });
 }
 
+export function splitPlayerWorldReadingEntries<T extends WorldReadingEntry>(
+  entries: readonly T[],
+  concealedBeat: { readonly eventId: string; readonly fromIndex: number } | null = null,
+): readonly WorldReadingFragment<T>[] {
+  return splitWorldReadingEntries(entries, concealedBeat).filter((beat) => beat.kind !== 'system');
+}
+
 function takeScene<T extends { readonly sceneBoundaryKey?: string }>(
   entries: readonly T[],
   startAt: number,

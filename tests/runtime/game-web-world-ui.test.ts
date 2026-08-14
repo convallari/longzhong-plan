@@ -36,7 +36,7 @@ describe('six-act world UI', () => {
   it('renders one continuous event log without a synthetic duplicate environment entry', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
     const autoScroll = source('apps/game-web/src/components/world-reading-auto-scroll.ts');
-    expect(scene).toContain('splitWorldReadingEntries(');
+    expect(scene).toContain('splitPlayerWorldReadingEntries(');
     expect(scene).toContain('paginateWorldEvents(readingEntries)');
     expect(scene).toContain('左页现场记录');
     expect(scene).toContain('右页续写的现场记录');
@@ -52,6 +52,17 @@ describe('six-act world UI', () => {
     expect(scene).toContain('props.view.scenePresentation');
     expect(scene).toContain('event.lineKind');
     expect(scene).toContain('event.speakerName');
+  });
+
+  it('keeps system evidence outside the book and only exposes it in development', () => {
+    const app = source('apps/game-web/src/app.tsx');
+    const inspector = source('apps/game-web/src/components/world-development-inspector.tsx');
+    const projection = source('packages/game-runtime/src/campaign-projection.ts');
+    expect(app).toContain('session.debugEnabled && session.view !== null');
+    expect(app).toContain('<WorldDevelopmentInspector events={session.view.events} />');
+    expect(inspector).toContain("beat.kind === 'system'");
+    expect(inspector).toContain('开发检查 · 系统记录');
+    expect(projection).toContain("event.actionTag.endsWith('.public-evaluation')");
   });
 
   it('consumes the final runtime presentation directly without UI label maps or bridge classes', () => {
@@ -136,7 +147,7 @@ describe('third-act world UI style contract', () => {
     expect(scene).toContain('view.act.sceneTotal');
     expect(scene).toContain('view.action.objective');
     expect(scene).toContain('view.action.dutyBoundary');
-    expect(scene).toContain('props.view.action.latestFeedback');
+    expect(scene).not.toContain('props.view.action.latestFeedback');
     expect(scene).toContain("view.action.canSettle ? '进入本幕结算' : '继续现场'");
     expect(scene).toContain('className="scene-action-control"');
     expect(scene).not.toContain('props.view.choices');

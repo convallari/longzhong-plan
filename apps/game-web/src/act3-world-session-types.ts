@@ -30,6 +30,7 @@ export interface Act3WorldSessionSnapshot {
   readonly concealedBeats: { readonly eventId: string; readonly fromIndex: number } | null;
   readonly message: string | null;
   readonly aiMode: 'live' | 'disabled';
+  readonly debugEnabled: boolean;
   readonly audioSettings: CampaignAudioSettings;
 }
 
@@ -42,5 +43,6 @@ export const INITIAL_ACT3_WORLD_SESSION_SNAPSHOT: Act3WorldSessionSnapshot = {
   concealedBeats: null,
   message: null,
   aiMode: 'disabled',
+  debugEnabled: false,
   audioSettings: { enabled: true, effectsVolume: 0.7, muted: false },
 };

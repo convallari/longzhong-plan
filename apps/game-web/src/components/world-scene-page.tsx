@@ -12,7 +12,7 @@ import { useReadingPosition, useSinglePageMode } from './world-reading-position'
 import {
   paginateWorldEvents,
   presentationForReadingPosition,
-  splitWorldReadingEntries,
+  splitPlayerWorldReadingEntries,
   type WorldReadingFragment,
   type WorldReadingSide,
 } from './world-reading-flow-policy';
@@ -236,12 +236,6 @@ function InputDock(props: InputDockProps) {
           </button>
         </div>
       </div>
-      {props.view.action.latestFeedback !== null && (
-        <p className="intent-feedback" role="status">
-          <span>刚才的反馈</span>
-          <strong>{props.view.action.latestFeedback}</strong>
-        </p>
-      )}
       <SceneActionControl
         view={props.view}
         busy={props.busy}
@@ -375,7 +369,7 @@ function WorldSceneBook(props: WorldScenePageProps) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), [props.view.sceneId]);
   const singlePage = useSinglePageMode();
-  const readingEntries = splitWorldReadingEntries(props.view.events, props.concealedBeats);
+  const readingEntries = splitPlayerWorldReadingEntries(props.view.events, props.concealedBeats);
   const spreads = paginateWorldEvents(readingEntries);
   const reading = useReadingPosition(spreads.length, singlePage);
   const currentSpread = spreads[reading.spreadIndex] ?? { left: [], right: [] };

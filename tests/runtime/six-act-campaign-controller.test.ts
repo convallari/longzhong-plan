@@ -104,6 +104,7 @@ describe('six-act open campaign controller', () => {
       expect('choices' in view).toBe(false);
       view = await advanceCurrentAct(controller);
       expect(view.recap?.status).toBe('ready');
+      expect(view.events.at(-1)?.beats).toEqual([expect.objectContaining({ kind: 'system' })]);
       if (ordinal < 6) view = await controller.enterNextAct();
     }
 

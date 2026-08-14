@@ -226,7 +226,11 @@ describe('Act3WorldSessionModel world play', () => {
     const { session, worldSavePort } = testSession(new AcceptingWorldAi(), false);
     await session.boot();
 
-    expect(session.getSnapshot()).toMatchObject({ phase: 'directory', aiMode: 'disabled' });
+    expect(session.getSnapshot()).toMatchObject({
+      phase: 'directory',
+      aiMode: 'disabled',
+      debugEnabled: false,
+    });
     expect(await session.startNew()).toBe(false);
     expect(await worldSavePort.listSlots()).toEqual([]);
     expect(session.getSnapshot().message).toMatch(/真实 AI|真实AI/u);

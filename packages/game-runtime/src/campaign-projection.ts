@@ -38,6 +38,11 @@ function actorName(actorId: string): string {
   return characterContinuityProfile(actorId)?.displayName ?? '在场人物';
 }
 
+function projectedBeatKind(event: WorldEvent, beat: WorldEvent['beats'][number]) {
+  if (beat.kind === 'system' || event.actionTag.endsWith('.public-evaluation')) return 'system';
+  return beat.kind;
+}
+
 function presentation(state: WorldState): CampaignWorldScenePresentation {
   const adapter = SIX_ACT_WORLD_ADAPTERS.get(state.actId);
   const definition = adapter.definition;
@@ -87,32 +92,35 @@ function eventView(
             ? 'environment'
             : 'character',
     visibility: event.visibility,
-    beats: event.beats.map((beat, beatIndex) => ({
-      beatIndex,
-      kind: beat.kind,
-      phase: beat.phase,
-      lineKind:
-        beat.kind === 'dialogue'
-          ? 'dialogue'
-          : beat.kind === 'player_input'
-            ? 'thought'
-            : beat.kind === 'ambient_voice'
-              ? 'ambient_voice'
-              : beat.kind === 'system'
-                ? 'system'
-                : 'narration',
-      speakerName:
-        beat.kind === 'dialogue'
-          ? actorName(beat.speakerId)
-          : beat.kind === 'player_input'
-            ? '亲卫'
-            : beat.kind === 'ambient_voice'
-              ? beat.sourceLabel
-              : null,
-      text: beat.text,
-      sceneBoundaryKey: boundary,
-      scenePresentation: scene,
-    })),
+    beats: event.beats.map((beat, beatIndex) => {
+      const kind = projectedBeatKind(event, beat);
+      return {
+        beatIndex,
+        kind,
+        phase: beat.phase,
+        lineKind:
+          kind === 'dialogue'
+            ? 'dialogue'
+            : kind === 'player_input'
+              ? 'thought'
+              : kind === 'ambient_voice'
+                ? 'ambient_voice'
+                : kind === 'system'
+                  ? 'system'
+                  : 'narration',
+        speakerName:
+          beat.kind === 'dialogue'
+            ? actorName(beat.speakerId)
+            : beat.kind === 'player_input'
+              ? '亲卫'
+              : beat.kind === 'ambient_voice'
+                ? beat.sourceLabel
+                : null,
+        text: beat.text,
+        sceneBoundaryKey: boundary,
+        scenePresentation: scene,
+      };
+    }),
     sceneBoundaryKey: boundary,
     scenePresentation: scene,
     destinationSceneBoundaryKey: boundary,

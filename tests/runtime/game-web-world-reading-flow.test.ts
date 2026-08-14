@@ -4,13 +4,14 @@ import {
   moveWorldReadingPosition,
   paginateWorldEvents,
   presentationForReadingPosition,
+  splitPlayerWorldReadingEntries,
   splitWorldReadingEntries,
 } from '../../apps/game-web/src/components/world-reading-flow-policy';
 
 interface TestEvent {
   readonly beats: readonly {
     readonly beatIndex: number;
-    readonly kind: 'dialogue' | 'stage_direction';
+    readonly kind: 'dialogue' | 'stage_direction' | 'system';
     readonly text: string;
   }[];
   readonly sceneBoundaryKey?: string;
@@ -129,6 +130,25 @@ describe('third-act world reading flow', () => {
         scenePresentation: newPresentation,
       }),
     ]);
+  });
+
+  it('keeps system evidence out of the player reading flow without matching its wording', () => {
+    const source = {
+      eventId: 'event.world.evidence',
+      beats: [
+        { beatIndex: 0, kind: 'dialogue' as const, text: '我只报告亲眼所见。' },
+        { beatIndex: 1, kind: 'system' as const, text: '任意系统评定文字。' },
+        { beatIndex: 2, kind: 'stage_direction' as const, text: '徐庶点头记下。' },
+      ],
+    };
+
+    expect(splitPlayerWorldReadingEntries([source]).map((beat) => beat.text)).toEqual([
+      '我只报告亲眼所见。',
+      '徐庶点头记下。',
+    ]);
+    expect(splitWorldReadingEntries([source]).map((beat) => beat.text)).toContain(
+      '任意系统评定文字。',
+    );
   });
 
   it('keeps one accepted text as one semantic block regardless of length', () => {

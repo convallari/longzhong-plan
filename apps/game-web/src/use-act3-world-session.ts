@@ -130,7 +130,13 @@ export class Act3WorldSessionModel {
   readonly boot = async (): Promise<void> => {
     const generation = ++this.generation;
     this.stopEvolution();
-    this.update({ phase: 'booting', busy: false, busyStage: null, message: null });
+    this.update({
+      phase: 'booting',
+      busy: false,
+      busyStage: null,
+      message: null,
+      debugEnabled: false,
+    });
     const previous = this.resources;
     this.resources = null;
     if (previous !== null) await previous.close();
@@ -159,6 +165,7 @@ export class Act3WorldSessionModel {
         busy: false,
         message: result.resources.config.ai.mode === 'live' ? null : LIVE_AI_REQUIRED_MESSAGE,
         aiMode: result.resources.config.ai.mode,
+        debugEnabled: result.resources.config.debugEnabled,
         audioSettings: result.resources.audioSettingsStore.read(),
       });
     } catch (error) {

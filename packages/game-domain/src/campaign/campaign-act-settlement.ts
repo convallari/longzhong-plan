@@ -235,7 +235,7 @@ function publicEvaluationEvent(state: WorldState, definition: CampaignActDefinit
     actionTag: `world-action.${definition.actId}.public-evaluation`,
     beats: [
       {
-        kind: 'stage_direction',
+        kind: 'system',
         phase: 'action_result',
         text: `${characterName(definition.publicEvaluationOwnerId)}依据本幕实际行动证据完成公开评定。`,
       },

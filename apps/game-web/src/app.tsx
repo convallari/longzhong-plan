@@ -5,6 +5,7 @@ import { BookFrame } from './components/book-frame';
 import { Overlay } from './components/overlay';
 import { TabRail, type BookTab } from './components/tab-rail';
 import { WorldChapterDirectory } from './components/world-chapter-directory';
+import { WorldDevelopmentInspector } from './components/world-development-inspector';
 import { WorldScenePage } from './components/world-scene-page';
 import { CampaignRecapPage } from './components/campaign-recap-page';
 import { useAct3WorldSession } from './use-campaign-world-session';
@@ -19,6 +20,12 @@ function LoadingBook() {
       <p className="lead-copy">正在核对最后一个有效的世界修订。</p>
     </BookFrame>
   );
+}
+
+function DevelopmentEvidence({ session }: { readonly session: Session }) {
+  return session.debugEnabled && session.view !== null ? (
+    <WorldDevelopmentInspector events={session.view.events} />
+  ) : null;
 }
 
 function BlockedBook({
@@ -369,6 +376,7 @@ export function App() {
   return (
     <div className={`game-book-shell game-book-shell--${session.phase}`}>
       {page}
+      <DevelopmentEvidence session={session} />
       <TabRail activeTab={activeTab} onOpenTab={openTab} />
       <BookDrawer
         tab={activeTab}

@@ -1463,27 +1463,15 @@ button:disabled {
   background: rgb(255 248 228 / 70%);
 }
 
-.intent-guidance span,
-.intent-feedback span {
+.intent-guidance span {
   color: var(--muted);
   font-size: var(--type-meta);
   letter-spacing: 0.06em;
 }
 
-.intent-guidance strong,
-.intent-feedback strong {
+.intent-guidance strong {
   overflow-wrap: anywhere;
   line-height: 1.5;
-}
-
-.intent-feedback {
-  display: grid;
-  margin: 0;
-  padding: 9px 11px;
-  gap: 3px;
-  border: 1px solid rgb(104 145 77 / 34%);
-  border-radius: 12px;
-  background: rgb(236 246 219 / 78%);
 }
 
 .scene-action-control {
@@ -1869,4 +1857,77 @@ button:disabled {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+.development-evidence-inspector {
+  position: absolute;
+  z-index: 80;
+  top: 0;
+  left: calc(100% + 12px);
+  width: 300px;
+  max-height: 100%;
+  overflow: auto;
+  border: 1px solid rgb(124 188 199 / 45%);
+  border-radius: 12px;
+  color: #e8f4f2;
+  background: rgb(21 34 39 / 94%);
+  box-shadow: 0 12px 34px rgb(15 25 31 / 28%);
+  font:
+    12px/1.5 ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
+}
+
+.development-evidence-inspector summary {
+  display: flex;
+  padding: 10px 12px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.development-evidence-inspector summary strong {
+  min-width: 24px;
+  border-radius: 999px;
+  color: #14272b;
+  background: #9ed7d5;
+  text-align: center;
+}
+
+.development-evidence-inspector ol {
+  display: grid;
+  padding: 0 12px 12px 30px;
+  margin: 0;
+  gap: 10px;
+}
+
+.development-evidence-inspector li {
+  padding-top: 8px;
+  border-top: 1px solid rgb(158 215 213 / 22%);
+}
+
+.development-evidence-inspector code {
+  color: #9ed7d5;
+  overflow-wrap: anywhere;
+}
+
+.development-evidence-inspector p {
+  margin: 4px 0 0;
+}
+
+.development-evidence-inspector__empty {
+  padding: 0 12px 12px;
+  color: rgb(232 244 242 / 70%);
+}
+
+@media (max-width: 1800px) {
+  .development-evidence-inspector {
+    position: fixed;
+    top: 8px;
+    right: 8px;
+    left: auto;
+    width: min(320px, calc(100vw - 16px));
+    max-height: calc(100dvh - 16px);
+  }
 }
