@@ -16,8 +16,8 @@ type BootstrapGameWeb = (
 ) => Promise<GameWebBootstrapResult>;
 
 type PresentationPause = (durationMs: number) => Promise<void>;
-const EVENT_PRESENTATION_PAUSE_MS = 520;
-const BEAT_REVEAL_PAUSE_MS = 360;
+const EVENT_PRESENTATION_PAUSE_MS = 2_000;
+const BEAT_REVEAL_PAUSE_MS = 2_000;
 
 const LIVE_AI_REQUIRED_MESSAGE =
   '六幕战役的人物互动与幕记必须连接真实 AI 网关。当前不会用模板剧情代替，也不会创建或载入世界记录。';

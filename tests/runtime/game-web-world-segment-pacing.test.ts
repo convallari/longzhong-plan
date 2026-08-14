@@ -27,7 +27,15 @@ class ThreeBeatOpeningWorldAi extends AcceptingWorldAi {
 
 describe('Act3 world screenplay beat pacing', () => {
   it('reveals every typed segment as its own short presentation beat', async () => {
-    const { session } = testSession(new ThreeBeatOpeningWorldAi());
+    const pauses: number[] = [];
+    const { session } = testSession(
+      new ThreeBeatOpeningWorldAi(),
+      true,
+      undefined,
+      async (durationMs) => {
+        pauses.push(durationMs);
+      },
+    );
     const revealedFrom: Array<number | null> = [];
     let previous = 'initial';
     session.subscribe(() => {
@@ -41,5 +49,6 @@ describe('Act3 world screenplay beat pacing', () => {
 
     expect(await session.startNew()).toBe(true);
     expect(revealedFrom).toEqual([null, 1, 2, null]);
+    expect(pauses).toEqual([2_000, 2_000, 2_000]);
   });
 });

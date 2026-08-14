@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import type {
   Act3WorldEventView,
   Act3WorldRuntimeView,
@@ -7,8 +7,9 @@ import type {
 
 import { BookFrame } from './book-frame';
 import { CampaignSceneMedia } from './campaign-scene-media';
+import { useLatestStoryAutoScroll } from './world-reading-auto-scroll';
+import { useReadingPosition, useSinglePageMode } from './world-reading-position';
 import {
-  moveWorldReadingPosition,
   paginateWorldEvents,
   presentationForReadingPosition,
   splitWorldReadingEntries,
@@ -251,56 +252,6 @@ function InputDock(props: InputDockProps) {
   );
 }
 
-const SINGLE_PAGE_QUERY = '(max-width: 900px), (orientation: portrait)';
-
-function useSinglePageMode(): boolean {
-  const [singlePage, setSinglePage] = useState(() => window.matchMedia(SINGLE_PAGE_QUERY).matches);
-  useEffect(() => {
-    const query = window.matchMedia(SINGLE_PAGE_QUERY);
-    const update = () => setSinglePage(query.matches);
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
-  }, []);
-  return singlePage;
-}
-
-function useReadingPosition(spreadCount: number, singlePage: boolean) {
-  const [requestedSpreadIndex, setRequestedSpreadIndex] = useState(Number.MAX_SAFE_INTEGER);
-  const [side, setSide] = useState<WorldReadingSide>('left');
-  const lastSpreadIndex = Math.max(0, spreadCount - 1);
-  const spreadIndex = Math.min(requestedSpreadIndex, lastSpreadIndex);
-  const canPrevious = singlePage ? side === 'right' || spreadIndex > 0 : spreadIndex > 0;
-  const canNext = singlePage
-    ? side === 'left' || spreadIndex < lastSpreadIndex
-    : spreadIndex < lastSpreadIndex;
-  const chooseSpread = (nextIndex: number) => {
-    setRequestedSpreadIndex(nextIndex === lastSpreadIndex ? Number.MAX_SAFE_INTEGER : nextIndex);
-  };
-  const move = (direction: 'previous' | 'next') => {
-    const next = moveWorldReadingPosition(
-      { spreadIndex, side },
-      direction,
-      spreadCount,
-      singlePage,
-    );
-    chooseSpread(next.spreadIndex);
-    setSide(next.side);
-  };
-  const returnToLatest = () => {
-    setRequestedSpreadIndex(Number.MAX_SAFE_INTEGER);
-    setSide('left');
-  };
-  return {
-    spreadIndex,
-    side,
-    canPrevious,
-    canNext,
-    onPrevious: () => move('previous'),
-    onNext: () => move('next'),
-    returnToLatest,
-  };
-}
-
 interface PageTurnerProps extends Pick<Act3WorldScenePresentation, 'folio'> {
   readonly singlePage: boolean;
   readonly spreadIndex: number;
@@ -429,6 +380,12 @@ function WorldSceneBook(props: WorldScenePageProps) {
   const reading = useReadingPosition(spreads.length, singlePage);
   const currentSpread = spreads[reading.spreadIndex] ?? { left: [], right: [] };
   const latestSpread = reading.spreadIndex === spreads.length - 1;
+  const storyScroll = useLatestStoryAutoScroll(
+    readingEntries.length,
+    latestSpread,
+    singlePage,
+    reading.side,
+  );
   const readingPresentation = presentationForReadingPosition(
     currentSpread,
     reading.side,
@@ -455,7 +412,11 @@ function WorldSceneBook(props: WorldScenePageProps) {
         <section className="left-page left-page--workbench">
           <SceneSidebar presentation={readingPresentation} view={props.view} />
           <div className="page-story-viewport page-story-viewport--left">
-            <div className="page-story page-story--left story-scroll" aria-live="polite">
+            <div
+              ref={storyScroll.left}
+              className="page-story page-story--left story-scroll"
+              aria-live="polite"
+            >
               <EventList
                 events={currentSpread.left}
                 label="左页现场记录"
@@ -471,7 +432,11 @@ function WorldSceneBook(props: WorldScenePageProps) {
         </section>
         <section className="right-page right-page--workbench">
           <div className="page-story-viewport page-story-viewport--right">
-            <div className="page-story page-story--right story-scroll" aria-live="polite">
+            <div
+              ref={storyScroll.right}
+              className="page-story page-story--right story-scroll"
+              aria-live="polite"
+            >
               <EventList
                 events={currentSpread.right}
                 label="右页续写的现场记录"

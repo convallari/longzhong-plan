@@ -35,13 +35,16 @@ describe('six-act world UI', () => {
 
   it('renders one continuous event log without a synthetic duplicate environment entry', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
+    const autoScroll = source('apps/game-web/src/components/world-reading-auto-scroll.ts');
     expect(scene).toContain('splitWorldReadingEntries(');
     expect(scene).toContain('paginateWorldEvents(readingEntries)');
     expect(scene).toContain('左页现场记录');
     expect(scene).toContain('右页续写的现场记录');
     expect(scene).not.toContain('环境 ·');
-    expect(scene).not.toContain('scrollTo');
-    expect(scene).not.toContain('scrollHeight');
+    expect(scene).toContain('useLatestStoryAutoScroll(');
+    expect(autoScroll).toContain('useLayoutEffect');
+    expect(autoScroll).toContain('story.scrollTop = story.scrollHeight');
+    expect(autoScroll).toContain('visibleBeatCount');
     expect(scene).not.toContain('eventPresentation');
     expect(scene).not.toContain('progressLabel(');
     expect(scene).not.toContain('currentObjective(');

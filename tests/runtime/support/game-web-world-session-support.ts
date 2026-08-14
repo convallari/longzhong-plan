@@ -149,6 +149,7 @@ export function testSession(
   worldAi: WorldAiPort = new AcceptingWorldAi(),
   liveAi = true,
   worldSavePort = new MemoryWorldSavePort(),
+  presentationPause: (durationMs: number) => Promise<void> = async () => undefined,
 ) {
   let commandSequence = 0;
   let requestSequence = 0;
@@ -198,7 +199,7 @@ export function testSession(
       status: 'ready',
       resources,
     }),
-    async () => undefined,
+    presentationPause,
   );
   return { session, worldSavePort };
 }
