@@ -136,7 +136,7 @@ function parseEvent(value: unknown, index: number): WorldEvent {
       if (kind === 'dialogue') {
         assertExactKeys(
           beat,
-          ['kind', 'phase', 'speakerId', 'addressedCharacterIds', 'text'],
+          ['kind', 'phase', 'speakerId', 'addressedCharacterIds', 'delivery', 'text'],
           beatContext,
         );
         return {
@@ -150,6 +150,14 @@ function parseEvent(value: unknown, index: number): WorldEvent {
           ).map((characterId) =>
             characterId === 'player' ? 'player' : stableId.character(characterId),
           ),
+          ...(beat.delivery === undefined
+            ? {}
+            : {
+                delivery: readString(beat.delivery, `${beatContext}.delivery`, {
+                  minLength: 1,
+                  maxLength: 16,
+                }),
+              }),
           text,
         };
       }

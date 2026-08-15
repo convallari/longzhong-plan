@@ -225,6 +225,7 @@ export interface WorldEventDialogueBeat extends WorldEventTextBeat {
   readonly kind: 'dialogue';
   readonly speakerId: CharacterId;
   readonly addressedCharacterIds: readonly (CharacterId | 'player')[];
+  readonly delivery?: string;
 }
 
 export interface WorldEventStageDirectionBeat extends WorldEventTextBeat {

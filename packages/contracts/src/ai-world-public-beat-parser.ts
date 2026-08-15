@@ -16,7 +16,7 @@ export function parseAiWorldPublicBeats(value: unknown): readonly AiWorldPublicB
     if (kind === 'dialogue') {
       assertExactKeys(
         beat,
-        ['kind', 'phase', 'speakerId', 'addressedCharacterIds', 'text'],
+        ['kind', 'phase', 'speakerId', 'addressedCharacterIds', 'delivery', 'text'],
         beatContext,
       );
       return {
@@ -30,6 +30,14 @@ export function parseAiWorldPublicBeats(value: unknown): readonly AiWorldPublicB
         ).map((characterId) =>
           characterId === 'player' ? 'player' : stableId.character(characterId),
         ),
+        ...(beat.delivery === undefined
+          ? {}
+          : {
+              delivery: readString(beat.delivery, `${beatContext}.delivery`, {
+                minLength: 1,
+                maxLength: 16,
+              }),
+            }),
         text,
       };
     }

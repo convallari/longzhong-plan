@@ -542,6 +542,14 @@ button:disabled {
   letter-spacing: 0.1em;
 }
 
+.scene-line__delivery {
+  margin-left: 0.15em;
+  color: var(--muted);
+  font-size: 0.78em;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
 .scene-line--dialogue {
   padding: 0.32em 0.35em 0.42em 0.75em;
   border-left: 3px solid var(--coral);
@@ -1879,6 +1887,11 @@ button:disabled {
     monospace;
 }
 
+.game-book-shell--debug {
+  width: min(1440px, calc(100vw - 412px), calc((100dvh - 24px) * 16 / 9));
+  justify-self: start;
+}
+
 .development-evidence-inspector summary {
   display: flex;
   padding: 10px 12px;
@@ -1921,13 +1934,13 @@ button:disabled {
   color: rgb(232 244 242 / 70%);
 }
 
-@media (max-width: 1800px) {
+@media (max-width: 900px), (orientation: portrait) {
+  .game-book-shell--debug {
+    width: 100%;
+    justify-self: stretch;
+  }
+
   .development-evidence-inspector {
-    position: fixed;
-    top: 8px;
-    right: 8px;
-    left: auto;
-    width: min(320px, calc(100vw - 16px));
-    max-height: calc(100dvh - 16px);
+    display: none;
   }
 }

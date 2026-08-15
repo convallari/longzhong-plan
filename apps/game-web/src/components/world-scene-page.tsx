@@ -36,7 +36,14 @@ function EventList({
           <p
             className={`scene-line scene-line--${event.lineKind} ${event.speakerName === null ? 'scene-line--unspoken' : 'scene-line--spoken'}`}
           >
-            {event.speakerName !== null && <strong>{event.speakerName}</strong>}
+            {event.speakerName !== null && (
+              <strong>
+                {event.speakerName}
+                {event.speakerDelivery != null && (
+                  <span className="scene-line__delivery">（{event.speakerDelivery}）</span>
+                )}
+              </strong>
+            )}
             <span>{event.text}</span>
           </p>
         </article>

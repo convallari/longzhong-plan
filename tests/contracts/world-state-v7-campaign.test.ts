@@ -31,6 +31,44 @@ describe('WorldState v7 campaign continuity', () => {
     });
   });
 
+  it('round-trips an optional short delivery note without changing save v7', () => {
+    const state = createAct3WorldInitialState('campaign-six-act-001');
+    const event = {
+      eventId: 'event.dialogue.with-delivery',
+      revision: 1,
+      occurredAtMs: 1_000,
+      kind: 'npc_utterance' as const,
+      visibility: 'character_experience' as const,
+      actorId: 'liu-bei',
+      audienceCharacterIds: [],
+      actionTag: 'world-action.dialogue.with-delivery',
+      beats: [
+        {
+          kind: 'dialogue' as const,
+          phase: 'current_scene' as const,
+          speakerId: 'liu-bei',
+          addressedCharacterIds: [],
+          delivery: '沉声',
+          text: '此事还需从长计议。',
+        },
+      ],
+      destinationLocationId: null,
+      establishedCharacterIds: [],
+      interactionId: null,
+      rootEventId: null,
+      turnRole: 'autonomous' as const,
+    };
+
+    const parsed = parseWorldState({ ...state, revision: 1, eventLog: [event] });
+
+    expect(parsed.schemaVersion).toBe(7);
+    expect(parsed.eventLog[0]?.beats[0]).toMatchObject({
+      kind: 'dialogue',
+      delivery: '沉声',
+      text: '此事还需从长计议。',
+    });
+  });
+
   it('rejects character knowledge sourced only from a reader interlude', () => {
     const state = createAct3WorldInitialState();
     const event = {

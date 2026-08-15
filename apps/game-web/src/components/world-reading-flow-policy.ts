@@ -15,6 +15,7 @@ export type WorldReadingFragment<T extends WorldReadingEntry> = Omit<T, 'beats'>
   readonly kind: string;
   readonly lineKind?: string;
   readonly speakerName?: string | null;
+  readonly speakerDelivery?: string | null;
   readonly text: string;
   readonly eventBeats: T['beats'];
   readonly sceneBoundaryKey?: string;

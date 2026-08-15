@@ -318,6 +318,7 @@ describe('Act3WorldRuntime changing scene objectives', () => {
             phase: 'current_scene',
             speakerId: absence.actor.characterId,
             addressedCharacterIds: [],
+            delivery: '隔着柴门',
             text: '先生今日不在家。',
           },
           {
@@ -330,6 +331,11 @@ describe('Act3WorldRuntime changing scene objectives', () => {
     );
 
     const absenceView = projectAct3WorldView(state);
+    expect(absenceView.events.at(-1)?.beats[0]).toMatchObject({
+      lineKind: 'dialogue',
+      speakerName: '草庐童子',
+      speakerDelivery: '隔着柴门',
+    });
     expect(absenceView.scenePresentation).toMatchObject({
       progressLabel: '一顾 · 未遇',
       objectiveLabel: '踏上第一次求访的归途',

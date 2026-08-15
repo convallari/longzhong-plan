@@ -99,6 +99,7 @@ function response() {
         phase: 'current_scene',
         speakerId: 'liu-bei',
         addressedCharacterIds: ['guan-yu', 'zhang-fei'],
+        delivery: '压低声音',
         text: '走吧，莫要惊扰了先生。',
       },
       {
@@ -145,6 +146,7 @@ describe('AI screenplay ordered beats', () => {
     expect(accepted.beats[2]).toMatchObject({
       speakerId: 'liu-bei',
       addressedCharacterIds: ['guan-yu', 'zhang-fei'],
+      delivery: '压低声音',
       text: '走吧，莫要惊扰了先生。',
     });
   });
@@ -241,5 +243,61 @@ describe('AI screenplay beat boundaries', () => {
     candidate.segments = [{ kind: 'scene_narration', text: '刘备说道：“走吧。”' }];
 
     expect(() => parseAiWorldEvolutionResponse(candidate)).toThrow(/beats|keys|unknown fields/i);
+  });
+});
+
+describe('AI screenplay dialogue delivery', () => {
+  it('accepts only a short optional delivery note on dialogue beats', () => {
+    const candidate = response();
+    expect(candidate.beats.find((beat) => beat.kind === 'dialogue')).toMatchObject({
+      delivery: '压低声音',
+    });
+    expect(() =>
+      parseAiWorldEvolutionResponse({
+        ...candidate,
+        beats: candidate.beats.map((beat) =>
+          beat.kind === 'dialogue'
+            ? { ...beat, delivery: '这是一段超过十六个汉字的冗长动作状态备注' }
+            : beat,
+        ),
+      }),
+    ).toThrow(/delivery|long/i);
+    expect(() =>
+      parseAiWorldEvolutionResponse({
+        ...candidate,
+        beats: candidate.beats.map((beat) =>
+          beat.kind === 'stage_direction' ? { ...beat, delivery: '沉声' } : beat,
+        ),
+      }),
+    ).toThrow(/keys|unknown fields/i);
+  });
+
+  it('keeps delivery visible to later AI turns without rewriting the dialogue', () => {
+    const base = request();
+    const parsed = parseAiWorldEvolutionRequest({
+      ...base,
+      visibleEvents: [
+        {
+          eventId: 'event.world.dialogue-delivery',
+          actorId: 'liu-bei',
+          beats: [
+            {
+              kind: 'dialogue',
+              phase: 'current_scene',
+              speakerId: 'liu-bei',
+              addressedCharacterIds: [],
+              delivery: '沉声',
+              text: '此事还需从长计议。',
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(parsed.visibleEvents[0]?.beats[0]).toMatchObject({
+      kind: 'dialogue',
+      delivery: '沉声',
+      text: '此事还需从长计议。',
+    });
   });
 });

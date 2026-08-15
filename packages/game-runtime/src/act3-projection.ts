@@ -137,6 +137,7 @@ function projectWorldEvents(
         phase: beat.phase,
         ...beatPresentation(event.actorId, beat.kind),
         ...(beat.kind === 'ambient_voice' ? { speakerName: beat.sourceLabel } : {}),
+        speakerDelivery: beat.kind === 'dialogue' ? (beat.delivery ?? null) : null,
         text: beat.text,
         sceneBoundaryKey: beat.phase === 'action_result' ? actionKey : primaryKey,
         scenePresentation: beat.phase === 'action_result' ? actionView : primaryView,

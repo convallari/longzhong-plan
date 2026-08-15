@@ -52,19 +52,29 @@ describe('six-act world UI', () => {
     expect(scene).toContain('props.view.scenePresentation');
     expect(scene).toContain('event.lineKind');
     expect(scene).toContain('event.speakerName');
+    expect(scene).toContain('event.speakerDelivery');
+    expect(scene).toContain('scene-line__delivery');
   });
 
   it('keeps system evidence outside the book and only exposes it in development', () => {
     const app = source('apps/game-web/src/app.tsx');
     const inspector = source('apps/game-web/src/components/world-development-inspector.tsx');
     const projection = source('packages/game-runtime/src/campaign-projection.ts');
+    const components = source('apps/game-web/src/styles/components.css');
     expect(app).toContain('session.debugEnabled && session.view !== null');
+    expect(app).toContain("' game-book-shell--debug'");
     expect(app).toContain('diagnostic={session.lastAiDiagnostic}');
     expect(inspector).toContain("beat.kind === 'system'");
     expect(inspector).toContain('开发检查 · 系统记录');
     expect(inspector).toContain('最近一次 AI 拒绝');
     expect(inspector).toContain('修复后仍未通过');
     expect(projection).toContain("event.actionTag.endsWith('.public-evaluation')");
+    expect(components).toMatch(
+      /\.game-book-shell--debug\s*\{[^}]*width:\s*min\([^}]*calc\(100vw - 412px\)[^}]*justify-self:\s*start;/s,
+    );
+    expect(components).not.toMatch(
+      /@media \(max-width: 1800px\)[^{]*\{[^}]*\.development-evidence-inspector\s*\{[^}]*position:\s*fixed;/s,
+    );
   });
 
   it('consumes the final runtime presentation directly without UI label maps or bridge classes', () => {
@@ -203,6 +213,9 @@ describe('third-act reading affordances', () => {
     expect(components).toMatch(/\.scene-line--dialogue\s*\{[^}]*border-left:[^}]*var\(--coral\)/s);
     expect(components).toMatch(
       /\.scene-line--narration\s*\{[^}]*border-left:[^}]*background:[^}]*font-family:\s*var\(--font-literary\)/s,
+    );
+    expect(components).toMatch(
+      /\.scene-line__delivery\s*\{[^}]*font-size:\s*0\.78em;[^}]*font-weight:\s*400;/s,
     );
   });
 

@@ -47,7 +47,7 @@ import {
   readString,
 } from './validation';
 
-export const AI_WORLD_EVOLUTION_CONTRACT_VERSION = 6 as const;
+export const AI_WORLD_EVOLUTION_CONTRACT_VERSION = 7 as const;
 export const AI_WORLD_ACTION_KINDS = ['speak', 'act', 'observe', 'move', 'wait'] as const;
 export const AI_WORLD_ACTION_COMPLETIONS = ['open', 'required'] as const;
 export const AI_WORLD_ACTION_PRESENTATIONS = ['dialogue', 'stage_direction'] as const;
@@ -370,7 +370,7 @@ function parseVisibleBeats(value: unknown, context: string): readonly AiWorldVis
     if (kind === 'dialogue') {
       assertExactKeys(
         beat,
-        ['kind', 'phase', 'speakerId', 'addressedCharacterIds', 'text'],
+        ['kind', 'phase', 'speakerId', 'addressedCharacterIds', 'delivery', 'text'],
         beatContext,
       );
       return {
@@ -384,6 +384,14 @@ function parseVisibleBeats(value: unknown, context: string): readonly AiWorldVis
         ).map((characterId) =>
           characterId === 'player' ? 'player' : stableId.character(characterId),
         ),
+        ...(beat.delivery === undefined
+          ? {}
+          : {
+              delivery: readString(beat.delivery, `${beatContext}.delivery`, {
+                minLength: 1,
+                maxLength: 16,
+              }),
+            }),
         text,
       };
     }

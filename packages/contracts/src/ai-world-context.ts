@@ -98,6 +98,8 @@ export interface AiWorldDialogueBeat {
   readonly speakerId: CharacterId;
   /** Present participants explicitly addressed by this actor. The player is addressable but never an NPC followup candidate. */
   readonly addressedCharacterIds: readonly (CharacterId | 'player')[];
+  /** Optional, sparingly used vocal or nonverbal state that changes how the line is read. */
+  readonly delivery?: string;
   readonly text: string;
 }
 

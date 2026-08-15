@@ -28,6 +28,11 @@ function DevelopmentEvidence({ session }: { readonly session: Session }) {
   ) : null;
 }
 
+function bookShellClassName(session: Session): string {
+  const debug = session.debugEnabled && session.view !== null ? ' game-book-shell--debug' : '';
+  return `game-book-shell game-book-shell--${session.phase}${debug}`;
+}
+
 function BlockedBook({
   message,
   onRetry,
@@ -374,7 +379,7 @@ export function App() {
     );
   }
   return (
-    <div className={`game-book-shell game-book-shell--${session.phase}`}>
+    <div className={bookShellClassName(session)}>
       {page}
       <DevelopmentEvidence session={session} />
       <TabRail activeTab={activeTab} onOpenTab={openTab} />

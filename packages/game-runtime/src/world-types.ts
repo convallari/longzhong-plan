@@ -49,6 +49,7 @@ export interface CampaignWorldEventBeatView {
   readonly phase: 'current_scene' | 'action_result';
   readonly lineKind: 'dialogue' | 'narration' | 'ambient_voice' | 'system' | 'thought';
   readonly speakerName: string | null;
+  readonly speakerDelivery: string | null;
   readonly text: string;
   readonly sceneBoundaryKey: string;
   readonly scenePresentation: CampaignWorldScenePresentation;

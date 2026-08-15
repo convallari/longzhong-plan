@@ -116,6 +116,7 @@ function eventView(
               : beat.kind === 'ambient_voice'
                 ? beat.sourceLabel
                 : null,
+        speakerDelivery: beat.kind === 'dialogue' ? (beat.delivery ?? null) : null,
         text: beat.text,
         sceneBoundaryKey: boundary,
         scenePresentation: scene,
