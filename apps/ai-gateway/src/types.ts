@@ -13,6 +13,8 @@ export const GATEWAY_DIAGNOSTIC_STAGES = [
   'json_decode',
   'contract_validation',
   'gateway_validation',
+  'provider_http',
+  'provider_transport',
 ] as const;
 
 export type GatewayDiagnosticStage = (typeof GATEWAY_DIAGNOSTIC_STAGES)[number];

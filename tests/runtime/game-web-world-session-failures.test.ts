@@ -128,4 +128,17 @@ describe('Act3WorldSessionModel failure handling', () => {
       '现场处理遇到了意外问题。你的原话和已经发生的内容都已保留；可以重新尝试这一步。',
     );
   });
+
+  it('does not overwrite a persisted AI failure with a generic player pause while closing', async () => {
+    const { session, worldSavePort } = testSession(new NetworkUnavailableWorldAi());
+    await session.boot();
+    await session.startNew();
+    expect(await session.submit('主公，我听候吩咐。')).toBe(false);
+    const slotId = (await worldSavePort.listSlots())[0]!;
+    expect((await worldSavePort.read(slotId))?.state.pauseReason).toBe('ai_failure');
+
+    await session.close();
+
+    expect((await worldSavePort.read(slotId))?.state.pauseReason).toBe('ai_failure');
+  });
 });

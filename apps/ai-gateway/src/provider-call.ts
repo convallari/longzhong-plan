@@ -9,13 +9,13 @@ export interface ProviderCallResult {
 function gatewayErrorForProviderFailure(failure: ProviderFailure): GatewayError {
   switch (failure.kind) {
     case 'access_denied':
-      return new GatewayError(502, 'provider_access_denied');
+      return new GatewayError(502, 'provider_access_denied', failure.diagnostic);
     case 'rate_limited':
-      return new GatewayError(503, 'provider_rate_limited');
+      return new GatewayError(503, 'provider_rate_limited', failure.diagnostic);
     case 'invalid_response':
       return new GatewayError(502, 'invalid_provider_response', failure.diagnostic);
     case 'unavailable':
-      return new GatewayError(502, 'provider_unavailable');
+      return new GatewayError(502, 'provider_unavailable', failure.diagnostic);
   }
 }
 

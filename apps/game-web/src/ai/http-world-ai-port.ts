@@ -12,7 +12,13 @@ import {
 
 const MAX_JSON_BYTES = 64 * 1024;
 const MAX_DIAGNOSTIC_CHARS = 240;
-const DIAGNOSTIC_STAGES = ['json_decode', 'contract_validation', 'gateway_validation'] as const;
+const DIAGNOSTIC_STAGES = [
+  'json_decode',
+  'contract_validation',
+  'gateway_validation',
+  'provider_http',
+  'provider_transport',
+] as const;
 
 export interface AiGatewayDiagnostic {
   readonly stage: (typeof DIAGNOSTIC_STAGES)[number];

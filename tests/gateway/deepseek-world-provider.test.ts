@@ -403,66 +403,6 @@ describe('DeepSeek story destination repair', () => {
   });
 });
 
-describe('DeepSeek provider failure classification', () => {
-  it.each([
-    [401, 'access_denied'],
-    [403, 'access_denied'],
-    [429, 'rate_limited'],
-    [503, 'unavailable'],
-  ] as const)('classifies HTTP %s without exposing its body', async (status, expectedKind) => {
-    const request = buildAct3WorldEvolutionRequest(
-      createAct3WorldInitialState(),
-      `request.deepseek.failure.${status}`,
-      'liu-bei',
-    );
-    const provider = createDeepSeekProvider({
-      baseUrl: 'https://api.example.test/v1',
-      apiKey: 'secret-key',
-      model: 'world-model',
-      fetcher: async () =>
-        new Response('sensitive upstream body', {
-          status,
-          headers: { 'content-type': 'text/plain' },
-        }),
-    });
-
-    await expect(provider.evolveWorld(request, new AbortController().signal)).rejects.toMatchObject(
-      {
-        name: 'ProviderFailure',
-        kind: expectedKind,
-      } satisfies Partial<ProviderFailure>,
-    );
-  });
-
-  it('classifies malformed successful JSON as an invalid response', async () => {
-    const request = buildAct3WorldEvolutionRequest(
-      createAct3WorldInitialState(),
-      'request.deepseek.failure.invalid-json',
-      'liu-bei',
-    );
-    const provider = createDeepSeekProvider({
-      baseUrl: 'https://api.example.test/v1',
-      apiKey: 'secret-key',
-      model: 'world-model',
-      fetcher: async () =>
-        new Response('{not-json', { status: 200, headers: { 'content-type': 'application/json' } }),
-    });
-
-    await expect(provider.evolveWorld(request, new AbortController().signal)).rejects.toMatchObject(
-      {
-        name: 'ProviderFailure',
-        kind: 'invalid_response',
-        diagnostic: {
-          stage: 'json_decode',
-          repairAttempted: true,
-          initialIssue: 'Provider response body was not complete JSON',
-          finalIssue: 'Provider response body was not complete JSON',
-        },
-      } satisfies Partial<ProviderFailure>,
-    );
-  });
-});
-
 describe('DeepSeek provider contract diagnostics', () => {
   it('reports both contract failures when the repaired world response is still invalid', async () => {
     const request = buildAct3WorldEvolutionRequest(

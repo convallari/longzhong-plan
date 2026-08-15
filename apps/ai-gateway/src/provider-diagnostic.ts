@@ -33,3 +33,19 @@ export function jsonDecodeDiagnostic(repaired: boolean): GatewayProviderDiagnost
     ...(repaired ? { finalIssue: JSON_ISSUE } : {}),
   };
 }
+
+export function providerHttpDiagnostic(status: number): GatewayProviderDiagnostic {
+  return {
+    stage: 'provider_http',
+    repairAttempted: false,
+    initialIssue: `Upstream HTTP status ${status}`,
+  };
+}
+
+export function providerTransportDiagnostic(): GatewayProviderDiagnostic {
+  return {
+    stage: 'provider_transport',
+    repairAttempted: false,
+    initialIssue: 'Provider network request failed',
+  };
+}

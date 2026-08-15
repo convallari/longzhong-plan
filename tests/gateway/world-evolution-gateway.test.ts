@@ -258,6 +258,41 @@ describe('world evolution gateway', () => {
     );
     expect(JSON.stringify(logs)).not.toContain('sensitive upstream detail');
   });
+
+  it('preserves a safe upstream HTTP status in the response and structured log', async () => {
+    const logs: unknown[] = [];
+    const diagnostic = {
+      stage: 'provider_http',
+      repairAttempted: false,
+      initialIssue: 'Upstream HTTP status 400',
+    } as const;
+    const handler = createAiGatewayHandler({
+      provider: {
+        summarize: async () => ({}),
+        arbitrateScene: async () => ({}),
+        evolveWorld: async () => {
+          throw new ProviderFailure('unavailable', 'sensitive upstream body', diagnostic);
+        },
+      },
+      clock: { nowMs: () => 100 },
+      allowedOrigins: ['http://localhost:4174'],
+      logSink: { write: (event) => logs.push(event) },
+    });
+
+    const response = await handler(
+      new Request('http://gateway.local/v1/ai/world-evolution', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'http://localhost:4174' },
+        body: JSON.stringify(requestBody),
+      }),
+    );
+
+    expect(await response.json()).toMatchObject({
+      error: { code: 'provider_unavailable', diagnostic },
+    });
+    expect(logs).toContainEqual(expect.objectContaining({ diagnostic }));
+    expect(JSON.stringify(logs)).not.toContain('sensitive upstream body');
+  });
 });
 
 describe('scene arbitration gateway', () => {

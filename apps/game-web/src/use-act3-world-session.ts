@@ -492,7 +492,7 @@ export class Act3WorldSessionModel {
     const current = this.resources;
     this.resources = null;
     if (current !== null) {
-      if (this.hasLoadedWorld) {
+      if (this.hasLoadedWorld && !current.worldController.snapshot().paused) {
         await current.worldController.pause().catch(() => undefined);
       }
       await current.close();

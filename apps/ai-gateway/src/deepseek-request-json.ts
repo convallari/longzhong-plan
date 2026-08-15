@@ -1,5 +1,9 @@
 import { ProviderFailure } from './provider-failure';
-import { jsonDecodeDiagnostic } from './provider-diagnostic';
+import {
+  jsonDecodeDiagnostic,
+  providerHttpDiagnostic,
+  providerTransportDiagnostic,
+} from './provider-diagnostic';
 
 export type DeepSeekFetcher = (
   input: string | URL | Request,
@@ -46,26 +50,33 @@ async function requestJson(
   messages: readonly { readonly role: string; readonly content: string }[],
   signal: AbortSignal,
 ): Promise<Record<string, unknown>> {
-  const response = await config.fetcher(config.endpoint, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${config.apiKey}`, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      model: config.model,
-      messages,
-      temperature: 0.2,
-      max_tokens: config.maxTokens,
-      response_format: { type: 'json_object' },
-      thinking: { type: 'disabled' },
-      stream: false,
-    }),
-    signal,
-  });
+  let response: Response;
+  try {
+    response = await config.fetcher(config.endpoint, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${config.apiKey}`, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model: config.model,
+        messages,
+        temperature: 0.2,
+        max_tokens: config.maxTokens,
+        response_format: { type: 'json_object' },
+        thinking: { type: 'disabled' },
+        stream: false,
+      }),
+      signal,
+    });
+  } catch (error) {
+    if (signal.aborted) throw error;
+    throw new ProviderFailure('unavailable', undefined, providerTransportDiagnostic());
+  }
   if (!response.ok) {
+    const diagnostic = providerHttpDiagnostic(response.status);
     if (response.status === 401 || response.status === 403) {
-      throw new ProviderFailure('access_denied');
+      throw new ProviderFailure('access_denied', undefined, diagnostic);
     }
-    if (response.status === 429) throw new ProviderFailure('rate_limited');
-    throw new ProviderFailure('unavailable');
+    if (response.status === 429) throw new ProviderFailure('rate_limited', undefined, diagnostic);
+    throw new ProviderFailure('unavailable', undefined, diagnostic);
   }
   try {
     return parseContent(await response.json());

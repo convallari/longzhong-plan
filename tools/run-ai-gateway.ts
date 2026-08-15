@@ -1,6 +1,7 @@
 import { createAiGatewayHandler, createDeepSeekProvider } from '../apps/ai-gateway/src/index';
 import { createAiGatewayHttpServer } from '../apps/ai-gateway/src/node-server';
 import { readLocalAiConfig, resolveLocalAiConfigPath, type LocalAiConfig } from './local-ai-config';
+import { createLocalGatewayLogSink, DEFAULT_LOCAL_GATEWAY_LOG_PATH } from './local-gateway-log';
 
 function argument(name: string): string | undefined {
   const index = process.argv.indexOf(`--${name}`);
@@ -25,15 +26,12 @@ async function main(): Promise<void> {
     clock: { nowMs: () => Date.now() },
     allowedOrigins: [origin],
     timeoutMs: 20_000,
-    logSink: {
-      write(event) {
-        process.stdout.write(`${JSON.stringify(event)}\n`);
-      },
-    },
+    logSink: createLocalGatewayLogSink(),
   });
   const server = createAiGatewayHttpServer(handler);
   server.listen(port, '127.0.0.1', () => {
     process.stdout.write(`AI gateway (${config.provider}) ready at http://127.0.0.1:${port}\n`);
+    process.stdout.write(`AI gateway log: ${DEFAULT_LOCAL_GATEWAY_LOG_PATH}\n`);
   });
 }
 

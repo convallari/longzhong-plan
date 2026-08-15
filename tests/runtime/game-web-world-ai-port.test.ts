@@ -9,25 +9,33 @@ import {
   createAct3WorldInitialState,
 } from '../../packages/game-domain/src/index';
 
+function requestFor(suffix: string) {
+  return buildAct3WorldEvolutionRequest(
+    createAct3WorldInitialState(),
+    `request.world.${suffix}`,
+    'liu-bei',
+  );
+}
+
+function portReturning(status: number, error: Record<string, unknown>) {
+  return new HttpWorldAiPort('https://gateway.example.test', async () =>
+    Promise.resolve(
+      new Response(JSON.stringify({ error }), {
+        status,
+        headers: { 'content-type': 'application/json' },
+      }),
+    ),
+  );
+}
+
 describe('game-web AI transport errors', () => {
   it('preserves a gateway timeout code for player-facing recovery copy', async () => {
-    const request = buildAct3WorldEvolutionRequest(
-      createAct3WorldInitialState(),
-      'request.world.transport-timeout',
-      'liu-bei',
-    );
-    const port = new HttpWorldAiPort('https://gateway.example.test', async () =>
-      Promise.resolve(
-        new Response(
-          JSON.stringify({
-            error: { code: 'provider_timeout', message: 'The provider did not respond.' },
-          }),
-          { status: 504, headers: { 'content-type': 'application/json' } },
-        ),
-      ),
-    );
+    const port = portReturning(504, {
+      code: 'provider_timeout',
+      message: 'The provider did not respond.',
+    });
 
-    await expect(port.evolveWorld(request)).rejects.toMatchObject({
+    await expect(port.evolveWorld(requestFor('transport-timeout'))).rejects.toMatchObject({
       name: 'AiGatewayRequestError',
       status: 504,
       code: 'provider_timeout',
@@ -35,36 +43,41 @@ describe('game-web AI transport errors', () => {
   });
 
   it('preserves a bounded gateway diagnostic for the development inspector', async () => {
-    const request = buildAct3WorldEvolutionRequest(
-      createAct3WorldInitialState(),
-      'request.world.transport-diagnostic',
-      'liu-bei',
-    );
     const diagnostic = {
       stage: 'contract_validation',
       repairAttempted: true,
       initialIssue: 'AI world action is not allowed',
       finalIssue: 'AiWorldEvolutionResponse.beats must contain 1-8 items',
     } as const;
-    const port = new HttpWorldAiPort('https://gateway.example.test', async () =>
-      Promise.resolve(
-        new Response(
-          JSON.stringify({
-            error: {
-              code: 'invalid_provider_response',
-              message: 'The provider returned an invalid response.',
-              diagnostic,
-            },
-          }),
-          { status: 502, headers: { 'content-type': 'application/json' } },
-        ),
-      ),
-    );
+    const port = portReturning(502, {
+      code: 'invalid_provider_response',
+      message: 'The provider returned an invalid response.',
+      diagnostic,
+    });
 
-    await expect(port.evolveWorld(request)).rejects.toMatchObject({
+    await expect(port.evolveWorld(requestFor('transport-diagnostic'))).rejects.toMatchObject({
       name: 'AiGatewayRequestError',
       status: 502,
       code: 'invalid_provider_response',
+      diagnostic,
+    } satisfies Partial<AiGatewayRequestError>);
+  });
+
+  it('accepts a safe upstream HTTP diagnostic for local development inspection', async () => {
+    const diagnostic = {
+      stage: 'provider_http',
+      repairAttempted: false,
+      initialIssue: 'Upstream HTTP status 400',
+    } as const;
+    const port = portReturning(502, {
+      code: 'provider_unavailable',
+      message: 'The provider is unavailable.',
+      diagnostic,
+    });
+
+    await expect(port.evolveWorld(requestFor('transport-provider-http'))).rejects.toMatchObject({
+      name: 'AiGatewayRequestError',
+      code: 'provider_unavailable',
       diagnostic,
     } satisfies Partial<AiGatewayRequestError>);
   });
