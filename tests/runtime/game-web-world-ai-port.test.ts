@@ -33,4 +33,39 @@ describe('game-web AI transport errors', () => {
       code: 'provider_timeout',
     } satisfies Partial<AiGatewayRequestError>);
   });
+
+  it('preserves a bounded gateway diagnostic for the development inspector', async () => {
+    const request = buildAct3WorldEvolutionRequest(
+      createAct3WorldInitialState(),
+      'request.world.transport-diagnostic',
+      'liu-bei',
+    );
+    const diagnostic = {
+      stage: 'contract_validation',
+      repairAttempted: true,
+      initialIssue: 'AI world action is not allowed',
+      finalIssue: 'AiWorldEvolutionResponse.beats must contain 1-8 items',
+    } as const;
+    const port = new HttpWorldAiPort('https://gateway.example.test', async () =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'invalid_provider_response',
+              message: 'The provider returned an invalid response.',
+              diagnostic,
+            },
+          }),
+          { status: 502, headers: { 'content-type': 'application/json' } },
+        ),
+      ),
+    );
+
+    await expect(port.evolveWorld(request)).rejects.toMatchObject({
+      name: 'AiGatewayRequestError',
+      status: 502,
+      code: 'invalid_provider_response',
+      diagnostic,
+    } satisfies Partial<AiGatewayRequestError>);
+  });
 });

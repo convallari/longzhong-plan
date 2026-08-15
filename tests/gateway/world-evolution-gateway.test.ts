@@ -210,6 +210,54 @@ describe('world evolution gateway', () => {
       expect(JSON.stringify(logs)).not.toContain('sensitive upstream detail');
     },
   );
+
+  it('logs and returns bounded contract diagnostics without leaking upstream detail', async () => {
+    const logs: unknown[] = [];
+    const handler = createAiGatewayHandler({
+      provider: {
+        summarize: async () => ({}),
+        arbitrateScene: async () => ({}),
+        evolveWorld: async () => {
+          throw new ProviderFailure('invalid_response', 'sensitive upstream detail', {
+            stage: 'contract_validation',
+            repairAttempted: true,
+            initialIssue: 'AI world action is not allowed',
+            finalIssue: 'AiWorldEvolutionResponse.beats must contain 1-8 items',
+          });
+        },
+      },
+      clock: { nowMs: () => 100 },
+      allowedOrigins: ['http://localhost:4174'],
+      logSink: { write: (event) => logs.push(event) },
+    });
+
+    const response = await handler(
+      new Request('http://gateway.local/v1/ai/world-evolution', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'http://localhost:4174' },
+        body: JSON.stringify(requestBody),
+      }),
+    );
+
+    expect(await response.json()).toMatchObject({
+      error: {
+        code: 'invalid_provider_response',
+        diagnostic: {
+          stage: 'contract_validation',
+          repairAttempted: true,
+          initialIssue: 'AI world action is not allowed',
+          finalIssue: 'AiWorldEvolutionResponse.beats must contain 1-8 items',
+        },
+      },
+    });
+    expect(logs).toContainEqual(
+      expect.objectContaining({
+        event: 'request_rejected',
+        diagnostic: expect.objectContaining({ stage: 'contract_validation' }),
+      }),
+    );
+    expect(JSON.stringify(logs)).not.toContain('sensitive upstream detail');
+  });
 });
 
 describe('scene arbitration gateway', () => {

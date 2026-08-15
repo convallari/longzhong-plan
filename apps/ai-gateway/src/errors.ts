@@ -1,3 +1,5 @@
+import type { GatewayProviderDiagnostic } from './types';
+
 export type GatewayErrorCode =
   | 'forbidden_origin'
   | 'idempotency_capacity'
@@ -39,6 +41,7 @@ export class GatewayError extends Error {
   constructor(
     readonly status: number,
     readonly code: GatewayErrorCode,
+    readonly diagnostic?: GatewayProviderDiagnostic,
   ) {
     super(PUBLIC_MESSAGES[code]);
     this.name = 'GatewayError';
@@ -50,5 +53,11 @@ export function asGatewayError(value: unknown): GatewayError {
 }
 
 export function errorBody(error: GatewayError): string {
-  return JSON.stringify({ error: { code: error.code, message: error.message } });
+  return JSON.stringify({
+    error: {
+      code: error.code,
+      message: error.message,
+      ...(error.diagnostic === undefined ? {} : { diagnostic: error.diagnostic }),
+    },
+  });
 }

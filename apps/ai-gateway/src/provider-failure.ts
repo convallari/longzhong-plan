@@ -1,9 +1,11 @@
+import type { GatewayProviderDiagnostic } from './types';
+
 export type ProviderFailureKind =
   'access_denied' | 'rate_limited' | 'invalid_response' | 'unavailable';
 
 /**
  * Carries a bounded, non-sensitive failure category across the provider boundary.
- * The detail is intentionally never returned to the browser or written to gateway logs.
+ * `detail` is never exposed. Only the separately typed diagnostic may reach development logs.
  */
 export class ProviderFailure extends Error {
   override readonly name = 'ProviderFailure';
@@ -11,6 +13,7 @@ export class ProviderFailure extends Error {
   constructor(
     readonly kind: ProviderFailureKind,
     detail?: string,
+    readonly diagnostic?: GatewayProviderDiagnostic,
   ) {
     super(detail ?? kind);
   }

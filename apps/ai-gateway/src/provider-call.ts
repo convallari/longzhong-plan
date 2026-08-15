@@ -13,7 +13,7 @@ function gatewayErrorForProviderFailure(failure: ProviderFailure): GatewayError 
     case 'rate_limited':
       return new GatewayError(503, 'provider_rate_limited');
     case 'invalid_response':
-      return new GatewayError(502, 'invalid_provider_response');
+      return new GatewayError(502, 'invalid_provider_response', failure.diagnostic);
     case 'unavailable':
       return new GatewayError(502, 'provider_unavailable');
   }

@@ -24,7 +24,7 @@ function LoadingBook() {
 
 function DevelopmentEvidence({ session }: { readonly session: Session }) {
   return session.debugEnabled && session.view !== null ? (
-    <WorldDevelopmentInspector events={session.view.events} />
+    <WorldDevelopmentInspector events={session.view.events} diagnostic={session.lastAiDiagnostic} />
   ) : null;
 }
 

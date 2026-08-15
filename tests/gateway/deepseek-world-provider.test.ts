@@ -449,7 +449,60 @@ describe('DeepSeek provider failure classification', () => {
       {
         name: 'ProviderFailure',
         kind: 'invalid_response',
+        diagnostic: {
+          stage: 'json_decode',
+          repairAttempted: true,
+          initialIssue: 'Provider response body was not complete JSON',
+          finalIssue: 'Provider response body was not complete JSON',
+        },
       } satisfies Partial<ProviderFailure>,
     );
+  });
+});
+
+describe('DeepSeek provider contract diagnostics', () => {
+  it('reports both contract failures when the repaired world response is still invalid', async () => {
+    const request = buildAct3WorldEvolutionRequest(
+      createAct3WorldInitialState(),
+      'request.deepseek.failure.contract-repair',
+      'liu-bei',
+    );
+    const action = request.allowedActions.find(
+      (candidate) => candidate.allowedLocationIds.length === 0,
+    )!;
+    const invalid = {
+      ...proposal(action.actionTag, request.actor.emotionalState, action.presentation),
+      actionTag: 'world-action.unavailable',
+    };
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(response(invalid))
+      .mockResolvedValueOnce(
+        response({
+          ...invalid,
+          actionTag: action.actionTag,
+          beats: [],
+        }),
+      );
+    const provider = createDeepSeekProvider({
+      baseUrl: 'https://api.example.test/v1',
+      apiKey: 'secret-key',
+      model: 'world-model',
+      fetcher,
+    });
+
+    await expect(provider.evolveWorld(request, new AbortController().signal)).rejects.toMatchObject(
+      {
+        name: 'ProviderFailure',
+        kind: 'invalid_response',
+        diagnostic: {
+          stage: 'contract_validation',
+          repairAttempted: true,
+          initialIssue: 'AI world action is not allowed',
+          finalIssue: 'AiWorldEvolutionResponse.beats must contain 1-8 items',
+        },
+      } satisfies Partial<ProviderFailure>,
+    );
+    expect(fetcher).toHaveBeenCalledTimes(2);
   });
 });

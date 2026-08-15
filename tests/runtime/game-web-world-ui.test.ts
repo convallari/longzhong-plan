@@ -59,9 +59,11 @@ describe('six-act world UI', () => {
     const inspector = source('apps/game-web/src/components/world-development-inspector.tsx');
     const projection = source('packages/game-runtime/src/campaign-projection.ts');
     expect(app).toContain('session.debugEnabled && session.view !== null');
-    expect(app).toContain('<WorldDevelopmentInspector events={session.view.events} />');
+    expect(app).toContain('diagnostic={session.lastAiDiagnostic}');
     expect(inspector).toContain("beat.kind === 'system'");
     expect(inspector).toContain('开发检查 · 系统记录');
+    expect(inspector).toContain('最近一次 AI 拒绝');
+    expect(inspector).toContain('修复后仍未通过');
     expect(projection).toContain("event.actionTag.endsWith('.public-evaluation')");
   });
 

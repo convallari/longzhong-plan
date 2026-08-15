@@ -1,4 +1,5 @@
 import type { Act3WorldEventView } from '@longzhong/game-runtime';
+import type { AiGatewayDiagnostic } from '../ai/http-world-ai-port';
 
 interface DevelopmentRecord {
   readonly key: string;
@@ -20,8 +21,10 @@ function systemRecords(events: readonly Act3WorldEventView[]): readonly Developm
 
 export function WorldDevelopmentInspector({
   events,
+  diagnostic,
 }: {
   readonly events: readonly Act3WorldEventView[];
+  readonly diagnostic: AiGatewayDiagnostic | null;
 }) {
   const records = systemRecords(events).slice(-40);
   return (
@@ -31,8 +34,19 @@ export function WorldDevelopmentInspector({
           <span>开发检查 · 系统记录</span>
           <strong>{records.length}</strong>
         </summary>
+        {diagnostic !== null && (
+          <section aria-label="最近一次 AI 拒绝">
+            <h3>最近一次 AI 拒绝</h3>
+            <p>
+              <code>{diagnostic.stage}</code> ·{' '}
+              {diagnostic.repairAttempted ? '已自动修复一次' : '未进入自动修复'}
+            </p>
+            <p>首次未通过：{diagnostic.initialIssue}</p>
+            {diagnostic.finalIssue !== undefined && <p>修复后仍未通过：{diagnostic.finalIssue}</p>}
+          </section>
+        )}
         {records.length === 0 ? (
-          <p className="development-evidence-inspector__empty">当前还没有系统判定。</p>
+          <p className="development-evidence-inspector__empty">当前还没有剧情系统判定。</p>
         ) : (
           <ol>
             {records.map((record) => (

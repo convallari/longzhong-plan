@@ -22,6 +22,7 @@ import { allowedRequestOrigin, preflightResponse } from './cors';
 import { asGatewayError, GatewayError } from './errors';
 import { IdempotencyCache, requestFingerprint } from './idempotency-cache';
 import { callProvider } from './provider-call';
+import { contractDiagnostic } from './provider-diagnostic';
 import { failureResponse, jsonResult, successResponse } from './responses';
 import type {
   AiGatewayHandler,
@@ -59,8 +60,12 @@ async function arbitrationResult(
       ),
       provider.attempts,
     );
-  } catch {
-    throw new GatewayError(502, 'invalid_provider_response');
+  } catch (error) {
+    throw new GatewayError(
+      502,
+      'invalid_provider_response',
+      contractDiagnostic('gateway_validation', error),
+    );
   }
 }
 
@@ -104,8 +109,12 @@ async function worldResult(
       ),
       provider.attempts,
     );
-  } catch {
-    throw new GatewayError(502, 'invalid_provider_response');
+  } catch (error) {
+    throw new GatewayError(
+      502,
+      'invalid_provider_response',
+      contractDiagnostic('gateway_validation', error),
+    );
   }
 }
 
@@ -122,8 +131,12 @@ async function summaryResult(
   );
   try {
     return jsonResult(parseNarrativeSummaryResponse(request, provider.value), provider.attempts);
-  } catch {
-    throw new GatewayError(502, 'invalid_provider_response');
+  } catch (error) {
+    throw new GatewayError(
+      502,
+      'invalid_provider_response',
+      contractDiagnostic('gateway_validation', error),
+    );
   }
 }
 
@@ -145,8 +158,12 @@ async function campaignEvidenceResult(
       parseCampaignEvidenceAssessmentResponse(request, provider.value),
       provider.attempts,
     );
-  } catch {
-    throw new GatewayError(502, 'invalid_provider_response');
+  } catch (error) {
+    throw new GatewayError(
+      502,
+      'invalid_provider_response',
+      contractDiagnostic('gateway_validation', error),
+    );
   }
 }
 
@@ -181,7 +198,9 @@ function rejectedLog(
     code: error.code,
     cache: 'none' as const,
   };
-  return requestId === undefined ? base : { ...base, requestId };
+  const withDiagnostic =
+    error.diagnostic === undefined ? base : { ...base, diagnostic: error.diagnostic };
+  return requestId === undefined ? withDiagnostic : { ...withDiagnostic, requestId };
 }
 
 export function createAiGatewayHandler(options: AiGatewayOptions): AiGatewayHandler {

@@ -150,7 +150,7 @@ DeepSeek兼容适配器只位于`apps/ai-gateway`组合边界，使用HTTPS、�
 
 剧情页只渲染一个连续现场：当前环境、玩家原话、串行人物反应和一次后续行动按修订顺序出现。一个`sceneBoundaryKey`对应一个稳定跨页，全部同场记录进入左页正文滚动；右页固定为交互区。只有边界键变化才产生下一跨页，不得按中文长度、段落数或估算行数分页，也不得因同场新事件到来而重排旧书页。页面不得自动追逐新文字、重复环境卡、显示世界时钟或根据中文关键词决定地点/剧情；现场摘要、整本书和右页操作区不滚动。
 
-网关错误响应继续使用`{ error: { code, message } }`，但供应商边界必须保留可恢复类别：`provider_timeout`、`provider_rate_limited`、`provider_access_denied`、`provider_unavailable`和`invalid_provider_response`。浏览器只将这些类别翻译为玩家可执行的说明，不展示供应商名称、HTTP状态或上游响应体。供应商修复后仍不符合结构化契约属于`invalid_provider_response`，不得误报为“服务不可用”。
+网关错误响应使用`{ error: { code, message, diagnostic? } }`，供应商边界必须保留可恢复类别：`provider_timeout`、`provider_rate_limited`、`provider_access_denied`、`provider_unavailable`和`invalid_provider_response`。浏览器只将这些类别翻译为玩家可执行的说明，不展示供应商名称、HTTP状态或上游响应体。供应商修复后仍不符合结构化契约属于`invalid_provider_response`，不得误报为“服务不可用”。可选`diagnostic`只允许`stage`、`repairAttempted`、`initialIssue`和`finalIssue`四项有界信息；错误原因来自本地契约异常的安全化文本，不得包含模型输出、玩家原话、提示词、密钥或上游异常详情。结构化日志携带同一诊断与`requestId`；开发检查栏可显示最近一次诊断，但不得写入游戏存档或玩家书页。
 
 `CampaignWorldRuntimeView`是六幕玩家界面的唯一输入；原`Act3WorldRuntimeView`只允许作为迁移期类型别名，不存在第二套状态或页面规则：
 

@@ -8,6 +8,7 @@ import {
 import { bootstrapGameWeb, type GameWebBootstrapResult, type GameWebResources } from './bootstrap';
 import { createBrowserWorldSlotId } from './controller';
 import type { CampaignAudioCue } from './audio';
+import { AiGatewayRequestError } from './ai/http-world-ai-port';
 import { safeWorldErrorMessage } from './world-error-message';
 
 type BootstrapGameWeb = (
@@ -47,6 +48,16 @@ export class Act3WorldSessionModel {
   private update(change: Partial<Act3WorldSessionSnapshot>): void {
     this.snapshot = { ...this.snapshot, ...change };
     this.listeners.forEach((listener) => listener());
+  }
+
+  private updateFailure(error: unknown, change: Partial<Act3WorldSessionSnapshot>): void {
+    this.update({
+      ...change,
+      message: safeWorldErrorMessage(error),
+      ...(error instanceof AiGatewayRequestError && error.diagnostic !== null
+        ? { lastAiDiagnostic: error.diagnostic }
+        : {}),
+    });
   }
 
   private controller(resources = this.resources) {
@@ -135,6 +146,7 @@ export class Act3WorldSessionModel {
       busy: false,
       busyStage: null,
       message: null,
+      lastAiDiagnostic: null,
       debugEnabled: false,
     });
     const previous = this.resources;
@@ -169,7 +181,7 @@ export class Act3WorldSessionModel {
         audioSettings: result.resources.audioSettingsStore.read(),
       });
     } catch (error) {
-      this.update({ phase: 'blocked', busy: false, message: safeWorldErrorMessage(error) });
+      this.updateFailure(error, { phase: 'blocked', busy: false });
     }
   };
 
@@ -182,7 +194,7 @@ export class Act3WorldSessionModel {
       this.sound(view.recap?.status === 'ready' ? 'judgmentFavorable' : 'judgmentUnfavorable');
       return true;
     } catch (error) {
-      this.update({ busy: false, busyStage: null, message: safeWorldErrorMessage(error) });
+      this.updateFailure(error, { busy: false, busyStage: null });
       return false;
     }
   };
@@ -195,7 +207,7 @@ export class Act3WorldSessionModel {
       this.update({ view, busy: false, busyStage: null });
       return true;
     } catch (error) {
-      this.update({ busy: false, busyStage: null, message: safeWorldErrorMessage(error) });
+      this.updateFailure(error, { busy: false, busyStage: null });
       return false;
     }
   };
@@ -212,7 +224,7 @@ export class Act3WorldSessionModel {
       );
       return true;
     } catch (error) {
-      this.update({ busy: false, busyStage: null, message: safeWorldErrorMessage(error) });
+      this.updateFailure(error, { busy: false, busyStage: null });
       return false;
     }
   };
@@ -239,7 +251,7 @@ export class Act3WorldSessionModel {
       if (view.biography.status === 'ready') this.sound('achievementUnlocked');
       return true;
     } catch (error) {
-      this.update({ busy: false, busyStage: null, message: safeWorldErrorMessage(error) });
+      this.updateFailure(error, { busy: false, busyStage: null });
       return false;
     }
   };
@@ -259,7 +271,7 @@ export class Act3WorldSessionModel {
       this.update({ message: LIVE_AI_REQUIRED_MESSAGE });
       return false;
     }
-    this.update({ busy: true, message: null });
+    this.update({ busy: true, message: null, lastAiDiagnostic: null });
     try {
       const view = await this.controller().startNew(createBrowserWorldSlotId(Date.now()));
       this.hasLoadedWorld = true;
@@ -274,7 +286,7 @@ export class Act3WorldSessionModel {
     } catch (error) {
       this.aiAbort = null;
       const view = this.hasLoadedWorld ? this.controller().snapshot() : this.snapshot.view;
-      this.update({ view, busy: false, busyStage: null, message: safeWorldErrorMessage(error) });
+      this.updateFailure(error, { view, busy: false, busyStage: null });
       return false;
     }
   };
@@ -292,7 +304,7 @@ export class Act3WorldSessionModel {
       this.update({ phase: 'playing', view, busy: false });
       return true;
     } catch (error) {
-      this.update({ busy: false, message: safeWorldErrorMessage(error) });
+      this.updateFailure(error, { busy: false });
       return false;
     }
   };
@@ -319,7 +331,7 @@ export class Act3WorldSessionModel {
     } catch (error) {
       this.aiAbort = null;
       const view = this.hasLoadedWorld ? this.controller().snapshot() : this.snapshot.view;
-      this.update({ view, busy: false, busyStage: null, message: safeWorldErrorMessage(error) });
+      this.updateFailure(error, { view, busy: false, busyStage: null });
       return false;
     }
   };
@@ -344,7 +356,7 @@ export class Act3WorldSessionModel {
     } catch (error) {
       this.aiAbort = null;
       const view = this.controller().snapshot();
-      this.update({ view, busy: false, busyStage: null, message: safeWorldErrorMessage(error) });
+      this.updateFailure(error, { view, busy: false, busyStage: null });
       return false;
     }
   };
@@ -369,11 +381,10 @@ export class Act3WorldSessionModel {
       return result.evolved;
     } catch (error) {
       this.aiAbort = null;
-      this.update({
+      this.updateFailure(error, {
         view: this.controller().snapshot(),
         busy: false,
         busyStage: null,
-        message: safeWorldErrorMessage(error),
       });
       return false;
     }
@@ -387,7 +398,7 @@ export class Act3WorldSessionModel {
       this.update({ view, busy: false, busyStage: null, message: null });
       return true;
     } catch (error) {
-      this.update({ busy: false, message: safeWorldErrorMessage(error) });
+      this.updateFailure(error, { busy: false });
       return false;
     }
   };
@@ -409,7 +420,7 @@ export class Act3WorldSessionModel {
       return true;
     } catch (error) {
       this.aiAbort = null;
-      this.update({ busy: false, busyStage: null, message: safeWorldErrorMessage(error) });
+      this.updateFailure(error, { busy: false, busyStage: null });
       return false;
     }
   };
@@ -435,11 +446,10 @@ export class Act3WorldSessionModel {
       return true;
     } catch (error) {
       this.aiAbort = null;
-      this.update({
+      this.updateFailure(error, {
         view: this.controller().snapshot(),
         busy: false,
         busyStage: null,
-        message: safeWorldErrorMessage(error),
       });
       return false;
     }
@@ -454,7 +464,7 @@ export class Act3WorldSessionModel {
       this.update({ phase: 'directory', slots, view: null, busy: false, message: null });
       return true;
     } catch (error) {
-      this.update({ busy: false, message: safeWorldErrorMessage(error) });
+      this.updateFailure(error, { busy: false });
       return false;
     }
   };
@@ -471,7 +481,7 @@ export class Act3WorldSessionModel {
       this.update({ slots, busy: false });
       return true;
     } catch (error) {
-      this.update({ busy: false, message: safeWorldErrorMessage(error) });
+      this.updateFailure(error, { busy: false });
       return false;
     }
   };

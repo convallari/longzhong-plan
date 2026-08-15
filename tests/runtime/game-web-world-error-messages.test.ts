@@ -43,4 +43,26 @@ describe('Act3WorldSessionModel player-facing gateway errors', () => {
 
     expect(session.getSnapshot().message).toBe(expected);
   });
+
+  it('keeps the latest safe validation diagnostic outside the saved world', async () => {
+    const diagnostic = {
+      stage: 'contract_validation',
+      repairAttempted: true,
+      initialIssue: 'AI world action is not allowed',
+      finalIssue: 'AiWorldEvolutionResponse.beats must contain 1-8 items',
+    } as const;
+    const { session, worldSavePort } = testSession(
+      new GatewayFailureWorldAi(
+        new AiGatewayRequestError(502, 'invalid_provider_response', diagnostic),
+      ),
+    );
+    await session.boot();
+    await session.startNew();
+
+    expect(await session.submit('主公，我听候吩咐。')).toBe(false);
+
+    expect(session.getSnapshot().lastAiDiagnostic).toEqual(diagnostic);
+    const slotId = (await worldSavePort.listSlots())[0]!;
+    expect(JSON.stringify(await worldSavePort.read(slotId))).not.toContain('contract_validation');
+  });
 });

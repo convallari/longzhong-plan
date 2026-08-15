@@ -4,6 +4,7 @@ import type {
   CampaignWorldSaveSlotSummary,
 } from '@longzhong/game-runtime';
 import type { CampaignAudioSettings } from './audio';
+import type { AiGatewayDiagnostic } from './ai/http-world-ai-port';
 
 export type Act3WorldSessionPhase = 'booting' | 'blocked' | 'directory' | 'playing';
 
@@ -29,6 +30,7 @@ export interface Act3WorldSessionSnapshot {
   /** Beats at and after fromIndex stay concealed until their own presentation pause elapses. */
   readonly concealedBeats: { readonly eventId: string; readonly fromIndex: number } | null;
   readonly message: string | null;
+  readonly lastAiDiagnostic: AiGatewayDiagnostic | null;
   readonly aiMode: 'live' | 'disabled';
   readonly debugEnabled: boolean;
   readonly audioSettings: CampaignAudioSettings;
@@ -42,6 +44,7 @@ export const INITIAL_ACT3_WORLD_SESSION_SNAPSHOT: Act3WorldSessionSnapshot = {
   busyStage: null,
   concealedBeats: null,
   message: null,
+  lastAiDiagnostic: null,
   aiMode: 'disabled',
   debugEnabled: false,
   audioSettings: { enabled: true, effectsVolume: 0.7, muted: false },

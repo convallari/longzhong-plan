@@ -17,24 +17,22 @@ import {
 
 import type { AiGatewayProvider } from './types';
 import { ProviderFailure } from './provider-failure';
-
-type Fetcher = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
+import { contractDiagnostic, safeContractIssue } from './provider-diagnostic';
+import {
+  requestJsonWithOneStructuralRetry,
+  type DeepSeekFetcher,
+  type DeepSeekRequestConfig,
+} from './deepseek-request-json';
 
 export interface DeepSeekProviderOptions {
   readonly baseUrl: string;
   readonly apiKey: string;
   readonly model: string;
-  readonly fetcher?: Fetcher;
+  readonly fetcher?: DeepSeekFetcher;
   readonly maxTokens?: number;
 }
 
-interface DeepSeekConfig {
-  readonly endpoint: string;
-  readonly apiKey: string;
-  readonly model: string;
-  readonly fetcher: Fetcher;
-  readonly maxTokens: number;
-}
+type DeepSeekConfig = DeepSeekRequestConfig;
 
 function parseOptions(options: DeepSeekProviderOptions): DeepSeekConfig {
   const url = new URL(options.baseUrl);
@@ -56,33 +54,6 @@ function parseOptions(options: DeepSeekProviderOptions): DeepSeekConfig {
     fetcher: options.fetcher ?? fetch,
     maxTokens,
   };
-}
-
-function parseContent(value: unknown): Record<string, unknown> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new TypeError('DeepSeek response must be an object');
-  }
-  const choices = (value as Record<string, unknown>).choices;
-  if (!Array.isArray(choices) || choices.length < 1) {
-    throw new TypeError('DeepSeek response is empty');
-  }
-  const first = choices[0];
-  if (typeof first !== 'object' || first === null || Array.isArray(first)) {
-    throw new TypeError('DeepSeek response choice is invalid');
-  }
-  const message = (first as Record<string, unknown>).message;
-  if (typeof message !== 'object' || message === null || Array.isArray(message)) {
-    throw new TypeError('DeepSeek response message is invalid');
-  }
-  const content = (message as Record<string, unknown>).content;
-  if (typeof content !== 'string' || content.length < 2 || content.length > 16_384) {
-    throw new TypeError('DeepSeek response content is invalid');
-  }
-  const parsed: unknown = JSON.parse(content);
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new TypeError('DeepSeek JSON content must be an object');
-  }
-  return parsed as Record<string, unknown>;
 }
 
 function worldMessages(request: AiWorldEvolutionRequest) {
@@ -318,66 +289,6 @@ function worldRepairInstruction(
   return `上一个提案未通过本地契约校验：${feedback}。${destinationInstruction}${completionInstruction}${obligationInstruction}只修正非法字段，保持当前人物、玩家原话和现场连续性，重新返回完整JSON。`;
 }
 
-async function requestJson(
-  config: DeepSeekConfig,
-  messages: readonly { readonly role: string; readonly content: string }[],
-  signal: AbortSignal,
-): Promise<Record<string, unknown>> {
-  const response = await config.fetcher(config.endpoint, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${config.apiKey}`, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      model: config.model,
-      messages,
-      temperature: 0.2,
-      max_tokens: config.maxTokens,
-      response_format: { type: 'json_object' },
-      thinking: { type: 'disabled' },
-      stream: false,
-    }),
-    signal,
-  });
-  if (!response.ok) {
-    if (response.status === 401 || response.status === 403) {
-      throw new ProviderFailure('access_denied');
-    }
-    if (response.status === 429) throw new ProviderFailure('rate_limited');
-    throw new ProviderFailure('unavailable');
-  }
-  let value: unknown;
-  try {
-    value = await response.json();
-    return parseContent(value);
-  } catch (error) {
-    if (error instanceof ProviderFailure) throw error;
-    throw new ProviderFailure('invalid_response');
-  }
-}
-
-async function requestJsonWithOneStructuralRetry(
-  config: DeepSeekConfig,
-  messages: readonly { readonly role: string; readonly content: string }[],
-  signal: AbortSignal,
-): Promise<Record<string, unknown>> {
-  try {
-    return await requestJson(config, messages, signal);
-  } catch (error) {
-    if (!(error instanceof ProviderFailure) || error.kind !== 'invalid_response') throw error;
-    return requestJson(
-      config,
-      [
-        ...messages,
-        {
-          role: 'user',
-          content:
-            '上一次输出不是完整、可解析的JSON，可能在结束前被截断。请压缩措辞，严格按既定字段和数量上限重新生成完整JSON；不要添加解释、Markdown或代码围栏。',
-        },
-      ],
-      signal,
-    );
-  }
-}
-
 async function summarizeNarrative(
   config: DeepSeekConfig,
   request: NarrativeSummaryRequest,
@@ -390,8 +301,12 @@ async function summarizeNarrative(
       requestId: request.requestId,
       paragraphs: content.paragraphs,
     });
-  } catch {
-    throw new ProviderFailure('invalid_response');
+  } catch (error) {
+    throw new ProviderFailure(
+      'invalid_response',
+      undefined,
+      contractDiagnostic('contract_validation', error),
+    );
   }
 }
 
@@ -405,7 +320,7 @@ async function assessEvidence(
   try {
     return campaignEvidenceResponse(request, content);
   } catch (error) {
-    const feedback = error instanceof Error ? error.message.slice(0, 240) : 'contract error';
+    const feedback = safeContractIssue(error);
     const repaired = await requestJsonWithOneStructuralRetry(
       config,
       [
@@ -420,8 +335,108 @@ async function assessEvidence(
     );
     try {
       return campaignEvidenceResponse(request, repaired);
-    } catch {
-      throw new ProviderFailure('invalid_response');
+    } catch (finalError) {
+      throw new ProviderFailure(
+        'invalid_response',
+        undefined,
+        contractDiagnostic('contract_validation', error, finalError),
+      );
+    }
+  }
+}
+
+async function arbitrateScene(
+  config: DeepSeekConfig,
+  request: AiSceneArbitrationRequest,
+  signal: AbortSignal,
+) {
+  const messages = arbitrationMessages(request);
+  const content = await requestJsonWithOneStructuralRetry(config, messages, signal);
+  let result;
+  try {
+    result = arbitrationResponse(request, content);
+  } catch (error) {
+    const repaired = await requestJsonWithOneStructuralRetry(
+      config,
+      [
+        ...messages,
+        { role: 'assistant', content: JSON.stringify(content) },
+        {
+          role: 'user',
+          content: `上一个仲裁未通过本地契约校验：${safeContractIssue(error)}。重新阅读triggerEvent与visibleEvents，修正交际功能、回应必要性、承接事件、沉默依据、候选人、数量、角色、次序或理由，重新返回完整JSON。`,
+        },
+      ],
+      signal,
+    );
+    try {
+      return arbitrationResponse(request, repaired);
+    } catch (finalError) {
+      throw new ProviderFailure(
+        'invalid_response',
+        undefined,
+        contractDiagnostic('contract_validation', error, finalError),
+      );
+    }
+  }
+  if (result.turns.length > 0) return result;
+  const reviewed = await requestJsonWithOneStructuralRetry(
+    config,
+    [
+      ...messages,
+      { role: 'assistant', content: JSON.stringify(content) },
+      {
+        role: 'user',
+        content:
+          '请复核“无人回应”是否真的符合上下文。重新阅读triggerEvent之前的visibleEvents，尤其检查短句是否省略主语并承接最近发言。问题或请求必须有primary；只有silenceReason确实成立时才能保持空turns。重新返回完整JSON。',
+      },
+    ],
+    signal,
+  );
+  try {
+    return arbitrationResponse(request, reviewed);
+  } catch (finalError) {
+    throw new ProviderFailure(
+      'invalid_response',
+      undefined,
+      contractDiagnostic(
+        'contract_validation',
+        new TypeError('AI arbitration empty-turn review required a corrected response'),
+        finalError,
+      ),
+    );
+  }
+}
+
+async function evolveWorld(
+  config: DeepSeekConfig,
+  request: AiWorldEvolutionRequest,
+  signal: AbortSignal,
+) {
+  const messages = worldMessages(request);
+  const content = await requestJsonWithOneStructuralRetry(config, messages, signal);
+  try {
+    return validateWorldResponse(request, content);
+  } catch (error) {
+    const repaired = await requestJsonWithOneStructuralRetry(
+      config,
+      [
+        ...messages,
+        { role: 'assistant', content: JSON.stringify(content) },
+        {
+          role: 'user',
+          content: worldRepairInstruction(request, content, safeContractIssue(error)),
+        },
+      ],
+      signal,
+    );
+    try {
+      return validateWorldResponse(request, repaired);
+    } catch (finalError) {
+      throw new ProviderFailure(
+        'invalid_response',
+        undefined,
+        contractDiagnostic('contract_validation', error, finalError),
+      );
     }
   }
 }
@@ -430,80 +445,8 @@ function providerFor(config: DeepSeekConfig): AiGatewayProvider {
   return {
     summarize: (request, signal) => summarizeNarrative(config, request, signal),
     assessCampaignActionEvidence: (request, signal) => assessEvidence(config, request, signal),
-    async arbitrateScene(request, signal) {
-      const messages = arbitrationMessages(request);
-      const content = await requestJsonWithOneStructuralRetry(config, messages, signal);
-      let result;
-      let repairedOnce = false;
-      try {
-        result = arbitrationResponse(request, content);
-      } catch (error) {
-        const feedback = error instanceof Error ? error.message.slice(0, 240) : 'contract error';
-        const repaired = await requestJsonWithOneStructuralRetry(
-          config,
-          [
-            ...messages,
-            { role: 'assistant', content: JSON.stringify(content) },
-            {
-              role: 'user',
-              content: `上一个仲裁未通过本地契约校验：${feedback}。重新阅读triggerEvent与visibleEvents，修正交际功能、回应必要性、承接事件、沉默依据、候选人、数量、角色、次序或理由，重新返回完整JSON。`,
-            },
-          ],
-          signal,
-        );
-        try {
-          result = arbitrationResponse(request, repaired);
-        } catch {
-          throw new ProviderFailure('invalid_response');
-        }
-        repairedOnce = true;
-      }
-      if (result.turns.length > 0 || repairedOnce) return result;
-      const reviewed = await requestJsonWithOneStructuralRetry(
-        config,
-        [
-          ...messages,
-          { role: 'assistant', content: JSON.stringify(content) },
-          {
-            role: 'user',
-            content:
-              '请复核“无人回应”是否真的符合上下文。重新阅读triggerEvent之前的visibleEvents，尤其检查短句是否省略主语并承接最近发言。问题或请求必须有primary；只有silenceReason确实成立时才能保持空turns。重新返回完整JSON。',
-          },
-        ],
-        signal,
-      );
-      try {
-        return arbitrationResponse(request, reviewed);
-      } catch {
-        throw new ProviderFailure('invalid_response');
-      }
-    },
-    async evolveWorld(request, signal) {
-      const messages = worldMessages(request);
-      const content = await requestJsonWithOneStructuralRetry(config, messages, signal);
-      try {
-        return validateWorldResponse(request, content);
-      } catch (error) {
-        const feedback = error instanceof Error ? error.message.slice(0, 240) : 'contract error';
-        const repaired = await requestJsonWithOneStructuralRetry(
-          config,
-          [
-            ...messages,
-            { role: 'assistant', content: JSON.stringify(content) },
-            {
-              role: 'user',
-              content: worldRepairInstruction(request, content, feedback),
-            },
-          ],
-          signal,
-        );
-        try {
-          return validateWorldResponse(request, repaired);
-        } catch {
-          throw new ProviderFailure('invalid_response');
-        }
-      }
-    },
+    arbitrateScene: (request, signal) => arbitrateScene(config, request, signal),
+    evolveWorld: (request, signal) => evolveWorld(config, request, signal),
   };
 }
 

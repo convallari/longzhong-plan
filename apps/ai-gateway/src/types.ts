@@ -9,6 +9,22 @@ import type {
 
 export type GatewayRoute = 'world' | 'arbitration' | 'summary' | 'campaign_evidence' | 'unknown';
 
+export const GATEWAY_DIAGNOSTIC_STAGES = [
+  'json_decode',
+  'contract_validation',
+  'gateway_validation',
+] as const;
+
+export type GatewayDiagnosticStage = (typeof GATEWAY_DIAGNOSTIC_STAGES)[number];
+
+/** Bounded contract diagnostics only; never contains model output, prompts, or player text. */
+export interface GatewayProviderDiagnostic {
+  readonly stage: GatewayDiagnosticStage;
+  readonly repairAttempted: boolean;
+  readonly initialIssue: string;
+  readonly finalIssue?: string;
+}
+
 export interface AiGatewayProvider {
   arbitrateScene(request: AiSceneArbitrationRequest, signal: AbortSignal): Promise<unknown>;
   evolveWorld(request: AiWorldEvolutionRequest, signal: AbortSignal): Promise<unknown>;
@@ -28,6 +44,7 @@ export interface GatewayLogEvent {
   readonly code: string;
   readonly requestId?: RequestId;
   readonly providerAttempts?: number;
+  readonly diagnostic?: GatewayProviderDiagnostic;
   readonly cache: 'hit' | 'miss' | 'none';
 }
 
