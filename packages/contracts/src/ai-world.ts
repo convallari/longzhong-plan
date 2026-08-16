@@ -83,6 +83,11 @@ export const AI_WORLD_INTERACTION_ROLES = [
   'followup',
   'scene_lead',
 ] as const;
+export const AI_WORLD_PLAYER_RESPONSE_EXPECTATIONS = [
+  'none',
+  'requested',
+  'duty_required',
+] as const;
 export { AI_WORLD_ATTRACTOR_STRENGTHS, AI_WORLD_RESPONSE_EXPECTATIONS };
 
 export type AiWorldActionKind = (typeof AI_WORLD_ACTION_KINDS)[number];
@@ -94,6 +99,8 @@ export type AiWorldVisibleBeatKind = (typeof AI_WORLD_VISIBLE_BEAT_KINDS)[number
 export type AiWorldBeliefEvidenceKind = (typeof AI_WORLD_BELIEF_EVIDENCE_KINDS)[number];
 export type AiWorldTurnMode = (typeof AI_WORLD_TURN_MODES)[number];
 export type AiWorldInteractionRole = (typeof AI_WORLD_INTERACTION_ROLES)[number];
+export type AiWorldPlayerResponseExpectation =
+  (typeof AI_WORLD_PLAYER_RESPONSE_EXPECTATIONS)[number];
 
 export interface AiWorldEvolutionRequest {
   readonly contractVersion: typeof AI_WORLD_EVOLUTION_CONTRACT_VERSION;
@@ -182,6 +189,8 @@ export interface AiWorldEvolutionResponse {
   readonly beats: readonly AiWorldPublicBeat[];
   readonly establishedCharacterIds?: readonly CharacterId[];
   readonly responseRequiredFromCharacterIds: readonly CharacterId[];
+  /** Whether this turn deliberately leaves the scene waiting for the player. */
+  readonly playerResponseExpectation?: AiWorldPlayerResponseExpectation;
   readonly interactionObligationKind?: WorldInteractionObligationKind | null;
   readonly interactionObligationResolution?: WorldInteractionObligationResolution | null;
   readonly timeAdvanceMs: number;

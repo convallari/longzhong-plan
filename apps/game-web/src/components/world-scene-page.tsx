@@ -161,26 +161,8 @@ function SceneStatus({
 
 type InputDockProps = Pick<
   WorldScenePageProps,
-  'view' | 'busy' | 'draft' | 'onDraftChange' | 'onSubmit' | 'onContinue'
+  'view' | 'busy' | 'draft' | 'onDraftChange' | 'onSubmit'
 >;
-
-function SceneActionControl({
-  view,
-  busy,
-  onContinue,
-}: Pick<InputDockProps, 'view' | 'busy' | 'onContinue'>) {
-  const canContinue =
-    !busy && !view.paused && !view.completed && (view.action.canSettle || view.action.canContinue);
-  let label = view.action.canSettle ? '进入本幕结算' : '继续现场';
-  if (busy) label = view.action.canSettle ? '正在结算…' : '现场正在发展…';
-  return (
-    <div className="scene-action-control">
-      <button className="primary-button" type="button" disabled={!canContinue} onClick={onContinue}>
-        {label}
-      </button>
-    </div>
-  );
-}
 
 function InputDock(props: InputDockProps) {
   const canAct = !props.busy && !props.view.paused && !props.view.completed;
@@ -223,7 +205,6 @@ function InputDock(props: InputDockProps) {
           </button>
         </div>
       </div>
-      <SceneActionControl view={props.view} busy={props.busy} onContinue={props.onContinue} />
     </form>
   );
 }
@@ -279,7 +260,6 @@ interface WorldScenePageProps {
   readonly draft: string;
   readonly onDraftChange: (value: string) => void;
   readonly onSubmit: () => void;
-  readonly onContinue: () => void;
   readonly onPause: () => void;
   readonly onResume: () => void;
   readonly onRetry: () => void;
@@ -369,7 +349,6 @@ function WorldSceneBook(props: WorldScenePageProps) {
                 draft={props.draft}
                 onDraftChange={props.onDraftChange}
                 onSubmit={props.onSubmit}
-                onContinue={props.onContinue}
               />
             </div>
           )}

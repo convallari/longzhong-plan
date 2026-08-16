@@ -17,8 +17,6 @@ export function useAct3WorldSession(target: Window) {
     startNew: model.startNew,
     load: model.load,
     submit: model.submit,
-    tick: model.tick,
-    continueScene: model.continueScene,
     settleAct: model.settleAct,
     retryRecap: model.retryRecap,
     enterNextAct: model.enterNextAct,

@@ -43,7 +43,6 @@ export interface GameWebResources {
     | 'recordPlayerInput'
     | 'runInteraction'
     | 'tick'
-    | 'continueScene'
     | 'retryEvolution'
   >;
   readonly legacySavePort: LocalStorageLegacySavePort;

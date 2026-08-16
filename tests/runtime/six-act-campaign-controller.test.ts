@@ -7,6 +7,8 @@ import {
   stableId,
   type CampaignActionEvidencePort,
   type CampaignEvidenceAssessmentRequest,
+  type AiWorldEvolutionRequest,
+  type AiWorldEvolutionResponse,
   type NarrativeSummaryPort,
   type NarrativeSummaryRequest,
 } from '../../packages/contracts/src/index';
@@ -16,6 +18,31 @@ import {
   type CampaignWorldRuntimeView,
 } from '../../packages/game-runtime/src/index';
 import { AcceptingWorldAi } from './support/game-web-world-session-support';
+
+class DutyWaitingWorldAi extends AcceptingWorldAi {
+  private declaredWait = false;
+
+  override async evolveWorld(request: AiWorldEvolutionRequest): Promise<AiWorldEvolutionResponse> {
+    const response = await super.evolveWorld(request);
+    if (this.declaredWait) return response;
+    this.declaredWait = true;
+    return {
+      ...response,
+      beats: [
+        {
+          kind: 'dialogue',
+          phase: 'current_scene',
+          speakerId: request.actor.characterId,
+          addressedCharacterIds: ['player'],
+          text: '此刻轮到你按亲卫职责作答。',
+        },
+        ...response.beats,
+      ],
+      playerResponseExpectation: 'duty_required',
+      progressionAttractorId: null,
+    };
+  }
+}
 
 function exactProse(length: number): string {
   const sentence = '无名亲卫守其职分，据亲见复命，失误与补救皆照实记下，不夺谋臣名将之功。';
@@ -72,6 +99,7 @@ class DeterministicEvidencePort implements CampaignActionEvidencePort {
 function controllerWith(
   evidencePort: CampaignActionEvidencePort = new DeterministicEvidencePort(),
   summaryPort: NarrativeSummaryPort = new DeterministicSummaryPort(),
+  worldAi = new AcceptingWorldAi(),
 ) {
   let command = 0;
   let request = 0;
@@ -80,7 +108,7 @@ function controllerWith(
     { nowMs: () => 10_000 + command },
     () => stableId.command(`command.controller.open.${++command}`),
     () => stableId.request(`request.controller.open.${++request}`),
-    new AcceptingWorldAi(),
+    worldAi,
     summaryPort,
     evidencePort,
   );
@@ -96,12 +124,12 @@ async function advanceCurrentAct(controller: CampaignWorldController) {
   for (let step = 0; step < 80; step += 1) {
     const view = controller.snapshot();
     if (view.action.canSettle) return controller.settleAct();
-    const result = await controller.continueScene();
-    if (!result.evolved && !result.view.action.canSettle) {
-      throw new Error(`Act ${result.view.act.actId} stopped before its exit milestone`);
-    }
+    await controller.tick(45_000);
   }
-  throw new Error('Campaign act exceeded the bounded test progression');
+  const stopped = controller.snapshot();
+  throw new Error(
+    `Campaign act ${stopped.act.actId} stopped at ${stopped.sceneId} revision ${stopped.revision}`,
+  );
 }
 
 function expectOpeningCampaign(view: CampaignWorldRuntimeView) {
@@ -214,6 +242,30 @@ describe('six-act open campaign controller', () => {
     expect(view.recentMetricEvidence).toEqual([]);
     expect(view.action.latestFeedback).toContain('没有形成可复查');
   });
+
+  it('waits ninety seconds for an explicit duty reply, then lets another NPC continue with a local consequence', async () => {
+    const ai = new DutyWaitingWorldAi();
+    const controller = controllerWith(
+      new DeterministicEvidencePort(),
+      new DeterministicSummaryPort(),
+      ai,
+    );
+    await controller.startNew(stableId.saveSlot('slot.controller.player-silence'));
+
+    const waiting = await controller.tick(45_000);
+    expect(waiting.view.action).toMatchObject({
+      awaitingPlayerResponse: true,
+      automaticAdvanceDelayMs: 90_000,
+    });
+
+    const continued = await controller.tick(90_000);
+    expect(continued.view.action.awaitingPlayerResponse).toBe(false);
+    expect(continued.view.metrics.find((metric) => metric.metricId === 'coordination')?.value).toBe(
+      47,
+    );
+    expect(continued.view.events.some((event) => event.actorId === 'environment')).toBe(true);
+    expect(ai.requests[1]?.actor.characterId).not.toBe(ai.requests[0]?.actor.characterId);
+  });
 });
 
 describe('campaign workbench page continuity', () => {
@@ -223,7 +275,7 @@ describe('campaign workbench page continuity', () => {
 
     for (let step = 0; step < 30; step += 1) {
       const previous = view;
-      view = (await controller.continueScene()).view;
+      view = (await controller.tick(45_000)).view;
       const previousMedia = previous.bookPages.filter((page) => page.kind === 'media');
       const currentMedia = view.bookPages.filter((page) => page.kind === 'media');
       if (previous.sceneId === view.sceneId || previousMedia.length !== currentMedia.length)

@@ -1,4 +1,4 @@
-import type { ActId, DomainEventId, DutyId } from './ids';
+import type { ActId, CharacterId, DomainEventId, DutyId } from './ids';
 import { stableId, parseStableId } from './ids';
 import {
   NARRATIVE_FACT_CATEGORIES,
@@ -65,12 +65,23 @@ export interface BiographyState {
   readonly citedSourceIds: readonly string[];
 }
 
+export interface CampaignPendingPlayerResponse {
+  readonly requestedByCharacterId: CharacterId;
+  readonly sourceEventId: DomainEventId;
+  readonly expectation: 'requested' | 'duty_required';
+  readonly opportunityId: string;
+  readonly dutyId: DutyId | null;
+}
+
 export interface WorldCampaignState {
   readonly metrics: CampaignMetrics;
   readonly metricEvidence: readonly CampaignMetricEvidence[];
   readonly playerKnowledge: readonly WorldKnowledgeState[];
   readonly actionEvidence: readonly CampaignActionEvidence[];
   readonly actionResolutions: readonly CampaignActionResolution[];
+  readonly pendingPlayerResponse: CampaignPendingPlayerResponse | null;
+  readonly playerSilenceCount: number;
+  readonly timedOutDutyOpportunityIds: readonly string[];
   readonly actStartedAtMs: number;
   readonly crossActDutyIds: readonly DutyId[];
   readonly actSummaries: readonly ActSummaryState[];
@@ -85,6 +96,9 @@ export function initialWorldCampaignState(actStartedAtMs = 0): WorldCampaignStat
     playerKnowledge: [],
     actionEvidence: [],
     actionResolutions: [],
+    pendingPlayerResponse: null,
+    playerSilenceCount: 0,
+    timedOutDutyOpportunityIds: [],
     actStartedAtMs,
     crossActDutyIds: [],
     actSummaries: [],
@@ -342,6 +356,33 @@ function parsePlayerKnowledge(value: unknown): readonly WorldKnowledgeState[] {
   return entries;
 }
 
+function parsePendingPlayerResponse(value: unknown): CampaignPendingPlayerResponse | null {
+  if (value === undefined || value === null) return null;
+  const context = 'WorldState.campaign.pendingPlayerResponse';
+  const object = readObject(value, context);
+  assertExactKeys(
+    object,
+    ['requestedByCharacterId', 'sourceEventId', 'expectation', 'opportunityId', 'dutyId'],
+    context,
+  );
+  const expectation = readEnum(
+    object.expectation,
+    ['requested', 'duty_required'] as const,
+    `${context}.expectation`,
+  );
+  const dutyId = object.dutyId === null ? null : stableId.duty(object.dutyId);
+  if ((expectation === 'duty_required') !== (dutyId !== null)) {
+    throw new TypeError(`${context}.dutyId must exist only for a duty-required response`);
+  }
+  return {
+    requestedByCharacterId: stableId.character(object.requestedByCharacterId),
+    sourceEventId: stableId.domainEvent(object.sourceEventId),
+    expectation,
+    opportunityId: sourceId(object.opportunityId, `${context}.opportunityId`),
+    dutyId,
+  };
+}
+
 export function parseWorldCampaignState(value: unknown): WorldCampaignState {
   const context = 'WorldState.campaign';
   const object = readObject(value, context);
@@ -353,6 +394,9 @@ export function parseWorldCampaignState(value: unknown): WorldCampaignState {
       'playerKnowledge',
       'actionEvidence',
       'actionResolutions',
+      'pendingPlayerResponse',
+      'playerSilenceCount',
+      'timedOutDutyOpportunityIds',
       'actStartedAtMs',
       'crossActDutyIds',
       'actSummaries',
@@ -376,6 +420,13 @@ export function parseWorldCampaignState(value: unknown): WorldCampaignState {
   const metricEvidence = parseMetricEvidence(object.metricEvidence);
   const actionEvidence = parseCampaignActionEvidence(object.actionEvidence);
   const actionResolutions = parseCampaignActionResolutions(object.actionResolutions);
+  const timedOutDutyOpportunityIds =
+    object.timedOutDutyOpportunityIds === undefined
+      ? []
+      : readArray(object.timedOutDutyOpportunityIds, `${context}.timedOutDutyOpportunityIds`, {
+          maxLength: 100,
+        }).map((item, index) => sourceId(item, `${context}.timedOutDutyOpportunityIds[${index}]`));
+  unique(timedOutDutyOpportunityIds, `${context}.timedOutDutyOpportunityIds`);
   const biography = parseBiography(object.biography);
   const completionStatus = readEnum(
     object.completionStatus,
@@ -390,6 +441,12 @@ export function parseWorldCampaignState(value: unknown): WorldCampaignState {
     playerKnowledge: parsePlayerKnowledge(object.playerKnowledge),
     actionEvidence,
     actionResolutions,
+    pendingPlayerResponse: parsePendingPlayerResponse(object.pendingPlayerResponse),
+    playerSilenceCount:
+      object.playerSilenceCount === undefined
+        ? 0
+        : readInteger(object.playerSilenceCount, `${context}.playerSilenceCount`, { min: 0 }),
+    timedOutDutyOpportunityIds,
     actStartedAtMs: readInteger(object.actStartedAtMs, `${context}.actStartedAtMs`, { min: 0 }),
     crossActDutyIds: duties,
     actSummaries: summaries,
@@ -404,6 +461,19 @@ export function validateWorldCampaignReferences(
   factIds: ReadonlySet<string>,
 ): void {
   const byEvent = new Map(events.map((event) => [event.eventId, event]));
+  if (campaign.pendingPlayerResponse !== null) {
+    const pending = campaign.pendingPlayerResponse;
+    const event = byEvent.get(pending.sourceEventId);
+    if (
+      event === undefined ||
+      event.actorId !== pending.requestedByCharacterId ||
+      !event.beats.some(
+        (beat) => beat.kind === 'dialogue' && beat.addressedCharacterIds.includes('player'),
+      )
+    ) {
+      throw new TypeError('WorldState pending player response does not match its source event');
+    }
+  }
   for (const evidence of campaign.metricEvidence) {
     const event = byEvent.get(evidence.sourceEventId);
     if (event === undefined) {

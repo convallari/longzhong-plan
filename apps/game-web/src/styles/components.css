@@ -1487,18 +1487,6 @@ button:disabled {
   line-height: 1.5;
 }
 
-.scene-action-control {
-  display: grid;
-  justify-items: end;
-  align-items: end;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-}
-
-.scene-action-control .primary-button {
-  min-width: 158px;
-}
-
 .scene-visual-figure {
   position: relative;
   display: grid;

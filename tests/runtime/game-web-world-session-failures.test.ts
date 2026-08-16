@@ -85,12 +85,12 @@ describe('Act3WorldSessionModel failure handling', () => {
     await session.startNew();
 
     expect(await session.submit('我不会替主公写信，只先检查随行物件。')).toBe(false);
-    expect(ai.requests).toHaveLength(3);
-    expect(ai.requests[2]?.repairOfRequestId).toBe(ai.requests[1]?.requestId);
+    expect(ai.requests).toHaveLength(2);
+    expect(ai.requests[1]?.repairOfRequestId).toBe(ai.requests[0]?.requestId);
     expect(session.getSnapshot().view).toMatchObject({
       paused: true,
       pauseReason: 'ai_failure',
-      revision: 2,
+      revision: 1,
     });
     expect(session.getSnapshot().view?.events.at(-1)?.beats[0]?.text).toBe(
       '我不会替主公写信，只先检查随行物件。',

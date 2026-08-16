@@ -2,6 +2,7 @@ import { parseStableId, stableId } from './ids';
 import {
   AI_WORLD_BELIEF_EVIDENCE_KINDS,
   AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+  AI_WORLD_PLAYER_RESPONSE_EXPECTATIONS,
   type AiWorldAllowedAction,
   type AiWorldBeliefUpdateProposal,
   type AiWorldEvolutionRequest,
@@ -40,6 +41,7 @@ const RESPONSE_KEYS = [
   'beats',
   'establishedCharacterIds',
   'responseRequiredFromCharacterIds',
+  'playerResponseExpectation',
   'interactionObligationKind',
   'interactionObligationResolution',
   'timeAdvanceMs',
@@ -232,6 +234,14 @@ export function parseAiWorldEvolutionResponse(value: unknown): AiWorldEvolutionR
     actionTag: id(object.actionTag, `${context}.actionTag`),
     beats: parseAiWorldPublicBeats(object.beats),
     ...parseInteractionFields(object),
+    playerResponseExpectation:
+      object.playerResponseExpectation === undefined || object.playerResponseExpectation === null
+        ? 'none'
+        : readEnum(
+            object.playerResponseExpectation,
+            AI_WORLD_PLAYER_RESPONSE_EXPECTATIONS,
+            `${context}.playerResponseExpectation`,
+          ),
     timeAdvanceMs: readInteger(object.timeAdvanceMs, `${context}.timeAdvanceMs`, {
       min: 0,
       max: 86_400_000,
@@ -409,6 +419,19 @@ export function assertAiWorldEvolutionResponseMatchesRequest(
   const addressedCharacterIds = [
     ...new Set(dialogues.flatMap((dialogue) => dialogue.addressedCharacterIds)),
   ];
+  const playerResponseExpectation = response.playerResponseExpectation ?? 'none';
+  if (
+    playerResponseExpectation !== 'none' &&
+    !dialogues.some((dialogue) => dialogue.addressedCharacterIds.includes('player'))
+  ) {
+    throw new TypeError('AI world player response wait must explicitly address the player');
+  }
+  if (
+    playerResponseExpectation !== 'none' &&
+    (action.completion === 'required' || response.responseRequiredFromCharacterIds.length > 0)
+  ) {
+    throw new TypeError('AI world player response wait cannot overlap another required outcome');
+  }
   if (
     dialogues.length === 0 &&
     (response.responseRequiredFromCharacterIds.length > 0 ||

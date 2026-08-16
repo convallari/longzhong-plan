@@ -10,9 +10,9 @@ import {
   parseAiWorldEvolutionRequest,
   parseWorldState,
   stableId,
-  type AiWorldAllowedAction,
   type AiWorldEvolutionRequest,
   type AiWorldEvolutionResponse,
+  type AiWorldVisibleBeat,
   type CharacterId,
   type WorldCharacterState,
   type WorldState,
@@ -29,6 +29,7 @@ import {
   buildAiWorldPresentCharacters,
   relevantWorldEvents,
 } from '../world/world-request-context';
+import { CAMPAIGN_BRIDGE_ACTION_TAG, campaignActions } from './campaign-ai-actions';
 
 const FREE_SCENE_TRUST_EVIDENCE = new Set(['considered_expression', 'overreach', 'deception']);
 const OPEN_CONTINUITY_STATUSES = new Set(['active', 'suspended', 'open']);
@@ -103,47 +104,6 @@ function turnMode(state: WorldState, actorId: CharacterId, playerInput?: string)
   return 'story_advance' as const;
 }
 
-function openActions(canReply: boolean): readonly AiWorldAllowedAction[] {
-  return [
-    ...(canReply
-      ? [
-          {
-            actionTag: 'world-action.campaign.respond-to-player',
-            kind: 'speak' as const,
-            presentation: 'dialogue' as const,
-            completion: 'open' as const,
-            description: '回应亲卫在当前现场的原话，不替亲卫行动，也不宣告数值或结算',
-            allowedLocationIds: [],
-          },
-        ]
-      : []),
-    {
-      actionTag: 'world-action.campaign.act-in-current-scene',
-      kind: 'act',
-      presentation: 'stage_direction',
-      completion: 'open',
-      description: '依据当前人物设定、亲历事件与现场条件采取一项真实可见的行动',
-      allowedLocationIds: [],
-    },
-    {
-      actionTag: 'world-action.campaign.observe-current-scene',
-      kind: 'observe',
-      presentation: 'stage_direction',
-      completion: 'open',
-      description: '表现当前人物基于现场可见事实作出的观察与反应',
-      allowedLocationIds: [],
-    },
-    {
-      actionTag: 'world-action.campaign.wait-in-scene',
-      kind: 'wait',
-      presentation: 'stage_direction',
-      completion: 'open',
-      description: '保持人物当前意图与现场连续性',
-      allowedLocationIds: [],
-    },
-  ];
-}
-
 function responseExpectation(state: WorldState, actorId: CharacterId) {
   const turn = state.activeInteraction?.plannedTurns.find((item) => item.actorId === actorId);
   if (turn?.role === 'scene_lead' || state.activeInteraction === null) return 'none' as const;
@@ -206,6 +166,12 @@ function validateCampaignAuthority(
 ): void {
   const action = request.allowedActions.find((item) => item.actionTag === response.actionTag)!;
   const issues: string[] = [];
+  if (
+    action.actionTag === CAMPAIGN_BRIDGE_ACTION_TAG &&
+    response.progressionAttractorId !== request.currentAttractor?.attractorId
+  ) {
+    issues.push('required history bridge must complete the current attractor');
+  }
   if (response.knowledgeUpdates.length > 0) issues.push('cannot create character knowledge');
   if (action.completion === 'open') {
     if (response.evidence.some((item) => !FREE_SCENE_TRUST_EVIDENCE.has(item.kind))) {
@@ -237,6 +203,7 @@ function validateCampaignAuthority(
 }
 
 function campaignConstraints(
+  state: WorldState,
   opportunity: CampaignSceneOpportunityDefinition | null,
   current: ReturnType<typeof currentAttractorContext>,
 ) {
@@ -245,6 +212,12 @@ function campaignConstraints(
     '不得使用reader_interlude中的内容；visibleEvents未出现的私谈对当前人物未知。',
     `当前现场：${opportunity?.objective ?? '继续世界现场'}。职责边界：${opportunity?.dutyBoundary ?? '不得替玩家虚构行动'}。`,
     '指标、职责评定与个人传记由独立证据验证和本地规则处理，当前响应不得写入这些状态。',
+    '只有人物明确把现场停在等待亲卫回答时，才声明playerResponseExpectation=requested；若这是当前职责中必须立刻完成的答复或行动，才声明duty_required；其余一律声明none。',
+    ...(state.campaign.playerSilenceCount > 0
+      ? [
+          '亲卫已经错过上一项明确等待；本轮可自然追问一句，也可由在场人物自行接管并继续，但必须声明playerResponseExpectation=none，不得再次把现场卡在等待亲卫。',
+        ]
+      : []),
     ...(current === null
       ? []
       : [
@@ -280,11 +253,12 @@ export function buildCampaignWorldEvolutionRequest(
   if (actor === undefined) throw new Error('World actor is not present');
   const mode = turnMode(state, actorId, playerInput);
   const expectation = responseExpectation(state, actorId);
-  const actions = openActions(expectation !== 'none');
   const allowedEffects = effects(mode);
   const visibleEvents = relevantWorldEvents(state, actor);
   const opportunity = currentCampaignOpportunity(state);
   const currentAttractor = currentAttractorContext(state);
+  const mayAdvanceAttractor = actorMayAdvanceAttractor(state, actor, currentAttractor);
+  const actions = campaignActions(expectation !== 'none', currentAttractor, mayAdvanceAttractor);
   return parseAiWorldEvolutionRequest({
     contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
     requestId,
@@ -326,11 +300,11 @@ export function buildCampaignWorldEvolutionRequest(
     replyToEvent: campaignReplyToEvent(state),
     responseExpectation: expectation,
     currentAttractor,
-    mayAdvanceAttractor: actorMayAdvanceAttractor(state, actor, currentAttractor),
+    mayAdvanceAttractor,
     allowedActions: actions,
     allowedEffects,
     continuityCreationIds: buildContinuityCreationIds(actor, state.revision + 1, allowedEffects),
-    constraints: campaignConstraints(opportunity, currentAttractor),
+    constraints: campaignConstraints(state, opportunity, currentAttractor),
     ...(playerInput === undefined ? {} : { playerInput }),
     repairOfRequestId: null,
   });
@@ -354,6 +328,31 @@ function validateAudience(
     ) {
       throw new TypeError('World proposal addresses an unavailable character');
     }
+  }
+}
+
+function normalizedBeatSignature(beats: readonly AiWorldVisibleBeat[]): string {
+  return JSON.stringify(
+    beats.map((beat) => ({
+      ...beat,
+      text: beat.text.trim().replace(/\s+/g, ' '),
+    })),
+  );
+}
+
+function validateAutonomousNovelty(
+  request: AiWorldEvolutionRequest,
+  response: AiWorldEvolutionResponse,
+): void {
+  if (request.turnMode !== 'story_advance') return;
+  const signature = normalizedBeatSignature(response.beats);
+  const duplicatesVisibleEvent = request.visibleEvents.some(
+    (event) =>
+      event.actorId === request.actor.characterId &&
+      normalizedBeatSignature(event.beats) === signature,
+  );
+  if (duplicatesVisibleEvent) {
+    throw new TypeError('Autonomous world proposal duplicates a recent visible event');
   }
 }
 
@@ -410,6 +409,7 @@ export function applyCampaignWorldProposal(
   validateCampaignAuthority(request, response);
   validateStructuredTransitions(state, actor, request, response);
   validateAudience(state, actor, response);
+  validateAutonomousNovelty(request, response);
   if (response.responseRequiredFromCharacterIds.length > 0) {
     throw new TypeError('Campaign scene cannot create an unplanned followup');
   }

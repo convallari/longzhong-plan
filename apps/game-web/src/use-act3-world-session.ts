@@ -29,6 +29,7 @@ export class Act3WorldSessionModel {
   private readonly listeners = new Set<() => void>();
   private generation = 0;
   private aiAbort: AbortController | null = null;
+  private automaticEvolutionTimer: number | null = null;
   private hasLoadedWorld = false;
 
   constructor(
@@ -48,6 +49,7 @@ export class Act3WorldSessionModel {
   private update(change: Partial<Act3WorldSessionSnapshot>): void {
     this.snapshot = { ...this.snapshot, ...change };
     this.listeners.forEach((listener) => listener());
+    this.scheduleAutomaticEvolution();
   }
 
   private updateFailure(error: unknown, change: Partial<Act3WorldSessionSnapshot>): void {
@@ -108,8 +110,39 @@ export class Act3WorldSessionModel {
   }
 
   private stopEvolution(): void {
+    this.clearAutomaticEvolutionTimer();
     this.aiAbort?.abort();
     this.aiAbort = null;
+  }
+
+  private clearAutomaticEvolutionTimer(): void {
+    if (this.automaticEvolutionTimer === null) return;
+    this.target.clearTimeout(this.automaticEvolutionTimer);
+    this.automaticEvolutionTimer = null;
+  }
+
+  private scheduleAutomaticEvolution(): void {
+    const view = this.snapshot.view;
+    const delay = view?.action.automaticAdvanceDelayMs ?? null;
+    const eligible =
+      this.resources !== null &&
+      this.hasLoadedWorld &&
+      this.snapshot.phase === 'playing' &&
+      !this.snapshot.busy &&
+      view !== null &&
+      !view.paused &&
+      !view.completed &&
+      delay !== null;
+    if (!eligible) {
+      this.clearAutomaticEvolutionTimer();
+      return;
+    }
+    if (this.automaticEvolutionTimer !== null) return;
+    this.automaticEvolutionTimer = this.target.setTimeout(() => {
+      this.automaticEvolutionTimer = null;
+      if (delay === 0) void this.settleAct();
+      else void this.tick(delay);
+    }, delay);
   }
 
   private sound(cue: CampaignAudioCue, variation = 0): void {
@@ -275,13 +308,8 @@ export class Act3WorldSessionModel {
     try {
       const view = await this.controller().startNew(createBrowserWorldSlotId(Date.now()));
       this.hasLoadedWorld = true;
-      this.update({ phase: 'playing', view, busy: true, busyStage: 'advancing' });
+      this.update({ phase: 'playing', view, busy: false, busyStage: null });
       this.sound('bookOpen');
-      const abort = new AbortController();
-      this.aiAbort = abort;
-      const result = await this.controller().continueScene(this.presentProgress, abort.signal);
-      this.aiAbort = null;
-      this.update({ view: result.view, busy: false, busyStage: null });
       return true;
     } catch (error) {
       this.aiAbort = null;
@@ -357,35 +385,6 @@ export class Act3WorldSessionModel {
       this.aiAbort = null;
       const view = this.controller().snapshot();
       this.updateFailure(error, { view, busy: false, busyStage: null });
-      return false;
-    }
-  };
-
-  readonly continueScene = async (): Promise<boolean> => {
-    if (
-      this.resources === null ||
-      this.snapshot.phase !== 'playing' ||
-      this.snapshot.busy ||
-      this.snapshot.view?.paused ||
-      this.snapshot.view?.completed
-    ) {
-      return false;
-    }
-    this.update({ busy: true, busyStage: 'advancing', message: null });
-    const abort = new AbortController();
-    this.aiAbort = abort;
-    try {
-      const result = await this.controller().continueScene(this.presentProgress, abort.signal);
-      this.aiAbort = null;
-      this.update({ view: result.view, busy: false, busyStage: null });
-      return result.evolved;
-    } catch (error) {
-      this.aiAbort = null;
-      this.updateFailure(error, {
-        view: this.controller().snapshot(),
-        busy: false,
-        busyStage: null,
-      });
       return false;
     }
   };

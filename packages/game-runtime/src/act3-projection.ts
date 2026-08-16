@@ -1,6 +1,8 @@
 import { SIX_ACT_CAMPAIGN_DEFINITIONS, campaignMediaForAct } from '@longzhong/chapter-content';
 import type { WorldEvent, WorldState } from '@longzhong/contracts';
 import {
+  CAMPAIGN_AUTONOMOUS_DELAY_MS,
+  CAMPAIGN_PLAYER_RESPONSE_DELAY_MS,
   createAct3WorldInitialState,
   replayAct3PresentationTimeline,
 } from '@longzhong/game-domain';
@@ -134,8 +136,6 @@ function scenePresentation(
       placeholder: '直接说一句话、问一个问题，或写下此刻准备采取的行动。',
       maxLength: 1_000,
       submitLabel: '介入现场',
-      continueLabel: '继续剧情',
-      continueSummary: '暂不发言，让眼前人物处理下一件事。',
     },
   };
 }
@@ -206,6 +206,29 @@ function currentSceneIndex(
   );
 }
 
+function act3ActionView(
+  state: WorldState,
+  activeOpportunity: (typeof SIX_ACT_CAMPAIGN_DEFINITIONS)[number]['opportunities'][number] | null,
+): Act3WorldRuntimeView['action'] {
+  const awaitingPlayerResponse = state.campaign.pendingPlayerResponse !== null;
+  return {
+    phase: state.activeInteraction === null ? 'awaiting_player' : 'awaiting_ai',
+    opportunityId: activeOpportunity?.opportunityId ?? null,
+    objective: activeOpportunity?.objective ?? objectiveLabel(state),
+    dutyBoundary: activeOpportunity?.dutyBoundary ?? '遵守随行亲卫职责。',
+    latestFeedback: null,
+    canSettle: state.facts['fact.act3.third-visit-decided'] === true,
+    awaitingPlayerResponse,
+    automaticAdvanceDelayMs:
+      state.paused || state.activeInteraction !== null
+        ? null
+        : awaitingPlayerResponse
+          ? CAMPAIGN_PLAYER_RESPONSE_DELAY_MS
+          : CAMPAIGN_AUTONOMOUS_DELAY_MS,
+    pendingEvidenceInteractionId: null,
+  };
+}
+
 export function projectAct3WorldView(state: WorldState): Act3WorldRuntimeView {
   const location = state.locations.find((item) => item.locationId === state.playerState.locationId);
   if (location === undefined) throw new Error('World player location cannot be projected');
@@ -267,16 +290,7 @@ export function projectAct3WorldView(state: WorldState): Act3WorldRuntimeView {
     },
     media: null,
     ...projectAct3Metrics(state),
-    action: {
-      phase: state.activeInteraction === null ? 'awaiting_player' : 'awaiting_ai',
-      opportunityId: activeOpportunity?.opportunityId ?? null,
-      objective: activeOpportunity?.objective ?? objectiveLabel(state),
-      dutyBoundary: activeOpportunity?.dutyBoundary ?? '遵守随行亲卫职责。',
-      latestFeedback: null,
-      canContinue: !state.paused && state.activeInteraction === null,
-      canSettle: state.facts['fact.act3.third-visit-decided'] === true,
-      pendingEvidenceInteractionId: null,
-    },
+    action: act3ActionView(state, activeOpportunity),
     recap: null,
     actRecaps: [],
     biography: state.campaign.biography,

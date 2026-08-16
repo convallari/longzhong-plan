@@ -102,6 +102,7 @@ describe('story actor followup scheduling', () => {
     await session.boot();
 
     expect(await session.startNew()).toBe(true);
+    expect(await session.tick(45_000)).toBe(true);
     expect(ai.requests.map((request) => request.turnMode)).toEqual([
       'story_advance',
       'npc_reply',

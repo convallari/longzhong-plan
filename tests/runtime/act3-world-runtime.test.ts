@@ -219,8 +219,6 @@ describe('Act3WorldRuntime event persistence', () => {
         placeholder: '直接说一句话、问一个问题，或写下此刻准备采取的行动。',
         maxLength: 1_000,
         submitLabel: '介入现场',
-        continueLabel: '继续剧情',
-        continueSummary: '暂不发言，让眼前人物处理下一件事。',
       },
     });
     expect(view.duties).toEqual([

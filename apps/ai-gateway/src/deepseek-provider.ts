@@ -131,6 +131,7 @@ function worldMessages(request: AiWorldEvolutionRequest) {
         '7.2 responseExpectation=required时必须直接回应对应玩家事件；optional时可简短承接或用行动自然回应；none时不要为了礼貌机械复述玩家原话，可以直接让现场继续。回应与推进当前现场可以发生在同一组beats中。',
         '7.2.1. 玩家要求当前人物执行一项此刻即可完成的询问、观察或现场行动时，本轮必须实际执行、明确拒绝或说明现场为何不能执行；只说“好”“可以问问”、环顾寻找目标或复述打算都不算完成。若请求是向他人询问且presentCharacters中确有合适对象，应直接称呼该人物并按9.2声明回答交棒；若没有合适的在场者，应明确说明当下无人可问，不能临时创造陌生人在场。',
         '7.3 turnMode=npc_reply时，replyToEvent是另一位人物刚刚公开交给你的问题或请求；必须由当前actor直接作答，不得把这句话算作玩家原话，也不得跳到下一场。',
+        '7.4. playerResponseExpectation只能是none、requested、duty_required。只有当前actor在dialogue中明确面对player，并且本轮确实停下来等亲卫回答时才用requested；只有这项立即答复或行动明确属于constraints给出的当前职责边界时才用duty_required。普通称呼、修辞问句、可选邀请、已经能自行继续的安排或仅仅提到亲卫都用none。它不能与NPC跟进或required动作同时存在。',
         '8. 把输出写成现场剧本台本，而不是小说段落。beats按数组顺序就是玩家看到的先后顺序，总计返回1至8个节拍；每个节拍只有一种语义目的：dialogue是当前actor说出口的话，stage_direction是动作、环境、时间变化或非语言反应，ambient_voice是歌声、门内声音、远处呼喊等玩家听见但不归属于当前actor的现场声音。人物开口前后的动作必须拆开；不得把启程、赶路、抵达、观察、说话或多项环境变化压成一个长段。',
         '8.1. 同一人物可以在动作前后多次开口，每次开口分别写成一个dialogue并保持beats中的现场顺序；所有dialogue的speakerId都必须等于actor.characterId，绝不能代替其他人物发言。text只含真正说出口的话，不写引号、说话人标签、括号动作或旁白；addressedCharacterIds只列当前actor在该次开口明确面对的人。dialogue可以带可选delivery，用于确实改变台词读法的简短声音或非语言状态，delivery最多16字，例如“沉声”“稍作停顿”；不要写“说道”“答道”“续道”等重复发言事实，没有必要时省略delivery，不要每句都加。人物一旦开口，完整台词必须进入dialogue.text，不能把“人物动作或语气＋冒号＋台词”整体写进stage_direction。复杂动作仍拆为独立stage_direction。玩家是始终位于当前现场的可称呼参与者：人物对玩家本人说话时，addressedCharacterIds可以使用player；player不属于responseRequiredFromCharacterIds，不能被调度成NPC跟进。stage_direction只有kind,phase,text且text最多180字，绝不能包含任何人物引语或歌词。ambient_voice只有kind,phase,sourceLabel,text；sourceLabel使用玩家此刻可辨认的来源，如“田间农人”“门内声音”，不得借此建立人物在场、关系、交互义务或连续性变化。所选动作presentation指定本轮必须至少出现的节拍kind。',
         '8.2. 每个beat都要声明phase=current_scene或action_result。没有移动时全部使用current_scene；移动行动中，抵达目的地前的台词和动作使用current_scene，抵达及此后可见结果使用action_result。一旦进入action_result，后续节拍不得回到current_scene。',
@@ -140,7 +141,7 @@ function worldMessages(request: AiWorldEvolutionRequest) {
         '9.2. dialogue.addressedCharacterIds只表示actor本轮明确对谁说话。若actor向在场人物提出必须当场回应的问题、决定或行动请求，必须把目标按顺序填入responseRequiredFromCharacterIds，并用interactionObligationKind声明answer、decide、perform、acknowledge或respond；普通提及不建立义务。只能从followup.eligibleCharacterIds选择，人数不得超过followup.maxNewResponses。没有回应名额时，本轮必须写成无需别人即时回应也完整成立的话。',
         '9.3. turnMode=npc_reply且interaction.obligationId非null时，interactionObligationResolution必须按本轮真实结果返回answered、accepted_by_action、refused、deferred或silence之一；否则必须返回null。拒绝和延期可以是符合人物性格的完整结果，不得为了关闭义务强迫人物同意。',
         '10. simulationTimeMs是叙事进度，不对应现实等待时间，也不得写入剧情。下一次人物决策时间由本地运行时确定，AI不得返回调度时间。',
-        '只返回JSON字段：actionTag,beats,responseRequiredFromCharacterIds,interactionObligationKind,interactionObligationResolution,timeAdvanceMs,evidence,beliefUpdates,knowledgeUpdates,intentionUpdates,commitmentUpdates,matterUpdates,relationshipAttitudeUpdate,emotionalState,destinationLocationId,completedActionTag,progressionAttractorId。dialogue beat字段为kind,phase,speakerId,addressedCharacterIds,可选delivery,text；stage_direction beat字段为kind,phase,text；ambient_voice beat字段为kind,phase,sourceLabel,text。',
+        '只返回JSON字段：actionTag,beats,responseRequiredFromCharacterIds,playerResponseExpectation,interactionObligationKind,interactionObligationResolution,timeAdvanceMs,evidence,beliefUpdates,knowledgeUpdates,intentionUpdates,commitmentUpdates,matterUpdates,relationshipAttitudeUpdate,emotionalState,destinationLocationId,completedActionTag,progressionAttractorId。dialogue beat字段为kind,phase,speakerId,addressedCharacterIds,可选delivery,text；stage_direction beat字段为kind,phase,text；ambient_voice beat字段为kind,phase,sourceLabel,text。',
       ].join('\n'),
     },
     {
@@ -168,6 +169,7 @@ function worldResponse(request: AiWorldEvolutionRequest, content: Record<string,
       selectedAction?.requiredFollowupCharacterIds ??
       content.responseRequiredFromCharacterIds ??
       [],
+    playerResponseExpectation: content.playerResponseExpectation ?? 'none',
     interactionObligationKind:
       selectedAction?.interactionObligationKind ?? content.interactionObligationKind ?? null,
     interactionObligationResolution: content.interactionObligationResolution ?? null,

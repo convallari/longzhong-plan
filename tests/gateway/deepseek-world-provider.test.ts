@@ -123,7 +123,11 @@ describe('DeepSeek world evolution provider', () => {
 
     const result = await provider.evolveWorld(request, new AbortController().signal);
 
-    expect(result).toMatchObject({ actionTag: action.actionTag, nextDecisionInMs: 45_000 });
+    expect(result).toMatchObject({
+      actionTag: action.actionTag,
+      playerResponseExpectation: 'none',
+      nextDecisionInMs: 45_000,
+    });
     expect(fetcher).toHaveBeenCalledTimes(1);
     const init = fetcher.mock.calls[0]![1]!;
     const body = String(init.body);
@@ -155,6 +159,8 @@ describe('DeepSeek world evolution provider', () => {
       'beats按数组顺序',
       '每个节拍只有一种语义目的',
       'responseRequiredFromCharacterIds',
+      'playerResponseExpectation',
+      'duty_required',
       'continuityCreationIds',
     ]) {
       expect(body).toContain(expected);

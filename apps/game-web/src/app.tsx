@@ -161,7 +161,7 @@ function SystemDrawer({
   return (
     <div className="system-drawer">
       <h3>世界状态</h3>
-      <p>暂停游戏会冻结剧情现场和后台世界推进；返回目录或关闭页面也不会在后台补算剧情。</p>
+      <p>右上角“暂停游戏”会冻结剧情现场和后台世界推进；返回目录或关闭页面也不会在后台补算剧情。</p>
       {draft.length > 0 && (
         <p className="warning-note">未提交的草稿保留在输入框中，暂停不会清空它。</p>
       )}
@@ -196,13 +196,6 @@ function SystemDrawer({
         </button>
         {playing && (
           <>
-            <button
-              className="secondary-button"
-              type="button"
-              onClick={() => void (session.view?.paused ? session.resume() : session.pause())}
-            >
-              {session.view?.paused ? '继续游戏' : '暂停游戏'}
-            </button>
             <button
               className="primary-button"
               type="button"
@@ -323,10 +316,6 @@ function CampaignReadingView({
       onSubmit={() => {
         const submittedDraft = draft;
         void session.submit(submittedDraft, () => setDraft(''));
-      }}
-      onContinue={() => {
-        if (view.action.canSettle) void session.settleAct();
-        else if (view.action.canContinue) void session.continueScene();
       }}
       onPause={() => void session.pause()}
       onResume={() => void session.resume()}

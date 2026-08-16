@@ -271,7 +271,8 @@ describe('Act3WorldSessionModel world play', () => {
     const ai = new DeferredWorldAi();
     const { session } = testSession(ai);
     await session.boot();
-    const start = session.startNew();
+    await session.startNew();
+    const start = session.tick(45_000);
     await vi.waitFor(() => expect(ai.request).not.toBeNull());
     ai.resolve();
     await start;
@@ -416,6 +417,7 @@ describe('Act3WorldSessionModel interrupted beat recovery', () => {
     const { session } = testSession(ai);
     await session.boot();
     await session.startNew();
+    await session.tick(45_000);
 
     expect(await session.submit('我们现在该如何处置？')).toBe(false);
     expect(session.getSnapshot().view).toMatchObject({
@@ -439,28 +441,52 @@ describe('Act3WorldSessionModel interrupted beat recovery', () => {
 });
 
 describe('Act3WorldSessionModel direct narrative controls', () => {
-  it('starts the first real world evolution from the new-game click without a timer delay', async () => {
+  it('opens a new act without issuing an immediate AI request', async () => {
     const ai = new AcceptingWorldAi();
     const { session } = testSession(ai);
     await session.boot();
 
     expect(await session.startNew()).toBe(true);
 
-    expect(ai.requests).toHaveLength(1);
-    expect(session.getSnapshot().view?.events).toHaveLength(1);
+    expect(ai.requests).toHaveLength(0);
+    expect(session.getSnapshot().view?.events).toHaveLength(0);
     expect(session.getSnapshot()).toMatchObject({ phase: 'playing', busy: false });
   });
 
-  it('continues at the next narrative decision immediately instead of counting wall-clock seconds', async () => {
+  it('advances when the autonomous scheduler supplies one complete interval', async () => {
     const ai = new AcceptingWorldAi();
     const { session } = testSession(ai);
     await session.boot();
     await session.startNew();
 
-    expect(await session.continueScene()).toBe(true);
+    expect(await session.tick(45_000)).toBe(true);
 
-    expect(ai.requests).toHaveLength(2);
-    expect(session.getSnapshot().view?.events).toHaveLength(2);
+    expect(ai.requests).toHaveLength(1);
+    expect(session.getSnapshot().view?.events).toHaveLength(1);
+  });
+
+  it('runs the autonomous interval without a player-facing continue action', async () => {
+    vi.useFakeTimers();
+    const ai = new AcceptingWorldAi();
+    const { session } = testSession(
+      ai,
+      true,
+      new MemoryWorldSavePort(),
+      async () => undefined,
+      true,
+    );
+    try {
+      await session.boot();
+      await session.startNew();
+
+      await vi.advanceTimersByTimeAsync(44_999);
+      expect(ai.requests).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(1);
+      await vi.waitFor(() => expect(ai.requests).toHaveLength(1));
+    } finally {
+      await session.close();
+      vi.useRealTimers();
+    }
   });
 
   it('commits an explicitly addressed reply and then one scene action in strict revision order', async () => {
@@ -476,9 +502,9 @@ describe('Act3WorldSessionModel direct narrative controls', () => {
         .view?.events.slice(-3)
         .map((event) => ({ revision: event.revision, actorId: event.actorId })),
     ).toEqual([
-      { revision: 2, actorId: 'player' },
-      { revision: 3, actorId: 'zhang-fei' },
-      { revision: 4, actorId: 'liu-bei' },
+      { revision: 1, actorId: 'player' },
+      { revision: 2, actorId: 'zhang-fei' },
+      { revision: 3, actorId: 'liu-bei' },
     ]);
   });
 
@@ -486,7 +512,7 @@ describe('Act3WorldSessionModel direct narrative controls', () => {
     const { session } = testSession();
     await session.boot();
     await session.startNew();
-    expect(await session.continueScene()).toBe(true);
+    expect(await session.tick(45_000)).toBe(true);
     const activeRevision = session.getSnapshot().view!.revision;
 
     expect(await session.pause()).toBe(true);

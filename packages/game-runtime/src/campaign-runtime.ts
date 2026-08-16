@@ -1,5 +1,6 @@
 import {
   WORLD_SAVE_CONTRACT_VERSION,
+  parseAiWorldEvolutionRequest,
   parseWorldState,
   parseWorldSaveEnvelope,
   stableId,
@@ -15,8 +16,11 @@ import {
 } from '@longzhong/contracts';
 import {
   CAMPAIGN_WORLD_CONTENT_VERSION,
+  CAMPAIGN_PLAYER_RESPONSE_DELAY_MS,
   SIX_ACT_WORLD_ADAPTERS,
   applyCampaignWorldProposal,
+  advanceCampaignWorldClock,
+  applyCampaignPlayerResponseExpectation,
   buildActRecapRequest,
   buildCampaignBiographyRequest,
   buildCampaignEvidenceAssessmentRequest,
@@ -26,14 +30,18 @@ import {
   commitCampaignBiography,
   commitCampaignEvidenceAssessment,
   commitCampaignSceneArbitration,
+  clearCampaignPlayerWaitAfterInput,
   createCampaignWorldInitialState,
   enterNextCampaignAct,
   markActRecapFailed,
   markCampaignBiographyFailed,
   nextCampaignInteractionTurn,
   nextCampaignOpenSceneActor,
+  nextCampaignSilenceActor,
   pauseWorld,
-  recordPlayerWorldInput,
+  recordCampaignPlayerInput,
+  recordCampaignPlayerSilence,
+  resetCampaignPlayerWaitForSceneChange,
   resumeWorld,
 } from '@longzhong/game-domain';
 
@@ -245,8 +253,8 @@ export class CampaignWorldRuntime {
       const hook = SIX_ACT_WORLD_ADAPTERS.get(state.actId).sceneHook;
       const next =
         hook === null
-          ? recordPlayerWorldInput(state, commandId, playerText)
-          : hook.recordPlayerInput(state, commandId, playerText);
+          ? recordCampaignPlayerInput(state, commandId, playerText)
+          : clearCampaignPlayerWaitAfterInput(hook.recordPlayerInput(state, commandId, playerText));
       await this.persist(next);
       return {
         view: this.snapshot(),
@@ -293,6 +301,34 @@ export class CampaignWorldRuntime {
     return this.enqueue(async () => {
       const state = this.state();
       const hook = SIX_ACT_WORLD_ADAPTERS.get(state.actId).sceneHook;
+      const pendingPlayerResponse = state.campaign.pendingPlayerResponse;
+      if (pendingPlayerResponse !== null) {
+        if (elapsedMs < CAMPAIGN_PLAYER_RESPONSE_DELAY_MS) {
+          return { view: this.snapshot(), request: null };
+        }
+        const next = recordCampaignPlayerSilence(
+          state,
+          `command.campaign.player-silence.${requestId}`,
+          elapsedMs,
+        );
+        await this.persist(next);
+        const actorId = nextCampaignSilenceActor(
+          next,
+          pendingPlayerResponse.requestedByCharacterId,
+        );
+        if (actorId === null) return { view: this.snapshot(), request: null };
+        const request = this.requestFor(actorId, requestId);
+        return {
+          view: this.snapshot(),
+          request: parseAiWorldEvolutionRequest({
+            ...request,
+            constraints: [
+              ...request.constraints,
+              '亲卫没有回应上一项明确等待。承接这个可见事实自然反应或继续行动；本轮不得再次等待亲卫回答，playerResponseExpectation必须为none。',
+            ],
+          }),
+        };
+      }
       if (hook !== null) {
         if (state.activeInteraction !== null) {
           throw new Error('The active scene beat must finish before autonomous scheduling');
@@ -306,43 +342,18 @@ export class CampaignWorldRuntime {
             hookActorId === null ? null : hook.buildEvolutionRequest(next, requestId, hookActorId),
         };
       }
-      const actorId = nextCampaignOpenSceneActor(state);
+      const next = advanceCampaignWorldClock(state, elapsedMs);
+      if (next !== state) await this.persist(next);
+      const actorId = nextCampaignOpenSceneActor(next);
       if (actorId === null) return { view: this.snapshot(), request: null };
-      const actor = state.characterStates.find((character) => character.characterId === actorId)!;
-      if (state.simulationTimeMs + elapsedMs < actor.nextDecisionAtMs) {
+      const actor = next.characterStates.find((character) => character.characterId === actorId)!;
+      if (next.simulationTimeMs < actor.nextDecisionAtMs) {
         return { view: this.snapshot(), request: null };
       }
       return {
         view: this.snapshot(),
-        request: buildCampaignWorldEvolutionRequest(state, requestId, actorId),
+        request: buildCampaignWorldEvolutionRequest(next, requestId, actorId),
       };
-    });
-  }
-
-  async continueScene(requestId: string): Promise<CampaignWorldStep> {
-    return this.enqueue(async () => {
-      const state = this.state();
-      const hook = SIX_ACT_WORLD_ADAPTERS.get(state.actId).sceneHook;
-      if (hook !== null) {
-        if (state.activeInteraction !== null) {
-          throw new Error('The active scene beat must finish before continuing');
-        }
-        const next = hook.advanceForContinue(state);
-        if (next !== state) await this.persist(next);
-        const hookActorId = hook.nextOpportunityActor(next);
-        return {
-          view: this.snapshot(),
-          request:
-            hookActorId === null ? null : hook.buildEvolutionRequest(next, requestId, hookActorId),
-        };
-      }
-      const actorId = nextCampaignOpenSceneActor(state);
-      return actorId === null
-        ? { view: this.snapshot(), request: null }
-        : {
-            view: this.snapshot(),
-            request: buildCampaignWorldEvolutionRequest(state, requestId, actorId),
-          };
     });
   }
 
@@ -409,9 +420,11 @@ export class CampaignWorldRuntime {
           hook === null
             ? applyCampaignWorldProposal(state, request, response)
             : hook.applyEvolution(state, request, response);
+        next = applyCampaignPlayerResponseExpectation(state, next, response);
         if (hook === null && response.progressionAttractorId !== null) {
           next = SIX_ACT_WORLD_ADAPTERS.get(state.actId).advanceAfterSceneAction(next);
         }
+        next = resetCampaignPlayerWaitForSceneChange(state, next);
         await this.persist(next);
         return this.snapshot();
       } catch (error) {

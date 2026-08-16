@@ -8,10 +8,12 @@ import {
 } from '../../packages/contracts/src/index';
 import {
   applyCampaignWorldProposal,
+  advanceCampaignWorldClock,
   buildCampaignSceneArbitrationRequest,
   buildCampaignWorldEvolutionRequest,
   commitCampaignSceneArbitration,
   createCampaignWorldInitialState,
+  nextCampaignOpenSceneActor,
   recordPlayerWorldInput,
 } from '../../packages/game-domain/src/index';
 
@@ -108,6 +110,46 @@ function repeatedSpeechProposal(request: AiWorldEvolutionRequest) {
 // The authority matrix intentionally keeps allowed and rejected structural effects together.
 // eslint-disable-next-line max-lines-per-function
 describe('campaign AI open-scene authority', () => {
+  it('turns the latest-time attractor into one required visible bridge instead of looping open reactions', () => {
+    const state = advanceCampaignWorldClock(createCampaignWorldInitialState(), 600_000);
+    const actorId = nextCampaignOpenSceneActor(state)!;
+    const request = buildCampaignWorldEvolutionRequest(
+      state,
+      'request.campaign.required-bridge',
+      actorId,
+    );
+    const action = request.allowedActions[0]!;
+    expect(request.currentAttractor).toMatchObject({ status: 'bridging', pressure: 100 });
+    expect(request.allowedActions).toEqual([
+      expect.objectContaining({
+        actionTag: 'world-action.campaign.advance-current-attractor',
+        completion: 'required',
+      }),
+    ]);
+
+    const incomplete = proposal(request, {
+      actionTag: action.actionTag,
+      beats: [
+        {
+          kind: 'stage_direction',
+          phase: 'action_result',
+          text: '徐庶将阵门变化逐一指给众人，现场判断已有完整可见结果。',
+        },
+      ],
+      completedActionTag: action.actionTag,
+      progressionAttractorId: null,
+    });
+    expect(() => applyCampaignWorldProposal(state, request, incomplete)).toThrow(
+      /required history bridge/i,
+    );
+
+    const completed = applyCampaignWorldProposal(state, request, {
+      ...incomplete,
+      progressionAttractorId: request.currentAttractor!.attractorId,
+    });
+    expect(completed.attractors[0]).toMatchObject({ status: 'satisfied' });
+  });
+
   it('persists repeated speeches by the current actor and their combined audience', () => {
     const { state, request } = interactionRequest();
     const next = applyCampaignWorldProposal(state, request, repeatedSpeechProposal(request));
@@ -121,6 +163,63 @@ describe('campaign AI open-scene authority', () => {
       next.characterStates.find((character) => character.characterId === 'xu-shu')
         ?.nextDecisionAtMs,
     ).toBe(state.simulationTimeMs + 1_000 + 45_000);
+  });
+
+  it('rejects a repeated autonomous event while accepting a genuinely new next beat', () => {
+    const state = createCampaignWorldInitialState();
+    const actorId = nextCampaignOpenSceneActor(state)!;
+    const firstRequest = buildCampaignWorldEvolutionRequest(
+      state,
+      'request.campaign.autonomous-novelty.first',
+      actorId,
+    );
+    const repeatedBeats = [
+      {
+        kind: 'stage_direction' as const,
+        phase: 'current_scene' as const,
+        text: '徐庶俯身在阵图生门旁添上旗影偏移的记号。',
+      },
+    ];
+    const first = applyCampaignWorldProposal(
+      state,
+      firstRequest,
+      proposal(firstRequest, {
+        actionTag: 'world-action.campaign.observe-current-scene',
+        beats: repeatedBeats,
+      }),
+    );
+    const secondRequest = buildCampaignWorldEvolutionRequest(
+      first,
+      'request.campaign.autonomous-novelty.second',
+      actorId,
+    );
+
+    expect(() =>
+      applyCampaignWorldProposal(
+        first,
+        secondRequest,
+        proposal(secondRequest, {
+          actionTag: 'world-action.campaign.observe-current-scene',
+          beats: repeatedBeats,
+        }),
+      ),
+    ).toThrow(/duplicates a recent visible event/i);
+
+    const next = applyCampaignWorldProposal(
+      first,
+      secondRequest,
+      proposal(secondRequest, {
+        actionTag: 'world-action.campaign.act-in-current-scene',
+        beats: [
+          {
+            kind: 'stage_direction',
+            phase: 'current_scene',
+            text: '徐庶把新记号与营门回报相互核对，转而标出一条可复查的探路次序。',
+          },
+        ],
+      }),
+    );
+    expect(next.eventLog.at(-1)?.beats[0]?.text).toContain('可复查的探路次序');
   });
 
   it('never offers knowledge as a six-act AI effect and rejects a forged knowledge update', () => {

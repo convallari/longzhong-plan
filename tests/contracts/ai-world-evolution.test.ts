@@ -384,6 +384,31 @@ describe('AI world proposal boundaries', () => {
     });
     expect(assertAiWorldEvolutionResponseMatchesRequest(request, response)).toBeTruthy();
   });
+
+  it('binds a declared player wait to dialogue that explicitly addresses the player', () => {
+    const waiting = parseAiWorldEvolutionResponse({
+      ...baseResponse,
+      beats: [
+        {
+          kind: 'dialogue',
+          phase: 'current_scene',
+          speakerId: 'liu-bei',
+          addressedCharacterIds: ['player'],
+          text: '此事要你当面答我。',
+        },
+      ],
+      playerResponseExpectation: 'requested',
+    });
+    expect(assertAiWorldEvolutionResponseMatchesRequest(request, waiting)).toBe(waiting);
+
+    const notAddressed = parseAiWorldEvolutionResponse({
+      ...baseResponse,
+      playerResponseExpectation: 'requested',
+    });
+    expect(() => assertAiWorldEvolutionResponseMatchesRequest(request, notAddressed)).toThrow(
+      /player response|address/i,
+    );
+  });
 });
 
 describe('AI world request binding', () => {

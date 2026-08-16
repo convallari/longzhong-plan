@@ -70,13 +70,8 @@
     grid-row: 2;
   }
 
-  .intent-guidance,
-  .scene-action-control {
+  .intent-guidance {
     grid-template-columns: 1fr;
-  }
-
-  .scene-action-control .primary-button {
-    width: 100%;
   }
 
   .page-folio--single {

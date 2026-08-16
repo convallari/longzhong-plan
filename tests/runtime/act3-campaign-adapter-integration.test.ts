@@ -160,7 +160,7 @@ describe('third-act legacy scene hook inside the six-act campaign', () => {
     const envelope = (await savePort.read(slotId))!;
     await savePort.write({ ...envelope, state: act3 });
     await runtime.load(slotId);
-    let step = await runtime.continueScene('request.act3.adapter.to-foothill');
+    let step = await runtime.tick(45_000, 'request.act3.adapter.to-foothill');
     expect(step.request?.allowedActions.map((action) => action.actionTag)).toEqual([
       'world-action.act3.advance-story',
     ]);
@@ -169,7 +169,7 @@ describe('third-act legacy scene hook inside the six-act campaign', () => {
       responseFor(step.request!, 'world-action.act3.advance-story'),
     );
 
-    step = await runtime.continueScene('request.act3.adapter.farmer');
+    step = await runtime.tick(45_000, 'request.act3.adapter.farmer');
     expect(step.request?.allowedActions.map((action) => action.actionTag)).toEqual([
       'world-action.act3.encounter-longzhong-farmer',
     ]);
@@ -182,12 +182,12 @@ describe('third-act legacy scene hook inside the six-act campaign', () => {
       farmerReply.request!,
       responseFor(farmerReply.request!, 'world-action.act3.respond-to-character'),
     );
-    step = await runtime.continueScene('request.act3.adapter.to-cottage');
+    step = await runtime.tick(45_000, 'request.act3.adapter.to-cottage');
     await runtime.commitEvolution(
       step.request!,
       responseFor(step.request!, 'world-action.act3.advance-story'),
     );
-    step = await runtime.continueScene('request.act3.adapter.cottage-boy');
+    step = await runtime.tick(45_000, 'request.act3.adapter.cottage-boy');
     expect(step.request?.allowedActions.map((action) => action.actionTag)).toEqual([
       'world-action.act3.encounter-cottage-boy',
     ]);

@@ -27,7 +27,15 @@ const DESTINATION_TEXT: Readonly<Record<string, string>> = {
   'location.act3.return-road': '归途',
 };
 
-function testWindow(): Window {
+function testWindow(automaticTimers: boolean): Window {
+  if (!automaticTimers) {
+    return {
+      setTimeout: () => 1,
+      clearTimeout: () => undefined,
+      setInterval: globalThis.setInterval,
+      clearInterval: globalThis.clearInterval,
+    } as unknown as Window;
+  }
   return {
     setTimeout: globalThis.setTimeout,
     clearTimeout: globalThis.clearTimeout,
@@ -92,6 +100,7 @@ function acceptingResponse(
     ],
     establishedCharacterIds,
     responseRequiredFromCharacterIds,
+    playerResponseExpectation: 'none',
     interactionObligationKind: action.interactionObligationKind ?? null,
     interactionObligationResolution:
       request.interaction?.obligationId === null || request.interaction?.obligationId === undefined
@@ -156,6 +165,7 @@ export function testSession(
   liveAi = true,
   worldSavePort = new MemoryWorldSavePort(),
   presentationPause: (durationMs: number) => Promise<void> = async () => undefined,
+  automaticTimers = false,
 ) {
   let commandSequence = 0;
   let requestSequence = 0;
@@ -200,7 +210,7 @@ export function testSession(
     close: async () => undefined,
   };
   const session = new Act3WorldSessionModel(
-    testWindow(),
+    testWindow(automaticTimers),
     async () => ({
       status: 'ready',
       resources,

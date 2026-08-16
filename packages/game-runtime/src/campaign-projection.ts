@@ -6,7 +6,11 @@ import {
   type CampaignActDefinition,
 } from '@longzhong/chapter-content';
 import type { WorldEvent, WorldState } from '@longzhong/contracts';
-import { SIX_ACT_WORLD_ADAPTERS } from '@longzhong/game-domain';
+import {
+  CAMPAIGN_AUTONOMOUS_DELAY_MS,
+  CAMPAIGN_PLAYER_RESPONSE_DELAY_MS,
+  SIX_ACT_WORLD_ADAPTERS,
+} from '@longzhong/game-domain';
 
 import type { CampaignWorldRuntimeView, CampaignWorldScenePresentation } from './world-types';
 import { buildCampaignBookPages } from './campaign-book-projection';
@@ -56,6 +60,7 @@ function scenePresentation(
   const location = state.locations.find((item) => item.locationId === locationId);
   if (location === undefined) throw new Error('Campaign scene location is missing');
   const current = state.actId === definition.actId && state.sceneId === sceneId;
+  const awaitingPlayerResponse = current && state.campaign.pendingPlayerResponse !== null;
   const presentCharacterNames = current
     ? state.characterStates
         .filter((character) => character.present && character.locationId === location.locationId)
@@ -74,13 +79,15 @@ function scenePresentation(
     dutyLabel: opportunity?.duty ?? '本幕职责已经结算',
     folio: { left: definition.ordinal * 2, right: definition.ordinal * 2 + 1 },
     interaction: {
-      label: '直接介入',
-      prompt: '直接写下想说的话或准备采取的行动。人物与后续事件会接着眼下事实回应。',
-      placeholder: '说一句话、提出判断，或写下此刻准备采取的行动。',
+      label: awaitingPlayerResponse ? '回应现场' : '直接介入',
+      prompt: awaitingPlayerResponse
+        ? '在场人物正在等你回应。你可以直接回答，也可以写下此刻采取的行动。'
+        : '直接写下想说的话或准备采取的行动。人物与后续事件会接着眼下事实回应。',
+      placeholder: awaitingPlayerResponse
+        ? '直接回答对方，或写下此刻准备采取的行动。'
+        : '说一句话、提出判断，或写下此刻准备采取的行动。',
       maxLength: 1_000,
-      submitLabel: '介入现场',
-      continueLabel: '继续现场',
-      continueSummary: '人物与世界会接着眼下事实，推进下一件必须发生的事。',
+      submitLabel: awaitingPlayerResponse ? '作出回应' : '介入现场',
     },
   };
 }
@@ -301,10 +308,12 @@ function actionView(
   opportunity: ReturnType<ReturnType<typeof SIX_ACT_WORLD_ADAPTERS.get>['currentOpportunity']>,
 ) {
   const pendingEvidenceInteractionId = unresolvedEvidenceInteraction(state);
+  const awaitingPlayerResponse = state.campaign.pendingPlayerResponse !== null;
   const latest = state.campaign.actionResolutions.at(-1);
   const exit = SIX_ACT_WORLD_ADAPTERS.get(state.actId).definition.exitAttractorId;
   const canSettle =
     state.activeInteraction === null &&
+    !awaitingPlayerResponse &&
     pendingEvidenceInteractionId === null &&
     state.attractors.find((item) => item.attractorId === exit)?.status === 'satisfied';
   const recapExists = state.campaign.actSummaries.some((item) => item.actId === state.actId);
@@ -323,8 +332,16 @@ function actionView(
     objective: opportunity?.objective ?? '本幕现场已经收束',
     dutyBoundary: opportunity?.dutyBoundary ?? '等待幕记，不再追加行动。',
     latestFeedback: latest?.reason ?? null,
-    canContinue: !state.paused && !recapExists && !awaitingAi,
     canSettle: !state.paused && !recapExists && canSettle,
+    awaitingPlayerResponse,
+    automaticAdvanceDelayMs:
+      state.paused || recapExists || awaitingAi
+        ? null
+        : canSettle
+          ? 0
+          : awaitingPlayerResponse
+            ? CAMPAIGN_PLAYER_RESPONSE_DELAY_MS
+            : CAMPAIGN_AUTONOMOUS_DELAY_MS,
     pendingEvidenceInteractionId,
   };
 }

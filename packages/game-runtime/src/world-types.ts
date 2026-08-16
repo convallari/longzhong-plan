@@ -76,8 +76,6 @@ export interface CampaignWorldScenePresentation {
     readonly placeholder: string;
     readonly maxLength: number;
     readonly submitLabel: string;
-    readonly continueLabel: string;
-    readonly continueSummary: string;
   };
 }
 
@@ -249,8 +247,10 @@ export interface CampaignWorldRuntimeView {
     readonly objective: string;
     readonly dutyBoundary: string;
     readonly latestFeedback: string | null;
-    readonly canContinue: boolean;
     readonly canSettle: boolean;
+    readonly awaitingPlayerResponse: boolean;
+    /** Null while paused or blocked; zero means the completed act should settle immediately. */
+    readonly automaticAdvanceDelayMs: number | null;
     readonly pendingEvidenceInteractionId: string | null;
   };
   readonly recap: CampaignWorldRecapView | null;

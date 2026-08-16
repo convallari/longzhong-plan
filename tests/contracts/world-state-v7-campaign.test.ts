@@ -23,12 +23,29 @@ describe('WorldState v7 campaign continuity', () => {
     });
     expect(parsed.campaign.metricEvidence).toEqual([]);
     expect(parsed.campaign.playerKnowledge).toEqual([]);
+    expect(parsed.campaign.pendingPlayerResponse).toBeNull();
+    expect(parsed.campaign.playerSilenceCount).toBe(0);
+    expect(parsed.campaign.timedOutDutyOpportunityIds).toEqual([]);
     expect(parsed.campaign.actSummaries).toEqual([]);
     expect(parsed.campaign.biography).toEqual({
       status: 'pending',
       text: null,
       citedSourceIds: [],
     });
+  });
+
+  it('loads earlier v7 campaign saves without autonomous-wait fields', () => {
+    const state = createAct3WorldInitialState('campaign-six-act-001');
+    const earlierCampaign = { ...state.campaign } as Record<string, unknown>;
+    delete earlierCampaign.pendingPlayerResponse;
+    delete earlierCampaign.playerSilenceCount;
+    delete earlierCampaign.timedOutDutyOpportunityIds;
+
+    const parsed = parseWorldState({ ...state, campaign: earlierCampaign });
+
+    expect(parsed.campaign.pendingPlayerResponse).toBeNull();
+    expect(parsed.campaign.playerSilenceCount).toBe(0);
+    expect(parsed.campaign.timedOutDutyOpportunityIds).toEqual([]);
   });
 
   it('round-trips an optional short delivery note without changing save v7', () => {

@@ -7,4 +7,5 @@ export * from './campaign-summary';
 export * from './campaign-transition';
 export * from './campaign-ai';
 export * from './campaign-arbitration';
+export * from './campaign-autonomy';
 export * from './act-scene-hooks';

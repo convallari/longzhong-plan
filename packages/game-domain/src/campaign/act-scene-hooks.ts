@@ -42,6 +42,20 @@ function mergeAct3State(campaignState: WorldState, act3State: WorldState): World
   });
 }
 
+function normalizeAct3DecisionDelays(state: WorldState): WorldState {
+  return parseWorldState({
+    ...state,
+    characterStates: state.characterStates.map((character) =>
+      character.present
+        ? {
+            ...character,
+            nextDecisionAtMs: Math.max(0, character.nextDecisionAtMs - state.simulationTimeMs),
+          }
+        : character,
+    ),
+  });
+}
+
 function withoutKnowledgeAuthority(request: AiWorldEvolutionRequest): AiWorldEvolutionRequest {
   const allowedEffects = request.allowedEffects.filter((effect) => effect !== 'knowledge');
   const continuityCreationIds: AiWorldContinuityCreationIds = {
@@ -88,7 +102,10 @@ const ACT3_OPEN_WORLD_HOOK: ActSceneHook = {
       buildAct3WorldEvolutionRequest(act3View(state), requestId, actorId, playerInput),
     ),
   applyEvolution: (state, request, response) =>
-    mergeAct3State(state, applyAct3WorldProposal(act3View(state), request, response)),
+    mergeAct3State(
+      state,
+      normalizeAct3DecisionDelays(applyAct3WorldProposal(act3View(state), request, response)),
+    ),
   recordPlayerInput: recordPlayerWorldInput,
   buildArbitrationRequest: (state, requestId) =>
     buildAct3SceneArbitrationRequest(act3View(state), requestId),

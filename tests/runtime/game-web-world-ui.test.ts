@@ -176,16 +176,16 @@ describe('third-act world UI style contract', () => {
     expect(scene).not.toContain('张飞问你');
   });
 
-  it('keeps free input and one semantic scene control without narrative choices', () => {
+  it('keeps free input while autonomous pacing replaces the former scene control', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
     const app = source('apps/game-web/src/app.tsx');
     const turner = source('apps/game-web/src/components/book-page-turner.tsx');
     const components = source('apps/game-web/src/styles/components.css');
     const runtime = source('packages/game-runtime/src/campaign-projection.ts');
     const drawers = source('apps/game-web/src/components/book-drawers.tsx');
-    expect(runtime).toContain("continueLabel: '继续现场'");
-    expect(runtime).toContain("label: '直接介入'");
-    expect(runtime).toContain("submitLabel: '介入现场'");
+    expect(runtime).toContain("label: awaitingPlayerResponse ? '回应现场' : '直接介入'");
+    expect(runtime).toContain('CAMPAIGN_AUTONOMOUS_DELAY_MS');
+    expect(runtime).toContain('CAMPAIGN_PLAYER_RESPONSE_DELAY_MS');
     expect(scene).toContain('props.busyLabel');
     expect(app).toContain('正在判断谁会回应…');
     expect(app).toContain('在场人物正在回应…');
@@ -208,18 +208,18 @@ describe('third-act world UI style contract', () => {
     expect(scene).toContain('presentation.objectiveLabel');
     expect(scene).toContain('presentation.dutyLabel');
     expect(scene).not.toContain('props.view.action.latestFeedback');
-    expect(scene).toContain("view.action.canSettle ? '进入本幕结算' : '继续现场'");
-    expect(scene).toContain('className="scene-action-control"');
+    expect(scene).not.toContain('继续现场');
+    expect(scene).not.toContain('className="scene-action-control"');
     expect(scene).not.toContain('props.view.choices');
     expect(scene).not.toContain('choice.checkpointId');
     expect(scene).not.toContain('onChoice');
     expect(scene).not.toContain('0/6');
-    expect(app).toContain('view.action.canSettle');
-    expect(app).toContain('view.action.canContinue');
-    expect(app).toContain('session.continueScene()');
+    expect(app).not.toContain('view.action.canContinue');
+    expect(app).not.toContain('session.continueScene()');
     expect(app).not.toContain('session.choose');
     expect(components).not.toContain('.intent-option');
     expect(components).not.toContain('.intent-options');
+    expect(components).not.toContain('.scene-action-control');
   });
 
   it('does not ship the deleted fixed-flow UI, styles, or mock adapter', () => {
