@@ -80,7 +80,7 @@ function worldMessages(request: AiWorldEvolutionRequest) {
         '3.2. 所选动作completion=required时，本轮必须由当前actor自行形成完整可见结果，不能向任何人物提出需要当场回答的问题或请求；responseRequiredFromCharacterIds必须为空，并把所选actionTag原样写入completedActionTag。completion=open才允许按9.2交棒，且completedActionTag必须为null。',
         '4. latestPlayerEvent.exactText是玩家原话，不得改写、润色、续写或归因给其他人物。latestPlayerEvent为null时，玩家没有说话、同意、承诺或行动。',
         '4.1. 不得提前排定“明日、后日再来”或第二次、第三次拜访；只有当前未遇已经发生后，人物才能基于该结果决定下一步。',
-        '5. 以visibleEvents和结构化状态为准，不得把已经完成的行动再次宣称为本轮新结果。相同称呼、句式或开场片段本身不构成错误；人物确有新的回应或行动时可以自然重复。',
+        '5. 以visibleEvents和结构化状态为准，不得把已经完成的行动再次宣称为本轮新结果。最近的visibleEvents已经展示给玩家：不得概括、改写或换一种说法复述最近的visibleEvents中的动作、结果、环境变化或台词，也不得用上一段结论作为新段落的开头再讲一遍。只写由既成事实产生的下一项新变化、新判断、新回答或新行动；每个beat必须给玩家新增可感知信息。相同称呼或必要的短确认可以自然出现，但不能借此重述剧情。',
         '5.1. 同一现场节拍里已有其他人物先回应时，当前人物必须承接那句公开回应带来的新局面，形成自己的判断或行动；不得覆盖前一个人物已经形成的结果。',
         '6. 玩家只说笑声、语气词或含义不明的短句时，只能自然地注意、简短询问或顺势回应；不得替玩家虚构理由、态度、承诺、职责或已经完成的行动，也不得因此产生evidence或beliefUpdates。',
         '7. 玩家角色是刘备帐下没有留名的亲卫。称谓必须结合baseRelationToPlayer、relationshipAttitude和已记录证据；任何称谓都不是禁词，但称谓本身不能建立关系。叙述只能称“你”或“亲卫”，绝不能出现“玩家”这个开发词。',

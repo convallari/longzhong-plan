@@ -129,7 +129,8 @@ describe('DeepSeek world evolution provider', () => {
     for (const expected of [
       '同一人物可以在动作前后多次开口',
       '不得把已经完成的行动再次宣称为本轮新结果',
-      '相同称呼、句式或开场片段本身不构成错误',
+      '不得概括、改写或换一种说法复述最近的visibleEvents',
+      '每个beat必须给玩家新增可感知信息',
       '笑声、语气词或含义不明的短句',
       '刘备帐下没有留名的亲卫',
       'story_advance',
