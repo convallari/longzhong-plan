@@ -79,7 +79,45 @@ function proposal(request: AiWorldEvolutionRequest, overrides: Record<string, un
   });
 }
 
+function repeatedSpeechProposal(request: AiWorldEvolutionRequest) {
+  return proposal(request, {
+    nextDecisionInMs: 86_400_000,
+    beats: [
+      {
+        kind: 'dialogue',
+        phase: 'current_scene',
+        speakerId: request.actor.characterId,
+        addressedCharacterIds: ['player'],
+        text: '你先说亲眼所见，不必急下定论。',
+      },
+      { kind: 'stage_direction', phase: 'current_scene', text: '徐庶转向刘备，展开阵图。' },
+      {
+        kind: 'dialogue',
+        phase: 'current_scene',
+        speakerId: request.actor.characterId,
+        addressedCharacterIds: ['liu-bei'],
+        text: '主公，待两处旗号相互印证，再定接应次序。',
+      },
+    ],
+  });
+}
+
 describe('campaign AI open-scene authority', () => {
+  it('persists repeated speeches by the current actor and their combined audience', () => {
+    const { state, request } = interactionRequest();
+    const next = applyCampaignWorldProposal(state, request, repeatedSpeechProposal(request));
+
+    expect(next.eventLog.at(-1)).toMatchObject({
+      actorId: 'xu-shu',
+      audienceCharacterIds: ['player', 'liu-bei'],
+      beats: [expect.anything(), expect.anything(), expect.anything()],
+    });
+    expect(
+      next.characterStates.find((character) => character.characterId === 'xu-shu')
+        ?.nextDecisionAtMs,
+    ).toBe(state.simulationTimeMs + 1_000 + 45_000);
+  });
+
   it('never offers knowledge as a six-act AI effect and rejects a forged knowledge update', () => {
     const { state, request } = interactionRequest();
     expect(request.allowedEffects).not.toContain('knowledge');

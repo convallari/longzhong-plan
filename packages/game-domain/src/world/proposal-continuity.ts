@@ -14,6 +14,8 @@ import {
   type WorldTrustEvidenceKind,
 } from '@longzhong/contracts';
 
+const LOCAL_DECISION_DELAY_MS = 45_000;
+
 const TRUST_DELTA: Readonly<Record<WorldTrustEvidenceKind, number>> = {
   kept_promise: 4,
   accurate_report: 3,
@@ -168,6 +170,7 @@ function updateActor(
   response: AiWorldEvolutionResponse,
   eventId: ReturnType<typeof stableId.domainEvent>,
   revision: number,
+  occurredAtMs: number,
 ): WorldCharacterState {
   const trust = updateTrust(actor, response, eventId, revision);
   return {
@@ -188,7 +191,7 @@ function updateActor(
         : { attitude: response.relationshipAttitudeUpdate, sourceEventId: eventId },
     emotionalState: response.emotionalState,
     memoryEventIds: [...actor.memoryEventIds, eventId],
-    nextDecisionAtMs: Math.max(response.nextDecisionInMs, 45_000),
+    nextDecisionAtMs: occurredAtMs + LOCAL_DECISION_DELAY_MS,
   };
 }
 
@@ -198,13 +201,14 @@ export function updateCharactersAfterProposal(
   response: AiWorldEvolutionResponse,
   eventId: ReturnType<typeof stableId.domainEvent>,
   revision: number,
+  occurredAtMs: number,
 ) {
   const addressedCharacterIds = response.beats.flatMap((beat) =>
     beat.kind === 'dialogue' ? beat.addressedCharacterIds : [],
   );
   return characters.map((character) => {
     if (character.characterId === actor.characterId) {
-      return updateActor(character, response, eventId, revision);
+      return updateActor(character, response, eventId, revision, occurredAtMs);
     }
     const observed =
       addressedCharacterIds.includes(character.characterId) ||

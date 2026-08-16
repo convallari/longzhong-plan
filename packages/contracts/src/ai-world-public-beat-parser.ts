@@ -1,24 +1,19 @@
 import { stableId } from './ids';
 import { AI_WORLD_BEAT_KINDS, AI_WORLD_BEAT_PHASES, type AiWorldPublicBeat } from './ai-world';
-import { assertExactKeys, readArray, readEnum, readObject, readString } from './validation';
+import { readArray, readEnum, readObject, readString } from './validation';
 
 export function parseAiWorldPublicBeats(value: unknown): readonly AiWorldPublicBeat[] {
   const context = 'AiWorldEvolutionResponse.beats';
-  return readArray(value, context, { minLength: 1, maxLength: 8 }).map((value, index) => {
+  return readArray(value, context, { minLength: 1, maxLength: 24 }).map((value, index) => {
     const beatContext = `${context}[${index}]`;
     const beat = readObject(value, beatContext);
     const kind = readEnum(beat.kind, AI_WORLD_BEAT_KINDS, `${beatContext}.kind`);
     const phase = readEnum(beat.phase, AI_WORLD_BEAT_PHASES, `${beatContext}.phase`);
     const text = readString(beat.text, `${beatContext}.text`, {
       minLength: 1,
-      maxLength: kind === 'stage_direction' ? 180 : 360,
+      maxLength: 2_000,
     });
     if (kind === 'dialogue') {
-      assertExactKeys(
-        beat,
-        ['kind', 'phase', 'speakerId', 'addressedCharacterIds', 'delivery', 'text'],
-        beatContext,
-      );
       return {
         kind,
         phase,
@@ -35,14 +30,13 @@ export function parseAiWorldPublicBeats(value: unknown): readonly AiWorldPublicB
           : {
               delivery: readString(beat.delivery, `${beatContext}.delivery`, {
                 minLength: 1,
-                maxLength: 16,
+                maxLength: 80,
               }),
             }),
         text,
       };
     }
     if (kind === 'ambient_voice') {
-      assertExactKeys(beat, ['kind', 'phase', 'sourceLabel', 'text'], beatContext);
       return {
         kind,
         phase,
@@ -53,7 +47,6 @@ export function parseAiWorldPublicBeats(value: unknown): readonly AiWorldPublicB
         text,
       };
     }
-    assertExactKeys(beat, ['kind', 'phase', 'text'], beatContext);
     return { kind, phase, text };
   });
 }

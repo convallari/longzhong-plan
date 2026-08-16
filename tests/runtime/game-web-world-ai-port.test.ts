@@ -47,7 +47,7 @@ describe('game-web AI transport errors', () => {
       stage: 'contract_validation',
       repairAttempted: true,
       initialIssue: 'AI world action is not allowed',
-      finalIssue: 'AiWorldEvolutionResponse.beats must contain 1-8 items',
+      finalIssue: 'AiWorldEvolutionResponse.beats must contain 1-24 items',
     } as const;
     const port = portReturning(502, {
       code: 'invalid_provider_response',

@@ -5,6 +5,7 @@ import {
   stableId,
   type AiWorldEvolutionRequest,
   type AiWorldEvolutionResponse,
+  type CharacterId,
   type HistoryAttractorProgress,
   type WorldCharacterState,
   type WorldState,
@@ -18,6 +19,24 @@ import {
   validateStructuredTransitions,
 } from './proposal-continuity';
 import { interactionAfterProposal } from './proposal-interaction';
+
+function dialogueAudience(
+  beats: AiWorldEvolutionResponse['beats'],
+): readonly (CharacterId | 'player')[] {
+  return [
+    ...new Set(
+      beats.flatMap((beat) => (beat.kind === 'dialogue' ? beat.addressedCharacterIds : [])),
+    ),
+  ];
+}
+
+function dialogueSummary(beats: AiWorldEvolutionResponse['beats']): string {
+  return beats
+    .filter((beat) => beat.kind === 'dialogue')
+    .map((beat) => beat.text)
+    .join(' ')
+    .slice(0, 240);
+}
 
 export function progressAct3AttractorAtTime(
   progress: HistoryAttractorProgress,
@@ -243,15 +262,15 @@ function buildProposalEvent(
   const startsInteraction =
     state.activeInteraction === null && response.responseRequiredFromCharacterIds.length > 0;
   const startedInteractionId = startsInteraction ? `interaction.world.${revision}` : null;
-  const dialogue = response.beats.find((beat) => beat.kind === 'dialogue');
+  const hasDialogue = response.beats.some((beat) => beat.kind === 'dialogue');
   return {
     eventId,
     revision,
     occurredAtMs,
-    kind: dialogue !== undefined ? ('npc_utterance' as const) : ('npc_action' as const),
+    kind: hasDialogue ? ('npc_utterance' as const) : ('npc_action' as const),
     visibility: 'character_experience' as const,
     actorId: actor.characterId,
-    audienceCharacterIds: dialogue?.addressedCharacterIds ?? [],
+    audienceCharacterIds: dialogueAudience(response.beats),
     actionTag: response.actionTag,
     beats: response.beats,
     destinationLocationId:
@@ -356,7 +375,7 @@ function interactionObligationsAfterProposal(
       resolutionEventIds: [],
       resolutionKinds: [],
       status: 'open',
-      summary: response.beats.find((beat) => beat.kind === 'dialogue')!.text.slice(0, 240),
+      summary: dialogueSummary(response.beats),
     });
   }
   return obligations;
@@ -404,6 +423,7 @@ export function applyAct3WorldProposal(
     response,
     eventId,
     revision,
+    occurredAtMs,
   );
   const hard = applyAct3HardAction(
     { ...state, facts: established.facts },

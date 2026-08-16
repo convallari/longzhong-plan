@@ -33,6 +33,16 @@ import {
 const FREE_SCENE_TRUST_EVIDENCE = new Set(['considered_expression', 'overreach', 'deception']);
 const OPEN_CONTINUITY_STATUSES = new Set(['active', 'suspended', 'open']);
 
+function dialogueAudience(
+  beats: AiWorldEvolutionResponse['beats'],
+): readonly (CharacterId | 'player')[] {
+  return [
+    ...new Set(
+      beats.flatMap((beat) => (beat.kind === 'dialogue' ? beat.addressedCharacterIds : [])),
+    ),
+  ];
+}
+
 function definitionFor(state: WorldState) {
   return SIX_ACT_CAMPAIGN_DEFINITIONS.find((item) => item.actId === state.actId)!;
 }
@@ -364,7 +374,7 @@ export function applyCampaignWorldProposal(
     state.simulationTimeMs + response.timeAdvanceMs,
     milestone?.earliestTimeMs ?? 0,
   );
-  const dialogue = response.beats.find((beat) => beat.kind === 'dialogue');
+  const hasDialogue = response.beats.some((beat) => beat.kind === 'dialogue');
   const event = {
     eventId,
     revision,
@@ -372,12 +382,12 @@ export function applyCampaignWorldProposal(
     kind:
       milestone !== null
         ? ('history_anchor' as const)
-        : dialogue === undefined
+        : !hasDialogue
           ? ('npc_action' as const)
           : ('npc_utterance' as const),
     visibility: 'character_experience' as const,
     actorId: actor.characterId,
-    audienceCharacterIds: dialogue?.addressedCharacterIds ?? [],
+    audienceCharacterIds: dialogueAudience(response.beats),
     actionTag: response.actionTag,
     beats: response.beats,
     destinationLocationId: null,
@@ -403,6 +413,7 @@ export function applyCampaignWorldProposal(
       response,
       eventId,
       revision,
+      occurredAtMs,
     ),
     attractors: updateAttractors(state, milestone, eventId),
     eventLog: [...state.eventLog, event],

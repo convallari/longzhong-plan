@@ -160,6 +160,62 @@ describe('WorldState v7 ordered screenplay', () => {
     });
   });
 
+  it('round-trips multiple speeches by one actor with an ordered union audience', () => {
+    const state = createAct3WorldInitialState();
+    const actorId = state.characterStates[0]!.characterId;
+    const event = {
+      eventId: 'event.world.multi-dialogue',
+      revision: 1,
+      occurredAtMs: 1_000,
+      kind: 'npc_utterance' as const,
+      visibility: 'character_experience' as const,
+      actorId,
+      audienceCharacterIds: ['player', 'guan-yu'] as const,
+      actionTag: 'world-action.act3.respond-to-player',
+      beats: [
+        {
+          kind: 'dialogue' as const,
+          phase: 'current_scene' as const,
+          speakerId: actorId,
+          addressedCharacterIds: ['player'] as const,
+          text: '亲卫，先把沿途所见说明白。',
+        },
+        {
+          kind: 'stage_direction' as const,
+          phase: 'current_scene' as const,
+          text: '刘备稍作思量。'.repeat(20),
+        },
+        {
+          kind: 'dialogue' as const,
+          phase: 'current_scene' as const,
+          speakerId: actorId,
+          addressedCharacterIds: ['guan-yu'] as const,
+          delivery: '停顿片刻后压低声音向众人解释缘由',
+          text: '云长，你再核对随行礼数。',
+        },
+      ],
+      destinationLocationId: null,
+      establishedCharacterIds: [],
+      interactionId: null,
+      rootEventId: null,
+      turnRole: 'primary_response' as const,
+    };
+
+    const parsed = parseWorldState({ ...state, revision: 1, eventLog: [event] });
+
+    expect(parsed.eventLog[0]).toMatchObject({
+      audienceCharacterIds: ['player', 'guan-yu'],
+      beats: [
+        expect.objectContaining({ text: '亲卫，先把沿途所见说明白。' }),
+        expect.objectContaining({ text: '刘备稍作思量。'.repeat(20) }),
+        expect.objectContaining({
+          delivery: '停顿片刻后压低声音向众人解释缘由',
+          text: '云长，你再核对随行礼数。',
+        }),
+      ],
+    });
+  });
+
   it('deterministically migrates v4 event text and action into ordered screenplay beats', () => {
     const state = createAct3WorldInitialState('world-live-ai-004');
     const legacyEvent = {

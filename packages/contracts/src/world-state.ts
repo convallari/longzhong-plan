@@ -126,13 +126,13 @@ function parseEvent(value: unknown, index: number): WorldEvent {
     actionTag: id(object.actionTag, `${context}.actionTag`),
     beats: readArray(object.beats, `${context}.beats`, {
       minLength: 1,
-      maxLength: 8,
+      maxLength: 24,
     }).map((value, beatIndex) => {
       const beatContext = `${context}.beats[${beatIndex}]`;
       const beat = readObject(value, beatContext);
       const kind = readEnum(beat.kind, WORLD_EVENT_BEAT_KINDS, `${beatContext}.kind`);
       const phase = readEnum(beat.phase, WORLD_EVENT_BEAT_PHASES, `${beatContext}.phase`);
-      const text = readString(beat.text, `${beatContext}.text`, { minLength: 1, maxLength: 360 });
+      const text = readString(beat.text, `${beatContext}.text`, { minLength: 1, maxLength: 2_000 });
       if (kind === 'dialogue') {
         assertExactKeys(
           beat,
@@ -155,7 +155,7 @@ function parseEvent(value: unknown, index: number): WorldEvent {
             : {
                 delivery: readString(beat.delivery, `${beatContext}.delivery`, {
                   minLength: 1,
-                  maxLength: 16,
+                  maxLength: 80,
                 }),
               }),
           text,
@@ -192,27 +192,28 @@ function parseEvent(value: unknown, index: number): WorldEvent {
     turnRole: readEnum(object.turnRole, WORLD_EVENT_TURN_ROLES, `${context}.turnRole`),
   };
   const dialogues = event.beats.filter((beat) => beat.kind === 'dialogue');
-  if (dialogues.length > 1) throw new TypeError(`${context} has more than one dialogue beat`);
   if (
     (event.kind === 'player_utterance' || event.kind === 'player_action') &&
     !event.beats.every((beat) => beat.kind === 'player_input')
   ) {
     throw new TypeError(`${context} player event contains a non-player beat`);
   }
-  if (event.kind === 'npc_utterance' && dialogues.length !== 1) {
-    throw new TypeError(`${context} NPC utterance event requires one dialogue beat`);
+  if (event.kind === 'npc_utterance' && dialogues.length < 1) {
+    throw new TypeError(`${context} NPC utterance event requires dialogue`);
   }
   if (event.kind === 'npc_action' && dialogues.length !== 0) {
     throw new TypeError(`${context} NPC action event cannot contain a dialogue beat`);
   }
-  const dialogue = dialogues[0];
-  if (dialogue !== undefined) {
-    if (dialogue.speakerId !== event.actorId) {
+  if (dialogues.length > 0) {
+    if (dialogues.some((dialogue) => dialogue.speakerId !== event.actorId)) {
       throw new TypeError(`${context} dialogue speaker does not match its actor`);
     }
+    const dialogueAudience = [
+      ...new Set(dialogues.flatMap((dialogue) => dialogue.addressedCharacterIds)),
+    ];
     if (
-      dialogue.addressedCharacterIds.length !== event.audienceCharacterIds.length ||
-      dialogue.addressedCharacterIds.some(
+      dialogueAudience.length !== event.audienceCharacterIds.length ||
+      dialogueAudience.some(
         (characterId, index) => event.audienceCharacterIds[index] !== characterId,
       )
     ) {

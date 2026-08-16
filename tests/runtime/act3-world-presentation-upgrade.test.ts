@@ -1,12 +1,55 @@
 import { describe, expect, it } from 'vitest';
 
-import { migrateWorldStateV5 } from '../../packages/contracts/src/index';
+import { migrateWorldStateV5, parseWorldState } from '../../packages/contracts/src/index';
 import {
   ACT3_ADVANCE_STORY_ACTION,
   createAct3WorldInitialState,
   upgradeAct3WorldContent,
 } from '../../packages/game-domain/src/index';
 import { projectAct3WorldView } from '../../packages/game-runtime/src/index';
+
+function multiDialogueProjectionState() {
+  const baseline = createAct3WorldInitialState();
+  return parseWorldState({
+    ...baseline,
+    revision: 1,
+    eventLog: [
+      {
+        eventId: 'event.world.multi-dialogue-projection',
+        revision: 1,
+        occurredAtMs: 1_000,
+        kind: 'npc_utterance',
+        visibility: 'character_experience',
+        actorId: 'liu-bei',
+        audienceCharacterIds: ['player'],
+        actionTag: 'world-action.act3.respond-to-player',
+        beats: [
+          {
+            kind: 'dialogue',
+            phase: 'current_scene',
+            speakerId: 'liu-bei',
+            addressedCharacterIds: ['player'],
+            text: '先说你亲眼所见。',
+          },
+          { kind: 'stage_direction', phase: 'current_scene', text: '刘备稍作思量。' },
+          {
+            kind: 'dialogue',
+            phase: 'current_scene',
+            speakerId: 'liu-bei',
+            addressedCharacterIds: ['player'],
+            delivery: '沉声',
+            text: '未证实之处，不可当作定论。',
+          },
+        ],
+        destinationLocationId: null,
+        establishedCharacterIds: [],
+        interactionId: null,
+        rootEventId: null,
+        turnRole: 'primary_response',
+      },
+    ],
+  });
+}
 
 describe('Act3 world legacy presentation upgrade', () => {
   it('upgrades legacy story-advance utterances to uncredited narration without rewriting text', () => {
@@ -56,5 +99,18 @@ describe('Act3 world legacy presentation upgrade', () => {
         expect.objectContaining({ lineKind: 'narration', speakerName: null, text: publicText }),
       ]),
     });
+  });
+
+  it('projects repeated speeches by one actor in their original screenplay order', () => {
+    expect(projectAct3WorldView(multiDialogueProjectionState()).events[0]?.beats).toMatchObject([
+      { lineKind: 'dialogue', speakerName: '刘备', text: '先说你亲眼所见。' },
+      { lineKind: 'narration', speakerName: null, text: '刘备稍作思量。' },
+      {
+        lineKind: 'dialogue',
+        speakerName: '刘备',
+        speakerDelivery: '沉声',
+        text: '未证实之处，不可当作定论。',
+      },
+    ]);
   });
 });

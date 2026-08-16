@@ -108,9 +108,10 @@ describe('DeepSeek world evolution provider', () => {
     const fetcher = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
       void input;
       void init;
-      return response(
-        proposal(action.actionTag, request.actor.emotionalState, action.presentation),
-      );
+      return response({
+        ...proposal(action.actionTag, request.actor.emotionalState, action.presentation),
+        nextDecisionInMs: 0,
+      });
     });
     const provider = createDeepSeekProvider({
       baseUrl: 'https://api.example.test/v1',
@@ -121,12 +122,12 @@ describe('DeepSeek world evolution provider', () => {
 
     const result = await provider.evolveWorld(request, new AbortController().signal);
 
-    expect(result).toMatchObject({ actionTag: action.actionTag });
+    expect(result).toMatchObject({ actionTag: action.actionTag, nextDecisionInMs: 45_000 });
     expect(fetcher).toHaveBeenCalledTimes(1);
     const init = fetcher.mock.calls[0]![1]!;
     const body = String(init.body);
     for (const expected of [
-      '每轮最多一个',
+      '同一人物可以在动作前后多次开口',
       '不得把已经完成的行动再次宣称为本轮新结果',
       '相同称呼、句式或开场片段本身不构成错误',
       '笑声、语气词或含义不明的短句',
@@ -159,6 +160,7 @@ describe('DeepSeek world evolution provider', () => {
     expect(JSON.parse(body)).toMatchObject({ temperature: 0.2, max_tokens: 1_536 });
     expect(body).toContain('1至8个节拍');
     expect(body).toContain('addressedCharacterIds可以使用player');
+    expect(body).not.toContain('nextDecisionInMs');
     expect(body).not.toContain('意图分类器');
   });
 });
@@ -442,7 +444,7 @@ describe('DeepSeek provider contract diagnostics', () => {
           stage: 'contract_validation',
           repairAttempted: true,
           initialIssue: 'AI world action is not allowed',
-          finalIssue: 'AiWorldEvolutionResponse.beats must contain 1-8 items',
+          finalIssue: 'AiWorldEvolutionResponse.beats must contain 1-24 items',
         },
       } satisfies Partial<ProviderFailure>,
     );

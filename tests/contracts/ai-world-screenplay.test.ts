@@ -153,6 +153,52 @@ describe('AI screenplay ordered beats', () => {
 });
 
 describe('AI screenplay participant boundaries', () => {
+  it('allows one actor to speak more than once within the same ordered turn', () => {
+    const candidate = response();
+    const originalDialogue = candidate.beats.find((beat) => beat.kind === 'dialogue')!;
+    const repeatedSpeech = parseAiWorldEvolutionResponse({
+      ...candidate,
+      beats: [
+        ...candidate.beats.slice(0, 3),
+        {
+          ...originalDialogue,
+          addressedCharacterIds: ['player'],
+          delivery: '略作停顿',
+          text: '亲卫，你也随我上前核验。',
+        },
+        ...candidate.beats.slice(3),
+      ],
+    });
+
+    expect(
+      assertAiWorldEvolutionResponseMatchesRequest(request(), repeatedSpeech).beats.filter(
+        (beat) => beat.kind === 'dialogue',
+      ),
+    ).toHaveLength(2);
+  });
+
+  it('still rejects a later dialogue spoken by anyone other than the current actor', () => {
+    const candidate = response();
+    const foreignSpeech = parseAiWorldEvolutionResponse({
+      ...candidate,
+      beats: [
+        ...candidate.beats.slice(0, 3),
+        {
+          kind: 'dialogue',
+          phase: 'current_scene',
+          speakerId: 'guan-yu',
+          addressedCharacterIds: ['liu-bei'],
+          text: '兄长所言极是。',
+        },
+        ...candidate.beats.slice(3),
+      ],
+    });
+
+    expect(() => assertAiWorldEvolutionResponseMatchesRequest(request(), foreignSpeech)).toThrow(
+      /speaker|actor/i,
+    );
+  });
+
   it('treats the player as an addressable present participant without scheduling the player as an NPC followup', () => {
     const candidate = response();
     const addressedPlayer = parseAiWorldEvolutionResponse({
@@ -181,9 +227,21 @@ describe('AI screenplay participant boundaries', () => {
 });
 
 describe('AI screenplay beat boundaries', () => {
-  it('keeps ambient voices typed and rejects oversized stage prose', () => {
+  it('ignores provider scheduling values because the runtime owns decision timing', () => {
     const candidate = response();
-    expect(() =>
+
+    expect(
+      parseAiWorldEvolutionResponse({ ...candidate, nextDecisionInMs: -99 }).nextDecisionInMs,
+    ).toBe(45_000);
+    expect(
+      parseAiWorldEvolutionResponse({ ...candidate, nextDecisionInMs: 'tomorrow' })
+        .nextDecisionInMs,
+    ).toBe(45_000);
+  });
+
+  it('keeps ambient voices typed and treats creative length targets as prompt guidance', () => {
+    const candidate = response();
+    expect(
       parseAiWorldEvolutionResponse({
         ...candidate,
         beats: [
@@ -195,9 +253,14 @@ describe('AI screenplay beat boundaries', () => {
             text: '先生不在。',
           },
         ],
-      }),
-    ).toThrow(/keys|unknown fields/i);
-    expect(() =>
+      }).beats[0],
+    ).toEqual({
+      kind: 'ambient_voice',
+      phase: 'current_scene',
+      sourceLabel: '门内声音',
+      text: '先生不在。',
+    });
+    expect(
       parseAiWorldEvolutionResponse({
         ...candidate,
         beats: [
@@ -207,10 +270,29 @@ describe('AI screenplay beat boundaries', () => {
             text: '长'.repeat(181),
           },
         ],
+      }).beats[0]?.text,
+    ).toHaveLength(181);
+    expect(() =>
+      parseAiWorldEvolutionResponse({
+        ...candidate,
+        beats: [{ kind: 'stage_direction', phase: 'current_scene', text: '长'.repeat(2_001) }],
       }),
     ).toThrow(/text|long/i);
   });
 
+  it('accepts more than eight beats inside the storage safety ceiling', () => {
+    const candidate = response();
+    const beats = Array.from({ length: 12 }, (_, index) => ({
+      kind: 'stage_direction' as const,
+      phase: 'current_scene' as const,
+      text: `现场动作${index + 1}`,
+    }));
+
+    expect(parseAiWorldEvolutionResponse({ ...candidate, beats }).beats).toHaveLength(12);
+  });
+});
+
+describe('AI screenplay semantic boundaries', () => {
   it('rejects a dialogue whose structured speaker is not the current actor', () => {
     const candidate = response();
     expect(() =>
@@ -247,12 +329,12 @@ describe('AI screenplay beat boundaries', () => {
 });
 
 describe('AI screenplay dialogue delivery', () => {
-  it('accepts only a short optional delivery note on dialogue beats', () => {
+  it('keeps sixteen characters as prompt guidance and ignores surplus presentation fields', () => {
     const candidate = response();
     expect(candidate.beats.find((beat) => beat.kind === 'dialogue')).toMatchObject({
       delivery: '压低声音',
     });
-    expect(() =>
+    expect(
       parseAiWorldEvolutionResponse({
         ...candidate,
         beats: candidate.beats.map((beat) =>
@@ -260,16 +342,24 @@ describe('AI screenplay dialogue delivery', () => {
             ? { ...beat, delivery: '这是一段超过十六个汉字的冗长动作状态备注' }
             : beat,
         ),
+      }).beats.find((beat) => beat.kind === 'dialogue'),
+    ).toMatchObject({ delivery: '这是一段超过十六个汉字的冗长动作状态备注' });
+    expect(() =>
+      parseAiWorldEvolutionResponse({
+        ...candidate,
+        beats: candidate.beats.map((beat) =>
+          beat.kind === 'dialogue' ? { ...beat, delivery: '长'.repeat(81) } : beat,
+        ),
       }),
     ).toThrow(/delivery|long/i);
-    expect(() =>
+    expect(
       parseAiWorldEvolutionResponse({
         ...candidate,
         beats: candidate.beats.map((beat) =>
           beat.kind === 'stage_direction' ? { ...beat, delivery: '沉声' } : beat,
         ),
-      }),
-    ).toThrow(/keys|unknown fields/i);
+      }).beats.find((beat) => beat.kind === 'stage_direction'),
+    ).not.toHaveProperty('delivery');
   });
 
   it('keeps delivery visible to later AI turns without rewriting the dialogue', () => {
@@ -286,7 +376,7 @@ describe('AI screenplay dialogue delivery', () => {
               phase: 'current_scene',
               speakerId: 'liu-bei',
               addressedCharacterIds: [],
-              delivery: '沉声',
+              delivery: '停顿片刻后压低声音向众人解释缘由',
               text: '此事还需从长计议。',
             },
           ],
@@ -296,7 +386,7 @@ describe('AI screenplay dialogue delivery', () => {
 
     expect(parsed.visibleEvents[0]?.beats[0]).toMatchObject({
       kind: 'dialogue',
-      delivery: '沉声',
+      delivery: '停顿片刻后压低声音向众人解释缘由',
       text: '此事还需从长计议。',
     });
   });

@@ -222,7 +222,7 @@ describe('world evolution gateway', () => {
             stage: 'contract_validation',
             repairAttempted: true,
             initialIssue: 'AI world action is not allowed',
-            finalIssue: 'AiWorldEvolutionResponse.beats must contain 1-8 items',
+            finalIssue: 'AiWorldEvolutionResponse.beats must contain 1-24 items',
           });
         },
       },
@@ -246,7 +246,7 @@ describe('world evolution gateway', () => {
           stage: 'contract_validation',
           repairAttempted: true,
           initialIssue: 'AI world action is not allowed',
-          finalIssue: 'AiWorldEvolutionResponse.beats must contain 1-8 items',
+          finalIssue: 'AiWorldEvolutionResponse.beats must contain 1-24 items',
         },
       },
     });

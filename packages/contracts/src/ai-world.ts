@@ -358,14 +358,14 @@ function parseContinuityCreationIds(value: unknown): AiWorldContinuityCreationId
 }
 
 function parseVisibleBeats(value: unknown, context: string): readonly AiWorldVisibleBeat[] {
-  return readArray(value, context, { minLength: 1, maxLength: 8 }).map((item, index) => {
+  return readArray(value, context, { minLength: 1, maxLength: 24 }).map((item, index) => {
     const beatContext = `${context}[${index}]`;
     const beat = readObject(item, beatContext);
     const kind = readEnum(beat.kind, AI_WORLD_VISIBLE_BEAT_KINDS, `${beatContext}.kind`);
     const phase = readEnum(beat.phase, AI_WORLD_BEAT_PHASES, `${beatContext}.phase`);
     const text = readString(beat.text, `${beatContext}.text`, {
       minLength: 1,
-      maxLength: kind === 'stage_direction' ? 180 : 360,
+      maxLength: 2_000,
     });
     if (kind === 'dialogue') {
       assertExactKeys(
@@ -389,7 +389,7 @@ function parseVisibleBeats(value: unknown, context: string): readonly AiWorldVis
           : {
               delivery: readString(beat.delivery, `${beatContext}.delivery`, {
                 minLength: 1,
-                maxLength: 16,
+                maxLength: 80,
               }),
             }),
         text,

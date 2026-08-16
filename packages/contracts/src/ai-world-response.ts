@@ -56,6 +56,8 @@ const RESPONSE_KEYS = [
   'nextDecisionInMs',
 ] as const;
 
+const LOCAL_NEXT_DECISION_MS = 45_000;
+
 function id(value: unknown, context: string): string {
   return parseStableId<string>(value, context);
 }
@@ -254,10 +256,7 @@ export function parseAiWorldEvolutionResponse(value: unknown): AiWorldEvolutionR
       object.completedActionTag === undefined || object.completedActionTag === null
         ? null
         : id(object.completedActionTag, `${context}.completedActionTag`),
-    nextDecisionInMs: readInteger(object.nextDecisionInMs, `${context}.nextDecisionInMs`, {
-      min: 1_000,
-      max: 86_400_000,
-    }),
+    nextDecisionInMs: LOCAL_NEXT_DECISION_MS,
   };
 }
 
@@ -396,17 +395,15 @@ export function assertAiWorldEvolutionResponseMatchesRequest(
   const action = assertSelectedAction(request, response);
   const visibleCharacterIds = visibleCharactersAfterEncounter(request, response, action);
   const dialogues = response.beats.filter((beat) => beat.kind === 'dialogue');
-  if (dialogues.length > 1) {
-    throw new TypeError('AI world response cannot contain more than one dialogue beat');
-  }
   if (!response.beats.some((beat) => beat.kind === action.presentation)) {
     throw new TypeError('AI world response is missing its required screenplay beat');
   }
-  const dialogue = dialogues[0];
-  if (dialogue !== undefined && dialogue.speakerId !== request.actor.characterId) {
+  if (dialogues.some((dialogue) => dialogue.speakerId !== request.actor.characterId)) {
     throw new TypeError('AI world dialogue speaker is not the current actor');
   }
-  const addressedCharacterIds = dialogue?.addressedCharacterIds ?? [];
+  const addressedCharacterIds = [
+    ...new Set(dialogues.flatMap((dialogue) => dialogue.addressedCharacterIds)),
+  ];
   if (
     dialogues.length === 0 &&
     (response.responseRequiredFromCharacterIds.length > 0 ||
