@@ -126,6 +126,16 @@ async function main(): Promise<void> {
     playwright([
       'run-code',
       '--filename',
+      join(root, 'tools', 'run-six-act-browser-enter-intro-playwright.js'),
+    ]);
+    playwright([
+      'run-code',
+      '--filename',
+      join(root, 'tools', 'run-six-act-browser-capture-playwright.js'),
+    ]);
+    playwright([
+      'run-code',
+      '--filename',
       join(root, 'tools', 'run-six-act-browser-e2e-playwright.js'),
     ]);
     playwright([

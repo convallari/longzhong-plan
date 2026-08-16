@@ -1,4 +1,5 @@
 import {
+  CAMPAIGN_ORIGINAL_TEXTS,
   SIX_ACT_CAMPAIGN_DEFINITIONS,
   SIX_ACT_HISTORY_ATTRACTORS,
   characterContinuityProfile,
@@ -250,6 +251,25 @@ function historyViews(state: WorldState) {
     }));
 }
 
+function originalTextViews(state: WorldState) {
+  const satisfiedAttractors = new Set(
+    state.attractors.filter((item) => item.status === 'satisfied').map((item) => item.attractorId),
+  );
+  return CAMPAIGN_ORIGINAL_TEXTS.filter((entry) =>
+    satisfiedAttractors.has(entry.unlockAttractorId),
+  ).map((entry) => ({
+    originalTextId: entry.originalTextId,
+    actId: entry.actId,
+    title: entry.title,
+    excerpt: entry.excerpt,
+    sourceWork: entry.sourceWork,
+    sourceChapter: entry.sourceChapter,
+    sourceChapterTitle: entry.sourceChapterTitle,
+    sourceEdition: entry.sourceEdition,
+    sourceUrl: entry.sourceUrl,
+  }));
+}
+
 function dutyViews(state: WorldState, duty: string | undefined) {
   const assignmentReason = state.facts['fact.act6.assignment-reason'];
   return state.playerState.dutyIds.map((dutyId) => ({
@@ -340,6 +360,7 @@ export function projectCampaignWorldView(state: WorldState): CampaignWorldRuntim
     events,
     relationships: relationshipViews(state, location.locationId),
     historyEntries: historyViews(state),
+    originalTextEntries: originalTextViews(state),
     duties: dutyViews(state, opportunity?.duty),
     scenePresentation: scene,
     bookPages: pages,

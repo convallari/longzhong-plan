@@ -8,6 +8,45 @@ function source(path: string): string {
 }
 
 describe('six-act world UI', () => {
+  it('uses the confirmed original, goal, journal and system bookmarks', () => {
+    const tabs = source('apps/game-web/src/components/tab-rail.tsx');
+    const app = source('apps/game-web/src/app.tsx');
+    const drawers = source('apps/game-web/src/components/book-drawers.tsx');
+    expect(tabs).toContain("label: '原文'");
+    expect(tabs).toContain("label: '目标'");
+    expect(tabs).toContain("label: '志册'");
+    expect(tabs).toContain("label: '系统'");
+    expect(tabs).not.toContain("label: '人物'");
+    expect(tabs).not.toContain("label: '史页'");
+    expect(drawers).toContain('function OriginalTextDrawer');
+    expect(drawers).toContain('view.originalTextEntries');
+    expect(drawers).toContain('function JournalDrawer');
+    expect(drawers).toContain('人物志');
+    expect(drawers).toContain('亲历与幕记');
+    expect(app).toContain("page.kind === 'media' && page.role === 'act_intro'");
+    expect(app).toContain('previousPageIds.current.size === 0');
+  });
+
+  it('mixes every scene and act introduction with a visible visual region', () => {
+    const scene = source('apps/game-web/src/components/world-scene-page.tsx');
+    const media = source('apps/game-web/src/components/campaign-media-page.tsx');
+    const sceneVisual = source('apps/game-web/src/components/campaign-scene-visual.tsx');
+    const layout = source('apps/game-web/src/styles/layout.css');
+    expect(scene).toContain('<CampaignSceneVisual visual={props.page.visual}');
+    expect(scene).toContain('className="scene-visual-region"');
+    expect(media).toContain("props.page.role === 'act_intro'");
+    expect(media).toContain('进入{props.page.actLabel}');
+    expect(media).toContain('上幕亲历');
+    expect(sceneVisual).toContain("visual.kind === 'placeholder'");
+    expect(sceneVisual).toContain('scene-visual-placeholder');
+    expect(layout).toMatch(
+      /\.campaign-media-spread \.book-toolbar\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/s,
+    );
+    expect(layout).toMatch(
+      /\.campaign-media-spread \.scene-title\s*\{[^}]*white-space:\s*nowrap;/s,
+    );
+  });
+
   it('keeps the record kind attached to directory delete confirmations', () => {
     const directory = source('apps/game-web/src/components/world-chapter-directory.tsx');
     const app = source('apps/game-web/src/app.tsx');
@@ -17,7 +56,9 @@ describe('six-act world UI', () => {
     expect(session).toContain("target.kind === 'old-world'");
     expect(session).toContain('deleteIncompatibleSlot(target.slotId)');
   });
+});
 
+describe('six-act world UI projection', () => {
   it('uses one chapter heading hierarchy without repeated toolbar titles', () => {
     const directory = source('apps/game-web/src/components/world-chapter-directory.tsx');
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
@@ -80,14 +121,15 @@ describe('six-act world UI', () => {
 
   it('consumes the final runtime presentation directly without UI label maps or bridge classes', () => {
     const app = source('apps/game-web/src/app.tsx');
-    expect(app).toContain('view.duties.map');
-    expect(app).toContain('view.historyEntries.map');
+    const drawers = source('apps/game-web/src/components/book-drawers.tsx');
+    expect(drawers).toContain('view.duties.map');
+    expect(drawers).toContain('view.historyEntries.map');
     expect(app).not.toContain('DUTY_LABELS');
     expect(app).not.toContain('HISTORY_LABELS');
     expect(app).not.toContain('world-people-list');
     expect(app).not.toContain('world-person-card');
-    expect(app).toContain('className="drawer-list"');
-    expect(app).toContain('className="drawer-card"');
+    expect(drawers).toContain('className="drawer-list"');
+    expect(drawers).toContain('className="drawer-card"');
   });
 });
 
@@ -122,7 +164,10 @@ describe('third-act world UI style contract', () => {
     );
     expect(layout).not.toMatch(/\.scene-workbench \.story-scroll\s*\{[^}]*overflow-y:\s*hidden;/s);
     expect(layout).toMatch(
-      /\.left-page--workbench\s*\{[^}]*grid-template-columns:\s*minmax\(150px,\s*42%\) minmax\(0,\s*1fr\);/s,
+      /\.left-page--workbench\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);[^}]*grid-template-rows:\s*minmax\(108px,\s*34%\) minmax\(0,\s*1fr\);/s,
+    );
+    expect(layout).toMatch(
+      /\.scene-left-reading\s*\{[^}]*grid-template-columns:\s*minmax\(132px,\s*38%\) minmax\(0,\s*1fr\);/s,
     );
     expect(components).toContain('.scene-sidebar__section');
     expect(components).toContain('.scene-line');
@@ -137,6 +182,7 @@ describe('third-act world UI style contract', () => {
     const turner = source('apps/game-web/src/components/book-page-turner.tsx');
     const components = source('apps/game-web/src/styles/components.css');
     const runtime = source('packages/game-runtime/src/campaign-projection.ts');
+    const drawers = source('apps/game-web/src/components/book-drawers.tsx');
     expect(runtime).toContain("continueLabel: '继续现场'");
     expect(runtime).toContain("label: '直接介入'");
     expect(runtime).toContain("submitLabel: '介入现场'");
@@ -144,8 +190,8 @@ describe('third-act world UI style contract', () => {
     expect(app).toContain('正在判断谁会回应…');
     expect(app).toContain('在场人物正在回应…');
     expect(app).toContain('现场正在继续发展…');
-    expect(app).toContain('relationship.attitude');
-    expect(app).not.toContain('信任 {relationship.trust}/100');
+    expect(drawers).toContain('relationship.attitude');
+    expect(drawers).not.toContain('信任 {relationship.trust}/100');
     expect(scene).toContain('继续未完成节拍');
     expect(scene).toContain('重新尝试这一步');
     expect(scene).toContain('没有写入剧情');
@@ -206,6 +252,9 @@ describe('third-act world UI style contract', () => {
     expect(main).toContain("import './styles/v3-responsive.css';");
     expect(theme).toContain('.intent-composer::before');
     expect(theme).toContain('.page-turn--next');
+    expect(theme).toContain('.book-stage::before');
+    expect(theme).toContain('.book-page-stack');
+    expect(theme).toContain('.scene-visual-region');
   });
 });
 

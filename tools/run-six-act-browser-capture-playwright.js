@@ -4,12 +4,14 @@ async function capture(page) {
     ? 'final-biography'
     : (await page.getByRole('button', { name: '从新野试锋开始' }).isVisible())
       ? 'directory'
-      : 'act1-scene';
+      : (await page.locator('.campaign-media-spread--intro').isVisible())
+        ? 'act1-intro'
+        : 'act1-scene';
   const viewports = [
     { width: 1280, height: 720, label: '1280x720' },
     { width: 1920, height: 1080, label: '1920x1080' },
     { width: 2560, height: 1080, label: '2560x1080' },
-    { width: 1920, height: 1200, label: '1920x1200-fullscreen' },
+    { width: 872, height: 1123, label: '872x1123-portrait' },
   ];
   for (const viewport of viewports) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Act3WorldRuntimeView, CampaignBookPageView } from '@longzhong/game-runtime';
 
 import { BookFrame } from './components/book-frame';
+import { GoalDrawer, JournalDrawer, OriginalTextDrawer } from './components/book-drawers';
 import { Overlay } from './components/overlay';
 import { TabRail, type BookTab } from './components/tab-rail';
 import { WorldChapterDirectory } from './components/world-chapter-directory';
@@ -21,17 +22,27 @@ function useCampaignBookPosition(view: Act3WorldRuntimeView | null) {
   const previousLatestPageId = useRef(latestPageId);
   const previousPageIds = useRef(new Set(pages.map((page) => page.pageId)));
   useEffect(() => {
+    const initialActIntro = pages.find(
+      (page) =>
+        page.kind === 'media' && page.role === 'act_intro' && page.actId === view?.act.actId,
+    );
     const addedMedia = pages.find(
       (page) => page.kind === 'media' && !previousPageIds.current.has(page.pageId),
     );
-    if (previousPageIds.current.size > 0 && addedMedia !== undefined) {
+    if (
+      previousPageIds.current.size === 0 &&
+      view?.revision === 0 &&
+      initialActIntro !== undefined
+    ) {
+      setSelectedPageId(initialActIntro.pageId);
+    } else if (previousPageIds.current.size > 0 && addedMedia !== undefined) {
       setSelectedPageId(addedMedia.pageId);
     } else if (latestPageId !== previousLatestPageId.current) {
       setSelectedPageId(latestPageId);
     }
     previousLatestPageId.current = latestPageId;
     previousPageIds.current = new Set(pages.map((page) => page.pageId));
-  }, [latestPageId, pages]);
+  }, [latestPageId, pages, view?.act.actId, view?.revision]);
   const foundIndex = pages.findIndex((page) => page.pageId === selectedPageId);
   const selectedIndex = foundIndex < 0 ? Math.max(0, pages.length - 1) : foundIndex;
   const page = pages[selectedIndex] ?? pages.at(-1) ?? null;
@@ -137,106 +148,6 @@ function DirectoryView({
   );
 }
 
-function TaskDrawer({ view }: { readonly view: Act3WorldRuntimeView | null }) {
-  if (view === null) return <p className="empty-state">进入现场后，这里会显示你已承担的职责。</p>;
-  return (
-    <div className="drawer-list">
-      <article className="drawer-card drawer-card--current">
-        <h3>
-          {view.act.label} · {view.act.title}
-        </h3>
-        <p>{view.location.description}</p>
-      </article>
-      <section>
-        <h3>四项记录</h3>
-        <div className="drawer-metrics">
-          {view.metrics.map((metric) => (
-            <article className="drawer-card" key={metric.metricId}>
-              <span>{metric.label}</span>
-              <strong>{metric.value}</strong>
-            </article>
-          ))}
-        </div>
-        {view.recentMetricEvidence.slice(-4).map((evidence) => (
-          <p className="metric-evidence" key={evidence.evidenceId}>
-            {evidence.metricLabel} {evidence.delta > 0 ? '+' : ''}
-            {evidence.delta}：{evidence.reason}
-          </p>
-        ))}
-      </section>
-      <section>
-        <h3>当前职责</h3>
-        {view.duties.map((duty) => (
-          <article className="drawer-card" key={duty.dutyId}>
-            <p>{duty.label}</p>
-          </article>
-        ))}
-      </section>
-      {view.completed && <p className="completion-note">本幕已结算，幕记已进入史页。</p>}
-    </div>
-  );
-}
-
-function PeopleDrawer({ view }: { readonly view: Act3WorldRuntimeView | null }) {
-  if (view === null) return <p className="empty-state">人物见过你之后，可信证据会留在这里。</p>;
-  return (
-    <div className="drawer-list">
-      {view.relationships.map((relationship) => (
-        <article className="drawer-card" key={relationship.characterId}>
-          <header>
-            <div>
-              <h3>{relationship.characterName}</h3>
-              <p>{relationship.publicRole}</p>
-            </div>
-            <strong>{relationship.attitude}</strong>
-          </header>
-          <p>{relationship.present ? '正在现场' : '不在当前地点'}</p>
-          <p>{relationship.baseRelationToPlayer}</p>
-          <p>{relationship.manifestedRecognition}</p>
-          {relationship.recentEvidence.length === 0 ? (
-            <p className="empty-state">还没有新的可见关系依据。</p>
-          ) : (
-            <ul>
-              {relationship.recentEvidence.map((evidence, index) => (
-                <li key={`${relationship.characterId}.${index}`}>{evidence.summary}</li>
-              ))}
-            </ul>
-          )}
-          {relationship.visibleOpenMatters.length > 0 && (
-            <ul>
-              {relationship.visibleOpenMatters.map((matter) => (
-                <li key={matter}>未决：{matter}</li>
-              ))}
-            </ul>
-          )}
-        </article>
-      ))}
-    </div>
-  );
-}
-
-function HistoryDrawer({ view }: { readonly view: Act3WorldRuntimeView | null }) {
-  if (view === null || view.historyEntries.length === 0) {
-    return <p className="empty-state">这里只记录已经发生的历史节点，不提前展示后来之事。</p>;
-  }
-  return (
-    <div className="history-list">
-      {view.actRecaps.map((recap, index) => (
-        <article className="history-entry" key={recap.actId}>
-          <h3>第{index + 1}幕幕记</h3>
-          <p>{recap.text ?? `待成文：${recap.facts.map((fact) => fact.text).join('；')}`}</p>
-        </article>
-      ))}
-      {view.historyEntries.map((entry) => (
-        <article className="history-entry" key={entry.attractorId}>
-          <h3>{entry.title}</h3>
-          <p>已经发生，具体经过以连续现场记录为准。</p>
-        </article>
-      ))}
-    </div>
-  );
-}
-
 function SystemDrawer({
   session,
   draft,
@@ -320,12 +231,12 @@ function BookDrawer({
 }) {
   if (tab === null) return null;
   const title =
-    tab === 'tasks' ? '职责' : tab === 'people' ? '人物' : tab === 'history' ? '史页' : '系统';
+    tab === 'original' ? '原文' : tab === 'goals' ? '目标' : tab === 'journal' ? '志册' : '系统';
   return (
     <Overlay title={title} onClose={onClose}>
-      {tab === 'tasks' && <TaskDrawer view={session.view} />}
-      {tab === 'people' && <PeopleDrawer view={session.view} />}
-      {tab === 'history' && <HistoryDrawer view={session.view} />}
+      {tab === 'original' && <OriginalTextDrawer view={session.view} />}
+      {tab === 'goals' && <GoalDrawer view={session.view} />}
+      {tab === 'journal' && <JournalDrawer view={session.view} />}
       {tab === 'system' && <SystemDrawer session={session} draft={draft} onClose={onClose} />}
     </Overlay>
   );
@@ -337,7 +248,7 @@ function useBookTab(session: Session) {
     (tab: BookTab) => {
       if (activeTab !== tab) {
         session.playAudioCue(
-          tab === 'people' || tab === 'history' ? 'characterRecordOpen' : 'uiConfirm',
+          tab === 'original' || tab === 'journal' ? 'characterRecordOpen' : 'uiConfirm',
         );
       }
       setActiveTab((current) => (current === tab ? null : tab));

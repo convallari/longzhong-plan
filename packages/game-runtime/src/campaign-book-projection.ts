@@ -33,10 +33,22 @@ function mediaView(definition: CampaignMediaDefinition): CampaignWorldMediaView 
       layout: definition.layout,
       alt: definition.alt,
       caption: definition.caption,
+      narrative: definition.narrative,
     };
   }
   if (definition.layout === 'strategy-map') {
-    throw new Error('Campaign image media requires an image layout');
+    throw new Error('Campaign page media requires an image layout');
+  }
+  if (definition.kind === 'placeholder') {
+    return {
+      mediaId: definition.mediaId,
+      kind: definition.kind,
+      layout: definition.layout,
+      alt: definition.alt,
+      caption: definition.caption,
+      narrative: definition.narrative,
+      brief: definition.brief,
+    };
   }
   return {
     mediaId: definition.mediaId,
@@ -45,6 +57,7 @@ function mediaView(definition: CampaignMediaDefinition): CampaignWorldMediaView 
     src: definition.src,
     alt: definition.alt,
     caption: definition.caption,
+    narrative: definition.narrative,
     objectPosition: definition.objectPosition,
   };
 }
@@ -130,12 +143,15 @@ type PageWithoutFolio<T = CampaignBookPageView> = T extends CampaignBookPageView
 function mediaPage(
   definition: CampaignActDefinition,
   media: CampaignMediaDefinition,
+  priorRecap: CampaignWorldRuntimeView['actRecaps'][number] | null = null,
 ): PageWithoutFolio {
   return {
     ...actMeta(definition),
     pageId: media.pageId,
     kind: 'media',
     media: mediaView(media),
+    role: media.role,
+    priorRecap,
   };
 }
 
@@ -145,6 +161,7 @@ function scenePage(
   events: CampaignWorldRuntimeView['events'],
   suffix: string,
   interactive: boolean,
+  visual: CampaignMediaDefinition,
 ): PageWithoutFolio {
   return {
     ...actMeta(definition),
@@ -155,6 +172,7 @@ function scenePage(
       : (events.at(-1)?.scenePresentation ?? scene.presentation),
     eventIds: events.map((event) => event.eventId),
     interactive,
+    visual: mediaView(visual),
   };
 }
 
@@ -191,6 +209,7 @@ function pagesForScene(
   scene: ScenePageDraft,
   media: readonly CampaignMediaDefinition[],
   hasRecap: boolean,
+  initialVisual: CampaignMediaDefinition,
 ): readonly PageWithoutFolio[] {
   const current = !hasRecap && state.actId === definition.actId;
   const breaks = media
@@ -200,18 +219,29 @@ function pagesForScene(
   const pages: PageWithoutFolio[] = [];
   let eventCursor = 0;
   let suffix = '';
+  let visual = initialVisual;
   for (const item of breaks) {
     if (item.position > eventCursor) {
       pages.push(
-        scenePage(definition, scene, scene.events.slice(eventCursor, item.position), suffix, false),
+        scenePage(
+          definition,
+          scene,
+          scene.events.slice(eventCursor, item.position),
+          suffix,
+          false,
+          visual,
+        ),
       );
     }
     pages.push(mediaPage(definition, item.item));
     eventCursor = item.position;
     suffix = `.after.${item.item.pageId}`;
+    visual = item.item;
   }
   if (current || eventCursor < scene.events.length || pages.length === 0) {
-    pages.push(scenePage(definition, scene, scene.events.slice(eventCursor), suffix, current));
+    pages.push(
+      scenePage(definition, scene, scene.events.slice(eventCursor), suffix, current, visual),
+    );
   }
   return pages;
 }
@@ -221,6 +251,7 @@ function pagesForAct(
   definition: CampaignActDefinition,
   events: CampaignWorldRuntimeView['events'],
   recap: CampaignWorldRuntimeView['actRecaps'][number] | undefined,
+  priorRecap: CampaignWorldRuntimeView['actRecaps'][number] | undefined,
   presentationFactory: PresentationFactory,
 ): readonly PageWithoutFolio[] {
   const scenes = scenePageDrafts(
@@ -233,11 +264,13 @@ function pagesForAct(
   const media = campaignMediaForAct(definition.actId).filter((item) =>
     mediaIsUnlocked(state, item, scenes),
   );
-  const pages: PageWithoutFolio[] = media
-    .filter((item) => item.placement.kind === 'act_entry')
-    .map((item) => mediaPage(definition, item));
+  const intro = media.find(
+    (item) => item.role === 'act_intro' && item.placement.kind === 'act_entry',
+  );
+  if (intro === undefined) throw new TypeError(`Campaign act ${definition.actId} has no intro`);
+  const pages: PageWithoutFolio[] = [mediaPage(definition, intro, priorRecap ?? null)];
   for (const scene of scenes) {
-    pages.push(...pagesForScene(state, definition, scene, media, recap !== undefined));
+    pages.push(...pagesForScene(state, definition, scene, media, recap !== undefined, intro));
   }
   const placedIds = new Set(pages.map((page) => page.pageId));
   pages.push(
@@ -272,6 +305,7 @@ export function buildCampaignBookPages(
       definition,
       events,
       recaps.find((recap) => recap.actId === definition.actId),
+      recaps.find((recap) => recap.actOrdinal === definition.ordinal - 1),
       presentationFactory,
     ),
   );

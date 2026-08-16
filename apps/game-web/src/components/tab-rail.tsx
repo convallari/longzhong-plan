@@ -1,4 +1,4 @@
-export type BookTab = 'tasks' | 'people' | 'history' | 'system';
+export type BookTab = 'original' | 'goals' | 'journal' | 'system';
 
 interface TabRailProps {
   readonly activeTab: BookTab | null;
@@ -6,9 +6,9 @@ interface TabRailProps {
 }
 
 const TABS: readonly { readonly id: BookTab; readonly label: string }[] = [
-  { id: 'tasks', label: '任务' },
-  { id: 'people', label: '人物' },
-  { id: 'history', label: '史页' },
+  { id: 'original', label: '原文' },
+  { id: 'goals', label: '目标' },
+  { id: 'journal', label: '志册' },
   { id: 'system', label: '系统' },
 ];
 

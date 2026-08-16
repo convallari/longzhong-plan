@@ -1,4 +1,4 @@
-import { SIX_ACT_CAMPAIGN_DEFINITIONS } from '@longzhong/chapter-content';
+import { SIX_ACT_CAMPAIGN_DEFINITIONS, campaignMediaForAct } from '@longzhong/chapter-content';
 import type { WorldEvent, WorldState } from '@longzhong/contracts';
 import {
   createAct3WorldInitialState,
@@ -10,7 +10,11 @@ import {
   projectAct3Metrics,
   projectAct3Relationships as projectRelationships,
 } from './act3-projection-support';
-import type { Act3WorldRuntimeView, Act3WorldScenePresentation } from './world-types';
+import type {
+  Act3WorldRuntimeView,
+  Act3WorldScenePresentation,
+  CampaignWorldMediaView,
+} from './world-types';
 
 const CHARACTER_NAMES: Readonly<Record<string, string>> = {
   'liu-bei': '刘备',
@@ -24,6 +28,45 @@ const CHARACTER_NAMES: Readonly<Record<string, string>> = {
   'longzhong-farmer': '隆中农人',
   'cottage-boy': '草庐童子',
 };
+
+function legacyActVisual(actId: string): CampaignWorldMediaView {
+  const media = campaignMediaForAct(actId).find((item) => item.role === 'act_intro');
+  if (media === undefined) throw new Error('World campaign act intro is missing');
+  if (media.kind === 'image') {
+    if (media.layout === 'strategy-map') throw new Error('Campaign image layout is invalid');
+    return {
+      mediaId: media.mediaId,
+      kind: media.kind,
+      layout: media.layout,
+      src: media.src,
+      alt: media.alt,
+      caption: media.caption,
+      narrative: media.narrative,
+      objectPosition: media.objectPosition,
+    };
+  }
+  if (media.kind === 'placeholder') {
+    if (media.layout === 'strategy-map') throw new Error('Campaign placeholder layout is invalid');
+    return {
+      mediaId: media.mediaId,
+      kind: media.kind,
+      layout: media.layout,
+      alt: media.alt,
+      caption: media.caption,
+      narrative: media.narrative,
+      brief: media.brief,
+    };
+  }
+  if (media.layout !== 'strategy-map') throw new Error('Campaign strategy map layout is invalid');
+  return {
+    mediaId: media.mediaId,
+    kind: media.kind,
+    layout: media.layout,
+    alt: media.alt,
+    caption: media.caption,
+    narrative: media.narrative,
+  };
+}
 
 const DUTY_NAMES: Readonly<Record<string, string>> = {
   'duty.act3.retinue-preparation': '随行准备与亲卫照应',
@@ -153,15 +196,22 @@ function projectWorldEvents(
   });
 }
 
+function currentSceneIndex(
+  state: WorldState,
+  act: (typeof SIX_ACT_CAMPAIGN_DEFINITIONS)[number],
+): number {
+  return Math.max(
+    0,
+    act.opportunities.findIndex((opportunity) => opportunity.sceneId === state.sceneId),
+  );
+}
+
 export function projectAct3WorldView(state: WorldState): Act3WorldRuntimeView {
   const location = state.locations.find((item) => item.locationId === state.playerState.locationId);
   if (location === undefined) throw new Error('World player location cannot be projected');
   const act = SIX_ACT_CAMPAIGN_DEFINITIONS.find((item) => item.actId === state.actId);
   if (act === undefined) throw new Error('World campaign act definition is missing');
-  const sceneIndex = Math.max(
-    0,
-    act.opportunities.findIndex((opportunity) => opportunity.sceneId === state.sceneId),
-  );
+  const sceneIndex = currentSceneIndex(state, act);
   const activeOpportunity = act.opportunities[sceneIndex] ?? null;
   const scene = scenePresentation(state, location);
   const events = projectWorldEvents(state, replayAct3PresentationTimeline(state));
@@ -185,6 +235,7 @@ export function projectAct3WorldView(state: WorldState): Act3WorldRuntimeView {
         attractorId: item.attractorId,
         title: ATTRACTOR_TITLES[item.attractorId] ?? '现场节点',
       })),
+    originalTextEntries: [],
     duties: state.playerState.dutyIds.map((dutyId) => ({
       dutyId,
       label: DUTY_NAMES[dutyId] ?? '随行亲卫职责',
@@ -202,6 +253,7 @@ export function projectAct3WorldView(state: WorldState): Act3WorldRuntimeView {
         presentation: scene,
         eventIds: events.map((event) => event.eventId),
         interactive: true,
+        visual: legacyActVisual(act.actId),
       },
     ],
     act: {

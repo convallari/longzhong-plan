@@ -105,6 +105,18 @@ export interface CampaignWorldHistoryEntryView {
   readonly title: string;
 }
 
+export interface CampaignWorldOriginalTextView {
+  readonly originalTextId: string;
+  readonly actId: string;
+  readonly title: string;
+  readonly excerpt: string;
+  readonly sourceWork: string;
+  readonly sourceChapter: string;
+  readonly sourceChapterTitle: string;
+  readonly sourceEdition: string;
+  readonly sourceUrl: string;
+}
+
 export interface CampaignWorldMetricView {
   readonly metricId: 'intelligence' | 'coordination' | 'readiness' | 'standing';
   readonly label: string;
@@ -144,7 +156,17 @@ export type CampaignWorldMediaView =
       readonly src: string;
       readonly alt: string;
       readonly caption: string;
+      readonly narrative: readonly string[];
       readonly objectPosition: string;
+    }
+  | {
+      readonly mediaId: string;
+      readonly kind: 'placeholder';
+      readonly layout: 'wide-10-3' | 'portrait-2-3';
+      readonly alt: string;
+      readonly caption: string;
+      readonly narrative: readonly string[];
+      readonly brief: string;
     }
   | {
       readonly mediaId: string;
@@ -152,6 +174,7 @@ export type CampaignWorldMediaView =
       readonly layout: 'strategy-map';
       readonly alt: string;
       readonly caption: string;
+      readonly narrative: readonly string[];
     };
 
 interface CampaignBookPageBase {
@@ -169,10 +192,13 @@ export type CampaignBookPageView =
       readonly presentation: CampaignWorldScenePresentation;
       readonly eventIds: readonly string[];
       readonly interactive: boolean;
+      readonly visual: CampaignWorldMediaView;
     })
   | (CampaignBookPageBase & {
       readonly kind: 'media';
       readonly media: CampaignWorldMediaView;
+      readonly role: 'act_intro' | 'story_illustration';
+      readonly priorRecap: CampaignWorldRecapView | null;
     })
   | (CampaignBookPageBase & {
       readonly kind: 'recap';
@@ -195,6 +221,7 @@ export interface CampaignWorldRuntimeView {
   readonly events: readonly CampaignWorldEventView[];
   readonly relationships: readonly CampaignWorldRelationshipView[];
   readonly historyEntries: readonly CampaignWorldHistoryEntryView[];
+  readonly originalTextEntries: readonly CampaignWorldOriginalTextView[];
   readonly duties: readonly CampaignWorldDutyView[];
   readonly scenePresentation: CampaignWorldScenePresentation;
   /** Stable, append-only reading order for scene, illustration and settlement leaves. */

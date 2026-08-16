@@ -8,6 +8,7 @@ import type {
 
 import { BookFrame } from './book-frame';
 import { BookPageTurner } from './book-page-turner';
+import { CampaignSceneVisual } from './campaign-scene-visual';
 import { useLatestStoryAutoScroll } from './world-reading-auto-scroll';
 import { useSinglePageMode } from './world-reading-position';
 import {
@@ -319,19 +320,24 @@ function WorldSceneBook(props: WorldScenePageProps) {
       />
       <div className="scene-workbench">
         <section className="left-page left-page--workbench">
-          <SceneSidebar presentation={props.page.presentation} view={props.view} />
-          <div className="page-story-viewport page-story-viewport--left">
-            <div
-              ref={storyScroll.left}
-              className="page-story page-story--left story-scroll"
-              aria-live="polite"
-            >
-              <EventList
-                events={readingEntries}
-                label="左页现场记录"
-                revealingEventId={revealingEventId}
-              />
-              {props.busy && props.page.interactive && <ProgressLine label={props.busyLabel} />}
+          <div className="scene-visual-region">
+            <CampaignSceneVisual visual={props.page.visual} />
+          </div>
+          <div className="scene-left-reading">
+            <SceneSidebar presentation={props.page.presentation} view={props.view} />
+            <div className="page-story-viewport page-story-viewport--left">
+              <div
+                ref={storyScroll.left}
+                className="page-story page-story--left story-scroll"
+                aria-live="polite"
+              >
+                <EventList
+                  events={readingEntries}
+                  label="左页现场记录"
+                  revealingEventId={revealingEventId}
+                />
+                {props.busy && props.page.interactive && <ProgressLine label={props.busyLabel} />}
+              </div>
             </div>
           </div>
         </section>

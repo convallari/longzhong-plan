@@ -13,6 +13,7 @@ import {
 import {
   MemoryWorldSavePort,
   type CampaignBookPageView,
+  type CampaignWorldRuntimeView,
 } from '../../packages/game-runtime/src/index';
 import { AcceptingWorldAi } from './support/game-web-world-session-support';
 
@@ -103,45 +104,83 @@ async function advanceCurrentAct(controller: CampaignWorldController) {
   throw new Error('Campaign act exceeded the bounded test progression');
 }
 
+function expectOpeningCampaign(view: CampaignWorldRuntimeView) {
+  expect(view.bookPages.map((page) => page.pageId)).toEqual([
+    'media-page.act1.newye-establishing',
+    expect.stringContaining('scene-page.act1.xinye-trial'),
+  ]);
+  expect(view.bookPages[0]).toEqual(
+    expect.objectContaining({
+      kind: 'media',
+      actId: 'act1.xinye-trial',
+      role: 'act_intro',
+      priorRecap: null,
+      folio: { left: 2, right: 3 },
+    }),
+  );
+  expect(view.bookPages.filter(isScenePage)).toEqual([
+    expect.objectContaining({
+      visual: expect.objectContaining({ mediaId: 'art.chapter.newye.establishing' }),
+    }),
+  ]);
+}
+
+function expectSettledAct(view: CampaignWorldRuntimeView) {
+  expect(view.recap?.status).toBe('ready');
+  expect(view.originalTextEntries).toEqual(
+    expect.arrayContaining([expect.objectContaining({ actId: view.act.actId })]),
+  );
+  expect(view.bookPages.at(-1)).toEqual(
+    expect.objectContaining({ kind: 'recap', actId: view.act.actId }),
+  );
+  for (const [pageIndex, page] of view.bookPages.entries()) {
+    if (page.kind !== 'media' || page.actId !== view.act.actId) continue;
+    expect(view.bookPages[pageIndex + 1]?.kind).toMatch(/scene|recap/);
+  }
+  expect(view.events.at(-1)?.beats).toEqual([expect.objectContaining({ kind: 'system' })]);
+}
+
+async function enterAndExpectNextAct(
+  controller: CampaignWorldController,
+  view: CampaignWorldRuntimeView,
+  ordinal: number,
+) {
+  const previousPageIds = view.bookPages.map((page) => page.pageId);
+  const next = await controller.enterNextAct();
+  expect(next.bookPages.slice(0, previousPageIds.length).map((page) => page.pageId)).toEqual(
+    previousPageIds,
+  );
+  const introPage = next.bookPages.find(
+    (page) => page.kind === 'media' && page.actId === next.act.actId && page.role === 'act_intro',
+  );
+  expect(introPage).toEqual(
+    expect.objectContaining({
+      priorRecap: expect.objectContaining({ actOrdinal: ordinal }),
+    }),
+  );
+  expect(next.bookPages.at(-1)).toEqual(
+    expect.objectContaining({
+      kind: 'scene',
+      actId: next.act.actId,
+      interactive: true,
+      visual: expect.any(Object),
+    }),
+  );
+  return next;
+}
+
 describe('six-act open campaign controller', () => {
   it('contains no route choices and keeps all six recaps plus the final biography', async () => {
     const summaryPort = new DeterministicSummaryPort();
     const controller = controllerWith(new DeterministicEvidencePort(), summaryPort);
     let view = await controller.startNew(stableId.saveSlot('slot.controller.open-campaign'));
-    expect(view.bookPages.map((page) => page.pageId)).toEqual([
-      'media-page.act1.newye-establishing',
-      expect.stringContaining('scene-page.act1.xinye-trial'),
-    ]);
-    expect(view.bookPages[0]).toEqual(
-      expect.objectContaining({
-        kind: 'media',
-        actId: 'act1.xinye-trial',
-        folio: { left: 2, right: 3 },
-      }),
-    );
+    expectOpeningCampaign(view);
 
     for (let ordinal = 1; ordinal <= 6; ordinal += 1) {
       expect('choices' in view).toBe(false);
       view = await advanceCurrentAct(controller);
-      expect(view.recap?.status).toBe('ready');
-      expect(view.bookPages.at(-1)).toEqual(
-        expect.objectContaining({ kind: 'recap', actId: view.act.actId }),
-      );
-      for (const [pageIndex, page] of view.bookPages.entries()) {
-        if (page.kind !== 'media' || page.actId !== view.act.actId) continue;
-        expect(view.bookPages[pageIndex + 1]?.kind).toMatch(/scene|recap/);
-      }
-      expect(view.events.at(-1)?.beats).toEqual([expect.objectContaining({ kind: 'system' })]);
-      if (ordinal < 6) {
-        const previousPageIds = view.bookPages.map((page) => page.pageId);
-        view = await controller.enterNextAct();
-        expect(view.bookPages.slice(0, previousPageIds.length).map((page) => page.pageId)).toEqual(
-          previousPageIds,
-        );
-        expect(view.bookPages.at(-1)).toEqual(
-          expect.objectContaining({ kind: 'scene', actId: view.act.actId, interactive: true }),
-        );
-      }
+      expectSettledAct(view);
+      if (ordinal < 6) view = await enterAndExpectNextAct(controller, view, ordinal);
     }
 
     view = await controller.generateBiography();
