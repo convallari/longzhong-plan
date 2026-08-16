@@ -273,6 +273,11 @@ function buildProposalEvent(
     audienceCharacterIds: dialogueAudience(response.beats),
     actionTag: response.actionTag,
     beats: response.beats,
+    sceneContext: {
+      actId: state.actId,
+      sceneId: state.sceneId,
+      locationId: state.playerState.locationId,
+    },
     destinationLocationId:
       response.actionTag === ACT3_ADVANCE_STORY_ACTION
         ? act3StoryProgressionDestination(state, actor)

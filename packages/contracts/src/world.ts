@@ -203,6 +203,15 @@ export interface WorldEvent {
   readonly audienceCharacterIds: readonly (CharacterId | 'player')[];
   readonly actionTag: string;
   readonly beats: readonly WorldEventBeat[];
+  /**
+   * The book leaf on which this accepted event originally occurred. Optional for early v7 saves;
+   * newly accepted events persist it so later acts never re-home old prose under the current act.
+   */
+  readonly sceneContext?: {
+    readonly actId: ActId;
+    readonly sceneId: SceneId;
+    readonly locationId: string;
+  };
   /** The accepted destination, persisted so historical pages can restore their scene context. */
   readonly destinationLocationId: string | null;
   /** Characters whose visible encounter is first established by this accepted event. */

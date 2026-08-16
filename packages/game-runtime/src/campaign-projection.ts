@@ -1,13 +1,14 @@
 import {
   SIX_ACT_CAMPAIGN_DEFINITIONS,
   SIX_ACT_HISTORY_ATTRACTORS,
-  campaignMediaFor,
   characterContinuityProfile,
+  type CampaignActDefinition,
 } from '@longzhong/chapter-content';
 import type { WorldEvent, WorldState } from '@longzhong/contracts';
 import { SIX_ACT_WORLD_ADAPTERS } from '@longzhong/game-domain';
 
 import type { CampaignWorldRuntimeView, CampaignWorldScenePresentation } from './world-types';
+import { buildCampaignBookPages } from './campaign-book-projection';
 
 const METRIC_LABELS = {
   intelligence: '情报',
@@ -43,20 +44,31 @@ function projectedBeatKind(event: WorldEvent, beat: WorldEvent['beats'][number])
   return beat.kind;
 }
 
-function presentation(state: WorldState): CampaignWorldScenePresentation {
-  const adapter = SIX_ACT_WORLD_ADAPTERS.get(state.actId);
-  const definition = adapter.definition;
-  const opportunity = adapter.currentOpportunity(state);
-  const location = state.locations.find((item) => item.locationId === state.playerState.locationId);
-  if (location === undefined) throw new Error('Campaign player location is missing');
+function scenePresentation(
+  state: WorldState,
+  definition: CampaignActDefinition,
+  sceneId: string,
+  locationId: string,
+  restored = false,
+): CampaignWorldScenePresentation {
+  const opportunity = definition.opportunities.find((item) => item.sceneId === sceneId) ?? null;
+  const location = state.locations.find((item) => item.locationId === locationId);
+  if (location === undefined) throw new Error('Campaign scene location is missing');
+  const current = state.actId === definition.actId && state.sceneId === sceneId;
+  const presentCharacterNames = current
+    ? state.characterStates
+        .filter((character) => character.present && character.locationId === location.locationId)
+        .map((character) => actorName(character.characterId))
+    : definition.participantCharacterIds.map(actorName);
   return {
+    actId: definition.actId,
+    actOrdinal: definition.ordinal,
+    sceneId,
     chapterLabel: `${definition.label} · ${definition.title}`,
-    title: opportunity?.title ?? '本幕收束',
-    progressLabel: opportunity === null ? '等待幕记' : '开放现场',
+    title: restored ? `${definition.title}旧页` : (opportunity?.title ?? '本幕收束'),
+    progressLabel: restored ? '此前保存的现场记录' : opportunity === null ? '等待幕记' : '开放现场',
     observation: location.description,
-    presentCharacterNames: state.characterStates
-      .filter((character) => character.present && character.locationId === location.locationId)
-      .map((character) => actorName(character.characterId)),
+    presentCharacterNames,
     objectiveLabel: opportunity?.objective ?? '阅读本幕幕记并确认下一步',
     dutyLabel: opportunity?.duty ?? '本幕职责已经结算',
     folio: { left: definition.ordinal * 2, right: definition.ordinal * 2 + 1 },
@@ -72,12 +84,70 @@ function presentation(state: WorldState): CampaignWorldScenePresentation {
   };
 }
 
+function presentation(state: WorldState): CampaignWorldScenePresentation {
+  const definition = SIX_ACT_WORLD_ADAPTERS.get(state.actId).definition;
+  return scenePresentation(state, definition, state.sceneId, state.playerState.locationId);
+}
+
+interface ProjectedSceneContext {
+  readonly definition: CampaignActDefinition;
+  readonly sceneId: string;
+  readonly locationId: string;
+  readonly restored: boolean;
+}
+
+function definitionForEvent(state: WorldState, event: WorldEvent): CampaignActDefinition {
+  if (event.sceneContext !== undefined) {
+    const explicit = SIX_ACT_CAMPAIGN_DEFINITIONS.find(
+      (definition) => definition.actId === event.sceneContext?.actId,
+    );
+    if (explicit !== undefined) return explicit;
+  }
+  const completed = state.campaign.actSummaries
+    .map((summary) => ({
+      summary,
+      definition: SIX_ACT_CAMPAIGN_DEFINITIONS.find((item) => item.actId === summary.actId),
+    }))
+    .find(
+      ({ summary, definition }) =>
+        definition !== undefined &&
+        event.occurredAtMs >= summary.startedAtMs &&
+        event.occurredAtMs <= summary.completedAtMs,
+    )?.definition;
+  return completed ?? SIX_ACT_WORLD_ADAPTERS.get(state.actId).definition;
+}
+
+function eventSceneContext(state: WorldState, event: WorldEvent): ProjectedSceneContext {
+  const definition = definitionForEvent(state, event);
+  if (event.sceneContext !== undefined) {
+    return {
+      definition,
+      sceneId: event.sceneContext.sceneId,
+      locationId: event.sceneContext.locationId,
+      restored: false,
+    };
+  }
+  return {
+    definition,
+    sceneId: definition.entrySceneId,
+    locationId: definition.entryLocationId,
+    restored: true,
+  };
+}
+
 function eventView(
   state: WorldState,
   event: WorldEvent,
-  scene: CampaignWorldScenePresentation,
 ): CampaignWorldRuntimeView['events'][number] {
-  const boundary = `${state.actId}:${state.sceneId}:${state.playerState.locationId}`;
+  const context = eventSceneContext(state, event);
+  const scene = scenePresentation(
+    state,
+    context.definition,
+    context.sceneId,
+    context.locationId,
+    context.restored,
+  );
+  const boundary = `${context.definition.actId}:${context.sceneId}:${context.locationId}:${context.restored ? 'restored' : 'live'}`;
   return {
     eventId: event.eventId,
     revision: event.revision,
@@ -150,16 +220,23 @@ function relationshipViews(state: WorldState, locationId: string) {
 }
 
 function recapViews(state: WorldState) {
-  return state.campaign.actSummaries.map((summary) => ({
-    actId: summary.actId,
-    status: summary.status,
-    text: summary.text,
-    facts: summary.facts.map((fact) => ({
-      sourceId: fact.sourceId,
-      category: fact.category,
-      text: fact.text,
-    })),
-  }));
+  return state.campaign.actSummaries.map((summary) => {
+    const definition = SIX_ACT_CAMPAIGN_DEFINITIONS.find((item) => item.actId === summary.actId);
+    if (definition === undefined) throw new Error('Campaign recap act definition is missing');
+    return {
+      actId: summary.actId,
+      actLabel: definition.label,
+      actTitle: definition.title,
+      actOrdinal: definition.ordinal,
+      status: summary.status,
+      text: summary.text,
+      facts: summary.facts.map((fact) => ({
+        sourceId: fact.sourceId,
+        category: fact.category,
+        text: fact.text,
+      })),
+    };
+  });
 }
 
 function historyViews(state: WorldState) {
@@ -242,6 +319,12 @@ export function projectCampaignWorldView(state: WorldState): CampaignWorldRuntim
   )!;
   const recap = state.campaign.actSummaries.find((item) => item.actId === state.actId);
   const sceneIndex = opportunity === null ? 0 : definition.opportunities.indexOf(opportunity);
+  const events = state.eventLog.map((event) => eventView(state, event));
+  const recaps = recapViews(state);
+  const pages = buildCampaignBookPages(state, events, recaps, scenePresentation);
+  const currentMedia = [...pages]
+    .reverse()
+    .find((page) => page.kind === 'media' && page.actId === definition.actId);
   return {
     contentVersion: state.contentVersion,
     sceneId: state.sceneId,
@@ -254,11 +337,12 @@ export function projectCampaignWorldView(state: WorldState): CampaignWorldRuntim
       label: location.label,
       description: location.description,
     },
-    events: state.eventLog.map((event) => eventView(state, event, scene)),
+    events,
     relationships: relationshipViews(state, location.locationId),
     historyEntries: historyViews(state),
     duties: dutyViews(state, opportunity?.duty),
     scenePresentation: scene,
+    bookPages: pages,
     act: {
       actId: definition.actId,
       label: definition.label,
@@ -268,7 +352,7 @@ export function projectCampaignWorldView(state: WorldState): CampaignWorldRuntim
       sceneIndex,
       sceneTotal: definition.opportunities.length,
     },
-    media: campaignMediaFor(definition.actId, sceneIndex),
+    media: currentMedia?.kind === 'media' ? currentMedia.media : null,
     metrics: Object.entries(state.campaign.metrics).map(([metricId, value]) => ({
       metricId: metricId as keyof typeof METRIC_LABELS,
       label: METRIC_LABELS[metricId as keyof typeof METRIC_LABELS],
@@ -289,16 +373,9 @@ export function projectCampaignWorldView(state: WorldState): CampaignWorldRuntim
       recap === undefined
         ? null
         : {
-            actId: recap.actId,
-            status: recap.status,
-            text: recap.text,
-            facts: recap.facts.map((fact) => ({
-              sourceId: fact.sourceId,
-              category: fact.category,
-              text: fact.text,
-            })),
+            ...recaps.find((item) => item.actId === recap.actId)!,
           },
-    actRecaps: recapViews(state),
+    actRecaps: recaps,
     biography: state.campaign.biography,
     campaignStatus: state.campaign.completionStatus,
     completed: recap !== undefined,

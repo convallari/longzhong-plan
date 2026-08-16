@@ -199,6 +199,9 @@ describe('Act3WorldRuntime event persistence', () => {
     const view = await runtime.startNew('slot.world.presentation');
 
     expect(view.scenePresentation).toEqual({
+      actId: 'act3.two-visits',
+      actOrdinal: 3,
+      sceneId: 'scene.act3.prepare-first-visit',
       chapterLabel: '第三幕 · 两顾空山',
       title: '新野住处',
       progressLabel: '一顾 · 准备',

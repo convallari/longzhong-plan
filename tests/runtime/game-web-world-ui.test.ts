@@ -37,7 +37,8 @@ describe('six-act world UI', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
     const autoScroll = source('apps/game-web/src/components/world-reading-auto-scroll.ts');
     expect(scene).toContain('splitPlayerWorldReadingEntries(');
-    expect(scene).toContain('paginateWorldEvents(readingEntries)');
+    expect(scene).toContain('props.page.eventIds');
+    expect(scene).not.toContain('paginateWorldEvents(readingEntries)');
     expect(scene).toContain('左页现场记录');
     expect(scene).toContain('右页续写的现场记录');
     expect(scene).not.toContain('环境 ·');
@@ -133,6 +134,7 @@ describe('third-act world UI style contract', () => {
   it('keeps free input and one semantic scene control without narrative choices', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
     const app = source('apps/game-web/src/app.tsx');
+    const turner = source('apps/game-web/src/components/book-page-turner.tsx');
     const components = source('apps/game-web/src/styles/components.css');
     const runtime = source('packages/game-runtime/src/campaign-projection.ts');
     expect(runtime).toContain("continueLabel: '继续现场'");
@@ -154,11 +156,11 @@ describe('third-act world UI style contract', () => {
     expect(scene).toContain("view.completed ? 'status-message--success'");
     expect(scene).not.toContain('真实 AI 推演连续失败');
     expect(scene).not.toContain('重试推演');
-    expect(scene).toContain('className="page-turner"');
+    expect(turner).toContain('className="page-turner"');
     expect(scene).toContain('view.act.sceneIndex + 1');
     expect(scene).toContain('view.act.sceneTotal');
-    expect(scene).toContain('view.action.objective');
-    expect(scene).toContain('view.action.dutyBoundary');
+    expect(scene).toContain('presentation.objectiveLabel');
+    expect(scene).toContain('presentation.dutyLabel');
     expect(scene).not.toContain('props.view.action.latestFeedback');
     expect(scene).toContain("view.action.canSettle ? '进入本幕结算' : '继续现场'");
     expect(scene).toContain('className="scene-action-control"');
@@ -166,8 +168,8 @@ describe('third-act world UI style contract', () => {
     expect(scene).not.toContain('choice.checkpointId');
     expect(scene).not.toContain('onChoice');
     expect(scene).not.toContain('0/6');
-    expect(app).toContain('session.view?.action.canSettle');
-    expect(app).toContain('session.view?.action.canContinue');
+    expect(app).toContain('view.action.canSettle');
+    expect(app).toContain('view.action.canContinue');
     expect(app).toContain('session.continueScene()');
     expect(app).not.toContain('session.choose');
     expect(components).not.toContain('.intent-option');
@@ -229,12 +231,14 @@ describe('third-act reading affordances', () => {
   });
 
   it('wires previous and next page buttons to actual reading spreads', () => {
-    const scene = source('apps/game-web/src/components/world-scene-page.tsx');
-    expect(scene).toContain('paginateWorldEvents(readingEntries)');
-    expect(scene).toContain('disabled={!canPrevious}');
-    expect(scene).toContain('disabled={!canNext}');
-    expect(scene).toContain('onClick={onPrevious}');
-    expect(scene).toContain('onClick={onNext}');
-    expect(scene).not.toContain('type="button" disabled>');
+    const app = source('apps/game-web/src/app.tsx');
+    const turner = source('apps/game-web/src/components/book-page-turner.tsx');
+    expect(app).toContain('useCampaignBookPosition(session.view)');
+    expect(app).toContain('pages.findIndex((page) => page.pageId === selectedPageId)');
+    expect(turner).toContain('disabled={!canPrevious}');
+    expect(turner).toContain('disabled={!canNext}');
+    expect(turner).toContain('onClick={onPrevious}');
+    expect(turner).toContain('onClick={onNext}');
+    expect(turner).not.toContain('type="button" disabled>');
   });
 });

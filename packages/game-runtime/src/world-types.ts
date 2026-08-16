@@ -56,6 +56,9 @@ export interface CampaignWorldEventBeatView {
 }
 
 export interface CampaignWorldScenePresentation {
+  readonly actId: string;
+  readonly actOrdinal: number;
+  readonly sceneId: string;
   readonly chapterLabel: string;
   readonly title: string;
   readonly progressLabel: string;
@@ -121,6 +124,9 @@ export interface CampaignWorldMetricEvidenceView {
 
 export interface CampaignWorldRecapView {
   readonly actId: string;
+  readonly actLabel: string;
+  readonly actTitle: string;
+  readonly actOrdinal: number;
   readonly status: 'pending' | 'ready' | 'failed';
   readonly text: string | null;
   readonly facts: readonly {
@@ -129,6 +135,50 @@ export interface CampaignWorldRecapView {
     readonly text: string;
   }[];
 }
+
+export type CampaignWorldMediaView =
+  | {
+      readonly mediaId: string;
+      readonly kind: 'image';
+      readonly layout: 'wide-10-3' | 'portrait-2-3';
+      readonly src: string;
+      readonly alt: string;
+      readonly caption: string;
+      readonly objectPosition: string;
+    }
+  | {
+      readonly mediaId: string;
+      readonly kind: 'strategy_map';
+      readonly layout: 'strategy-map';
+      readonly alt: string;
+      readonly caption: string;
+    };
+
+interface CampaignBookPageBase {
+  readonly pageId: string;
+  readonly actId: string;
+  readonly actLabel: string;
+  readonly actTitle: string;
+  readonly actOrdinal: number;
+  readonly folio: { readonly left: number; readonly right: number };
+}
+
+export type CampaignBookPageView =
+  | (CampaignBookPageBase & {
+      readonly kind: 'scene';
+      readonly presentation: CampaignWorldScenePresentation;
+      readonly eventIds: readonly string[];
+      readonly interactive: boolean;
+    })
+  | (CampaignBookPageBase & {
+      readonly kind: 'media';
+      readonly media: CampaignWorldMediaView;
+    })
+  | (CampaignBookPageBase & {
+      readonly kind: 'recap';
+      readonly recap: CampaignWorldRecapView;
+      readonly current: boolean;
+    });
 
 export interface CampaignWorldRuntimeView {
   readonly contentVersion: string;
@@ -147,6 +197,8 @@ export interface CampaignWorldRuntimeView {
   readonly historyEntries: readonly CampaignWorldHistoryEntryView[];
   readonly duties: readonly CampaignWorldDutyView[];
   readonly scenePresentation: CampaignWorldScenePresentation;
+  /** Stable, append-only reading order for scene, illustration and settlement leaves. */
+  readonly bookPages: readonly CampaignBookPageView[];
   readonly act: {
     readonly actId: string;
     readonly label: string;
@@ -156,22 +208,7 @@ export interface CampaignWorldRuntimeView {
     readonly sceneIndex: number;
     readonly sceneTotal: number;
   };
-  readonly media:
-    | {
-        readonly mediaId: string;
-        readonly kind: 'image';
-        readonly src: string;
-        readonly alt: string;
-        readonly caption: string;
-        readonly objectPosition: string;
-      }
-    | {
-        readonly mediaId: string;
-        readonly kind: 'strategy_map';
-        readonly alt: string;
-        readonly caption: string;
-      }
-    | null;
+  readonly media: CampaignWorldMediaView | null;
   readonly metrics: readonly CampaignWorldMetricView[];
   readonly recentMetricEvidence: readonly CampaignWorldMetricEvidenceView[];
   readonly action: {

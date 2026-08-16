@@ -58,14 +58,16 @@
     row-gap: 0;
   }
 
-  .scene-spread--reading-left .scene-workbench .right-page--workbench,
+  .scene-spread--reading-left .scene-workbench .left-page--workbench,
   .scene-spread--reading-right .scene-workbench .left-page--workbench {
-    display: none;
+    display: grid;
+    grid-row: 1;
   }
 
-  .scene-spread--reading-left .scene-workbench .left-page--workbench,
+  .scene-spread--reading-left .scene-workbench .right-page--workbench,
   .scene-spread--reading-right .scene-workbench .right-page--workbench {
-    grid-row: 1;
+    display: grid;
+    grid-row: 2;
   }
 
   .intent-guidance,
@@ -85,6 +87,23 @@
     width: 86px;
     min-height: 48px;
     padding-inline: 12px;
+  }
+
+  .campaign-media-spread {
+    display: grid;
+    padding: 38px 24px 64px;
+    overflow-y: auto;
+    grid-template: auto minmax(0, 1fr) / 1fr;
+  }
+
+  .campaign-media-spread--portrait-2-3 .campaign-media-leaf {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 14px;
+  }
+
+  .campaign-media-spread--portrait-2-3 .campaign-media-leaf img {
+    max-height: 72vh;
   }
 
   .book-tab {

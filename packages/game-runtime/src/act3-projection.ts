@@ -74,6 +74,9 @@ function scenePresentation(
     .map((character) => actorName(character.characterId));
   const dutyId = state.playerState.dutyIds[0];
   return {
+    actId: 'act3.two-visits',
+    actOrdinal: 3,
+    sceneId: state.sceneId,
     chapterLabel: '第三幕 · 两顾空山',
     title: location.label,
     progressLabel: progressLabel(state),
@@ -160,6 +163,8 @@ export function projectAct3WorldView(state: WorldState): Act3WorldRuntimeView {
     act.opportunities.findIndex((opportunity) => opportunity.sceneId === state.sceneId),
   );
   const activeOpportunity = act.opportunities[sceneIndex] ?? null;
+  const scene = scenePresentation(state, location);
+  const events = projectWorldEvents(state, replayAct3PresentationTimeline(state));
   return {
     contentVersion: state.contentVersion,
     sceneId: state.sceneId,
@@ -172,7 +177,7 @@ export function projectAct3WorldView(state: WorldState): Act3WorldRuntimeView {
       label: location.label,
       description: location.description,
     },
-    events: projectWorldEvents(state, replayAct3PresentationTimeline(state)),
+    events,
     relationships: projectRelationships(state, actorName),
     historyEntries: state.attractors
       .filter((item) => item.status === 'satisfied')
@@ -184,7 +189,21 @@ export function projectAct3WorldView(state: WorldState): Act3WorldRuntimeView {
       dutyId,
       label: DUTY_NAMES[dutyId] ?? '随行亲卫职责',
     })),
-    scenePresentation: scenePresentation(state, location),
+    scenePresentation: scene,
+    bookPages: [
+      {
+        pageId: `scene-page.${state.actId}.${state.sceneId}`,
+        kind: 'scene',
+        actId: act.actId,
+        actLabel: act.label,
+        actTitle: act.title,
+        actOrdinal: act.ordinal,
+        folio: { left: 2, right: 3 },
+        presentation: scene,
+        eventIds: events.map((event) => event.eventId),
+        interactive: true,
+      },
+    ],
     act: {
       actId: act.actId,
       label: act.label,

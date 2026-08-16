@@ -1,96 +1,156 @@
+export type CampaignMediaLayout = 'wide-10-3' | 'portrait-2-3' | 'strategy-map';
+
+export type CampaignMediaPlacement =
+  | { readonly kind: 'act_entry' }
+  | { readonly kind: 'scene_entry'; readonly sceneId: string }
+  | { readonly kind: 'attractor'; readonly attractorId: string };
+
+interface CampaignMediaBase {
+  readonly pageId: string;
+  readonly mediaId: string;
+  readonly actId: string;
+  readonly layout: CampaignMediaLayout;
+  readonly placement: CampaignMediaPlacement;
+  readonly alt: string;
+  readonly caption: string;
+}
+
 export type CampaignMediaDefinition =
-  | {
-      readonly mediaId: string;
+  | (CampaignMediaBase & {
       readonly kind: 'image';
       readonly src: string;
-      readonly alt: string;
-      readonly caption: string;
       readonly objectPosition: string;
-    }
-  | {
-      readonly mediaId: string;
+    })
+  | (CampaignMediaBase & {
       readonly kind: 'strategy_map';
-      readonly alt: string;
-      readonly caption: string;
-    };
+    });
 
-const MEDIA: Readonly<Record<string, readonly CampaignMediaDefinition[]>> = {
-  'act1.xinye-trial': [
-    {
-      mediaId: 'art.act1.zhaoyun-break-formation',
-      kind: 'image',
-      src: '/assets/art/lz_act01_zhaoyun_break_formation_v001.png',
-      alt: '赵云依令突入阵门，亲卫在外侧维持接应',
-      caption: '赵云破阵主功不移；亲卫的支援是否可靠，会留下另一笔记录。',
-      objectPosition: '50% 48%',
-    },
-  ],
-  'act2.xushu-departure': [
-    {
-      mediaId: 'art.act2.xushu-farewell',
-      kind: 'image',
-      src: '/assets/art/lz_act02_xushu_farewell_v001.png',
-      alt: '徐庶离营辞别，刘备与军士立在岔路旁',
-      caption: '徐庶离开不可改变；送别过程与守诺仍会被人记得。',
-      objectPosition: '50% 48%',
-    },
-  ],
-  'act3.two-visits': [
-    {
-      mediaId: 'art.act3.longzhong-clear',
-      kind: 'image',
-      src: '/assets/art/lz_act03_longzhong_clear_v001.png',
-      alt: '晴日隆中山路与草庐远景',
-      caption: '初访空山，礼数、核验和知识边界都比捷径更长久。',
-      objectPosition: '50% 50%',
-    },
-    {
-      mediaId: 'art.act3.longzhong-snow',
-      kind: 'image',
-      src: '/assets/art/lz_act03_longzhong_snow_v001.png',
-      alt: '风雪中的隆中山路与访贤队伍',
-      caption: '二顾风雪，留下的不是见过孔明，而是求访的礼数与准备。',
-      objectPosition: '50% 52%',
-    },
-  ],
-  'act4.third-visit': [
-    {
-      mediaId: 'art.act4.zhuge-departure',
-      kind: 'image',
-      src: '/assets/art/lz_act04_zhuge_departure_v001.png',
-      alt: '诸葛亮出山，与刘备一行离开隆中',
-      caption: '孔明出山归于刘备求贤与孔明决断；亲卫承担外侧秩序与知识边界。',
-      objectPosition: '50% 48%',
-    },
-  ],
-  'act5.new-command': [
-    {
-      mediaId: 'map.act5.bowang-preparation',
-      kind: 'strategy_map',
-      alt: '博望坡部署示意图',
-      caption: '军令、风向、引火物、撤路与备用信号在职责图上相互牵连。',
-    },
-  ],
-  'act6.bowang': [
-    {
-      mediaId: 'art.act6.bowang-public-victory',
-      kind: 'image',
-      src: '/assets/art/lz_act06_bowang_public_victory_v001.png',
-      alt: '金色暮景中博望火起，刘备军公开取得首胜',
-      caption: '公开首胜归于孔明和名将；亲卫的局部职责另行如实结算。',
-      objectPosition: '50% 45%',
-    },
-  ],
+const NEWYE_ESTABLISHING = {
+  mediaId: 'art.chapter.newye.establishing',
+  kind: 'image' as const,
+  src: '/assets/art/lz_act00_newye_establishing_v001.png',
+  alt: '明亮的新野城郭、田畴与刘备军营地',
+  caption: '新野是六幕故事的起点，也是军中职责与人物判断开始累积的地方。',
+  objectPosition: '50% 50%',
+  layout: 'wide-10-3' as const,
 };
 
-export function campaignMediaFor(
-  actId: string,
-  sceneIndex: number,
-): CampaignMediaDefinition | null {
-  const media = MEDIA[actId];
-  if (media === undefined || media.length === 0) return null;
-  const sceneSpan = Math.max(1, Math.ceil(6 / media.length));
-  if (media.length > 1)
-    return media[Math.min(media.length - 1, Math.floor(sceneIndex / sceneSpan))]!;
-  return media[0]!;
+export const SIX_ACT_CAMPAIGN_MEDIA: readonly CampaignMediaDefinition[] = [
+  {
+    ...NEWYE_ESTABLISHING,
+    pageId: 'media-page.act1.newye-establishing',
+    actId: 'act1.xinye-trial',
+    placement: { kind: 'act_entry' },
+  },
+  {
+    pageId: 'media-page.act1.zhaoyun-break-formation',
+    mediaId: 'art.act1.zhaoyun-break-formation',
+    actId: 'act1.xinye-trial',
+    kind: 'image',
+    layout: 'wide-10-3',
+    placement: {
+      kind: 'attractor',
+      attractorId: 'attractor.act1.zhaoyun-breaks-formation',
+    },
+    src: '/assets/art/lz_act01_zhaoyun_break_formation_v001.png',
+    alt: '赵云依令从关键阵门突入，曹军阵势开始崩解',
+    caption: '徐庶识阵、赵云破阵；亲卫的协助不夺取军师与主将的功劳。',
+    objectPosition: '50% 48%',
+  },
+  {
+    pageId: 'media-page.act2.xushu-farewell',
+    mediaId: 'art.act2.xushu-farewell',
+    actId: 'act2.xushu-departure',
+    kind: 'image',
+    layout: 'portrait-2-3',
+    placement: {
+      kind: 'attractor',
+      attractorId: 'attractor.act2.xushu-recommends-kongming',
+    },
+    src: '/assets/art/lz_act02_xushu_farewell_v001.png',
+    alt: '徐庶离营辞别，刘备与军士立在岔路旁',
+    caption: '徐庶终须离去；送别时的分寸、托付与守诺仍会被人记得。',
+    objectPosition: '50% 48%',
+  },
+  {
+    pageId: 'media-page.act3.longzhong-clear',
+    mediaId: 'art.act3.longzhong-clear',
+    actId: 'act3.two-visits',
+    kind: 'image',
+    layout: 'wide-10-3',
+    placement: { kind: 'scene_entry', sceneId: 'scene.act3.route-verification' },
+    src: '/assets/art/lz_act03_longzhong_clear_v001.png',
+    alt: '晴日隆中山路与草庐远景',
+    caption: '初访卧龙岗，山路、田畴与草庐先于传闻进入眼前。',
+    objectPosition: '50% 50%',
+  },
+  {
+    pageId: 'media-page.act3.longzhong-snow',
+    mediaId: 'art.act3.longzhong-snow',
+    actId: 'act3.two-visits',
+    kind: 'image',
+    layout: 'wide-10-3',
+    placement: { kind: 'scene_entry', sceneId: 'scene.act3.second-visit-snow' },
+    src: '/assets/art/lz_act03_longzhong_snow_v001.png',
+    alt: '风雪中的隆中山路与访贤队伍',
+    caption: '二顾风雪，天气改变行程与争执，却不替任何人决定是否继续求访。',
+    objectPosition: '50% 52%',
+  },
+  {
+    pageId: 'media-page.act4.longzhong-clear',
+    mediaId: 'art.act3.longzhong-clear',
+    actId: 'act4.third-visit',
+    kind: 'image',
+    layout: 'wide-10-3',
+    placement: { kind: 'act_entry' },
+    src: '/assets/art/lz_act03_longzhong_clear_v001.png',
+    alt: '第三访抵达时的晴日隆中山路与草庐远景',
+    caption: '第三次来到卧龙岗，前两访的经验已经成为这一次礼数的一部分。',
+    objectPosition: '50% 50%',
+  },
+  {
+    pageId: 'media-page.act4.zhuge-departure',
+    mediaId: 'art.act4.zhuge-departure',
+    actId: 'act4.third-visit',
+    kind: 'image',
+    layout: 'portrait-2-3',
+    placement: { kind: 'attractor', attractorId: 'attractor.act4.kongming-serves' },
+    src: '/assets/art/lz_act04_zhuge_departure_v001.png',
+    alt: '诸葛亮收拾琴书，与刘备一行离开隆中',
+    caption: '孔明出山归于刘备求贤与孔明自己的决断。',
+    objectPosition: '50% 48%',
+  },
+  {
+    ...NEWYE_ESTABLISHING,
+    pageId: 'media-page.act5.newye-return',
+    actId: 'act5.new-command',
+    placement: { kind: 'act_entry' },
+    caption: '孔明随刘备回到新野；熟悉的城郭即将进入新的军令秩序。',
+  },
+  {
+    pageId: 'media-page.act5.bowang-preparation',
+    mediaId: 'map.act5.bowang-preparation',
+    actId: 'act5.new-command',
+    kind: 'strategy_map',
+    layout: 'strategy-map',
+    placement: { kind: 'scene_entry', sceneId: 'scene.act5.inspect-field' },
+    alt: '博望坡部署关系示意图',
+    caption: '军令、敌情、诱敌、伏击、引火与撤路在同一职责图上相互牵连。',
+  },
+  {
+    pageId: 'media-page.act6.bowang-public-victory',
+    mediaId: 'art.act6.bowang-public-victory',
+    actId: 'act6.bowang',
+    kind: 'image',
+    layout: 'wide-10-3',
+    placement: { kind: 'attractor', attractorId: 'attractor.act6.bowang-victory' },
+    src: '/assets/art/lz_act06_bowang_public_victory_v001.png',
+    alt: '金色暮景中博望火起，刘备军公开取得首胜',
+    caption: '诱敌、伏击与火攻协同完成；公开首胜归于孔明和执行军令的名将。',
+    objectPosition: '50% 45%',
+  },
+];
+
+export function campaignMediaForAct(actId: string): readonly CampaignMediaDefinition[] {
+  return SIX_ACT_CAMPAIGN_MEDIA.filter((item) => item.actId === actId);
 }

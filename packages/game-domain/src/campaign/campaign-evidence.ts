@@ -240,6 +240,11 @@ function appendAssessmentResult(
     audienceCharacterIds: [],
     actionTag: 'world-action.campaign.evidence-result',
     beats: [{ kind: 'system', phase: 'action_result', text }],
+    sceneContext: {
+      actId: state.actId,
+      sceneId: state.sceneId,
+      locationId: state.playerState.locationId,
+    },
     destinationLocationId: null,
     establishedCharacterIds: [],
     interactionId: request.interactionId,

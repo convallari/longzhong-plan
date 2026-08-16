@@ -1,20 +1,31 @@
 import { useEffect, useRef } from 'react';
-import type { CampaignWorldRuntimeView } from '@longzhong/game-runtime';
+import type {
+  CampaignBookPageView,
+  CampaignWorldRecapView,
+  CampaignWorldRuntimeView,
+} from '@longzhong/game-runtime';
 
 import { BookFrame } from './book-frame';
+import { BookPageTurner } from './book-page-turner';
+import { useSinglePageMode } from './world-reading-position';
+
+type RecapBookPage = Extract<CampaignBookPageView, { readonly kind: 'recap' }>;
 
 interface CampaignRecapPageProps {
   readonly view: CampaignWorldRuntimeView;
+  readonly page: RecapBookPage;
   readonly busy: boolean;
   readonly message: string | null;
   readonly onRetryRecap: () => void;
   readonly onNextAct: () => void;
   readonly onGenerateBiography: () => void;
+  readonly canPrevious: boolean;
+  readonly canNext: boolean;
+  readonly onPrevious: () => void;
+  readonly onNext: () => void;
 }
 
-function RecapText({ view }: { readonly view: CampaignWorldRuntimeView }) {
-  const recap = view.recap;
-  if (recap === null) return null;
+function RecapText({ recap }: { readonly recap: CampaignWorldRecapView }) {
   if (recap.status === 'ready' && recap.text !== null)
     return <p className="recap-prose">{recap.text}</p>;
   return (
@@ -81,30 +92,22 @@ function BiographyPanel({
 
 function RecapLeftPage({
   view,
+  page,
   finalAct,
 }: {
   readonly view: CampaignWorldRuntimeView;
+  readonly page: RecapBookPage;
   readonly finalAct: boolean;
 }) {
-  const dutyResult = view.recap?.facts.find((fact) => fact.category === 'duty_result');
-  const cost = view.recap?.facts.find((fact) => fact.category === 'cost');
+  const dutyResult = page.recap.facts.find((fact) => fact.category === 'duty_result');
+  const cost = page.recap.facts.find((fact) => fact.category === 'cost');
   return (
     <section className="recap-page recap-page--left">
       <p className="chapter-number">
-        {view.act.label} · {view.act.title}
+        {page.actLabel} · {page.actTitle}
       </p>
       <h1>{finalAct ? '博望战后评定' : '本幕幕记'}</h1>
-      {finalAct && view.media?.kind === 'image' && (
-        <figure className="media-slot recap-victory-art">
-          <img
-            src={view.media.src}
-            alt={view.media.alt}
-            style={{ objectPosition: view.media.objectPosition }}
-          />
-          <figcaption>{view.media.caption}</figcaption>
-        </figure>
-      )}
-      <RecapText view={view} />
+      <RecapText recap={page.recap} />
       <section className="recap-settlement" aria-label="职责与代价结算">
         <article>
           <span>职责结果</span>
@@ -115,32 +118,43 @@ function RecapLeftPage({
           <strong>{cost?.text ?? '实际代价已按本幕证据冻结。'}</strong>
         </article>
       </section>
-      <MetricLedger view={view} />
-      <ul className="metric-evidence-list">
-        {view.recentMetricEvidence.slice(-6).map((item) => (
-          <li key={item.evidenceId}>
-            <strong>
-              {item.metricLabel} {item.delta > 0 ? '+' : ''}
-              {item.delta}
-            </strong>
-            <span>
-              {item.reason}（现为 {item.resultingValue}）
-            </span>
-          </li>
-        ))}
-      </ul>
+      {page.current && (
+        <>
+          <MetricLedger view={view} />
+          <ul className="metric-evidence-list">
+            {view.recentMetricEvidence.slice(-6).map((item) => (
+              <li key={item.evidenceId}>
+                <strong>
+                  {item.metricLabel} {item.delta > 0 ? '+' : ''}
+                  {item.delta}
+                </strong>
+                <span>
+                  {item.reason}（现为 {item.resultingValue}）
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </section>
   );
 }
 
 export function CampaignRecapPage(props: CampaignRecapPageProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const singlePage = useSinglePageMode();
   useEffect(() => {
     headingRef.current?.focus();
-  }, [props.view.act.actId, props.view.biography.status]);
-  const finalAct = props.view.act.ordinal === props.view.act.total;
-  const recapFailed = props.view.recap?.status === 'failed';
-  const rightPage = finalAct ? (
+  }, [props.page.pageId, props.view.biography.status]);
+  const finalAct = props.page.actOrdinal === props.view.act.total;
+  const recapFailed = props.page.recap.status === 'failed';
+  const rightPage = !props.page.current ? (
+    <section className="recap-history-note">
+      <p className="eyebrow">已经收入史页</p>
+      <h2>这一页的内容不会随当前幕重排</h2>
+      <p>继续向后翻可回到后来发生的现场；翻到全书末页后才会恢复当前操作。</p>
+    </section>
+  ) : finalAct ? (
     <>
       <section className="six-act-review">
         <p className="eyebrow">六幕回顾</p>
@@ -181,19 +195,27 @@ export function CampaignRecapPage(props: CampaignRecapPageProps) {
     </>
   );
   return (
-    <BookFrame label={`${props.view.act.label}幕记`} className="recap-spread">
+    <BookFrame label={`${props.page.actLabel}幕记`} className="recap-spread">
       <h1 className="sr-only" ref={headingRef} tabIndex={-1}>
-        {finalAct ? '博望战后评定与无名亲卫小传' : `${props.view.act.label}幕记`}
+        {finalAct ? '博望战后评定与无名亲卫小传' : `${props.page.actLabel}幕记`}
       </h1>
-      <RecapLeftPage view={props.view} finalAct={finalAct} />
+      <RecapLeftPage view={props.view} page={props.page} finalAct={finalAct} />
       <section className="recap-page recap-page--right">
         {rightPage}
-        {props.message !== null && (
+        {props.page.current && props.message !== null && (
           <p className="status-message status-message--error" role="alert">
             {props.message}
           </p>
         )}
       </section>
+      <BookPageTurner
+        folio={props.page.folio}
+        singlePage={singlePage}
+        canPrevious={props.canPrevious}
+        canNext={props.canNext}
+        onPrevious={props.onPrevious}
+        onNext={props.onNext}
+      />
     </BookFrame>
   );
 }

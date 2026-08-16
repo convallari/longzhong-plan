@@ -240,6 +240,11 @@ function publicEvaluationEvent(state: WorldState, definition: CampaignActDefinit
         text: `${characterName(definition.publicEvaluationOwnerId)}依据本幕实际行动证据完成公开评定。`,
       },
     ],
+    sceneContext: {
+      actId: state.actId,
+      sceneId: state.sceneId,
+      locationId: state.playerState.locationId,
+    },
     destinationLocationId: null,
     establishedCharacterIds: [],
     interactionId: null,

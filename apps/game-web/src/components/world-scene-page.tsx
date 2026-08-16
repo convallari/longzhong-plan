@@ -3,19 +3,19 @@ import type {
   Act3WorldEventView,
   Act3WorldRuntimeView,
   Act3WorldScenePresentation,
+  CampaignBookPageView,
 } from '@longzhong/game-runtime';
 
 import { BookFrame } from './book-frame';
-import { CampaignSceneMedia } from './campaign-scene-media';
+import { BookPageTurner } from './book-page-turner';
 import { useLatestStoryAutoScroll } from './world-reading-auto-scroll';
-import { useReadingPosition, useSinglePageMode } from './world-reading-position';
+import { useSinglePageMode } from './world-reading-position';
 import {
-  paginateWorldEvents,
-  presentationForReadingPosition,
   splitPlayerWorldReadingEntries,
   type WorldReadingFragment,
-  type WorldReadingSide,
 } from './world-reading-flow-policy';
+
+type SceneBookPage = Extract<CampaignBookPageView, { readonly kind: 'scene' }>;
 
 function EventList({
   events,
@@ -64,16 +64,18 @@ function SceneSidebar({
   const sceneProgress = view.action.canSettle
     ? sceneTotal
     : Math.min(sceneTotal, view.act.sceneIndex + 1);
+  const currentAct = presentation.actId === view.act.actId;
   return (
     <aside className="scene-sidebar" aria-label="当前现场摘要">
-      <CampaignSceneMedia view={view} />
       <p className="scene-sidebar__position">{presentation.progressLabel}</p>
-      <progress
-        className="scene-sidebar__progress"
-        aria-label="本幕现场进展"
-        value={sceneProgress}
-        max={sceneTotal}
-      />
+      {currentAct && (
+        <progress
+          className="scene-sidebar__progress"
+          aria-label="本幕现场进展"
+          value={sceneProgress}
+          max={sceneTotal}
+        />
+      )}
       <section className="scene-sidebar__section">
         <p className="eyebrow">此刻所见</p>
         <p>{presentation.observation}</p>
@@ -86,12 +88,14 @@ function SceneSidebar({
       )}
       <section className="scene-sidebar__section">
         <span>眼下要紧</span>
-        <strong>{view.action.objective}</strong>
+        <strong>{presentation.objectiveLabel}</strong>
       </section>
-      <section className="scene-sidebar__section scene-sidebar__duty">
-        <span>职责边界</span>
-        <strong>{view.action.dutyBoundary}</strong>
-      </section>
+      {presentation.dutyLabel !== null && (
+        <section className="scene-sidebar__section scene-sidebar__duty">
+          <span>职责边界</span>
+          <strong>{presentation.dutyLabel}</strong>
+        </section>
+      )}
     </aside>
   );
 }
@@ -159,36 +163,17 @@ type InputDockProps = Pick<
   'view' | 'busy' | 'draft' | 'onDraftChange' | 'onSubmit' | 'onContinue'
 >;
 
-function ActionGuidance({ view }: { readonly view: Act3WorldRuntimeView }) {
-  return (
-    <section className="intent-guidance" aria-label="当前行动边界">
-      <p>
-        <span>眼下要紧</span>
-        <strong>{view.action.objective}</strong>
-      </p>
-      <p>
-        <span>职责边界</span>
-        <strong>{view.action.dutyBoundary}</strong>
-      </p>
-    </section>
-  );
-}
-
 function SceneActionControl({
   view,
   busy,
-  continueSummary,
   onContinue,
-}: Pick<InputDockProps, 'view' | 'busy' | 'onContinue'> & {
-  readonly continueSummary: string;
-}) {
+}: Pick<InputDockProps, 'view' | 'busy' | 'onContinue'>) {
   const canContinue =
     !busy && !view.paused && !view.completed && (view.action.canSettle || view.action.canContinue);
   let label = view.action.canSettle ? '进入本幕结算' : '继续现场';
   if (busy) label = view.action.canSettle ? '正在结算…' : '现场正在发展…';
   return (
     <div className="scene-action-control">
-      <p>{continueSummary}</p>
       <button className="primary-button" type="button" disabled={!canContinue} onClick={onContinue}>
         {label}
       </button>
@@ -205,9 +190,6 @@ function InputDock(props: InputDockProps) {
     if (canSubmit) props.onSubmit();
   };
   const interaction = props.view.scenePresentation.interaction;
-  const continueSummary = props.view.action.canSettle
-    ? '现场已经自然收束，已发生的事实将进入本幕幕记。'
-    : interaction.continueSummary;
   return (
     <form
       className="intent-entry"
@@ -217,9 +199,9 @@ function InputDock(props: InputDockProps) {
       }}
     >
       <div className="intent-composer">
-        <label htmlFor="worldActionInput">{interaction.label}</label>
-        <p className="intent-composer__prompt">{interaction.prompt}</p>
-        <ActionGuidance view={props.view} />
+        <label className="sr-only" htmlFor="worldActionInput">
+          {interaction.label}
+        </label>
         <textarea
           id="worldActionInput"
           value={props.draft}
@@ -234,83 +216,14 @@ function InputDock(props: InputDockProps) {
             }
           }}
         />
-        <div className="draft-meta">
-          <span>
-            {props.draft.length}/{interaction.maxLength}
-          </span>
+        <div className="intent-composer__action">
           <button className="secondary-button composer-action" type="submit" disabled={!canSubmit}>
             {interaction.submitLabel}
           </button>
         </div>
       </div>
-      <SceneActionControl
-        view={props.view}
-        busy={props.busy}
-        continueSummary={continueSummary}
-        onContinue={props.onContinue}
-      />
+      <SceneActionControl view={props.view} busy={props.busy} onContinue={props.onContinue} />
     </form>
-  );
-}
-
-interface PageTurnerProps extends Pick<Act3WorldScenePresentation, 'folio'> {
-  readonly singlePage: boolean;
-  readonly spreadIndex: number;
-  readonly side: WorldReadingSide;
-  readonly canPrevious: boolean;
-  readonly canNext: boolean;
-  readonly onPrevious: () => void;
-  readonly onNext: () => void;
-}
-
-function PageTurner({
-  folio,
-  singlePage,
-  spreadIndex,
-  side,
-  canPrevious,
-  canNext,
-  onPrevious,
-  onNext,
-}: PageTurnerProps) {
-  const leftFolio = folio.left + spreadIndex * 2;
-  const rightFolio = folio.right + spreadIndex * 2;
-  return (
-    <nav className="page-turner" aria-label="当前场景分页">
-      <button
-        className="page-turn page-turn--previous"
-        type="button"
-        disabled={!canPrevious}
-        onClick={onPrevious}
-      >
-        <span aria-hidden="true">←</span> 上一页
-      </button>
-      {singlePage ? (
-        <span
-          className="page-folio page-folio--single"
-          aria-label={`第 ${side === 'left' ? leftFolio : rightFolio} 页`}
-        >
-          {side === 'left' ? leftFolio : rightFolio}
-        </span>
-      ) : (
-        <>
-          <span className="page-folio page-folio--left" aria-label={`左页，第 ${leftFolio} 页`}>
-            {leftFolio}
-          </span>
-          <span className="page-folio page-folio--right" aria-label={`右页，第 ${rightFolio} 页`}>
-            {rightFolio}
-          </span>
-        </>
-      )}
-      <button
-        className="page-turn page-turn--next"
-        type="button"
-        disabled={!canNext}
-        onClick={onNext}
-      >
-        下一页 <span aria-hidden="true">→</span>
-      </button>
-    </nav>
   );
 }
 
@@ -357,6 +270,7 @@ function ProgressLine({ label }: { readonly label: string }) {
 
 interface WorldScenePageProps {
   readonly view: Act3WorldRuntimeView;
+  readonly page: SceneBookPage;
   readonly busy: boolean;
   readonly busyLabel: string;
   readonly concealedBeats: { readonly eventId: string; readonly fromIndex: number } | null;
@@ -368,50 +282,44 @@ interface WorldScenePageProps {
   readonly onPause: () => void;
   readonly onResume: () => void;
   readonly onRetry: () => void;
+  readonly canPrevious: boolean;
+  readonly canNext: boolean;
+  readonly onPrevious: () => void;
+  readonly onNext: () => void;
 }
 
 // This component owns one complete book spread so reading position and action position stay atomic.
 // eslint-disable-next-line max-lines-per-function
 function WorldSceneBook(props: WorldScenePageProps) {
   const title = useRef<HTMLHeadingElement>(null);
-  useEffect(() => title.current?.focus(), [props.view.sceneId]);
+  useEffect(() => title.current?.focus(), [props.page.pageId]);
   const singlePage = useSinglePageMode();
-  const readingEntries = splitPlayerWorldReadingEntries(props.view.events, props.concealedBeats);
-  const spreads = paginateWorldEvents(readingEntries);
-  const reading = useReadingPosition(spreads.length, singlePage);
-  const currentSpread = spreads[reading.spreadIndex] ?? { left: [], right: [] };
-  const latestSpread = reading.spreadIndex === spreads.length - 1;
+  const eventIds = new Set(props.page.eventIds);
+  const pageEvents = props.view.events.filter((event) => eventIds.has(event.eventId));
+  const readingEntries = splitPlayerWorldReadingEntries(pageEvents, props.concealedBeats);
   const storyScroll = useLatestStoryAutoScroll(
     readingEntries.length,
-    latestSpread,
-    singlePage,
-    reading.side,
+    props.page.interactive,
+    false,
+    'left',
   );
-  const readingPresentation = presentationForReadingPosition(
-    currentSpread,
-    reading.side,
-    props.view.scenePresentation,
-    singlePage,
-  );
-  const runAtLatest = (action: () => void) => {
-    reading.returnToLatest();
-    action();
-  };
+  const revealingEventId =
+    props.busy && props.page.interactive ? (pageEvents.at(-1)?.eventId ?? null) : null;
   return (
     <BookFrame
-      label={`当前位置：${readingPresentation.title}`}
-      className={`scene-spread scene-spread--reading-${reading.side}`}
+      label={`当前位置：${props.page.presentation.title}`}
+      className="scene-spread scene-spread--reading-left"
     >
       <SceneToolbar
         view={props.view}
-        presentation={readingPresentation}
+        presentation={props.page.presentation}
         title={title}
         onPause={props.onPause}
         onResume={props.onResume}
       />
       <div className="scene-workbench">
         <section className="left-page left-page--workbench">
-          <SceneSidebar presentation={readingPresentation} view={props.view} />
+          <SceneSidebar presentation={props.page.presentation} view={props.view} />
           <div className="page-story-viewport page-story-viewport--left">
             <div
               ref={storyScroll.left}
@@ -419,15 +327,11 @@ function WorldSceneBook(props: WorldScenePageProps) {
               aria-live="polite"
             >
               <EventList
-                events={currentSpread.left}
+                events={readingEntries}
                 label="左页现场记录"
-                revealingEventId={props.busy ? (props.view.events.at(-1)?.eventId ?? null) : null}
+                revealingEventId={revealingEventId}
               />
-              {props.busy &&
-                latestSpread &&
-                (!singlePage ? currentSpread.right.length === 0 : reading.side === 'left') && (
-                  <ProgressLine label={props.busyLabel} />
-                )}
+              {props.busy && props.page.interactive && <ProgressLine label={props.busyLabel} />}
             </div>
           </div>
         </section>
@@ -439,49 +343,44 @@ function WorldSceneBook(props: WorldScenePageProps) {
               aria-live="polite"
             >
               <EventList
-                events={currentSpread.right}
+                events={[]}
                 label="右页续写的现场记录"
-                revealingEventId={props.busy ? (props.view.events.at(-1)?.eventId ?? null) : null}
+                revealingEventId={revealingEventId}
               />
-              {props.busy &&
-                latestSpread &&
-                (!singlePage ? currentSpread.right.length > 0 : reading.side === 'right') && (
-                  <ProgressLine label={props.busyLabel} />
-                )}
             </div>
           </div>
-          <div className="action-dock">
-            <SceneStatus
-              view={props.view}
-              busy={props.busy}
-              message={props.message}
-              onRetry={props.onRetry}
-            />
-            <InputDock
-              view={props.view}
-              busy={props.busy}
-              draft={props.draft}
-              onDraftChange={props.onDraftChange}
-              onSubmit={() => runAtLatest(props.onSubmit)}
-              onContinue={() => runAtLatest(props.onContinue)}
-            />
-          </div>
+          {props.page.interactive && (
+            <div className="action-dock">
+              <SceneStatus
+                view={props.view}
+                busy={props.busy}
+                message={props.message}
+                onRetry={props.onRetry}
+              />
+              <InputDock
+                view={props.view}
+                busy={props.busy}
+                draft={props.draft}
+                onDraftChange={props.onDraftChange}
+                onSubmit={props.onSubmit}
+                onContinue={props.onContinue}
+              />
+            </div>
+          )}
         </section>
       </div>
-      <PageTurner
-        folio={readingPresentation.folio}
+      <BookPageTurner
+        folio={props.page.folio}
         singlePage={singlePage}
-        spreadIndex={reading.spreadIndex}
-        side={reading.side}
-        canPrevious={reading.canPrevious}
-        canNext={reading.canNext}
-        onPrevious={reading.onPrevious}
-        onNext={reading.onNext}
+        canPrevious={props.canPrevious}
+        canNext={props.canNext}
+        onPrevious={props.onPrevious}
+        onNext={props.onNext}
       />
     </BookFrame>
   );
 }
 
 export function WorldScenePage(props: WorldScenePageProps) {
-  return <WorldSceneBook key={props.view.sceneId} {...props} />;
+  return <WorldSceneBook key={props.page.pageId} {...props} />;
 }

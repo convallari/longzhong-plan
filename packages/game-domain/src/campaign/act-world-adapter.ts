@@ -47,6 +47,11 @@ function appendReaderInterlude(
           phase: 'current_scene' as const,
           text,
         })),
+        sceneContext: {
+          actId: state.actId,
+          sceneId: state.sceneId,
+          locationId: state.playerState.locationId,
+        },
         destinationLocationId: null,
         establishedCharacterIds: [],
         interactionId: null,

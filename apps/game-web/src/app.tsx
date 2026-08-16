@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Act3WorldRuntimeView } from '@longzhong/game-runtime';
+import type { Act3WorldRuntimeView, CampaignBookPageView } from '@longzhong/game-runtime';
 
 import { BookFrame } from './components/book-frame';
 import { Overlay } from './components/overlay';
@@ -8,10 +8,45 @@ import { WorldChapterDirectory } from './components/world-chapter-directory';
 import { WorldDevelopmentInspector } from './components/world-development-inspector';
 import { WorldScenePage } from './components/world-scene-page';
 import { CampaignRecapPage } from './components/campaign-recap-page';
+import { CampaignMediaPage } from './components/campaign-media-page';
 import { useAct3WorldSession } from './use-campaign-world-session';
 import type { Act3WorldDeleteTarget } from './act3-world-session-types';
 
 type Session = ReturnType<typeof useAct3WorldSession>;
+
+function useCampaignBookPosition(view: Act3WorldRuntimeView | null) {
+  const pages = view?.bookPages ?? [];
+  const latestPageId = pages.at(-1)?.pageId ?? null;
+  const [selectedPageId, setSelectedPageId] = useState<string | null>(latestPageId);
+  const previousLatestPageId = useRef(latestPageId);
+  const previousPageIds = useRef(new Set(pages.map((page) => page.pageId)));
+  useEffect(() => {
+    const addedMedia = pages.find(
+      (page) => page.kind === 'media' && !previousPageIds.current.has(page.pageId),
+    );
+    if (previousPageIds.current.size > 0 && addedMedia !== undefined) {
+      setSelectedPageId(addedMedia.pageId);
+    } else if (latestPageId !== previousLatestPageId.current) {
+      setSelectedPageId(latestPageId);
+    }
+    previousLatestPageId.current = latestPageId;
+    previousPageIds.current = new Set(pages.map((page) => page.pageId));
+  }, [latestPageId, pages]);
+  const foundIndex = pages.findIndex((page) => page.pageId === selectedPageId);
+  const selectedIndex = foundIndex < 0 ? Math.max(0, pages.length - 1) : foundIndex;
+  const page = pages[selectedIndex] ?? pages.at(-1) ?? null;
+  const move = (offset: -1 | 1) => {
+    const nextIndex = Math.min(pages.length - 1, Math.max(0, selectedIndex + offset));
+    setSelectedPageId(pages[nextIndex]?.pageId ?? null);
+  };
+  return {
+    page,
+    canPrevious: selectedIndex > 0,
+    canNext: selectedIndex >= 0 && selectedIndex < pages.length - 1,
+    previous: () => move(-1),
+    next: () => move(1),
+  };
+}
 
 function LoadingBook() {
   return (
@@ -312,8 +347,87 @@ function useBookTab(session: Session) {
   return { activeTab, setActiveTab, openTab };
 }
 
+function CampaignReadingView({
+  session,
+  page,
+  draft,
+  setDraft,
+  canPrevious,
+  canNext,
+  previous,
+  next,
+}: {
+  readonly session: Session;
+  readonly page: CampaignBookPageView;
+  readonly draft: string;
+  readonly setDraft: (value: string) => void;
+  readonly canPrevious: boolean;
+  readonly canNext: boolean;
+  readonly previous: () => void;
+  readonly next: () => void;
+}) {
+  const view = session.view;
+  if (view === null) return null;
+  const turn = (action: () => void) => {
+    session.playAudioCue('pageTurn');
+    action();
+  };
+  const navigation = {
+    canPrevious,
+    canNext,
+    onPrevious: () => turn(previous),
+    onNext: () => turn(next),
+  };
+  if (page.kind === 'media') return <CampaignMediaPage page={page} {...navigation} />;
+  if (page.kind === 'recap') {
+    return (
+      <CampaignRecapPage
+        view={view}
+        page={page}
+        busy={session.busy}
+        message={session.message}
+        onRetryRecap={() => void session.retryRecap(page.actId)}
+        onNextAct={() => void session.enterNextAct()}
+        onGenerateBiography={() => void session.generateBiography()}
+        {...navigation}
+      />
+    );
+  }
+  return (
+    <WorldScenePage
+      view={view}
+      page={page}
+      busy={session.busy}
+      concealedBeats={session.concealedBeats}
+      busyLabel={
+        session.busyStage === 'arbitrating'
+          ? '正在判断谁会回应…'
+          : session.busyStage === 'reacting'
+            ? '在场人物正在回应…'
+            : '现场正在继续发展…'
+      }
+      message={session.message}
+      draft={draft}
+      onDraftChange={setDraft}
+      onSubmit={() => {
+        const submittedDraft = draft;
+        void session.submit(submittedDraft, () => setDraft(''));
+      }}
+      onContinue={() => {
+        if (view.action.canSettle) void session.settleAct();
+        else if (view.action.canContinue) void session.continueScene();
+      }}
+      onPause={() => void session.pause()}
+      onResume={() => void session.resume()}
+      onRetry={() => void session.retryEvolution()}
+      {...navigation}
+    />
+  );
+}
+
 export function App() {
   const session = useAct3WorldSession(window);
+  const book = useCampaignBookPosition(session.view);
   const { activeTab, setActiveTab, openTab } = useBookTab(session);
   const [draft, setDraft] = useState('');
   const previousPhase = useRef(session.phase);
@@ -337,47 +451,20 @@ export function App() {
     page = <BlockedBook message={session.message ?? '当前无法安全打开。'} onRetry={session.boot} />;
   } else if (session.phase === 'directory' || session.view === null) {
     page = <DirectoryView session={session} focusOnMount={focusDirectory} />;
-  } else if (session.view.recap !== null) {
+  } else if (book.page !== null) {
     page = (
-      <CampaignRecapPage
-        view={session.view}
-        busy={session.busy}
-        message={session.message}
-        onRetryRecap={() => void session.retryRecap()}
-        onNextAct={() => void session.enterNextAct()}
-        onGenerateBiography={() => void session.generateBiography()}
-      />
-    );
-  } else {
-    page = (
-      <WorldScenePage
-        view={session.view}
-        busy={session.busy}
-        concealedBeats={session.concealedBeats}
-        busyLabel={
-          session.busyStage === 'arbitrating'
-            ? '正在判断谁会回应…'
-            : session.busyStage === 'reacting'
-              ? '在场人物正在回应…'
-              : '现场正在继续发展…'
-        }
-        message={session.message}
+      <CampaignReadingView
+        session={session}
+        page={book.page}
         draft={draft}
-        onDraftChange={setDraft}
-        onSubmit={() => {
-          const submittedDraft = draft;
-          void session.submit(submittedDraft, () => setDraft(''));
-        }}
-        onContinue={() => {
-          if (session.view?.action.canSettle) void session.settleAct();
-          else if (session.view?.action.canContinue) void session.continueScene();
-        }}
-        onPause={() => void session.pause()}
-        onResume={() => void session.resume()}
-        onRetry={() => void session.retryEvolution()}
+        setDraft={setDraft}
+        canPrevious={book.canPrevious}
+        canNext={book.canNext}
+        previous={book.previous}
+        next={book.next}
       />
     );
-  }
+  } else page = <LoadingBook />;
   return (
     <div className={bookShellClassName(session)}>
       {page}
