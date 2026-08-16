@@ -63,6 +63,7 @@ describe('DeepSeek world provider', () => {
       return response({
         speechAct: 'statement',
         responseNeed: 'optional',
+        sceneContinuation: 'may',
         continuationEventId: null,
         silenceReason: null,
         turns: [
@@ -168,8 +169,13 @@ describe('DeepSeek world evolution provider', () => {
 
 describe('DeepSeek character profile context', () => {
   it('sends Zhang Fei his complete voice constraints and the public people present', async () => {
-    const request = buildAct3WorldEvolutionRequest(
+    const recorded = recordPlayerWorldInput(
       createAct3WorldInitialState(),
+      'command.deepseek.world.zhang-fei-profile',
+      '这等候也太久了。',
+    );
+    const request = buildAct3WorldEvolutionRequest(
+      recorded,
       'request.deepseek.world.zhang-fei-profile',
       'zhang-fei',
       '这等候也太久了。',
@@ -210,6 +216,14 @@ describe('DeepSeek character profile context', () => {
     const userRequest = JSON.parse(
       sent.messages.find((message) => message.role === 'user')!.content,
     );
+    expect(userRequest.actor).not.toHaveProperty('relevantMemories');
+    expect(userRequest.visibleEvents).toContainEqual(
+      expect.objectContaining({ actorId: 'player' }),
+    );
+    expect(userRequest.latestPlayerEventId).toBe('event.world.1');
+    expect(
+      sent.messages.find((message) => message.role === 'user')!.content.split('这等候也太久了。'),
+    ).toHaveLength(2);
     expect(userRequest.presentCharacters).toContainEqual(
       expect.objectContaining({ characterId: 'liu-bei', displayName: '刘备' }),
     );

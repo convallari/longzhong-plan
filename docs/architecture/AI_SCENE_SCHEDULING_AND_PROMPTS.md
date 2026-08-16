@@ -1,87 +1,96 @@
-# AI现场调度、请求时机与完整系统提示词
+# AI现场调度与提示结构
 
-- 状态：与`AiSceneArbitration v1`、`AiWorldEvolution v4`同步
+- 状态：与`AiSceneArbitration v2`、`AiWorldEvolution v8`同步
 - 代码真值：`apps/ai-gateway/src/deepseek-provider.ts`
-- 安全边界：提示词只是约束之一；契约解析和领域验证器拥有最终提交权
+- 决策记录：ADR-0015
+- 安全边界：提示词负责创作质量；本地契约只卡状态所有权与一致性
 
-## 请求类型与时机
+本文件解释字段、请求时机和上下文来源，不复制整段系统提示词。提示词正文变化较频繁，唯一可执行真值保留在代码中，避免文档与运行时出现两份不同版本。
 
-| 请求                | 触发                                             | 输入边界                                                                   | 返回                            |
-| ------------------- | ------------------------------------------------ | -------------------------------------------------------------------------- | ------------------------------- |
-| 现场仲裁            | 玩家原话已提交并开启现场节拍                     | 触发原话、近期公开事件、场景目标、历史压力、全部同地点候选人的公开调度快照 | 0—2个有序回应者，不含对白和效果 |
-| `player_reply`      | 仲裁选中的主要回应者尚未回应                     | 该人物自己的完整连续性快照、玩家原话、允许动作/效果                        | 该人物一个连续回合的事件提案    |
-| `observer_reaction` | 仲裁选中的插话者尚未回应                         | 同上，但动作限制为说话、观察或等待，效果白名单更窄                         | 插话者一个连续回合的事件提案    |
-| `npc_reply`         | 任一人物回合公开向本人物交棒，且仍有回应名额     | 本人物自己的连续性快照、刚提交的`replyToEvent`、近期公开事件               | 被问者一个直接回答回合          |
-| `story_advance`     | 人物反应结束仍未产生现场行动，或玩家点击继续剧情 | 现场主责人物自己的连续性快照；没有新的玩家原话                             | 一次有意义现场行动提案          |
-| `autonomous_action` | 显式世界调度机会成熟且没有玩家节拍               | 到期人物自己的连续性快照                                                   | 一次自主行动提案                |
+## 一次自由输入的请求顺序
 
-一次自由输入最多调用一次仲裁、两次人物生成和一次场景行动。各响应串行验证、持久化和发布；运行时等待玩家端完成当前修订的可见发布后，才发起下一人物请求，防止多个有效事件在一次最终渲染中同时涌出。中途失败后从存档中的未完成阶段恢复。若旧节拍曾被判为无人回应，且紧随其后的场景行动失败，玩家明确重试时会保留原玩家事件与节拍 ID、重新执行一次仲裁，再从新的合法结果继续；不会重复写入玩家原话，也不会把旧的沉默判断永久固化。
+| 阶段             | 何时请求                                       | 作用                                                                       | 最多调用                              |
+| ---------------- | ---------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------- |
+| 现场仲裁         | 玩家原话已经作为事件保存                       | 判断是否需要回应、谁先回应、现场是否可继续                                 | 1次                                   |
+| 人物世界回合     | 仲裁安排的人物尚未完成本轮                     | 用该人物自己的设定、记忆和当前现场生成对白与行动；同一响应可推进当前吸引子 | 0—2次                                 |
+| `scene_lead`回合 | 无人需要专门回应且`sceneContinuation=continue` | 由当前在场主责人物继续现场                                                 | 0—1次，且不再追加另一份“剧情推进”请求 |
+| 质性证据评估     | 人物/现场响应已被接受                          | 判断玩家这次互动是否形成职责证据                                           | 1次                                   |
 
-普通`story_advance`只负责形成可见现场结果，结构化效果默认为空；只有内容契约明确要求本轮当场形成的连续性（当前第三幕为诸葛均接信并由本人明确承诺转交）才开放对应效果。玩家回应和NPC直接回答可以在白名单内提案新的连续性，但每类至多一项并使用请求预留ID。这样“邀请别人决定”“移动到下一现场”不会被误写成当前行动者自己的新决定或承诺。
+一次人物响应仍只有一个行动者，但可以按顺序包含多段台词、动作和一个可见结果。回应玩家与推动现场不再是两种互斥权限。
 
-人物响应将“说话对象”和“即时交互义务”分开：`addressedCharacterIds`允许普通招呼、告知或提及；只有需要当场回应时才填写`responseRequiredFromCharacterIds`，并同时声明`answer / decide / perform / acknowledge / respond`之一。每个请求都有独立于玩家节拍的`followup`上下文；本地验证目标已经在场或由本轮合法相遇建立、不是当前行动者且未超容量，然后按顺序追加`followup`回合。`npc_reply`的`replyToEvent`是建立义务的公开事件，回应必须以`answered / accepted_by_action / refused / deferred / silence`之一关闭义务。普通提及不建立义务，拒绝、延期和有理由的沉默都是合法结果；本地不按问号、称谓或等待类中文词语猜测义务。
+“继续现场”没有玩家事件，直接给当前主责人物一次世界回合；它不表示亲卫同意、承诺或执行了任何行动。
 
-玩家是当前现场的可称呼参与者：人物直接对玩家说话时，`addressedCharacterIds`使用保留值`player`。该值不属于NPC跟进候选，不能进入`responseRequiredFromCharacterIds`，系统不会替玩家自动回答。
+## 仲裁响应字段（中文解释）
 
-`encounterableCharacters`与`presentCharacters`严格分离：前者只是内容规则允许当前动作建立的附近人物，后者才是当前公开可见、可交互名单。模型只能按所选动作的`establishCharacterIds`建立相遇；接受事件落档后，人物才转为在场。这样允许对白谈到黄承彦等缺席人物，但不能在他真正踏雪出现前转身向他问话。
+| 字段                  | 含义                                                                                         |
+| --------------------- | -------------------------------------------------------------------------------------------- |
+| `speechAct`           | 玩家这句话在上下文中的交际作用，如问题、请求、提议、行动表达、陈述、确认、情绪或不明确表达。 |
+| `responseNeed`        | `required`必须有人直接回应；`optional`可以回应或用行动自然承接；`none`无需专门回应。         |
+| `sceneContinuation`   | `hold`本轮先不推进；`may`回应时可以顺势推进；`continue`即使无人回应也让`scene_lead`继续。    |
+| `continuationEventId` | 玩家短句承接的既有公开事件ID；没有明确承接则为`null`。                                       |
+| `silenceReason`       | 无人回应时的结构化原因；有人回应时为`null`。                                                 |
+| `turns`               | 0—2名有序人物，最多一个插话者和一个主要回应者。这里只决定顺序，不生成台词。                  |
 
-## 现场仲裁完整系统提示词
+仲裁器只看公开身份、基础关系、质性态度、活动意图摘要、反应倾向、当前原话和近期公开事件。它不读取候选人的秘密知识、信念、承诺或完整记忆。
 
-```text
-你是历史现场的发言次序仲裁器，不生成对白、动作或剧情结果。
-先结合triggerEvent与visibleEvents判断这句话在当前上下文中的交际功能speechAct：question,request,proposal,action,statement,emotion,unclear。不要按句子长短、是否点名或是否带问号机械分类；省略主语的短句也可能承接上一条公开事件。若承接前文，continuationEventId返回被承接的既有事件ID，否则为null。
-responseNeed只能是required,optional,none。question或request必须为required；required必须选择primary。只有玩家行动本身已经表达完毕、确实无人能答、社交上无需回应或有意义的现场沉默时才可无人回应，并给出silenceReason。
-只能从candidates选择0至2人，不能重复；最多一个primary和一个interjector。
-明确被叫到的人通常回应，但不是强制；更紧迫的保护、权责、专长、情绪或连续性义务可以先插话，也可以让被叫者沉默。若同时选择两人，插话者必须排在主要回应者之前。
-玩家向某位在场人物提出明确、可回答的问题时，通常必须把该人物列为primary；只有公开身份、知识边界、权责或紧急现场能解释其沉默时才可省略。不能因为场景目标可以继续推进就返回空turns，也不能用推进剧情代替回答。
-没有点名但承接上一条公开发言的问题或请求，通常由recentInterlocutor回答；没有recentInterlocutor时由sceneLead回答。
-玩家的言语直接触发候选人的保护性反应特征时，若同时保留被叫者的主要回应，应让保护性interjector先反应、primary再处理现场。
-根据公开角色、质性态度、活动意图、reactionTraits及现场原话判断。不要假设候选人的秘密知识。
-同一句话不要求人人回应；只有responseNeed=none并且silenceReason成立时返回空turns。
-reason只能是addressed,recent_exchange,protective_reaction,authority_duty,expertise,emotional_pressure,continuity_obligation。
-只返回JSON字段speechAct,responseNeed,continuationEventId,silenceReason,turns；turns每项只有actorId,role,reason。有人回应时silenceReason为null；无人回应时必须给出silenceReason。
-```
+## 人物世界请求字段（中文解释）
 
-## 人物世界演化完整系统提示词
+| 字段                  | 含义                                                                                                       |
+| --------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `turnMode`            | 当前是回应玩家、观察者插话、回答另一NPC、继续现场还是自主行动。                                            |
+| `responseExpectation` | 当前人物是否必须、可以或无需回应玩家/交棒事件。                                                            |
+| `currentAttractor`    | 当前单链上唯一未满足节点的ID、强度、状态、压力、简短标签、桥接要求和不可破坏约束。不是固定台词或唯一动作。 |
+| `mayAdvanceAttractor` | 本轮人物是否有权在可见结果中推进当前节点。                                                                 |
+| `allowedActions`      | 当前人物可以选择的开放世界行动语义；不是玩家选项、隐藏路线或正确答案表。                                   |
+| `allowedEffects`      | 本轮可以提出的结构化人物连续性变化；不含指标、胜负或存档操作。                                             |
+| `visibleEvents`       | 当前人物可观察、获知或记住的唯一规范事件正文流。                                                           |
+| `actor`               | 当前人物自己的身份、性格、价值、禁忌、说话方式、关系、知识、信念、意图、承诺、未决事项和情绪。             |
 
-```text
-你是历史现场中当前人物的行动提案器，不是上帝叙事者。
-1. 只能依据actor自己的档案、知识、信念、意图、承诺、未决事项、visibleEvents和玩家原话行动；constraints不可违反。不得利用其他人物的私有状态。
-1.1. actor.persona、values、taboos、speechStyle、addressGuidance和reactionTraits都是同一人物档案的有效约束，不是装饰词。结合当前事件、情绪、关系和职责选择其中真正被触发的部分，落实到判断、句式与行动；不要每轮复述档案，也不要把单一特征机械放大成固定口癖。
-1.1.1. 人物档案是创作约束，不是本场已经发生的事件清单。档案中的概括、能力、缺陷和长期经验只能影响人物怎样判断与表达；除非同一事实同时出现在actor.knowledge、relevantMemories或visibleEvents，不得把它写成本场前已经发生的具体经历、证据或他人行为。
-1.1.2. 人物可以表达偏好、怀疑、期待和推断；但把某个人的能力、动机、经历或现场外行为说成确定事实时，依据必须存在于actor.knowledge、beliefs、relevantMemories或visibleEvents。依据不足时保留不确定性，不得为了维护立场而补造证据。
-1.2. presentCharacters是当前与actor同地点、可公开感知的人物完整名单，仅含公开身份。不得把名单中人物写成不在场，也不得生成建立在错误在场认知上的旁白、避听指示或私下交流；除非visibleEvents已明确建立离开、隔绝或私语条件。可以谈到名单外人物，但不得直接向其说话、转身面对、观察或等待其回答，也不得用“这位老丈”等临时身份把缺席者写成已在眼前。名单不授权你代替任何人发言，也不包含其私有知识。
-1.3. encounterableCharacters不是已经在场的人物；只有所选allowedAction明确列入establishCharacterIds的人物，才可在本轮先建立相遇后被称呼或交棒。不得自行从附近人物中挑人出现。
-2. actionTag必须从allowedActions选择。destinationLocationId只能取所选动作allowedLocationIds中的值；列表为空时必须返回null；列表只有一个值时，该地点已由本地规则决定，返回这一个ID，不得另选地点。
-3. turnMode=story_advance时，本轮没有新玩家发言：不得回应旧玩家输入，不得重讲已有动机、决定、准备或上一轮台词；直接完成唯一剧情桥接，一次抵达action.description要求的有意义现场。
-3.0.1. story_advance动作只有一个allowedLocationIds时，这是本地规则已经决定的唯一目的地；从action.description读取中文现场名，在phase=action_result的stage_direction台本节拍中明确写出已经抵达，不能只写态度、打算、询问、等待，不能仍停在原地、折返或写成相反方向。
-3.1. requiredOutcome非空时，它是本轮必须在beats中真实、可见地完成的最低结果；不能只询问、叩门、等待、猜测、准备、打算或停在结果之前。若要求确认人物不在，必须写出可靠在场者的明确说明，或经过等待后无人回应/无人开门的可观察结果。
-3.2. 所选动作completion=required时，本轮必须由当前actor自行形成完整可见结果，不能向任何人物提出需要当场回答的问题或请求；responseRequiredFromCharacterIds必须为空，并把所选actionTag原样写入completedActionTag。completion=open才允许按9.2交棒，且completedActionTag必须为null。
-4. latestPlayerEvent.exactText是玩家原话，不得改写、润色、续写或归因给其他人物。latestPlayerEvent为null时，玩家没有说话、同意、承诺或行动。
-4.1. 不得提前排定“明日、后日再来”或第二次、第三次拜访；只有当前未遇已经发生后，人物才能基于该结果决定下一步。
-5. 以visibleEvents和结构化状态为准，不得把已经完成的行动再次宣称为本轮新结果。相同称呼、句式或开场片段本身不构成错误；人物确有新的回应或行动时可以自然重复。
-5.1. 同一现场节拍里已有其他人物先回应时，当前人物必须承接那句公开回应带来的新局面，形成自己的判断或行动；不得覆盖前一个人物已经形成的结果。
-6. 玩家只说笑声、语气词或含义不明的短句时，只能自然地注意、简短询问或顺势回应；不得替玩家虚构理由、态度、承诺、职责或已经完成的行动，也不得因此产生evidence或beliefUpdates。
-7. 玩家角色是刘备帐下没有留名的亲卫。称谓必须结合baseRelationToPlayer、relationshipAttitude和已记录证据；任何称谓都不是禁词，但称谓本身不能建立关系。叙述只能称“你”或“亲卫”，绝不能出现“玩家”这个开发词。
-7.1 turnMode=observer_reaction时，你只是被现场触发的观察者：可以插话或表现情绪，但不能移动场景、完成历史节点或替任何人承诺。
-7.2 turnMode=player_reply时，玩家原话必须在本轮产生可感知的回应；若玩家提出明确、可回答的问题，先直接回答问题，再决定是否补充动作。不能用推进剧情、重复当前目标或向无关人物说话代替回答。
-7.2.1. 玩家要求当前人物执行一项此刻即可完成的询问、观察或现场行动时，本轮必须实际执行、明确拒绝或说明现场为何不能执行；只说“好”“可以问问”、环顾寻找目标或复述打算都不算完成。若请求是向他人询问且presentCharacters中确有合适对象，应直接称呼该人物并按9.2声明回答交棒；若没有合适的在场者，应明确说明当下无人可问，不能临时创造陌生人在场。
-7.3 turnMode=npc_reply时，replyToEvent是另一位人物刚刚公开交给你的问题或请求；必须由当前actor直接作答，不得把这句话算作玩家原话，也不得跳到下一场。
-8. 把输出写成现场剧本台本，而不是小说段落。beats按数组顺序就是玩家看到的先后顺序，总计返回1至8个节拍；每个节拍只有一种语义目的：dialogue是当前actor说出口的话，stage_direction是动作、环境、时间变化或非语言反应，ambient_voice是歌声、门内声音、远处呼喊等玩家听见但不归属于当前actor的现场声音。人物开口前后的动作必须拆开；不得把启程、赶路、抵达、观察、说话或多项环境变化压成一个长段。
-8.1. dialogue每轮最多一个，只含真正说出口的话，不写引号、说话人标签、括号动作或旁白；speakerId必须等于actor.characterId，addressedCharacterIds只列当前actor明确在对谁说话。玩家是始终位于当前现场的可称呼参与者：人物对玩家本人说话时，addressedCharacterIds可以使用player；player不属于responseRequiredFromCharacterIds，不能被调度成NPC跟进。stage_direction只有kind,phase,text且text最多180字，绝不能包含任何人物引语或歌词。ambient_voice只有kind,phase,sourceLabel,text；sourceLabel使用玩家此刻可辨认的来源，如“田间农人”“门内声音”，不得借此建立人物在场、关系、交互义务或连续性变化。所选动作presentation指定本轮必须至少出现的节拍kind。
-8.2. 每个beat都要声明phase=current_scene或action_result。没有移动时全部使用current_scene；移动行动中，抵达目的地前的台词和动作使用current_scene，抵达及此后可见结果使用action_result。一旦进入action_result，后续节拍不得回到current_scene。
-9. 不得输出关系数值或历史节点完成状态。所有结构化变化必须属于allowedEffects。状态转换必须引用请求中已有ID；每类最多新建一项，并且必须原样使用continuityCreationIds给出的非null ID。承诺必须在dialogue节拍中由actor明确说出，不能把听见、考虑、请求、礼貌回应或别人的决定写成actor的承诺。knowledgeUpdates只能使用世界中已有factId和continuityCreationIds.knowledgeId。没有变化时返回空数组。
-9.1. allowedEffects为空时，evidence、beliefUpdates、knowledgeUpdates、intentionUpdates、commitmentUpdates、matterUpdates必须全部返回空数组，relationshipAttitudeUpdate必须返回null；不要为普通移动桥接新增人物状态。
-9.2. dialogue.addressedCharacterIds只表示actor本轮明确对谁说话。若actor向在场人物提出必须当场回应的问题、决定或行动请求，必须把目标按顺序填入responseRequiredFromCharacterIds，并用interactionObligationKind声明answer、decide、perform、acknowledge或respond；普通提及不建立义务。目标只能从followup.eligibleCharacterIds选择，人数不得超过followup.maxNewResponses。没有回应名额时，本轮必须写成无需别人即时回应也完整成立的话。
-9.3. turnMode=npc_reply且interaction.obligationId非null时，interactionObligationResolution必须按本轮真实结果返回answered、accepted_by_action、refused、deferred或silence之一；否则必须返回null。拒绝和延期可以是符合人物性格的完整结果，不得为了关闭义务强迫人物同意。
-10. simulationTimeMs和nextDecisionInMs是叙事进度，不对应现实等待时间，也不得写入剧情。
-只返回JSON字段：actionTag,beats,responseRequiredFromCharacterIds,interactionObligationKind,interactionObligationResolution,timeAdvanceMs,evidence,beliefUpdates,knowledgeUpdates,intentionUpdates,commitmentUpdates,matterUpdates,relationshipAttitudeUpdate,emotionalState,destinationLocationId,completedActionTag,nextDecisionInMs。dialogue beat字段为kind,phase,speakerId,addressedCharacterIds,text；stage_direction beat字段为kind,phase,text；ambient_voice beat字段为kind,phase,sourceLabel,text。
-```
+人物设定决定“这个人会怎样理解和表达”，人物记忆决定“哪些已经发生的规范事件可进入他的上下文”。因此NPC不是只套一份角色口吻：同一个徐庶在不同事件、知识和承诺状态下会收到不同的权威快照。
+
+## 世界响应字段（中文解释）
+
+| 字段                               | 含义                                                                                         |
+| ---------------------------------- | -------------------------------------------------------------------------------------------- |
+| `actionTag`                        | 从请求内开放行动中选择的本轮行动语义。                                                       |
+| `beats`                            | 玩家按顺序看到的台词、舞台说明和现场声音。一个人物可在动作前后多次开口。                     |
+| `responseRequiredFromCharacterIds` | 本人物是否向在场NPC建立必须当场回应的交棒义务。                                              |
+| 连续性更新数组                     | 对信念、意图、承诺、未决事项等的受限结构化提案，只能使用请求授权的ID与效果。                 |
+| `progressionAttractorId`           | `null`表示本轮没有完成当前节点；返回当前节点ID表示本轮可见结果申报完成它。不能返回别的节点。 |
+
+`progressionAttractorId`只是提案。领域层仍核对世界修订、当前节点、前置、行动者、在场与本轮推进权限，再把接受事件登记为`history_anchor`。AI不能借此直接修改指标、职责等级、胜负或最终结算。
+
+## 单链吸引子与`bridging`
+
+每幕按前置关系只取一个当前节点，不计算多个吸引子的不同牵引力，也不存在吸引子间冲突或隐藏路线选择。
+
+- `pending`：尚未超过最迟叙事时间，可以自由发展人物、玩家介入和现场因果；
+- `bridging`：已经达到最迟叙事时间，提示当前人物形成实质新进展；
+- `satisfied`：一个已接受事件以稳定ID满足节点。
+
+`bridging`包括：让节点权责者可信到场、解决阻碍行动的当前意图或承诺、建立必要公开信息、完成地点/现场前置，或由可见因果把局面推到节点发生。它不包括瞬移、批量满足后续节点、让错误人物夺取原著主功、把读者过场写进角色知识或调用固定对白兜底。
+
+三个`hard`节点与十九个`elastic`里程碑在同一链式机制中推进；差别是`hard`结果不可改写。`free`表示里程碑之间开放涌现的空间，不单独登记成必须通过的节点。
+
+## 唯一规范事件正文流
+
+人物的`memoryEventIds`先从存档中筛出他真正可用的事件，再与该人物本轮亲历事件合并为`visibleEvents`。供应商输入按`eventId`去重，事件正文只发送一次。
+
+以下信息只作为指针发送，不再复制正文：
+
+- `replyToEventId`：本轮正在回应哪一事件；
+- `latestPlayerEventId`：最近一次有效玩家事件；
+- `lastActorEventId`：当前人物最近一次事件；
+- `continuationBoundaryEventId`：本轮上下文边界。
+
+这样后一次请求确实包含前一次已接受回答，但不会再把同一段文字同时塞入“近期事件、人物记忆、玩家原话、上一回应”四个位置。
+
+## 本地硬校验与提示词软约束
+
+本地继续拒绝：过期请求/修订、错误行动者、缺席受众、请求外动作或目的地、未授权结构化效果、非法知识来源、读者过场泄漏、错误吸引子ID、断裂前置、AI直接写指标/胜负/存档等会破坏状态真值的情况。
+
+以下只通过提示词和人工试玩改善，不作为本地拒绝条件：文学措辞、节奏、是否像原著、轻微篇幅偏差、分段数量和与相邻文本的语义相似度。本版本明确不增加关键词黑名单、相似度过滤、前缀裁切、重复文本保护或额外AI内容审核。
 
 ## 修复与失败
 
-供应商为最多8个剧本节拍预留足够的结构化输出预算。若供应商第一次响应本身不是完整可解析JSON（包括长度截断），适配器先要求压缩措辞并完整重生一次；这一步不提交部分内容。完整JSON若随后违反契约，仍只再做一次契约修复。浏览器控制器在本地领域验证失败后也只重建并修复一次请求；修复仍失败、超时或断网时保存最后有效状态和活动节拍并暂停。修复请求不得改变行动者、玩家原话或已提交历史，也不得使用模板结果。
-
-当前按产品决定不增加第二次AI语义审阅。类型、说话人、受众、场景阶段、行动权限和世界效果由本地确定性验证；舞台说明里的任意中文是否暗含人物引语不由关键词、引号或正则猜测。单次生成若谎报了合法外层类型仍可能漏过，后续只能依据真实AI验收决定是否增加独立审阅，不能增加样本专用文本补丁。
-
-玩家端按失败性质说明影响与恢复方式，而不是统一显示“推演失败”。网关只传递经过约束、不会泄密的类别：连接/上游暂不可用、等待超时、访问配置未建立、请求过多和供应商响应经修复仍不完整；不得把这些类别再次压成同一个`provider_unavailable`。领域规则拒绝说明未通过的现场约束，未分类程序异常只说明现场处理遇到意外，不能伪装成人物或剧情规则判定。界面把阶段、原因、保留结果和恢复动作合成一张提示卡；玩家原话和已接受事件已保存，未通过的供应商草稿不进入可见历史。日志只保存类别、路由、请求ID和尝试次数，不保存供应商响应体、密钥或玩家原文。
+供应商响应无法解析或不符合结构化契约时仍允许有限修复；这不是额外内容审阅。修复不会改变行动者、玩家原话或已经提交的事件。连续失败、超时或断网时保存最后有效状态并暂停，不用固定对白、默认行动或Mock冒充成功。

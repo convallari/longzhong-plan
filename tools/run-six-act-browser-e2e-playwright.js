@@ -1,18 +1,74 @@
 /* eslint-disable @typescript-eslint/no-unused-vars, no-undef -- The CLI evaluates this function inside the browser page. */
+// The CLI accepts one page-bound function, so the complete six-act flow remains in this fixture.
+// eslint-disable-next-line max-lines-per-function
 async function run(page) {
   const labels = ['第一幕', '第二幕', '第三幕', '第四幕', '第五幕', '第六幕'];
   const waitForText = async (text, timeout = 20_000) => {
     await page.getByText(text, { exact: false }).first().waitFor({ state: 'visible', timeout });
   };
   const waitUntilReady = async () => {
-    await page.waitForFunction(() => {
-      const buttons = [...document.querySelectorAll('button')];
-      const control = buttons.find(
-        (item) =>
-          item.textContent?.includes('继续现场') || item.textContent?.includes('进入本幕结算'),
-      );
-      return control instanceof HTMLButtonElement && !control.disabled;
-    });
+    for (let readyPoll = 0; readyPoll < 600; readyPoll += 1) {
+      const state = await page.locator('body').evaluate(() => {
+        const buttons = [...document.querySelectorAll('button')];
+        const control = buttons.find(
+          (item) =>
+            item.textContent?.includes('继续现场') || item.textContent?.includes('进入本幕结算'),
+        );
+        const next = buttons.find((item) => item.textContent?.includes('下一页'));
+        return {
+          controlReady: control instanceof HTMLButtonElement && !control.disabled,
+          nextReady:
+            next instanceof HTMLButtonElement && next.getClientRects().length > 0 && !next.disabled,
+        };
+      });
+      if (state.controlReady) return;
+      if (state.nextReady) {
+        await page.getByRole('button', { name: /下一页/ }).click();
+        continue;
+      }
+      await page.waitForTimeout(100);
+    }
+    throw new Error('Current book page never exposed a ready scene control');
+  };
+  const openInteractivePage = async (requireEnabledInput = false) => {
+    for (let readyPoll = 0; readyPoll < 600; readyPoll += 1) {
+      const state = await page.locator('body').evaluate(() => {
+        const input = document.querySelector('#worldActionInput');
+        const next = [...document.querySelectorAll('button')].find((button) =>
+          button.textContent?.includes('下一页'),
+        );
+        return {
+          inputVisible: input instanceof HTMLTextAreaElement && input.getClientRects().length > 0,
+          inputEnabled:
+            input instanceof HTMLTextAreaElement &&
+            input.getClientRects().length > 0 &&
+            !input.disabled,
+          nextVisible: next instanceof HTMLButtonElement && next.getClientRects().length > 0,
+          nextEnabled:
+            next instanceof HTMLButtonElement && next.getClientRects().length > 0 && !next.disabled,
+        };
+      });
+      if (state.inputVisible && (!requireEnabledInput || state.inputEnabled)) {
+        return page.locator('#worldActionInput');
+      }
+      if (state.nextVisible && state.nextEnabled) {
+        await page.getByRole('button', { name: /下一页/ }).click();
+        continue;
+      }
+      await page.waitForTimeout(100);
+    }
+    const sceneState = await page.locator('body').evaluate(() => ({
+      inputDisabled:
+        document.querySelector('#worldActionInput') instanceof HTMLTextAreaElement
+          ? document.querySelector('#worldActionInput').disabled
+          : null,
+      buttons: [...document.querySelectorAll('button')].map((button) => ({
+        text: button.textContent?.trim(),
+        disabled: button.disabled,
+      })),
+      status: document.querySelector('.scene-status')?.textContent?.trim() ?? null,
+    }));
+    throw new Error(`Could not reach an interactive book page: ${JSON.stringify(sceneState)}`);
   };
 
   await waitForText(labels[0]);
@@ -25,8 +81,7 @@ async function run(page) {
     const label = labels[actIndex];
     await waitForText(label);
 
-    const input = page.locator('#worldActionInput');
-    await input.waitFor({ state: 'visible', timeout: 20_000 });
+    const input = await openInteractivePage(true);
     await input.fill('我先核对眼前可复查的迹象，再据实向本幕负责人回报。');
     await page.getByRole('button', { name: '介入现场' }).click();
     await waitForText('亲卫根据现场可复查的迹象作出可靠核验');

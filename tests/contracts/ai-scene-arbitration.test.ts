@@ -56,6 +56,7 @@ describe('AI scene arbitration contract', () => {
       basedOnRevision: request.worldRevision,
       speechAct: 'statement',
       responseNeed: 'optional',
+      sceneContinuation: 'may',
       continuationEventId: null,
       silenceReason: null,
       turns: [
@@ -73,6 +74,7 @@ describe('AI scene arbitration contract', () => {
       basedOnRevision: request.worldRevision,
       speechAct: 'statement',
       responseNeed: 'optional',
+      sceneContinuation: 'may',
       continuationEventId: null,
       silenceReason: null,
       turns: [
@@ -98,6 +100,7 @@ describe('AI scene arbitration silence and response semantics', () => {
           basedOnRevision: 1,
           speechAct: 'action',
           responseNeed: 'none',
+          sceneContinuation: 'continue',
           continuationEventId: null,
           silenceReason: 'player_action_speaks_for_itself',
           turns: [],
@@ -111,6 +114,7 @@ describe('AI scene arbitration silence and response semantics', () => {
         basedOnRevision: 1,
         speechAct: 'statement',
         responseNeed: 'optional',
+        sceneContinuation: 'may',
         continuationEventId: null,
         silenceReason: null,
         turns: [
@@ -128,6 +132,7 @@ describe('AI scene arbitration silence and response semantics', () => {
           basedOnRevision: 1,
           speechAct: 'statement',
           responseNeed: 'optional',
+          sceneContinuation: 'may',
           continuationEventId: null,
           silenceReason: null,
           turns: [{ actorId: 'guan-yu', role: 'primary', reason: 'addressed' }],
@@ -143,6 +148,7 @@ describe('AI scene arbitration silence and response semantics', () => {
       basedOnRevision: request.worldRevision,
       speechAct: 'question',
       responseNeed: 'none',
+      sceneContinuation: 'hold',
       continuationEventId: null,
       silenceReason: 'no_social_response_warranted',
       turns: [],

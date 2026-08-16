@@ -61,6 +61,7 @@ function commit(state: WorldState, actorId: string, actionTag: string): WorldSta
       emotionalState: '郑重',
       destinationLocationId: null,
       completedActionTag: action.completion === 'required' ? actionTag : null,
+      progressionAttractorId: null,
       nextDecisionInMs: 45_000,
     }),
   );
@@ -200,6 +201,8 @@ describe('third-act player-proposed travel', () => {
       completedActorIds: [],
       sceneActionCommitted: false,
       playerActionRequested: false,
+      responseNeed: 'optional' as const,
+      sceneContinuation: 'hold' as const,
     };
     const discussion = buildAct3WorldEvolutionRequest(
       { ...state, activeInteraction: interaction },

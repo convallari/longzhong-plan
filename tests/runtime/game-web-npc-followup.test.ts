@@ -34,6 +34,7 @@ function baseResponse(request: AiWorldEvolutionRequest) {
     emotionalState: request.actor.emotionalState,
     destinationLocationId: null,
     completedActionTag: null,
+    progressionAttractorId: null,
     nextDecisionInMs: 45_000,
   };
 }

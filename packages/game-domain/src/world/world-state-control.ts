@@ -90,6 +90,8 @@ export function recordPlayerWorldInput(
       completedActorIds: [],
       sceneActionCommitted: false,
       playerActionRequested: false,
+      responseNeed: 'none',
+      sceneContinuation: 'hold',
     },
   });
 }

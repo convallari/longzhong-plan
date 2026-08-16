@@ -7,6 +7,8 @@ import {
   WORLD_INTERACTION_STAGES,
   WORLD_INTERACTION_TURN_ROLES,
   WORLD_PAUSE_REASONS,
+  WORLD_RESPONSE_EXPECTATIONS,
+  WORLD_SCENE_CONTINUATIONS,
   WORLD_STATE_SCHEMA_VERSION,
   type HistoryAttractorProgress,
   type WorldLocationState,
@@ -194,11 +196,13 @@ function parseActiveInteraction(value: unknown) {
       'completedActorIds',
       'sceneActionCommitted',
       'playerActionRequested',
+      'responseNeed',
+      'sceneContinuation',
     ],
     context,
   );
   const plannedTurns = readArray(object.plannedTurns, `${context}.plannedTurns`, {
-    maxLength: 2,
+    maxLength: 3,
   }).map((item, index) => {
     const turnContext = `${context}.plannedTurns[${index}]`;
     const turn = readObject(item, turnContext);
@@ -219,10 +223,13 @@ function parseActiveInteraction(value: unknown) {
   if (plannedTurns.filter((turn) => turn.role === 'interjector').length > 1) {
     throw new TypeError(`${context} contains more than one interjector turn`);
   }
+  if (plannedTurns.filter((turn) => turn.role === 'scene_lead').length > 1) {
+    throw new TypeError(`${context} contains more than one scene lead turn`);
+  }
   const completedActorIds = stringIds(
     object.completedActorIds,
     `${context}.completedActorIds`,
-    2,
+    3,
   ).map(stableId.character);
   if (completedActorIds.some((actorId) => !plannedTurns.some((turn) => turn.actorId === actorId))) {
     throw new TypeError(`${context} completed actor was not planned`);
@@ -241,6 +248,18 @@ function parseActiveInteraction(value: unknown) {
       object.playerActionRequested === undefined
         ? false
         : readBoolean(object.playerActionRequested, `${context}.playerActionRequested`),
+    responseNeed:
+      object.responseNeed === undefined
+        ? 'none'
+        : readEnum(object.responseNeed, WORLD_RESPONSE_EXPECTATIONS, `${context}.responseNeed`),
+    sceneContinuation:
+      object.sceneContinuation === undefined
+        ? 'hold'
+        : readEnum(
+            object.sceneContinuation,
+            WORLD_SCENE_CONTINUATIONS,
+            `${context}.sceneContinuation`,
+          ),
   };
 }
 

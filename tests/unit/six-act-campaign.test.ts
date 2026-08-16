@@ -5,6 +5,7 @@ import {
   SIX_ACT_HISTORY_ATTRACTORS,
 } from '../../packages/chapter-content/src/index';
 import {
+  AI_SCENE_ARBITRATION_CONTRACT_VERSION,
   AI_WORLD_EVOLUTION_CONTRACT_VERSION,
   type AiWorldEvolutionRequest,
   type AiWorldEvolutionResponse,
@@ -13,12 +14,16 @@ import {
 import {
   SIX_ACT_WORLD_ADAPTERS,
   applyCampaignWorldProposal,
+  buildCampaignSceneArbitrationRequest,
   buildCampaignWorldEvolutionRequest,
+  commitCampaignSceneArbitration,
   createCampaignWorldInitialState,
   enterNextCampaignAct,
   markActRecapFailed,
   nextCampaignMilestone,
+  nextCampaignInteractionTurn,
   nextCampaignOpenSceneActor,
+  recordPlayerWorldInput,
 } from '../../packages/game-domain/src/index';
 
 function milestoneResponse(request: AiWorldEvolutionRequest): AiWorldEvolutionResponse {
@@ -49,7 +54,8 @@ function milestoneResponse(request: AiWorldEvolutionRequest): AiWorldEvolutionRe
     relationshipAttitudeUpdate: null,
     emotionalState: request.actor.emotionalState,
     destinationLocationId: null,
-    completedActionTag: action.actionTag,
+    completedActionTag: null,
+    progressionAttractorId: request.currentAttractor!.attractorId,
     nextDecisionInMs: 45_000,
   };
 }
@@ -58,8 +64,9 @@ function satisfyNextMilestone(state: WorldState, index: number) {
   const milestone = nextCampaignMilestone(state)!;
   const actorId = nextCampaignOpenSceneActor(state)!;
   const request = buildCampaignWorldEvolutionRequest(state, `request.milestone.${index}`, actorId);
-  expect(request.allowedActions).toHaveLength(1);
-  expect(request.allowedActions[0]).toMatchObject({ completion: 'required' });
+  expect(request.allowedActions).not.toHaveLength(0);
+  expect(request.currentAttractor?.attractorId).toBe(milestone.attractorId);
+  expect(request.mayAdvanceAttractor).toBe(true);
   const next = applyCampaignWorldProposal(state, request, milestoneResponse(request));
   const progress = next.attractors.find((item) => item.attractorId === milestone.attractorId)!;
   const event = next.eventLog.find((item) => item.eventId === progress.satisfiedByEventId);
@@ -110,6 +117,8 @@ describe('six-act open campaign content', () => {
   });
 });
 
+// The single-chain suite keeps the complete six-act invariant and unified turn in one matrix.
+// eslint-disable-next-line max-lines-per-function
 describe('six-act historical attractors', () => {
   it('retains all 22 required events with only the three confirmed hard boundaries', () => {
     expect(SIX_ACT_HISTORY_ATTRACTORS).toHaveLength(22);
@@ -127,7 +136,7 @@ describe('six-act historical attractors', () => {
     );
   });
 
-  it('satisfies milestones one real required AI action and event at a time across six acts', () => {
+  it('satisfies milestones through one accepted world event at a time across six acts', () => {
     let state = createCampaignWorldInitialState();
     let requestOffset = 1;
     const witnessedEventIds = new Set<string>();
@@ -157,5 +166,54 @@ describe('six-act historical attractors', () => {
           : enterNextCampaignAct(markActRecapFailed(settled, settled.actId));
     }
     expect(witnessedEventIds).toHaveLength(22);
+  });
+
+  it('lets one scene-lead turn continue after a player acknowledgement', () => {
+    const initial = createCampaignWorldInitialState();
+    const recorded = recordPlayerWorldInput(initial, 'command.campaign.ack', '嗯。');
+    const arbitration = buildCampaignSceneArbitrationRequest(
+      recorded,
+      'request.campaign.ack.arbitration',
+    );
+    const planned = commitCampaignSceneArbitration(recorded, arbitration, {
+      contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
+      requestId: arbitration.requestId,
+      basedOnRevision: arbitration.worldRevision,
+      speechAct: 'acknowledgement',
+      responseNeed: 'none',
+      sceneContinuation: 'continue',
+      continuationEventId: null,
+      silenceReason: 'no_social_response_warranted',
+      turns: [],
+    });
+    const turn = nextCampaignInteractionTurn(planned)!;
+    expect(turn).toMatchObject({ role: 'scene_lead', actorId: 'xu-shu' });
+
+    const request = buildCampaignWorldEvolutionRequest(
+      planned,
+      'request.campaign.ack.scene-lead',
+      turn.actorId,
+    );
+    expect(request).toMatchObject({
+      turnMode: 'story_advance',
+      responseExpectation: 'none',
+      mayAdvanceAttractor: true,
+    });
+    expect(request.playerInput).toBeUndefined();
+    expect(request.actor.relevantMemories).toEqual([]);
+    expect(request.visibleEvents.filter((event) => event.actorId === 'player')).toHaveLength(1);
+
+    const response = milestoneResponse(request);
+    expect(() =>
+      applyCampaignWorldProposal(planned, request, {
+        ...response,
+        progressionAttractorId: 'attractor.act2.xushu-leaves',
+      }),
+    ).toThrow(/progression does not match/i);
+    const next = applyCampaignWorldProposal(planned, request, response);
+    expect(
+      next.attractors.find((item) => item.attractorId === request.currentAttractor?.attractorId),
+    ).toMatchObject({ status: 'satisfied' });
+    expect(next.activeInteraction).toBeNull();
   });
 });

@@ -139,6 +139,7 @@ function responseFor(
     emotionalState: request.actor.emotionalState,
     destinationLocationId: destination,
     completedActionTag: action.completion === 'required' ? actionTag : null,
+    progressionAttractorId: null,
     nextDecisionInMs: 45_000,
   };
 }

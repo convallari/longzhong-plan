@@ -16,6 +16,9 @@ const request = parseAiWorldEvolutionRequest({
   worldRevision: 0,
   simulationTimeMs: 0,
   turnMode: 'player_reply',
+  responseExpectation: 'optional',
+  currentAttractor: null,
+  mayAdvanceAttractor: false,
   interaction: {
     interactionId: 'interaction.world.1',
     rootEventId: 'event.world.1',
@@ -159,6 +162,7 @@ describe('AI world evolution response contract', () => {
       relationshipAttitudeUpdate: null,
       emotionalState: '郑重',
       destinationLocationId: null,
+      progressionAttractorId: null,
       nextDecisionInMs: 5_000,
     });
     expect(assertAiWorldEvolutionResponseMatchesRequest(request, response)).toEqual(response);
@@ -191,6 +195,7 @@ const baseResponse = {
   relationshipAttitudeUpdate: null,
   emotionalState: '郑重',
   destinationLocationId: null,
+  progressionAttractorId: null,
   nextDecisionInMs: 1_000,
 };
 

@@ -17,6 +17,9 @@ function request() {
     worldRevision: 4,
     simulationTimeMs: 4_000,
     turnMode: 'story_advance',
+    responseExpectation: 'none',
+    currentAttractor: null,
+    mayAdvanceAttractor: false,
     interaction: null,
     followup: {
       eligibleCharacterIds: ['guan-yu', 'zhang-fei'],
@@ -123,6 +126,7 @@ function response() {
     emotionalState: '郑重',
     destinationLocationId: 'location.act3.cottage-exterior',
     completedActionTag: 'world-action.act3.advance-story',
+    progressionAttractorId: null,
     nextDecisionInMs: 2_000,
   });
 }

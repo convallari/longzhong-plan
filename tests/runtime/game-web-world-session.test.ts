@@ -24,6 +24,7 @@ class InterjectingWorldAi extends AcceptingWorldAi {
       basedOnRevision: request.worldRevision,
       speechAct: 'statement',
       responseNeed: 'optional',
+      sceneContinuation: 'may',
       continuationEventId: null,
       silenceReason: null,
       turns: [
@@ -64,6 +65,7 @@ class MovingPrimaryWorldAi extends AcceptingWorldAi {
       emotionalState: request.actor.emotionalState,
       destinationLocationId: action.allowedLocationIds[0]!,
       completedActionTag: action.completion === 'required' ? action.actionTag : null,
+      progressionAttractorId: null,
       nextDecisionInMs: 45_000,
     });
   }
@@ -114,6 +116,7 @@ class RelayingWorldAi extends AcceptingWorldAi {
       emotionalState: request.actor.emotionalState,
       destinationLocationId: null,
       completedActionTag: null,
+      progressionAttractorId: null,
       nextDecisionInMs: 45_000,
     });
   }
@@ -132,6 +135,7 @@ class ReconsideringSilentWorldAi extends AcceptingWorldAi {
         basedOnRevision: request.worldRevision,
         speechAct: 'statement',
         responseNeed: 'none',
+        sceneContinuation: 'hold',
         continuationEventId: null,
         silenceReason: 'no_social_response_warranted',
         turns: [],
@@ -389,6 +393,7 @@ describe('Act3WorldSessionModel interrupted beat recovery', () => {
       basedOnRevision: submitted.arbitrationRequest.worldRevision,
       speechAct: 'request',
       responseNeed: 'required',
+      sceneContinuation: 'may',
       continuationEventId: null,
       silenceReason: null,
       turns: [{ actorId: 'liu-bei', role: 'primary', reason: 'addressed' }],

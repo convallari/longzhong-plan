@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  AI_SCENE_ARBITRATION_CONTRACT_VERSION,
   AI_WORLD_EVOLUTION_CONTRACT_VERSION,
   parseAiWorldEvolutionResponse,
   type AiWorldEvolutionRequest,
@@ -25,11 +26,12 @@ function interactionRequest() {
     'request.campaign.ai.authority.arbitration',
   );
   const state = commitCampaignSceneArbitration(recorded, arbitration, {
-    contractVersion: 1,
+    contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
     requestId: arbitration.requestId,
     basedOnRevision: arbitration.worldRevision,
     speechAct: 'statement',
     responseNeed: 'optional',
+    sceneContinuation: 'may',
     continuationEventId: null,
     silenceReason: null,
     turns: [{ actorId: 'xu-shu', role: 'primary', reason: 'authority_duty' }],
@@ -74,6 +76,7 @@ function proposal(request: AiWorldEvolutionRequest, overrides: Record<string, un
     emotionalState: '审慎',
     destinationLocationId: null,
     completedActionTag: null,
+    progressionAttractorId: null,
     nextDecisionInMs: 45_000,
     ...overrides,
   });
@@ -102,6 +105,8 @@ function repeatedSpeechProposal(request: AiWorldEvolutionRequest) {
   });
 }
 
+// The authority matrix intentionally keeps allowed and rejected structural effects together.
+// eslint-disable-next-line max-lines-per-function
 describe('campaign AI open-scene authority', () => {
   it('persists repeated speeches by the current actor and their combined audience', () => {
     const { state, request } = interactionRequest();
@@ -141,17 +146,21 @@ describe('campaign AI open-scene authority', () => {
     '军师已经判定情报提升，数值结算完毕。',
     '本次护送职责评为优秀，所有检查点均已完成。',
     '伏兵与火攻已经奏效，博望公开首胜就此成立。',
-  ])('rejects an AI-authored deterministic result phase: %s', (text) => {
-    const { state, request } = interactionRequest();
-    const response = proposal(request, {
-      beats: [{ kind: 'stage_direction', phase: 'action_result', text }],
-      actionTag: 'world-action.campaign.observe-current-scene',
-    });
+  ])(
+    'treats result-like prose as display text without granting settlement authority: %s',
+    (text) => {
+      const { state, request } = interactionRequest();
+      const response = proposal(request, {
+        beats: [{ kind: 'stage_direction', phase: 'action_result', text }],
+        actionTag: 'world-action.campaign.observe-current-scene',
+      });
 
-    expect(() => applyCampaignWorldProposal(state, request, response)).toThrow(
-      /scene authority.*open reactions cannot declare action results/i,
-    );
-  });
+      const next = applyCampaignWorldProposal(state, request, response);
+      expect(next.eventLog.at(-1)?.beats[0]?.text).toBe(text);
+      expect(next.campaign).toEqual(state.campaign);
+      expect(next.facts).toEqual(state.facts);
+    },
+  );
 
   it('rejects completion-based trust evidence and terminal continuity transitions', () => {
     const { state, request } = interactionRequest();

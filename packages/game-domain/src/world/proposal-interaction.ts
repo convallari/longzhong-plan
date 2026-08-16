@@ -35,6 +35,8 @@ export function interactionAfterProposal(
       completedActorIds: [],
       sceneActionCommitted: true,
       playerActionRequested: false,
+      responseNeed: 'none',
+      sceneContinuation: 'may',
     };
   }
 

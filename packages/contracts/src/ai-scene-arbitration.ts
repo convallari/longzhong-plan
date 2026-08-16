@@ -16,7 +16,7 @@ import {
   readString,
 } from './validation';
 
-export const AI_SCENE_ARBITRATION_CONTRACT_VERSION = 1 as const;
+export const AI_SCENE_ARBITRATION_CONTRACT_VERSION = 2 as const;
 export const AI_SCENE_ARBITRATION_TURN_ROLES = ['primary', 'interjector'] as const;
 export type AiSceneArbitrationTurnRole = (typeof AI_SCENE_ARBITRATION_TURN_ROLES)[number];
 
@@ -26,6 +26,7 @@ export const AI_SCENE_SPEECH_ACTS = [
   'proposal',
   'action',
   'statement',
+  'acknowledgement',
   'emotion',
   'unclear',
 ] as const;
@@ -33,6 +34,9 @@ export type AiSceneSpeechAct = (typeof AI_SCENE_SPEECH_ACTS)[number];
 
 export const AI_SCENE_RESPONSE_NEEDS = ['required', 'optional', 'none'] as const;
 export type AiSceneResponseNeed = (typeof AI_SCENE_RESPONSE_NEEDS)[number];
+
+export const AI_SCENE_CONTINUATIONS = ['hold', 'may', 'continue'] as const;
+export type AiSceneContinuation = (typeof AI_SCENE_CONTINUATIONS)[number];
 
 export const AI_SCENE_SILENCE_REASONS = [
   'player_action_speaks_for_itself',
@@ -89,6 +93,7 @@ export interface AiSceneArbitrationResponse {
   readonly basedOnRevision: number;
   readonly speechAct: AiSceneSpeechAct;
   readonly responseNeed: AiSceneResponseNeed;
+  readonly sceneContinuation: AiSceneContinuation;
   readonly continuationEventId: string | null;
   readonly silenceReason: AiSceneSilenceReason | null;
   readonly turns: readonly AiSceneArbitrationTurn[];
@@ -228,6 +233,7 @@ export function parseAiSceneArbitrationResponse(value: unknown): AiSceneArbitrat
       'basedOnRevision',
       'speechAct',
       'responseNeed',
+      'sceneContinuation',
       'continuationEventId',
       'silenceReason',
       'turns',
@@ -263,6 +269,11 @@ export function parseAiSceneArbitrationResponse(value: unknown): AiSceneArbitrat
     basedOnRevision: readInteger(object.basedOnRevision, `${context}.basedOnRevision`, { min: 0 }),
     speechAct: readEnum(object.speechAct, AI_SCENE_SPEECH_ACTS, `${context}.speechAct`),
     responseNeed: readEnum(object.responseNeed, AI_SCENE_RESPONSE_NEEDS, `${context}.responseNeed`),
+    sceneContinuation: readEnum(
+      object.sceneContinuation,
+      AI_SCENE_CONTINUATIONS,
+      `${context}.sceneContinuation`,
+    ),
     continuationEventId:
       object.continuationEventId === null
         ? null

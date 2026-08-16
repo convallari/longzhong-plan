@@ -69,6 +69,7 @@ function commit(
       emotionalState: '保持当前判断',
       destinationLocationId: null,
       completedActionTag: action?.completion === 'required' ? actionTag : null,
+      progressionAttractorId: null,
       nextDecisionInMs: 5_000,
     }),
   );
@@ -217,6 +218,7 @@ describe('semantic obligation resolution', () => {
           emotionalState: '平常',
           destinationLocationId: null,
           completedActionTag: null,
+          progressionAttractorId: null,
           nextDecisionInMs: 5_000,
         }),
       ),
@@ -297,6 +299,7 @@ describe('structured action authorization', () => {
           emotionalState: '平静',
           destinationLocationId: null,
           completedActionTag: 'world-action.act3.confirm-second-visit-absence',
+          progressionAttractorId: null,
           nextDecisionInMs: 5_000,
         }),
       ),

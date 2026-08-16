@@ -1,6 +1,7 @@
 ﻿import { describe, expect, it } from 'vitest';
 
 import {
+  AI_SCENE_ARBITRATION_CONTRACT_VERSION,
   AI_WORLD_EVOLUTION_CONTRACT_VERSION,
   parseAiWorldEvolutionResponse,
   type AiWorldEvolutionRequest,
@@ -45,6 +46,7 @@ function continuityResponse(request: AiWorldEvolutionRequest, overrides: Record<
     emotionalState: '郑重',
     destinationLocationId: null,
     completedActionTag: null,
+    progressionAttractorId: null,
     nextDecisionInMs: 45_000,
     ...overrides,
   });
@@ -118,6 +120,7 @@ describe('compact relationship validation', () => {
       relationshipAttitudeUpdate: null,
       emotionalState: '郑重',
       destinationLocationId: null,
+      progressionAttractorId: null,
       nextDecisionInMs: 45_000,
     });
 
@@ -170,6 +173,7 @@ describe('knowledge creation validation', () => {
       relationshipAttitudeUpdate: null,
       emotionalState: '郑重',
       destinationLocationId: null,
+      progressionAttractorId: null,
       nextDecisionInMs: 45_000,
     });
 
@@ -240,11 +244,12 @@ describe('world scene observer request isolation', () => {
       'request.world.interjection.arbitration',
     );
     const state = commitAct3SceneArbitration(recorded, arbitration, {
-      contractVersion: 1,
+      contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
       requestId: arbitration.requestId,
       basedOnRevision: arbitration.worldRevision,
       speechAct: 'statement',
       responseNeed: 'optional',
+      sceneContinuation: 'may',
       continuationEventId: null,
       silenceReason: null,
       turns: [
@@ -298,11 +303,12 @@ describe('world scene responder context', () => {
       'request.world.interjection.context.arbitration',
     );
     const planned = commitAct3SceneArbitration(recorded, arbitration, {
-      contractVersion: 1,
+      contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
       requestId: arbitration.requestId,
       basedOnRevision: arbitration.worldRevision,
       speechAct: 'statement',
       responseNeed: 'optional',
+      sceneContinuation: 'may',
       continuationEventId: null,
       silenceReason: null,
       turns: [

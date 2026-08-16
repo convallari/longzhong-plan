@@ -71,6 +71,7 @@ describe('world semantic provenance safety', () => {
       emotionalState: '不快',
       destinationLocationId: null,
       completedActionTag: null,
+      progressionAttractorId: null,
       nextDecisionInMs: 45_000,
     });
     expect(assertAiWorldEvolutionResponseMatchesRequest(request, response)).toEqual(response);
@@ -115,6 +116,7 @@ describe('world semantic provenance safety', () => {
       emotionalState: '平静',
       destinationLocationId: null,
       completedActionTag: 'world-action.act3.liu-bei-write-letter',
+      progressionAttractorId: null,
       nextDecisionInMs: 45_000,
     });
     expect(() => assertAiWorldEvolutionResponseMatchesRequest(request, response)).toThrow(

@@ -4,6 +4,7 @@ import {
   stableId,
   type AiWorldAllowedAction,
   type AiWorldEvolutionRequest,
+  type AiWorldResponseExpectation,
   type AiWorldTurnMode,
   type CharacterId,
   type WorldCharacterState,
@@ -92,6 +93,7 @@ function requestReplyEvent(
 ) {
   const interaction = state.activeInteraction;
   if (interaction === null || role === undefined) return undefined;
+  if (role === 'scene_lead') return undefined;
   if (role === 'followup') {
     const sourceEventId = state.interactionObligations.find(
       (obligation) =>
@@ -156,6 +158,22 @@ function encounterableCharacters(state: WorldState, actor: WorldCharacterState) 
   );
 }
 
+function act3ResponseExpectation(
+  role: WorldInteractionTurnRole | undefined,
+  responseNeed: AiWorldResponseExpectation | undefined,
+): AiWorldResponseExpectation {
+  if (role === 'interjector') return 'optional';
+  if (role === 'primary') return responseNeed ?? 'required';
+  if (role === 'followup') return 'required';
+  return 'none';
+}
+
+function visibleReplyEvent(event: WorldState['eventLog'][number] | undefined) {
+  return event === undefined
+    ? null
+    : { eventId: event.eventId, actorId: event.actorId, beats: event.beats };
+}
+
 export function buildAct3WorldEvolutionRequest(
   state: WorldState,
   requestId: string,
@@ -181,6 +199,10 @@ export function buildAct3WorldEvolutionRequest(
       item.targetCharacterIds.includes(characterId),
   );
   const allowedEffects = requestEffects(turnMode, allowedActions);
+  const responseExpectation = act3ResponseExpectation(
+    interactionTurn?.role,
+    interaction?.responseNeed,
+  );
   return parseAiWorldEvolutionRequest({
     contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
     requestId,
@@ -210,14 +232,10 @@ export function buildAct3WorldEvolutionRequest(
       actorId: event.actorId,
       beats: event.beats,
     })),
-    replyToEvent:
-      replyEvent === undefined
-        ? null
-        : {
-            eventId: replyEvent.eventId,
-            actorId: replyEvent.actorId,
-            beats: replyEvent.beats,
-          },
+    replyToEvent: visibleReplyEvent(replyEvent),
+    responseExpectation,
+    currentAttractor: null,
+    mayAdvanceAttractor: false,
     allowedActions,
     allowedEffects,
     continuityCreationIds: buildContinuityCreationIds(actor, state.revision + 1, allowedEffects),

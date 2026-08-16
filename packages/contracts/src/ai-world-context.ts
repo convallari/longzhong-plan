@@ -1,5 +1,13 @@
-import type { CharacterId } from './ids';
+import { parseStableId, stableId, type CharacterId } from './ids';
 import type { JsonValue } from './json';
+import {
+  assertExactKeys,
+  readArray,
+  readEnum,
+  readInteger,
+  readObject,
+  readString,
+} from './validation';
 import type {
   AiWorldActionCompletion,
   AiWorldActionKind,
@@ -16,6 +24,7 @@ import type {
   WorldKnowledgeSourceKind,
   WorldMatterStatus,
   WorldRelationshipAttitude,
+  HistoryAttractorStatus,
 } from './world';
 
 export interface AiWorldActorBelief {
@@ -72,6 +81,58 @@ export interface AiWorldActorContext {
   readonly unresolvedMatters: readonly AiWorldActorMatter[];
   readonly emotionalState: string;
   readonly relevantMemories: readonly string[];
+}
+
+export const AI_WORLD_RESPONSE_EXPECTATIONS = ['required', 'optional', 'none'] as const;
+export const AI_WORLD_ATTRACTOR_STRENGTHS = ['hard', 'elastic'] as const;
+export type AiWorldResponseExpectation = (typeof AI_WORLD_RESPONSE_EXPECTATIONS)[number];
+export type AiWorldAttractorStrength = (typeof AI_WORLD_ATTRACTOR_STRENGTHS)[number];
+
+export interface AiWorldCurrentAttractorContext {
+  readonly attractorId: string;
+  readonly strength: AiWorldAttractorStrength;
+  readonly status: HistoryAttractorStatus;
+  readonly pressure: number;
+  readonly label: string;
+  readonly bridgeInstruction: string;
+  readonly invariantTags: readonly string[];
+}
+
+export function parseAiWorldCurrentAttractorContext(
+  value: unknown,
+): AiWorldCurrentAttractorContext | null {
+  if (value === null) return null;
+  const context = 'AiWorldEvolutionRequest.currentAttractor';
+  const object = readObject(value, context);
+  assertExactKeys(
+    object,
+    [
+      'attractorId',
+      'strength',
+      'status',
+      'pressure',
+      'label',
+      'bridgeInstruction',
+      'invariantTags',
+    ],
+    context,
+  );
+  return {
+    attractorId: parseStableId<string>(object.attractorId, `${context}.attractorId`),
+    strength: readEnum(object.strength, AI_WORLD_ATTRACTOR_STRENGTHS, `${context}.strength`),
+    status: readEnum(object.status, ['pending', 'bridging', 'satisfied'], `${context}.status`),
+    pressure: readInteger(object.pressure, `${context}.pressure`, { min: 0, max: 100 }),
+    label: readString(object.label, `${context}.label`, { minLength: 1, maxLength: 200 }),
+    bridgeInstruction: readString(object.bridgeInstruction, `${context}.bridgeInstruction`, {
+      minLength: 1,
+      maxLength: 400,
+    }),
+    invariantTags: readArray(object.invariantTags, `${context}.invariantTags`, {
+      maxLength: 20,
+    }).map((item, index) =>
+      readString(item, `${context}.invariantTags[${index}]`, { minLength: 1, maxLength: 120 }),
+    ),
+  };
 }
 
 export interface AiWorldPresentCharacter {
@@ -156,6 +217,42 @@ export interface AiWorldFollowupContext {
   readonly eligibleCharacterIds: readonly CharacterId[];
   readonly alreadyScheduledCharacterIds: readonly CharacterId[];
   readonly maxNewResponses: number;
+}
+
+export function parseAiWorldFollowupContext(value: unknown): AiWorldFollowupContext {
+  const context = 'AiWorldEvolutionRequest.followup';
+  const object = readObject(value, context);
+  assertExactKeys(
+    object,
+    ['eligibleCharacterIds', 'alreadyScheduledCharacterIds', 'maxNewResponses'],
+    context,
+  );
+  const eligibleCharacterIds = readArray(
+    object.eligibleCharacterIds,
+    `${context}.eligibleCharacterIds`,
+    {
+      maxLength: 20,
+    },
+  ).map(stableId.character);
+  const alreadyScheduledCharacterIds = readArray(
+    object.alreadyScheduledCharacterIds,
+    `${context}.alreadyScheduledCharacterIds`,
+    { maxLength: 2 },
+  ).map(stableId.character);
+  if (new Set(eligibleCharacterIds).size !== eligibleCharacterIds.length) {
+    throw new TypeError(`${context}.eligibleCharacterIds contains duplicates`);
+  }
+  if (new Set(alreadyScheduledCharacterIds).size !== alreadyScheduledCharacterIds.length) {
+    throw new TypeError(`${context}.alreadyScheduledCharacterIds contains duplicates`);
+  }
+  return {
+    eligibleCharacterIds,
+    alreadyScheduledCharacterIds,
+    maxNewResponses: readInteger(object.maxNewResponses, `${context}.maxNewResponses`, {
+      min: 0,
+      max: 2,
+    }),
+  };
 }
 
 export interface AiWorldContinuityCreationIds {

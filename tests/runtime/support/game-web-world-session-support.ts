@@ -43,6 +43,10 @@ function acceptingResponse(
   const establishedCharacterIds = action.establishCharacterIds ?? [];
   const responseRequiredFromCharacterIds = action.requiredFollowupCharacterIds ?? [];
   const destination = action.allowedLocationIds[0] ?? null;
+  const progressesAttractor =
+    request.playerInput === undefined &&
+    request.mayAdvanceAttractor &&
+    request.currentAttractor !== null;
   const progressionLabel = ['草庐外', '归途'].find((label) => action.description.includes(label));
   const progressionText =
     progressionLabel === '草庐外'
@@ -69,7 +73,7 @@ function acceptingResponse(
           }
         : {
             kind: 'stage_direction',
-            phase: destination === null ? 'current_scene' : 'action_result',
+            phase: destination === null && !progressesAttractor ? 'current_scene' : 'action_result',
             text:
               request.playerInput === undefined
                 ? destination === null
@@ -79,7 +83,7 @@ function acceptingResponse(
           },
       {
         kind: 'stage_direction',
-        phase: destination === null ? 'current_scene' : 'action_result',
+        phase: destination === null && !progressesAttractor ? 'current_scene' : 'action_result',
         text:
           destination === null
             ? '人物只依据自己知道的事作出可观察回应。'
@@ -107,6 +111,7 @@ function acceptingResponse(
     emotionalState: request.actor.emotionalState,
     destinationLocationId: destination,
     completedActionTag: action.completion === 'required' ? action.actionTag : null,
+    progressionAttractorId: progressesAttractor ? request.currentAttractor?.attractorId : null,
     nextDecisionInMs: 45_000,
   };
 }
@@ -125,6 +130,7 @@ export class AcceptingWorldAi implements WorldAiPort {
       basedOnRevision: request.worldRevision,
       speechAct: 'statement',
       responseNeed: 'optional',
+      sceneContinuation: 'may',
       continuationEventId: null,
       silenceReason: null,
       turns: [{ actorId: candidate.characterId, role: 'primary', reason: 'authority_duty' }],

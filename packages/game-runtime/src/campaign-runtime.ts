@@ -390,7 +390,9 @@ export class CampaignWorldRuntime {
       request: this.requestFor(
         sceneActorId,
         requestId,
-        turn?.role === 'followup' ? undefined : trigger?.beats.map((beat) => beat.text).join(' '),
+        turn?.role === 'followup' || turn?.role === 'scene_lead'
+          ? undefined
+          : trigger?.beats.map((beat) => beat.text).join(' '),
       ),
     };
   }
@@ -407,8 +409,7 @@ export class CampaignWorldRuntime {
           hook === null
             ? applyCampaignWorldProposal(state, request, response)
             : hook.applyEvolution(state, request, response);
-        const action = request.allowedActions.find((item) => item.actionTag === response.actionTag);
-        if (hook === null && action?.completion === 'required') {
+        if (hook === null && response.progressionAttractorId !== null) {
           next = SIX_ACT_WORLD_ADAPTERS.get(state.actId).advanceAfterSceneAction(next);
         }
         await this.persist(next);

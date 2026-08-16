@@ -7,10 +7,11 @@ import {
   parseWorldState,
   type AiSceneArbitrationRequest,
   type CharacterId,
+  type WorldInteractionTurn,
   type WorldState,
 } from '@longzhong/contracts';
 
-import { currentCampaignOpportunity } from './campaign-ai';
+import { currentCampaignOpportunity, nextCampaignMilestone } from './campaign-ai';
 
 function namedIn(text: string, characterId: CharacterId) {
   const displayName = characterContinuityProfile(characterId)?.displayName;
@@ -31,6 +32,21 @@ export function buildCampaignSceneArbitrationRequest(
   }
   const text = trigger.beats.map((beat) => beat.text).join(' ');
   const opportunity = currentCampaignOpportunity(state);
+  const milestone = nextCampaignMilestone(state);
+  const presentCharacters = state.characterStates.filter(
+    (character) => character.present && character.locationId === state.playerState.locationId,
+  );
+  const milestoneOwnerIsPresent = presentCharacters.some(
+    (character) => character.characterId === milestone?.ownerCharacterId,
+  );
+  const sceneLeadId = milestoneOwnerIsPresent
+    ? milestone?.ownerCharacterId
+    : opportunity?.ownerCharacterId;
+  const milestonePressure =
+    milestone === null
+      ? 0
+      : (state.attractors.find((item) => item.attractorId === milestone.attractorId)?.pressure ??
+        0);
   return parseAiSceneArbitrationRequest({
     contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
     requestId,
@@ -49,28 +65,24 @@ export function buildCampaignSceneArbitrationRequest(
         text: event.beats.map((beat) => beat.text).join(' '),
       })),
     sceneObjective: opportunity?.objective ?? '继续当前世界现场',
-    historyPressure: Math.max(0, ...state.attractors.map((item) => item.pressure)),
-    candidates: state.characterStates
-      .filter(
-        (character) => character.present && character.locationId === state.playerState.locationId,
-      )
-      .map((character) => {
-        const profile = characterContinuityProfile(character.characterId)!;
-        return {
-          characterId: character.characterId,
-          publicRole: profile.publicRole,
-          baseRelationToPlayer: profile.baseRelationToPlayer,
-          relationshipAttitude: character.relationshipToPlayer.attitude,
-          activeIntentions: character.intentions
-            .filter((intention) => intention.status === 'active')
-            .map((intention) => intention.summary),
-          reactionTraits: profile.reactionTraits,
-          explicitlyAddressed: namedIn(text, character.characterId),
-          recentInterlocutor: false,
-          sceneLead: character.characterId === opportunity?.ownerCharacterId,
-          alreadyResponded: interaction.completedActorIds.includes(character.characterId),
-        };
-      }),
+    historyPressure: milestonePressure,
+    candidates: presentCharacters.map((character) => {
+      const profile = characterContinuityProfile(character.characterId)!;
+      return {
+        characterId: character.characterId,
+        publicRole: profile.publicRole,
+        baseRelationToPlayer: profile.baseRelationToPlayer,
+        relationshipAttitude: character.relationshipToPlayer.attitude,
+        activeIntentions: character.intentions
+          .filter((intention) => intention.status === 'active')
+          .map((intention) => intention.summary),
+        reactionTraits: profile.reactionTraits,
+        explicitlyAddressed: namedIn(text, character.characterId),
+        recentInterlocutor: false,
+        sceneLead: character.characterId === sceneLeadId,
+        alreadyResponded: interaction.completedActorIds.includes(character.characterId),
+      };
+    }),
     repairOfRequestId: null,
   });
 }
@@ -87,17 +99,32 @@ export function commitCampaignSceneArbitration(
   if (state.activeInteraction?.interactionId !== request.interactionId) {
     throw new TypeError('AI arbitration interaction is stale');
   }
+  const sceneLead = request.candidates.find((candidate) => candidate.sceneLead);
+  const plannedTurns: WorldInteractionTurn[] = [...response.turns];
+  if (
+    response.sceneContinuation === 'continue' &&
+    sceneLead !== undefined &&
+    !plannedTurns.some((turn) => turn.actorId === sceneLead.characterId)
+  ) {
+    plannedTurns.push({
+      actorId: sceneLead.characterId,
+      role: 'scene_lead',
+      reason: 'authority_duty',
+    });
+  }
   return parseWorldState({
     ...state,
     activeInteraction:
-      response.turns.length === 0
+      plannedTurns.length === 0
         ? null
         : {
             ...state.activeInteraction,
             stage: 'awaiting_reactions',
-            plannedTurns: response.turns,
+            plannedTurns,
             sceneActionCommitted: true,
             playerActionRequested: response.speechAct === 'action',
+            responseNeed: response.responseNeed,
+            sceneContinuation: response.sceneContinuation,
           },
   });
 }

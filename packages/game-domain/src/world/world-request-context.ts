@@ -68,10 +68,8 @@ export function buildAiWorldActorContext(
       status,
     })),
     emotionalState: actor.emotionalState,
-    relevantMemories: relevantWorldEvents(state, actor).map(
-      (event) =>
-        `${event.actorId}：${event.beats.map((beat) => `[${beat.kind}]${beat.text}`).join(' ')}`,
-    ),
+    // Event prose is carried once by AiWorldEvolutionRequest.visibleEvents.
+    relevantMemories: [],
   };
 }
 

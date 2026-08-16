@@ -53,6 +53,7 @@ const RESPONSE_KEYS = [
   'emotionalState',
   'destinationLocationId',
   'completedActionTag',
+  'progressionAttractorId',
   'nextDecisionInMs',
 ] as const;
 
@@ -256,6 +257,10 @@ export function parseAiWorldEvolutionResponse(value: unknown): AiWorldEvolutionR
       object.completedActionTag === undefined || object.completedActionTag === null
         ? null
         : id(object.completedActionTag, `${context}.completedActionTag`),
+    progressionAttractorId:
+      object.progressionAttractorId === null
+        ? null
+        : id(object.progressionAttractorId, `${context}.progressionAttractorId`),
     nextDecisionInMs: LOCAL_NEXT_DECISION_MS,
   };
 }
@@ -420,6 +425,18 @@ export function assertAiWorldEvolutionResponseMatchesRequest(
     !response.beats.some((beat) => beat.phase === 'action_result')
   ) {
     throw new TypeError('AI world destination requires an action-result beat');
+  }
+  if (response.progressionAttractorId !== null) {
+    if (
+      !request.mayAdvanceAttractor ||
+      request.currentAttractor === null ||
+      response.progressionAttractorId !== request.currentAttractor.attractorId
+    ) {
+      throw new TypeError('AI world progression does not match the current attractor permission');
+    }
+    if (!response.beats.some((beat) => beat.phase === 'action_result')) {
+      throw new TypeError('AI world attractor progression requires an action-result beat');
+    }
   }
   assertObligationResolution(request, response);
   assertFollowups(request, response, action, visibleCharacterIds, addressedCharacterIds);

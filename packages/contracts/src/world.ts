@@ -53,7 +53,12 @@ export const WORLD_INTERACTION_STAGES = [
   'awaiting_reactions',
   'awaiting_scene_action',
 ] as const;
-export const WORLD_INTERACTION_TURN_ROLES = ['primary', 'interjector', 'followup'] as const;
+export const WORLD_INTERACTION_TURN_ROLES = [
+  'primary',
+  'interjector',
+  'followup',
+  'scene_lead',
+] as const;
 export const WORLD_INTERACTION_OBLIGATION_KINDS = [
   'answer',
   'decide',
@@ -78,6 +83,8 @@ export const WORLD_ARBITRATION_REASONS = [
   'emotional_pressure',
   'continuity_obligation',
 ] as const;
+export const WORLD_SCENE_CONTINUATIONS = ['hold', 'may', 'continue'] as const;
+export const WORLD_RESPONSE_EXPECTATIONS = ['required', 'optional', 'none'] as const;
 export const WORLD_EVENT_TURN_ROLES = [
   'player_input',
   'primary_response',
@@ -107,6 +114,8 @@ export type WorldInteractionObligationResolution =
 export type WorldInteractionObligationStatus =
   (typeof WORLD_INTERACTION_OBLIGATION_STATUSES)[number];
 export type WorldArbitrationReason = (typeof WORLD_ARBITRATION_REASONS)[number];
+export type WorldSceneContinuation = (typeof WORLD_SCENE_CONTINUATIONS)[number];
+export type WorldResponseExpectation = (typeof WORLD_RESPONSE_EXPECTATIONS)[number];
 export type WorldEventTurnRole = (typeof WORLD_EVENT_TURN_ROLES)[number];
 export type WorldEventBeatPhase = (typeof WORLD_EVENT_BEAT_PHASES)[number];
 export type WorldEventVisibility = (typeof WORLD_EVENT_VISIBILITIES)[number];
@@ -285,6 +294,8 @@ export interface WorldActiveInteraction {
   readonly sceneActionCommitted: boolean;
   /** Structured by arbitration; never inferred from player wording in the domain. */
   readonly playerActionRequested: boolean;
+  readonly responseNeed: WorldResponseExpectation;
+  readonly sceneContinuation: WorldSceneContinuation;
 }
 
 export interface HistoryAttractorProgress {

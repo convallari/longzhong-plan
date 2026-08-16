@@ -48,6 +48,7 @@ function arbitrationResponse(request: AiSceneArbitrationRequest) {
     basedOnRevision: request.worldRevision,
     speechAct: 'statement' as const,
     responseNeed: candidate === undefined ? ('none' as const) : ('optional' as const),
+    sceneContinuation: candidate === undefined ? ('continue' as const) : ('may' as const),
     continuationEventId: null,
     silenceReason: candidate === undefined ? ('no_available_actor_can_answer' as const) : null,
     turns:
@@ -61,6 +62,14 @@ function arbitrationResponse(request: AiSceneArbitrationRequest) {
             },
           ],
   };
+}
+
+function shouldProgressAttractor(request: AiWorldEvolutionRequest) {
+  return (
+    request.playerInput === undefined &&
+    request.mayAdvanceAttractor &&
+    request.currentAttractor !== null
+  );
 }
 
 function evolutionResponse(request: AiWorldEvolutionRequest) {
@@ -78,12 +87,11 @@ function evolutionResponse(request: AiWorldEvolutionRequest) {
         (candidate.interactionObligationKind ?? null) === null,
     ) ??
     request.allowedActions[0];
-  if (action === undefined) {
-    throw new ProviderFailure('invalid_response', 'No allowed action');
-  }
+  if (action === undefined) throw new ProviderFailure('invalid_response', 'No allowed action');
   const dialogue = action.presentation === 'dialogue';
   const followups = action.requiredFollowupCharacterIds ?? [];
   const resolvesObligation = request.interaction?.obligationId != null;
+  const progressesAttractor = shouldProgressAttractor(request);
   return {
     contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
     requestId: request.requestId,
@@ -111,7 +119,7 @@ function evolutionResponse(request: AiWorldEvolutionRequest) {
           {
             kind: 'stage_direction' as const,
             phase:
-              action.allowedLocationIds.length > 0
+              action.allowedLocationIds.length > 0 || progressesAttractor
                 ? ('action_result' as const)
                 : ('current_scene' as const),
             text:
@@ -139,6 +147,7 @@ function evolutionResponse(request: AiWorldEvolutionRequest) {
     emotionalState: request.actor.emotionalState,
     destinationLocationId: action.allowedLocationIds[0] ?? null,
     completedActionTag: action.completion === 'required' ? action.actionTag : null,
+    progressionAttractorId: progressesAttractor ? request.currentAttractor?.attractorId : null,
     nextDecisionInMs: 45_000,
   };
 }

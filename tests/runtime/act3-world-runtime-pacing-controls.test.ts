@@ -27,6 +27,7 @@ function observationResponse(request: AiWorldEvolutionRequest): AiWorldEvolution
     emotionalState: request.actor.emotionalState,
     destinationLocationId: null,
     completedActionTag: null,
+    progressionAttractorId: null,
     nextDecisionInMs: 5_000,
   };
 }

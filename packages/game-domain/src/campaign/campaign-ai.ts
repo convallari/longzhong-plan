@@ -91,17 +91,6 @@ export function nextCampaignMilestone(state: WorldState): HistoryAttractorDefini
   );
 }
 
-function milestoneAction(definition: HistoryAttractorDefinition): AiWorldAllowedAction {
-  return {
-    actionTag: `world-action.${definition.attractorId.replace('attractor.', '')}`,
-    kind: 'observe',
-    presentation: 'stage_direction',
-    completion: 'required',
-    description: `${definition.label}。${definition.bridgeInstruction}`,
-    allowedLocationIds: [],
-  };
-}
-
 function turnMode(state: WorldState, actorId: CharacterId, playerInput?: string) {
   const turn = state.activeInteraction?.plannedTurns.find(
     (item) =>
@@ -109,13 +98,14 @@ function turnMode(state: WorldState, actorId: CharacterId, playerInput?: string)
   );
   if (turn?.role === 'interjector') return 'observer_reaction' as const;
   if (turn?.role === 'followup') return 'npc_reply' as const;
+  if (turn?.role === 'scene_lead') return 'story_advance' as const;
   if (playerInput !== undefined || turn?.role === 'primary') return 'player_reply' as const;
   return 'story_advance' as const;
 }
 
-function openActions(hasPlayerInput: boolean): readonly AiWorldAllowedAction[] {
+function openActions(canReply: boolean): readonly AiWorldAllowedAction[] {
   return [
-    ...(hasPlayerInput
+    ...(canReply
       ? [
           {
             actionTag: 'world-action.campaign.respond-to-player',
@@ -127,6 +117,14 @@ function openActions(hasPlayerInput: boolean): readonly AiWorldAllowedAction[] {
           },
         ]
       : []),
+    {
+      actionTag: 'world-action.campaign.act-in-current-scene',
+      kind: 'act',
+      presentation: 'stage_direction',
+      completion: 'open',
+      description: '依据当前人物设定、亲历事件与现场条件采取一项真实可见的行动',
+      allowedLocationIds: [],
+    },
     {
       actionTag: 'world-action.campaign.observe-current-scene',
       kind: 'observe',
@@ -146,27 +144,45 @@ function openActions(hasPlayerInput: boolean): readonly AiWorldAllowedAction[] {
   ];
 }
 
-function allowedActions(
+function responseExpectation(state: WorldState, actorId: CharacterId) {
+  const turn = state.activeInteraction?.plannedTurns.find((item) => item.actorId === actorId);
+  if (turn?.role === 'scene_lead' || state.activeInteraction === null) return 'none' as const;
+  if (turn?.role === 'interjector') return 'optional' as const;
+  if (turn?.role === 'followup') return 'required' as const;
+  return state.activeInteraction.responseNeed;
+}
+
+function currentAttractorContext(state: WorldState) {
+  const definition = nextCampaignMilestone(state);
+  if (definition === null || definition.strength === 'free') return null;
+  const progress = state.attractors.find((item) => item.attractorId === definition.attractorId);
+  if (progress === undefined) return null;
+  return {
+    attractorId: definition.attractorId,
+    strength: definition.strength,
+    status: progress.status,
+    pressure: progress.pressure,
+    label: definition.label,
+    bridgeInstruction: definition.bridgeInstruction,
+    invariantTags: definition.invariantTags,
+  };
+}
+
+function actorMayAdvanceAttractor(
   state: WorldState,
   actor: WorldCharacterState,
-  playerInput: string | undefined,
+  current: ReturnType<typeof currentAttractorContext>,
 ) {
-  if (playerInput === undefined && state.activeInteraction === null) {
-    const milestone = nextCampaignMilestone(state);
-    const ownerAvailable = state.characterStates.some(
-      (item) =>
-        item.characterId === milestone?.ownerCharacterId &&
-        item.present &&
-        item.locationId === state.playerState.locationId,
-    );
-    if (
-      milestone !== null &&
-      (milestone.ownerCharacterId === actor.characterId || !ownerAvailable)
-    ) {
-      return [milestoneAction(milestone)];
-    }
-  }
-  return openActions(playerInput !== undefined);
+  if (current === null || state.activeInteraction?.sceneContinuation === 'hold') return false;
+  const definition = nextCampaignMilestone(state);
+  if (definition === null) return false;
+  const ownerAvailable = state.characterStates.some(
+    (item) =>
+      item.characterId === definition.ownerCharacterId &&
+      item.present &&
+      item.locationId === state.playerState.locationId,
+  );
+  return definition.ownerCharacterId === actor.characterId || !ownerAvailable;
 }
 
 function effects(mode: ReturnType<typeof turnMode>) {
@@ -192,9 +208,6 @@ function validateCampaignAuthority(
   const issues: string[] = [];
   if (response.knowledgeUpdates.length > 0) issues.push('cannot create character knowledge');
   if (action.completion === 'open') {
-    if (response.beats.some((beat) => beat.phase === 'action_result')) {
-      issues.push('open reactions cannot declare action results');
-    }
     if (response.evidence.some((item) => !FREE_SCENE_TRUST_EVIDENCE.has(item.kind))) {
       issues.push('open reactions cannot settle completion-based trust evidence');
     }
@@ -223,13 +236,32 @@ function validateCampaignAuthority(
   }
 }
 
-function campaignConstraints(opportunity: CampaignSceneOpportunityDefinition | null) {
+function campaignConstraints(
+  opportunity: CampaignSceneOpportunityDefinition | null,
+  current: ReturnType<typeof currentAttractorContext>,
+) {
   return [
     '玩家没有预设路线或标准答案；只回应其实际表达与现场可见行动。',
     '不得使用reader_interlude中的内容；visibleEvents未出现的私谈对当前人物未知。',
     `当前现场：${opportunity?.objective ?? '继续世界现场'}。职责边界：${opportunity?.dutyBoundary ?? '不得替玩家虚构行动'}。`,
     '指标、职责评定与个人传记由独立证据验证和本地规则处理，当前响应不得写入这些状态。',
+    ...(current === null
+      ? []
+      : [
+          `当前单链吸引子是“${current.label}”（${current.strength}/${current.status}）。它只提供历史牵引，不是固定台词或唯一动作；只有本轮可见结果确实完成它时才申报progressionAttractorId。`,
+          `桥接要求：${current.bridgeInstruction}。不可破坏：${current.invariantTags.join('、')}。`,
+        ]),
   ];
+}
+
+function campaignReplyToEvent(state: WorldState) {
+  if (state.activeInteraction === null) return null;
+  const event = state.eventLog.find(
+    (item) => item.eventId === state.activeInteraction?.triggerEventId,
+  );
+  return event === undefined
+    ? null
+    : { eventId: event.eventId, actorId: event.actorId, beats: event.beats };
 }
 
 export function buildCampaignWorldEvolutionRequest(
@@ -247,10 +279,12 @@ export function buildCampaignWorldEvolutionRequest(
   );
   if (actor === undefined) throw new Error('World actor is not present');
   const mode = turnMode(state, actorId, playerInput);
-  const actions = allowedActions(state, actor, playerInput);
+  const expectation = responseExpectation(state, actorId);
+  const actions = openActions(expectation !== 'none');
   const allowedEffects = effects(mode);
   const visibleEvents = relevantWorldEvents(state, actor);
   const opportunity = currentCampaignOpportunity(state);
+  const currentAttractor = currentAttractorContext(state);
   return parseAiWorldEvolutionRequest({
     contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
     requestId,
@@ -289,21 +323,14 @@ export function buildCampaignWorldEvolutionRequest(
       actorId: event.actorId,
       beats: event.beats,
     })),
-    replyToEvent:
-      state.activeInteraction === null
-        ? null
-        : (() => {
-            const event = state.eventLog.find(
-              (item) => item.eventId === state.activeInteraction?.triggerEventId,
-            );
-            return event === undefined
-              ? null
-              : { eventId: event.eventId, actorId: event.actorId, beats: event.beats };
-          })(),
+    replyToEvent: campaignReplyToEvent(state),
+    responseExpectation: expectation,
+    currentAttractor,
+    mayAdvanceAttractor: actorMayAdvanceAttractor(state, actor, currentAttractor),
     allowedActions: actions,
     allowedEffects,
     continuityCreationIds: buildContinuityCreationIds(actor, state.revision + 1, allowedEffects),
-    constraints: campaignConstraints(opportunity),
+    constraints: campaignConstraints(opportunity, currentAttractor),
     ...(playerInput === undefined ? {} : { playerInput }),
     repairOfRequestId: null,
   });
@@ -332,20 +359,39 @@ function validateAudience(
 
 function milestoneForResponse(state: WorldState, response: AiWorldEvolutionResponse) {
   const next = nextCampaignMilestone(state);
-  return next !== null && response.actionTag === milestoneAction(next).actionTag ? next : null;
+  return next !== null && response.progressionAttractorId === next.attractorId ? next : null;
 }
 
 function updateAttractors(
   state: WorldState,
   milestone: HistoryAttractorDefinition | null,
   eventId: ReturnType<typeof stableId.domainEvent>,
+  occurredAtMs: number,
 ) {
-  if (milestone === null) return state.attractors;
-  return state.attractors.map((item) =>
-    item.attractorId === milestone.attractorId
-      ? { ...item, status: 'satisfied' as const, pressure: 100, satisfiedByEventId: eventId }
-      : item,
-  );
+  const current = nextCampaignMilestone(state);
+  return state.attractors.map((item) => {
+    if (milestone !== null && item.attractorId === milestone.attractorId) {
+      return { ...item, status: 'satisfied' as const, pressure: 100, satisfiedByEventId: eventId };
+    }
+    if (milestone !== null || current === null || item.attractorId !== current.attractorId) {
+      return item;
+    }
+    const elapsed = Math.max(0, occurredAtMs - state.campaign.actStartedAtMs);
+    const pressure =
+      elapsed <= current.targetTimeMs
+        ? 0
+        : elapsed >= current.latestTimeMs
+          ? 100
+          : Math.round(
+              ((elapsed - current.targetTimeMs) / (current.latestTimeMs - current.targetTimeMs)) *
+                100,
+            );
+    return {
+      ...item,
+      pressure,
+      status: pressure === 100 ? ('bridging' as const) : ('pending' as const),
+    };
+  });
 }
 
 export function applyCampaignWorldProposal(
@@ -420,7 +466,7 @@ export function applyCampaignWorldProposal(
       revision,
       occurredAtMs,
     ),
-    attractors: updateAttractors(state, milestone, eventId),
+    attractors: updateAttractors(state, milestone, eventId, occurredAtMs),
     eventLog: [...state.eventLog, event],
     activeInteraction: interactionAfterProposal(state, request, response),
   });

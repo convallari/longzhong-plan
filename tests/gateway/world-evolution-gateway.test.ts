@@ -18,6 +18,9 @@ const requestBody = parseAiWorldEvolutionRequest({
   worldRevision: 0,
   simulationTimeMs: 3_000,
   turnMode: 'story_advance',
+  responseExpectation: 'none',
+  currentAttractor: null,
+  mayAdvanceAttractor: false,
   interaction: null,
   followup: {
     eligibleCharacterIds: [],
@@ -81,11 +84,12 @@ function provider(response: unknown): AiGatewayProvider {
   return {
     summarize: async () => ({}),
     arbitrateScene: async () => ({
-      contractVersion: 1,
+      contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
       requestId: 'request.unused',
       basedOnRevision: 0,
       speechAct: 'action',
       responseNeed: 'none',
+      sceneContinuation: 'continue',
       continuationEventId: null,
       silenceReason: 'player_action_speaks_for_itself',
       turns: [],
@@ -120,6 +124,7 @@ describe('world evolution gateway', () => {
         relationshipAttitudeUpdate: null,
         emotionalState: '郑重',
         destinationLocationId: null,
+        progressionAttractorId: null,
         nextDecisionInMs: 5_000,
       }),
       clock: { nowMs: () => 100 },
@@ -160,6 +165,7 @@ describe('world evolution gateway', () => {
         relationshipAttitudeUpdate: null,
         emotionalState: '平静',
         destinationLocationId: null,
+        progressionAttractorId: null,
         nextDecisionInMs: 5_000,
       }),
       clock: { nowMs: () => 100 },
@@ -295,6 +301,8 @@ describe('world evolution gateway', () => {
   });
 });
 
+// The route case keeps its complete public candidate boundary visible in one fixture.
+// eslint-disable-next-line max-lines-per-function
 describe('scene arbitration gateway', () => {
   it('validates the independent arbitration route without logging player text', async () => {
     const request = parseAiSceneArbitrationRequest({
@@ -347,6 +355,7 @@ describe('scene arbitration gateway', () => {
           basedOnRevision: request.worldRevision,
           speechAct: 'statement',
           responseNeed: 'optional',
+          sceneContinuation: 'may',
           continuationEventId: null,
           silenceReason: null,
           turns: [

@@ -1,6 +1,7 @@
 ﻿import { describe, expect, it } from 'vitest';
 
 import {
+  AI_SCENE_ARBITRATION_CONTRACT_VERSION,
   AI_WORLD_EVOLUTION_CONTRACT_VERSION,
   WORLD_SAVE_CONTRACT_VERSION,
   parseWorldState,
@@ -78,6 +79,7 @@ function responseFor(
       'required'
         ? actionTag
         : null,
+    progressionAttractorId: null,
     nextDecisionInMs: 5_000,
     ...overrides,
   };
@@ -428,11 +430,12 @@ describe('Act3WorldRuntime event persistence and restoration', () => {
     expect(JSON.stringify(await port.read(slotId))).toContain('我想先问清路况');
 
     await runtime.commitArbitration(submitted.arbitrationRequest, {
-      contractVersion: 1,
+      contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
       requestId: submitted.arbitrationRequest.requestId,
       basedOnRevision: submitted.arbitrationRequest.worldRevision,
       speechAct: 'statement',
       responseNeed: 'optional',
+      sceneContinuation: 'may',
       continuationEventId: null,
       silenceReason: null,
       turns: [{ actorId: 'liu-bei', role: 'primary', reason: 'authority_duty' }],
@@ -472,11 +475,12 @@ describe('Act3WorldRuntime revision and pacing', () => {
       'request.world.interrupted.arbitration',
     );
     await runtime.commitArbitration(submitted.arbitrationRequest, {
-      contractVersion: 1,
+      contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
       requestId: submitted.arbitrationRequest.requestId,
       basedOnRevision: submitted.arbitrationRequest.worldRevision,
       speechAct: 'statement',
       responseNeed: 'optional',
+      sceneContinuation: 'may',
       continuationEventId: null,
       silenceReason: null,
       turns: [
