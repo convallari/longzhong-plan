@@ -1,6 +1,6 @@
-﻿# 公共接口契约 v0.4
+﻿# 公共接口契约 v0.5
 
-> 2026-08-14更新：当前契约基线为v0.5，新增六幕WorldState/Save v7、NarrativeSummary v1，并冻结无剧情选择按钮的自由输入与独立质性证据评估边界；文件首行旧小版本号仅作历史标题保留。
+> 现行基线：六幕WorldState/Save v7、AiSceneArbitration v2、AiWorldEvolution v8、CampaignActionEvidence v1与NarrativeSummary v1。历史接口版本及其取代关系保留在ADR中，不在现行标题继续沿用旧版本号。
 
 ## 原则
 

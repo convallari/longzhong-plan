@@ -1,44 +1,46 @@
 # 《隆中对》互动叙事游戏
 
-当前仓库处于“工程基线”阶段：先固定约束、接口、测试与完成标准，再开发章节运行时和玩家界面。
+当前仓库已经完成六幕连续 Web 版的工程接线：玩家通过自由输入介入现场，真实 AI 只提交结构化提案，本地规则负责历史吸引子、人物连续性、指标、结算与 Save v7。正式玩家入口采用 V3“风格化手绘战记册”UI，并已接入七张叙事插图和 36 个有效 WAV。
+
+当前目标是继续提高开发效率、规则可靠性和玩家体验，不代表已经进入对外发布阶段。Electron、Steam、社区服务和发布基础设施仍按后续里程碑单独立项。
 
 ## 仓库地图
 
-- `apps/game-web/`：玩家游戏入口；未来由浏览器试玩版和桌面壳共同承载。
-- `apps/dev-studio/`：路线、状态、内容和AI异常调试工具，不进入正式玩家包。
-- `apps/ai-gateway/`：AI与社区服务的安全边界；当前仅建立职责，不含密钥。
-- `packages/contracts/`：跨模块公共契约及运行时校验。
-- `packages/config/`：四套环境的唯一配置入口。
-- `docs/`：产品权威顺序、架构决策、合作规范、测试策略和完成标准。
-- `docs/development/`：Git、分级开发流程与工具脚手架路线。
-- `docs/maintenance/`、`docs/learning/`：清理机制与可迭代经验库。
-- `tests/`：契约、架构、单元、集成、端到端、视觉和性能测试。
-- `materials/`：用户提供的策划文档、UI版式、美术参考、人物资料和动画源素材。
+- `apps/game-web/`：六幕玩家 Web 入口，只读取运行时投影并派发动作。
+- `apps/ai-gateway/`：本机/服务端 AI 安全边界，负责现场仲裁、人物世界提案、行动证据评估和叙事总结。
+- `packages/contracts/`：公共接口、Save v7 与外部输入运行时校验。
+- `packages/chapter-content/`：六幕结构化内容、人物连续性和媒体登记。
+- `packages/game-domain/`：指标、事实、人物状态、吸引子、证据与结算的唯一规则真值。
+- `packages/game-runtime/`：存档事务、六幕适配器调度、AI 请求编排与玩家安全投影。
+- `packages/config/`：开发、测试、预览和正式环境的统一配置入口。
+- `tests/`：离线、确定的契约、领域、网关、运行时和工具测试。
+- `docs/`：产品真值、架构、设计、开发流程、测试策略和资产登记。
+- `materials/`：用户提供的策划、参考和外部美术原始交付件。
 
-## 当前阶段命令
+## 常用命令
 
 ```powershell
 npm install
+npm run task:status
+npm run dev:campaign-live
+```
+
+`dev:campaign-live`同时启动真实 AI 网关与玩家网页，是六幕现场开发入口；只做无需 AI 的界面工作时使用`npm run dev:game-web`。
+
+验证按改动风险选择最小充分范围。局部开发优先运行直接相关的测试、类型检查或构建；只有公共契约、存档、跨包规则、安全边界、发布流程、里程碑收口，或定向验证不足时运行完整门禁：
+
+```powershell
 npm run verify
 ```
 
-`npm run verify` 是最低质量门禁，依次检查格式、lint、类型、测试和架构边界。
+`npm run clean:report`只预览可清理生成物，不删除文件。多窗口并行时，由任务协调器维护写入范围、worktree 隔离与交接，规则见[`docs/development/PARALLEL_TASKS_AND_WORKTREES.md`](docs/development/PARALLEL_TASKS_AND_WORKTREES.md)。
 
-开发中可先运行`npm run verify:fast`获取快速反馈；`npm run clean:report`只预览可清理生成物，不会删除文件。
+## 当前明确不做
 
-多窗口并行时，用户只需描述目标；AI通过`npm run task:status`和任务协调器维护写入范围、worktree隔离与阶段交接。具体规则见[`docs/development/PARALLEL_TASKS_AND_WORKTREES.md`](docs/development/PARALLEL_TASKS_AND_WORKTREES.md)。
+- Electron、Steamworks、云存档、成就与正式安装包；
+- 玩家社区后端与公开内容治理；
+- 当前六幕 Web 包中的小游戏入口、宿主占位或假结果；
+- 用 Mock、固定对白、默认动作或预写剧情代替真实 AI 推演；
+- 由项目 AI 制作外部美术成品。
 
-## 当前不包含
-
-- 正式游戏UI；
-- Electron或Steamworks集成；
-- 真实AI调用；
-- 玩家社区后端；
-- 六幕可玩内容。
-
-这些功能只有在公共接口和对应验收测试先建立后才进入实现。
-
-## 人与AI合作
-
-职责、确认边界、任务流程和验收方式见
-[`docs/collaboration/HUMAN_AI_WORKING_AGREEMENT.md`](docs/collaboration/HUMAN_AI_WORKING_AGREEMENT.md)。
+产品冲突以[`docs/product/SOURCE_OF_TRUTH.md`](docs/product/SOURCE_OF_TRUTH.md)为准；协作职责与确认边界见[`docs/collaboration/HUMAN_AI_WORKING_AGREEMENT.md`](docs/collaboration/HUMAN_AI_WORKING_AGREEMENT.md)。
