@@ -10,7 +10,10 @@ import {
   type NarrativeSummaryPort,
   type NarrativeSummaryRequest,
 } from '../../packages/contracts/src/index';
-import { MemoryWorldSavePort } from '../../packages/game-runtime/src/index';
+import {
+  MemoryWorldSavePort,
+  type CampaignBookPageView,
+} from '../../packages/game-runtime/src/index';
 import { AcceptingWorldAi } from './support/game-web-world-session-support';
 
 function exactProse(length: number): string {
@@ -80,6 +83,12 @@ function controllerWith(
     summaryPort,
     evidencePort,
   );
+}
+
+function isScenePage(
+  page: CampaignBookPageView,
+): page is Extract<CampaignBookPageView, { readonly kind: 'scene' }> {
+  return page.kind === 'scene';
 }
 
 async function advanceCurrentAct(controller: CampaignWorldController) {
@@ -165,5 +174,30 @@ describe('six-act open campaign controller', () => {
     expect(view.metrics.map((item) => item.value)).toEqual([50, 50, 50, 50]);
     expect(view.recentMetricEvidence).toEqual([]);
     expect(view.action.latestFeedback).toContain('没有形成可复查');
+  });
+});
+
+describe('campaign workbench page continuity', () => {
+  it('keeps the interaction on the same workbench page when only the scene develops', async () => {
+    const controller = controllerWith();
+    let view = await controller.startNew(stableId.saveSlot('slot.controller.same-workbench'));
+
+    for (let step = 0; step < 30; step += 1) {
+      const previous = view;
+      view = (await controller.continueScene()).view;
+      const previousMedia = previous.bookPages.filter((page) => page.kind === 'media');
+      const currentMedia = view.bookPages.filter((page) => page.kind === 'media');
+      if (previous.sceneId === view.sceneId || previousMedia.length !== currentMedia.length)
+        continue;
+
+      const previousWorkbench = previous.bookPages.filter(isScenePage).at(-1);
+      const currentWorkbench = view.bookPages.filter(isScenePage).find((page) => page.interactive);
+      expect(currentWorkbench?.pageId).toBe(previousWorkbench?.pageId);
+      expect(currentWorkbench?.eventIds).toEqual(
+        expect.arrayContaining([...(previousWorkbench?.eventIds ?? [])]),
+      );
+      return;
+    }
+    throw new Error('Campaign did not reach a same-layout scene transition');
   });
 });

@@ -61,7 +61,8 @@ function actMeta(definition: CampaignActDefinition) {
 interface ScenePageDraft {
   readonly boundaryKey: string;
   readonly presentation: CampaignWorldScenePresentation;
-  readonly eventIds: readonly string[];
+  readonly events: CampaignWorldRuntimeView['events'];
+  readonly sceneIds: readonly string[];
 }
 
 function scenePageDrafts(
@@ -71,44 +72,33 @@ function scenePageDrafts(
   hasRecap: boolean,
   presentationFactory: PresentationFactory,
 ): readonly ScenePageDraft[] {
-  const drafts = new Map<string, ScenePageDraft>();
-  for (const event of events.filter(
+  const actEvents = events.filter(
     (candidate) => candidate.scenePresentation.actId === definition.actId,
-  )) {
-    const existing = drafts.get(event.sceneBoundaryKey);
-    drafts.set(event.sceneBoundaryKey, {
-      boundaryKey: event.sceneBoundaryKey,
-      presentation: event.scenePresentation,
-      eventIds: [...(existing?.eventIds ?? []), event.eventId],
-    });
-  }
-  if (state.actId === definition.actId && !hasRecap) {
-    const current = presentationFactory(
-      state,
-      definition,
-      state.sceneId,
-      state.playerState.locationId,
-    );
-    const key = `${definition.actId}:${state.sceneId}:${state.playerState.locationId}:live`;
-    if (!drafts.has(key)) {
-      drafts.set(key, { boundaryKey: key, presentation: current, eventIds: [] });
-    }
-  }
-  if (drafts.size === 0) {
-    const restored = presentationFactory(
-      state,
-      definition,
-      definition.entrySceneId,
-      definition.entryLocationId,
-      true,
-    );
-    drafts.set(`${definition.actId}:restored`, {
-      boundaryKey: `${definition.actId}:restored`,
-      presentation: restored,
-      eventIds: [],
-    });
-  }
-  return [...drafts.values()];
+  );
+  const current = state.actId === definition.actId && !hasRecap;
+  const pagePresentation = current
+    ? presentationFactory(state, definition, state.sceneId, state.playerState.locationId)
+    : (actEvents.at(-1)?.scenePresentation ??
+      presentationFactory(
+        state,
+        definition,
+        definition.entrySceneId,
+        definition.entryLocationId,
+        true,
+      ));
+  return [
+    {
+      boundaryKey: `${definition.actId}:workbench`,
+      presentation: pagePresentation,
+      events: actEvents,
+      sceneIds: [
+        ...new Set([
+          ...actEvents.map((event) => event.scenePresentation.sceneId),
+          pagePresentation.sceneId,
+        ]),
+      ],
+    },
+  ];
 }
 
 function mediaAnchorEventId(state: WorldState, definition: CampaignMediaDefinition) {
@@ -128,7 +118,7 @@ function mediaIsUnlocked(
   if (media.placement.kind === 'act_entry') return true;
   const placement = media.placement;
   if (placement.kind === 'scene_entry') {
-    return scenes.some((scene) => scene.presentation.sceneId === placement.sceneId);
+    return scenes.some((scene) => scene.sceneIds.includes(placement.sceneId));
   }
   return mediaAnchorEventId(state, media) !== null;
 }
@@ -152,7 +142,7 @@ function mediaPage(
 function scenePage(
   definition: CampaignActDefinition,
   scene: ScenePageDraft,
-  eventIds: readonly string[],
+  events: CampaignWorldRuntimeView['events'],
   suffix: string,
   interactive: boolean,
 ): PageWithoutFolio {
@@ -160,10 +150,39 @@ function scenePage(
     ...actMeta(definition),
     pageId: `scene-page.${scene.boundaryKey}${suffix}`,
     kind: 'scene',
-    presentation: scene.presentation,
-    eventIds,
+    presentation: interactive
+      ? scene.presentation
+      : (events.at(-1)?.scenePresentation ?? scene.presentation),
+    eventIds: events.map((event) => event.eventId),
     interactive,
   };
+}
+
+interface MediaBreak {
+  readonly item: CampaignMediaDefinition;
+  readonly position: number;
+  readonly priority: number;
+}
+
+function mediaBreak(
+  state: WorldState,
+  scene: ScenePageDraft,
+  item: CampaignMediaDefinition,
+): MediaBreak | null {
+  const placement = item.placement;
+  if (placement.kind === 'act_entry') return null;
+  if (placement.kind === 'scene_entry') {
+    const eventIndex = scene.events.findIndex(
+      (event) => event.scenePresentation.sceneId === placement.sceneId,
+    );
+    if (eventIndex >= 0) return { item, position: eventIndex, priority: 0 };
+    return scene.presentation.sceneId === placement.sceneId
+      ? { item, position: scene.events.length, priority: 0 }
+      : null;
+  }
+  const eventId = mediaAnchorEventId(state, item);
+  const eventIndex = scene.events.findIndex((event) => event.eventId === eventId);
+  return eventIndex < 0 ? null : { item, position: eventIndex + 1, priority: 1 };
 }
 
 function pagesForScene(
@@ -173,48 +192,26 @@ function pagesForScene(
   media: readonly CampaignMediaDefinition[],
   hasRecap: boolean,
 ): readonly PageWithoutFolio[] {
-  const current =
-    !hasRecap && state.actId === definition.actId && state.sceneId === scene.presentation.sceneId;
-  const entryMedia = media.filter((item) => {
-    const placement = item.placement;
-    return placement.kind === 'scene_entry' && placement.sceneId === scene.presentation.sceneId;
-  });
-  const anchoredMedia = media
-    .map((item) => ({ item, eventId: mediaAnchorEventId(state, item) }))
-    .filter(
-      (
-        entry,
-      ): entry is {
-        item: CampaignMediaDefinition;
-        eventId: NonNullable<ReturnType<typeof mediaAnchorEventId>>;
-      } => entry.eventId !== null && scene.eventIds.includes(entry.eventId),
-    )
-    .sort(
-      (left, right) => scene.eventIds.indexOf(left.eventId) - scene.eventIds.indexOf(right.eventId),
-    );
-  const pages: PageWithoutFolio[] = entryMedia.map((item) => mediaPage(definition, item));
+  const current = !hasRecap && state.actId === definition.actId;
+  const breaks = media
+    .map((item) => mediaBreak(state, scene, item))
+    .filter((item): item is MediaBreak => item !== null)
+    .sort((left, right) => left.position - right.position || left.priority - right.priority);
+  const pages: PageWithoutFolio[] = [];
   let eventCursor = 0;
   let suffix = '';
-  for (const [index, anchor] of anchoredMedia.entries()) {
-    const anchorIndex = scene.eventIds.indexOf(anchor.eventId);
-    pages.push(
-      scenePage(
-        definition,
-        scene,
-        scene.eventIds.slice(eventCursor, anchorIndex + 1),
-        suffix,
-        false,
-      ),
-      mediaPage(definition, anchor.item),
-    );
-    eventCursor = anchorIndex + 1;
-    suffix = `.after.${anchor.item.pageId}`;
-    if (index === anchoredMedia.length - 1 && (current || eventCursor < scene.eventIds.length)) {
-      pages.push(scenePage(definition, scene, scene.eventIds.slice(eventCursor), suffix, current));
+  for (const item of breaks) {
+    if (item.position > eventCursor) {
+      pages.push(
+        scenePage(definition, scene, scene.events.slice(eventCursor, item.position), suffix, false),
+      );
     }
+    pages.push(mediaPage(definition, item.item));
+    eventCursor = item.position;
+    suffix = `.after.${item.item.pageId}`;
   }
-  if (anchoredMedia.length === 0) {
-    pages.push(scenePage(definition, scene, scene.eventIds, '', current));
+  if (current || eventCursor < scene.events.length || pages.length === 0) {
+    pages.push(scenePage(definition, scene, scene.events.slice(eventCursor), suffix, current));
   }
   return pages;
 }
