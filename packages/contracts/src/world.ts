@@ -2,7 +2,7 @@ import type { ActId, ChapterId, CharacterId, DomainEventId, DutyId, RoleId, Scen
 import type { JsonValue } from './json';
 import type { WorldCampaignState } from './world-campaign';
 
-export const WORLD_STATE_SCHEMA_VERSION = 7 as const;
+export const WORLD_STATE_SCHEMA_VERSION = 8 as const;
 export const WORLD_EVENT_BEAT_PHASES = ['current_scene', 'action_result'] as const;
 export const WORLD_EVENT_BEAT_KINDS = [
   'player_input',

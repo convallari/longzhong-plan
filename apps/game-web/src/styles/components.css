@@ -82,6 +82,51 @@ h2 {
   box-shadow: 0 3px 0 rgb(172 116 65 / 10%);
 }
 
+.scene-toolbar-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: clamp(3px, 0.35vw, 6px);
+}
+
+.scene-toolbar-metric {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  min-width: clamp(48px, 4.2vw, 62px);
+  padding: 5px 7px;
+  gap: 4px;
+  border: 1px solid rgb(157 116 72 / 28%);
+  border-radius: 9px 5px 8px 6px;
+  color: #6d543e;
+  cursor: pointer;
+  background: rgb(255 249 229 / 72%);
+  font-family: var(--font-text);
+}
+
+.scene-toolbar-metric span {
+  font-size: clamp(10px, 0.72vw, 12px);
+}
+
+.scene-toolbar-metric strong {
+  color: var(--action);
+  font-size: clamp(13px, 0.95vw, 16px);
+}
+
+.scene-toolbar-metric em {
+  position: absolute;
+  right: 4px;
+  bottom: -1.25em;
+  color: #a64739;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.scene-toolbar-metric--changed {
+  border-color: #d98762;
+  background: #fff1d5;
+}
+
 .primary-button,
 .secondary-button,
 .danger-button {
@@ -1981,6 +2026,10 @@ button:disabled {
 }
 
 @media (max-width: 900px), (orientation: portrait) {
+  .scene-toolbar-metrics {
+    grid-template-columns: repeat(2, auto);
+  }
+
   h1 {
     font-size: clamp(34px, 9vw, 54px);
   }

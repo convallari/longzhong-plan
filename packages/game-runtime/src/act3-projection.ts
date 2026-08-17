@@ -2,7 +2,6 @@ import { SIX_ACT_CAMPAIGN_DEFINITIONS, campaignMediaForAct } from '@longzhong/ch
 import type { WorldEvent, WorldState } from '@longzhong/contracts';
 import {
   CAMPAIGN_AUTONOMOUS_DELAY_MS,
-  CAMPAIGN_PLAYER_RESPONSE_DELAY_MS,
   createAct3WorldInitialState,
   replayAct3PresentationTimeline,
 } from '@longzhong/game-domain';
@@ -226,7 +225,7 @@ function act3ActionView(
       state.paused || state.activeInteraction !== null
         ? null
         : awaitingPlayerResponse
-          ? CAMPAIGN_PLAYER_RESPONSE_DELAY_MS
+          ? null
           : CAMPAIGN_AUTONOMOUS_DELAY_MS,
     pendingEvidenceInteractionId: null,
   };

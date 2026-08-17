@@ -116,7 +116,7 @@ export interface CampaignWorldOriginalTextView {
 }
 
 export interface CampaignWorldMetricView {
-  readonly metricId: 'intelligence' | 'coordination' | 'readiness' | 'standing';
+  readonly metricId: 'insight' | 'execution' | 'coordination' | 'integrity';
   readonly label: string;
   readonly value: number;
 }

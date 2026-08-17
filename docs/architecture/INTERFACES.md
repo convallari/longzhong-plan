@@ -1,6 +1,6 @@
 ﻿# 公共接口契约 v0.5
 
-> 现行基线：六幕WorldState/Save v7、AiSceneArbitration v2、AiWorldEvolution v10、CampaignActionEvidence v1与NarrativeSummary v1。历史接口版本及其取代关系保留在ADR中，不在现行标题继续沿用旧版本号。
+> 现行基线：六幕WorldState/Save v8、AiSceneArbitration v2、AiWorldEvolution v10、CampaignActionEvidence v1与NarrativeSummary v1。历史接口版本及其取代关系保留在ADR中，不在现行标题继续沿用旧版本号。
 
 ## 原则
 
@@ -12,9 +12,9 @@
 - `chapterId`、`actId`、`sceneId`、`characterId`、`locationId`、`requestId`、`commandId`、`eventId`和`slotId`进入存档后不得复用为另一语义。
 - 删除内容时保留明确墓碑或拒绝策略，不让旧ID静默指向新经历。
 
-## WorldState v7
+## WorldState v8
 
-`WorldState v7`是可序列化的六幕世界真值，在既有连续性状态上包含：
+`WorldState v8`是可序列化的六幕世界真值，在既有连续性状态上包含：
 
 - 当前幕、场景、叙事进度和世界修订号；
 - 暂停状态与原因；
@@ -22,7 +22,7 @@
 - 每个人物自己的有来源知识、信念、意图、承诺、未决事项、情绪、内部信任、质性态度与长期记忆；
 - 历史吸引子进度、已确认事实、待处理机会和只追加事件日志；
 - 已处理玩家命令，以及可恢复的活动现场节拍、根触发事件、计划回应者与已完成人物。
-- 四项0—100整数指标`intelligence / coordination / readiness / standing`，以及逐项只追加变化证据；
+- 四项0—100整数指标`insight / execution / coordination / integrity`，以及逐项只追加变化证据；
 - 玩家角色知识集合，和每个事件的`character_experience / reader_interlude`可见范围；
 - 当前幕开始时刻、跨幕职责、每幕结构化结算与幕记状态、最终传记状态和整章完成状态。
 
@@ -30,7 +30,7 @@
 
 每次提交产生单调递增的世界修订。重复命令幂等；基于旧修订的迟到AI响应必须拒绝，不能覆盖新状态。
 
-指标常规变化只接受`±3 / ±5 / ±8`并截断到0—100；补救恢复`+3`或`+5`但不删除失败证据。情报、协同与战备随结果精确投影；声望每幕至多因一次公开评价结算。领域不计算总评分，声望与人物内部信任保持不同语义。
+指标常规变化只接受`±3 / ±5 / ±8`并截断到0—100；补救恢复`+3`或`+5`但不删除失败证据。观察、准备、沟通、克制证据分别只映射洞察、身手、协同、信义，补救沿用被修复证据的指标。领域不计算总评分、不平均四项，也不把公开评价或人物内部信任改写成信义。
 
 `reader_interlude`事件不得直接指向玩家角色、成为玩家知识来源或进入人物AI可观察事件。第四幕完整隆中对可以使用该范围给现实读者展示；刘备会后转述必须另立`character_experience`来源，才能进入亲卫知识。
 
@@ -145,13 +145,13 @@ DeepSeek兼容适配器只位于`apps/ai-gateway`组合边界，使用HTTPS、�
 - 成功文本与来源引用随v7存档冻结，重载不重新生成；
 - 幕记生成失败保存事实清单和`pending_prose`状态，不回滚本幕结算，也不阻断下一幕；最终传记须等六份幕记全部成文后生成。
 
-## Save v7
+## Save v8
 
-`WorldSavePort`保存`WorldSaveEnvelope v7`：槽位ID、内容版本、创建/更新时间与完整`WorldState v7`。读写都经过严格解析和JSON往返；不认识的版本、损坏数据、非法知识来源、断裂指标证据和槽位不匹配均拒绝。
+`WorldSavePort`保存`WorldSaveEnvelope v8`：槽位ID、内容版本、创建/更新时间与完整`WorldState v8`。读写都经过严格解析和JSON往返；不认识的版本、损坏数据、非法知识来源、断裂指标证据和槽位不匹配均拒绝。
 
-campaign子状态保存`completedOpportunityIds`。早期v7缺失时按空数组解析；载入非第三幕旧档时，运行时可依据当前稳定场景只归一化已越过的机会ID，不补造世界事件、不满足吸引子、不改指标。已接受玩家事件继续进入事件日志和在场人物记忆，人物因此形成的信念、意图、承诺、未决事项、态度与信任，以及确定性证据、指标和代价都随同一存档保存，并进入后续AI或规则上下文。
+campaign子状态保存`completedOpportunityIds`和带`ambient / player_owned`所有权的`pendingPlayerResponse`，不再保存现实等待时长、玩家“超时沉默”次数或超时扣分记录。载入非第三幕旧档时，运行时可依据当前稳定场景只归一化已越过的机会ID，不补造世界事件、不满足吸引子、不改指标。已接受玩家事件继续进入事件日志和在场人物记忆，人物因此形成的信念、意图、承诺、未决事项、态度与信任，以及确定性证据、指标和代价都随同一存档保存，并进入后续AI或规则上下文。
 
-旧v6第三幕试玩档以及更旧`Save / draft-005`均不迁移。浏览器只扫描旧命名空间以显示“不兼容的旧试玩档”和保留/删除入口，不解析旧状态、不恢复旧台词，也不伪造第一、二幕经历。v7使用新命名空间。
+v7六幕存档可以迁移：`observation / preparation / communication / restraint`证据分别重算为洞察、身手、协同、信义；旧`standing`公开评价和现实超时不变成信义；缺少可追溯类别或无法证明补救来源时明确拒绝迁移。浏览器从v8命名空间读取优先，缺失时只读迁移v7；首次写入另存v8且保留v7原件。旧v6第三幕试玩档以及更旧`Save / draft-005`仍只显示为不兼容记录。
 
 关闭页面、返回目录和暂停会冻结已载入世界；重新打开时从最后一次有效修订恢复，不按现实离线时长补算。关闭会话不得把已经持久化的`ai_failure`等暂停原因覆盖为普通玩家暂停，否则重载后会丢失原失败原因和对应重试入口。若存档仍有活动节拍，界面提供“继续未完成节拍”，只有玩家点击后才从已保存阶段续接。若活动节拍此前得到空仲裁且场景行动随后失败，明确重试会保留根玩家事件与节拍 ID 并重新仲裁；已持久化的玩家事件不得重复。
 
@@ -162,14 +162,13 @@ campaign子状态保存`completedOpportunityIds`。早期v7缺失时按空数组
 - 新建、载入、删除和提交都经过同一队列；
 - 玩家事件先写盘并开启活动节拍，再请求独立现场仲裁；
 - 仲裁结果写盘后，按顺序生成0—2次人物回合，并把`sceneContinuation`原样传入每次世界生成；`hold`不主动推进现场，`may`允许自然承接，`continue`要求在必要回应后继续。`responseNeed=none + sceneContinuation=continue`时只追加一次`scene_lead`回合，不再机械生成第二份正文高度重叠的现场行动请求；
-- 人物响应另以`playerResponseExpectation: none / requested / duty_required`声明是否明确等待玩家；非`none`必须有直接面向`player`的台词，且不得与NPC跟进或必需动作并存。`duty_required`还必须绑定当前现场机会和活动职责；
+- 人物响应另以`playerResponseExpectation: none / requested / duty_required`声明是否明确等待玩家；非`none`必须有直接面向`player`的台词，且不得与NPC跟进或必需动作并存。等待状态同时保存当前机会的`ambient / player_owned`所有权；`duty_required`还必须绑定当前现场机会和活动职责；
 - 玩家自由输入涉及职责判断或行动时，在相关人物/现场事件接受后请求独立质性证据评估；只有本地验证和固定映射完成后，证据、指标与职责进展才写盘；
 - AI提案通过领域校验并写盘后才发布新视图；
 - 写盘失败不发布未持久化状态；
 - 暂停会作废在途请求，迟到响应无法提交；
-- 无在途请求且未暂停时，`CampaignWorldRuntimeView.action.automaticAdvanceDelayMs`提供下一次调度：普通现场为45,000毫秒，明确等待玩家为90,000毫秒，本幕可结算时为0；玩家输入在计时触发前清除计时并优先进入玩家节拍；
-- 90秒等答超时由领域层追加`world-action.player.response-timeout`规范事件并选择另一名在场人物接管。普通`requested`不改指标；`duty_required`按当前机会至多一次形成协同`-3`的本地证据。超时后的下一人物响应不得再次建立玩家等待；
-- 非第三幕自主回合的允许动作收窄为一个绑定当前现场机会的`completion=required`动作；接受响应必须形成`action_result`并回填动作标签，只有该机会映射当前吸引子时还必须回填`progressionAttractorId`。接受后机会ID写入campaign状态并切换下一机会，否则按非法响应修复或冻结；
+- 无在途请求且未暂停时，`CampaignWorldRuntimeView.action.automaticAdvanceDelayMs`提供下一次调度：普通非玩家所有现场为45,000毫秒，玩家所有现场或明确等待玩家时为`null`，本幕可结算时为0。现实经过时间不会生成角色沉默、指标变化或AI接管；只有玩家真实提交的沉默、拒绝、延后或交接表达才进入现场仲裁；
+- 非第三幕普通自主回合的允许动作仍收窄为一个绑定当前现场机会的`completion=required`动作。玩家所有机会的自主回合只允许建立冲突、观察、回应或等待，不提供收束动作；真实玩家互动后的主回应才可选择同一`completion=required`动作。接受响应必须形成`action_result`并回填动作标签，只有该机会映射当前吸引子时还必须回填`progressionAttractorId`。接受后机会ID写入campaign状态并切换下一机会，否则按非法响应修复或冻结；
 - UI只得到地点、连续事件、人物公开身份、质性态度、可见关系依据、职责、已发生历史节点、已解锁原著条目与暂停/完成状态，不得到内部信任、他人秘密或未来吸引子。
 - 每幕适配器声明地点、人物入场、吸引子、合法行动语义、进展、验证规则、结算、投影和转幕；不得声明剧情选项、路线或现场证据类别表，通用运行时不得使用幕号分支链。
 

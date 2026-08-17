@@ -6,6 +6,7 @@ import {
   type CampaignActDefinition,
 } from '@longzhong/chapter-content';
 import {
+  WORLD_STATE_SCHEMA_VERSION,
   parseWorldState,
   type WorldCharacterMemoryDepth,
   type WorldCharacterState,
@@ -110,6 +111,12 @@ function initialFacts() {
     'fact.act1.held-order': false,
     'fact.act1.self-protection': false,
     'fact.act1.avoided-over-pursuit': false,
+    'fact.act1.light-troops-shifted': true,
+    'fact.act1.small-flags-shifted': true,
+    'fact.act1.central-banner-still': true,
+    'fact.act1.heavy-cart-tracks-still': true,
+    'fact.act1.main-gates-still': true,
+    'fact.act1.main-force-not-shifted': true,
   };
 }
 
@@ -118,7 +125,7 @@ export function createCampaignWorldInitialState(
 ): WorldState {
   const first = SIX_ACT_CAMPAIGN_DEFINITIONS[0];
   return parseWorldState({
-    schemaVersion: 7,
+    schemaVersion: WORLD_STATE_SCHEMA_VERSION,
     contentVersion,
     chapterId: 'longzhong',
     actId: first.actId,
@@ -150,14 +157,12 @@ export function createCampaignWorldInitialState(
     activeInteraction: null,
     interactionObligations: [],
     campaign: {
-      metrics: { intelligence: 50, coordination: 50, readiness: 50, standing: 50 },
+      metrics: { insight: 50, execution: 50, coordination: 50, integrity: 50 },
       metricEvidence: [],
       playerKnowledge: [],
       actionEvidence: [],
       actionResolutions: [],
       pendingPlayerResponse: null,
-      playerSilenceCount: 0,
-      timedOutDutyOpportunityIds: [],
       completedOpportunityIds: [],
       actStartedAtMs: 0,
       crossActDutyIds: [],

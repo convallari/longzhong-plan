@@ -8,7 +8,6 @@ import {
 import type { WorldEvent, WorldState } from '@longzhong/contracts';
 import {
   CAMPAIGN_AUTONOMOUS_DELAY_MS,
-  CAMPAIGN_PLAYER_RESPONSE_DELAY_MS,
   SIX_ACT_WORLD_ADAPTERS,
   campaignActOpportunitiesComplete,
 } from '@longzhong/game-domain';
@@ -17,10 +16,10 @@ import type { CampaignWorldRuntimeView, CampaignWorldScenePresentation } from '.
 import { buildCampaignBookPages } from './campaign-book-projection';
 
 const METRIC_LABELS = {
-  intelligence: '情报',
+  insight: '洞察',
+  execution: '身手',
   coordination: '协同',
-  readiness: '战备',
-  standing: '声望',
+  integrity: '信义',
 } as const;
 
 const ATTITUDE_LABELS: Readonly<Record<string, string>> = {
@@ -310,6 +309,7 @@ function actionView(
 ) {
   const pendingEvidenceInteractionId = unresolvedEvidenceInteraction(state);
   const awaitingPlayerResponse = state.campaign.pendingPlayerResponse !== null;
+  const playerOwned = opportunity?.participation === 'player_owned';
   const latest = state.campaign.actionResolutions.at(-1);
   const definition = SIX_ACT_WORLD_ADAPTERS.get(state.actId).definition;
   const exit = definition.exitAttractorId;
@@ -344,8 +344,8 @@ function actionView(
         ? null
         : canSettle
           ? 0
-          : awaitingPlayerResponse
-            ? CAMPAIGN_PLAYER_RESPONSE_DELAY_MS
+          : awaitingPlayerResponse || playerOwned
+            ? null
             : CAMPAIGN_AUTONOMOUS_DELAY_MS,
     pendingEvidenceInteractionId,
   };

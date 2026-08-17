@@ -28,8 +28,9 @@ import {
 function opportunityResponse(
   request: AiWorldEvolutionRequest,
   progressionAttractorId: string | null,
+  actionTag = 'world-action.campaign.advance-current-opportunity',
 ): AiWorldEvolutionResponse {
-  const action = request.allowedActions[0]!;
+  const action = request.allowedActions.find((candidate) => candidate.actionTag === actionTag)!;
   const speakerIds = request.requiredSceneSpeakerIds ?? [];
   return {
     contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
@@ -79,7 +80,7 @@ function opportunityResponse(
     relationshipAttitudeUpdate: null,
     emotionalState: request.actor.emotionalState,
     destinationLocationId: null,
-    completedActionTag: action.actionTag,
+    completedActionTag: action.completion === 'required' ? action.actionTag : null,
     progressionAttractorId,
     nextDecisionInMs: 45_000,
   };
@@ -88,21 +89,52 @@ function opportunityResponse(
 function completeCurrentOpportunity(state: WorldState, index: number) {
   const adapter = SIX_ACT_WORLD_ADAPTERS.get(state.actId);
   const opportunity = adapter.currentOpportunity(state)!;
-  const actorId = nextCampaignOpenSceneActor(state)!;
+  let working = state;
+  let playerInput: string | undefined;
+  if (opportunity.participation === 'player_owned') {
+    playerInput = '我依据眼前事实提出判断，并按职责采取行动。';
+    const recorded = recordPlayerWorldInput(
+      state,
+      `command.opportunity.player-owned.${index}`,
+      playerInput,
+    );
+    const arbitration = buildCampaignSceneArbitrationRequest(
+      recorded,
+      `request.opportunity.player-owned.${index}.arbitration`,
+    );
+    working = commitCampaignSceneArbitration(recorded, arbitration, {
+      contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
+      requestId: arbitration.requestId,
+      basedOnRevision: arbitration.worldRevision,
+      speechAct: 'statement',
+      responseNeed: 'optional',
+      sceneContinuation: 'may',
+      continuationEventId: null,
+      silenceReason: null,
+      turns: [{ actorId: opportunity.ownerCharacterId, role: 'primary', reason: 'authority_duty' }],
+    });
+  }
+  const actorId =
+    opportunity.participation === 'player_owned'
+      ? opportunity.ownerCharacterId
+      : nextCampaignOpenSceneActor(working)!;
   const request = buildCampaignWorldEvolutionRequest(
-    state,
+    working,
     `request.opportunity.${index}`,
     actorId,
+    playerInput,
   );
-  expect(request.allowedActions).toEqual([
-    expect.objectContaining({
-      actionTag: 'world-action.campaign.advance-current-opportunity',
-      completion: 'required',
-    }),
-  ]);
+  expect(request.allowedActions).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        actionTag: 'world-action.campaign.advance-current-opportunity',
+        completion: 'required',
+      }),
+    ]),
+  );
   expect(request.mayAdvanceAttractor).toBe(opportunity.completionAttractorId !== undefined);
   const committed = applyCampaignWorldProposal(
-    state,
+    working,
     request,
     opportunityResponse(request, opportunity.completionAttractorId ?? null),
   );
@@ -267,7 +299,7 @@ describe('six-act historical attractors', () => {
     expect(request.actor.relevantMemories).toEqual([]);
     expect(request.visibleEvents.filter((event) => event.actorId === 'player')).toHaveLength(1);
 
-    const response = opportunityResponse(request, null);
+    const response = opportunityResponse(request, null, request.allowedActions[0]!.actionTag);
     expect(() =>
       applyCampaignWorldProposal(planned, request, {
         ...response,
@@ -275,7 +307,7 @@ describe('six-act historical attractors', () => {
       }),
     ).toThrow(/progression does not match/i);
     const next = applyCampaignWorldProposal(planned, request, response);
-    expect(next.campaign.completedOpportunityIds).toContain('opportunity.act1.verify-approach');
+    expect(next.campaign.completedOpportunityIds).not.toContain('opportunity.act1.verify-approach');
     expect(next.activeInteraction).toBeNull();
   });
 });

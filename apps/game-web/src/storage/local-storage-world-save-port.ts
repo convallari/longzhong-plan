@@ -20,6 +20,7 @@ function storageFailure(error: unknown): BrowserSaveError {
 
 export class LocalStorageWorldSavePort implements WorldSavePort {
   readonly keyPrefix: string;
+  readonly migratableKeyPrefix: string;
   readonly legacyKeyPrefixes: readonly string[];
 
   constructor(
@@ -27,7 +28,8 @@ export class LocalStorageWorldSavePort implements WorldSavePort {
     saveNamespace: string,
     private readonly assertWritable: () => void,
   ) {
-    this.keyPrefix = `${saveNamespace}:world-save-v7:`;
+    this.keyPrefix = `${saveNamespace}:world-save-v8:`;
+    this.migratableKeyPrefix = `${saveNamespace}:world-save-v7:`;
     this.legacyKeyPrefixes = [
       `${saveNamespace}:world-save-v6:`,
       `${saveNamespace}:world-save-v5:`,
@@ -40,14 +42,21 @@ export class LocalStorageWorldSavePort implements WorldSavePort {
     return `${this.keyPrefix}${slotId}`;
   }
 
+  private migratableKey(slotId: SaveSlotId): string {
+    return `${this.migratableKeyPrefix}${slotId}`;
+  }
+
   async listSlots(): Promise<readonly SaveSlotId[]> {
     try {
       const slots: SaveSlotId[] = [];
       for (let index = 0; index < this.storage.length; index += 1) {
         const key = this.storage.key(index);
-        if (key === null || !key.startsWith(this.keyPrefix)) continue;
+        const prefix = [this.keyPrefix, this.migratableKeyPrefix].find((candidate) =>
+          key?.startsWith(candidate),
+        );
+        if (key === null || prefix === undefined) continue;
         try {
-          slots.push(stableId.saveSlot(key.slice(this.keyPrefix.length)));
+          slots.push(stableId.saveSlot(key.slice(prefix.length)));
         } catch {
           // Foreign malformed keys never become save slots.
         }
@@ -61,7 +70,8 @@ export class LocalStorageWorldSavePort implements WorldSavePort {
   async read(slotId: SaveSlotId): Promise<WorldSaveEnvelope | null> {
     let serialized: string | null;
     try {
-      serialized = this.storage.getItem(this.key(slotId));
+      serialized =
+        this.storage.getItem(this.key(slotId)) ?? this.storage.getItem(this.migratableKey(slotId));
     } catch (error) {
       throw storageFailure(error);
     }
@@ -104,6 +114,7 @@ export class LocalStorageWorldSavePort implements WorldSavePort {
     this.assertWritable();
     try {
       this.storage.removeItem(this.key(slotId));
+      this.storage.removeItem(this.migratableKey(slotId));
     } catch (error) {
       throw storageFailure(error);
     }

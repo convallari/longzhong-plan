@@ -34,10 +34,10 @@ const LEVEL_DELTAS: Readonly<Record<CampaignEvidenceLevel, CampaignMetricDelta>>
 const CATEGORY_METRICS: Readonly<
   Record<Exclude<CampaignEvidenceCategory, 'remediation'>, CampaignMetricId>
 > = {
-  observation: 'intelligence',
+  observation: 'insight',
   communication: 'coordination',
-  preparation: 'readiness',
-  restraint: 'coordination',
+  preparation: 'execution',
+  restraint: 'integrity',
 };
 
 function currentOpportunity(state: WorldState): CampaignSceneOpportunityDefinition {
@@ -265,7 +265,7 @@ function repairedMetric(
   state: WorldState,
   request: CampaignEvidenceAssessmentRequest,
 ): CampaignMetricId {
-  if (request.repairOfRequestId === null) return 'readiness';
+  if (request.repairOfRequestId === null) return 'execution';
   const resolution = state.campaign.actionResolutions.find(
     (item) => item.requestId === request.repairOfRequestId,
   );

@@ -57,13 +57,6 @@ export function applyCampaignMetricChanges(
   if (new Set(inputIds).size !== inputIds.length) {
     throw new TypeError('Campaign metric evidence ids must be unique');
   }
-  const priorStandingSettlement = state.campaign.metricEvidence.some(
-    (entry) => entry.actId === state.actId && entry.metricId === 'standing',
-  );
-  const standingChanges = changes.filter((change) => change.metricId === 'standing');
-  if (standingChanges.length > 1 || (priorStandingSettlement && standingChanges.length > 0)) {
-    throw new TypeError('Campaign standing may settle only once per act');
-  }
   const metrics = { ...state.campaign.metrics };
   const additions = changes.map((change) => {
     metrics[change.metricId] = Math.max(0, Math.min(100, metrics[change.metricId] + change.delta));

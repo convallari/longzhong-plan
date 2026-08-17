@@ -31,10 +31,10 @@ export function projectAct3Relationships(state: WorldState, actorName: (id: stri
 
 export function projectAct3Metrics(state: WorldState) {
   const labels = {
-    intelligence: '情报',
+    insight: '洞察',
+    execution: '身手',
     coordination: '协同',
-    readiness: '战备',
-    standing: '声望',
+    integrity: '信义',
   } as const;
   return {
     metrics: Object.entries(state.campaign.metrics).map(([metricId, value]) => ({

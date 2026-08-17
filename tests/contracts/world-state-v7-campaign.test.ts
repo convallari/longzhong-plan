@@ -7,25 +7,23 @@ import {
 } from '../../packages/contracts/src/index';
 import { createAct3WorldInitialState } from '../../packages/game-domain/src/index';
 
-// This contract suite holds the complete v7 save and reader-visibility invariant together.
+// This contract suite holds the complete v8 save and reader-visibility invariant together.
 // eslint-disable-next-line max-lines-per-function
-describe('WorldState v7 campaign continuity', () => {
+describe('WorldState v8 campaign continuity', () => {
   it('round-trips exact public metrics, player knowledge, summaries and biography state', () => {
     const state = createAct3WorldInitialState('campaign-six-act-001');
 
     const parsed = parseWorldState(JSON.parse(JSON.stringify(state)));
 
     expect(parsed.campaign.metrics).toEqual({
-      intelligence: 50,
+      insight: 50,
+      execution: 50,
       coordination: 50,
-      readiness: 50,
-      standing: 50,
+      integrity: 50,
     });
     expect(parsed.campaign.metricEvidence).toEqual([]);
     expect(parsed.campaign.playerKnowledge).toEqual([]);
     expect(parsed.campaign.pendingPlayerResponse).toBeNull();
-    expect(parsed.campaign.playerSilenceCount).toBe(0);
-    expect(parsed.campaign.timedOutDutyOpportunityIds).toEqual([]);
     expect(parsed.campaign.completedOpportunityIds).toEqual([]);
     expect(parsed.campaign.actSummaries).toEqual([]);
     expect(parsed.campaign.biography).toEqual({
@@ -35,23 +33,17 @@ describe('WorldState v7 campaign continuity', () => {
     });
   });
 
-  it('loads earlier v7 campaign saves without autonomous-wait fields', () => {
+  it('rejects removed wall-clock silence fields in strict v8 state', () => {
     const state = createAct3WorldInitialState('campaign-six-act-001');
-    const earlierCampaign = { ...state.campaign } as Record<string, unknown>;
-    delete earlierCampaign.pendingPlayerResponse;
-    delete earlierCampaign.playerSilenceCount;
-    delete earlierCampaign.timedOutDutyOpportunityIds;
-    delete earlierCampaign.completedOpportunityIds;
-
-    const parsed = parseWorldState({ ...state, campaign: earlierCampaign });
-
-    expect(parsed.campaign.pendingPlayerResponse).toBeNull();
-    expect(parsed.campaign.playerSilenceCount).toBe(0);
-    expect(parsed.campaign.timedOutDutyOpportunityIds).toEqual([]);
-    expect(parsed.campaign.completedOpportunityIds).toEqual([]);
+    expect(() =>
+      parseWorldState({
+        ...state,
+        campaign: { ...state.campaign, playerSilenceCount: 1 },
+      }),
+    ).toThrow(/unknown fields/i);
   });
 
-  it('round-trips an optional short delivery note without changing save v7', () => {
+  it('round-trips an optional short delivery note without changing save v8', () => {
     const state = createAct3WorldInitialState('campaign-six-act-001');
     const event = {
       eventId: 'event.dialogue.with-delivery',
@@ -81,7 +73,7 @@ describe('WorldState v7 campaign continuity', () => {
 
     const parsed = parseWorldState({ ...state, revision: 1, eventLog: [event] });
 
-    expect(parsed.schemaVersion).toBe(7);
+    expect(parsed.schemaVersion).toBe(8);
     expect(parsed.eventLog[0]?.beats[0]).toMatchObject({
       kind: 'dialogue',
       delivery: '沉声',
@@ -191,7 +183,7 @@ describe('WorldState v7 campaign continuity', () => {
       state: { ...state, schemaVersion: 6 },
     };
 
-    expect(WORLD_SAVE_CONTRACT_VERSION).toBe(7);
+    expect(WORLD_SAVE_CONTRACT_VERSION).toBe(8);
     expect(() => parseOrMigrateWorldSaveEnvelope(legacyEnvelope)).toThrow(/unsupported/i);
   });
 });

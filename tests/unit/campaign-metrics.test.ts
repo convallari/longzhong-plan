@@ -32,56 +32,52 @@ describe('campaign metric evidence', () => {
     const initial = withSourceEvent();
     const once = applyCampaignMetricChanges(initial, 'event.metric.1', [
       {
-        evidenceId: 'metric-evidence.test.intelligence',
-        metricId: 'intelligence',
+        evidenceId: 'metric-evidence.test.insight',
+        metricId: 'insight',
         delta: 5,
         reason: '核验来源后准确复命',
       },
     ]);
     const twice = applyCampaignMetricChanges(once, 'event.metric.1', [
       {
-        evidenceId: 'metric-evidence.test.intelligence',
-        metricId: 'intelligence',
+        evidenceId: 'metric-evidence.test.insight',
+        metricId: 'insight',
         delta: 5,
         reason: '核验来源后准确复命',
       },
     ]);
 
-    expect(once.campaign.metrics.intelligence).toBe(55);
+    expect(once.campaign.metrics.insight).toBe(55);
     expect(once.campaign.metricEvidence[0]).toMatchObject({ delta: 5, resultingValue: 55 });
     expect(twice).toEqual(once);
   });
 
-  it('rejects non-standard deltas and more than one public standing settlement per act', () => {
+  it('rejects non-standard deltas and changes only the evidenced metric', () => {
     const initial = withSourceEvent();
     expect(() =>
       applyCampaignMetricChanges(initial, 'event.metric.1', [
         {
           evidenceId: 'metric-evidence.test.invalid',
-          metricId: 'readiness',
+          metricId: 'execution',
           delta: 4 as 3,
           reason: '非法变化',
         },
       ]),
     ).toThrow(/±3|delta/i);
-    const settled = applyCampaignMetricChanges(initial, 'event.metric.1', [
+    const changed = applyCampaignMetricChanges(initial, 'event.metric.1', [
       {
-        evidenceId: 'metric-evidence.test.standing',
-        metricId: 'standing',
+        evidenceId: 'metric-evidence.test.integrity',
+        metricId: 'integrity',
         delta: 3,
-        reason: '刘备当众认可如实报告',
+        reason: '如实说明行动边界与代价',
       },
     ]);
-    expect(() =>
-      applyCampaignMetricChanges(settled, 'event.metric.1', [
-        {
-          evidenceId: 'metric-evidence.test.standing-again',
-          metricId: 'standing',
-          delta: 3,
-          reason: '重复公开评价',
-        },
-      ]),
-    ).toThrow(/standing.*once/i);
+    expect(changed.campaign.metrics).toEqual({
+      insight: 50,
+      execution: 50,
+      coordination: 50,
+      integrity: 53,
+    });
   });
 
   it('allows remediation without deleting the original failure evidence', () => {

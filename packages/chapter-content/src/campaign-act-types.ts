@@ -8,8 +8,8 @@ export interface CampaignReaderInterludeDefinition {
 
 /**
  * A narrative context in which the player may act freely. It is not a checklist item and
- * contains no authored answer list. Continuing the scene can move past it without inventing
- * a player action; accepted evidence is recorded separately from scene progression.
+ * contains no authored answer list. Player-owned opportunities cannot be consumed by autonomous
+ * continuation; accepted evidence is recorded separately from scene progression.
  */
 export interface CampaignSceneOpportunityDefinition {
   readonly opportunityId: string;
@@ -21,6 +21,9 @@ export interface CampaignSceneOpportunityDefinition {
   readonly dutyBoundary: string;
   readonly ownerCharacterId: string;
   readonly isRemediation: boolean;
+  readonly participation?: 'ambient' | 'player_owned';
+  readonly arc?: 'judgment' | 'action' | 'echo';
+  readonly scenePremise?: readonly string[];
   readonly completionAttractorId?: string;
   readonly readerInterlude?: CampaignReaderInterludeDefinition;
   readonly scenePrerequisiteFactIds?: readonly string[];

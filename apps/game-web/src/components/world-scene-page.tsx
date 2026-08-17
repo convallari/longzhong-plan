@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import type {
   Act3WorldEventView,
   Act3WorldRuntimeView,
@@ -215,22 +215,64 @@ function SceneToolbar({
   title,
   onPause,
   onResume,
+  onOpenGoals,
 }: {
   readonly view: Act3WorldRuntimeView;
   readonly presentation: Act3WorldScenePresentation;
   readonly title: RefObject<HTMLHeadingElement | null>;
   readonly onPause: () => void;
   readonly onResume: () => void;
+  readonly onOpenGoals: () => void;
 }) {
+  const latestEvidence = view.recentMetricEvidence.at(-1) ?? null;
+  const latestEvidenceId = latestEvidence?.evidenceId ?? null;
+  const previousEvidenceId = useRef(latestEvidenceId);
+  const [visibleDeltaId, setVisibleDeltaId] = useState<string | null>(null);
+  useEffect(() => {
+    if (latestEvidenceId === null || previousEvidenceId.current === latestEvidenceId) {
+      return;
+    }
+    previousEvidenceId.current = latestEvidenceId;
+    setVisibleDeltaId(latestEvidenceId);
+    const timeoutId = window.setTimeout(() => setVisibleDeltaId(null), 2_400);
+    return () => window.clearTimeout(timeoutId);
+  }, [latestEvidenceId]);
   return (
     <header className="book-toolbar">
-      <button
-        className="toolbar-button toolbar-button--return"
-        type="button"
-        onClick={view.paused ? onResume : onPause}
-      >
-        {view.paused ? '继续游戏' : '暂停游戏'}
-      </button>
+      <div className="scene-toolbar-actions">
+        <div className="scene-toolbar-metrics" aria-label="四项亲历指标">
+          {view.metrics.map((metric) => {
+            const changed =
+              latestEvidence?.metricId === metric.metricId &&
+              latestEvidence.evidenceId === visibleDeltaId;
+            return (
+              <button
+                className={`scene-toolbar-metric ${changed ? 'scene-toolbar-metric--changed' : ''}`}
+                type="button"
+                key={metric.metricId}
+                aria-label={`查看${metric.label} ${metric.value}的变化依据`}
+                onClick={onOpenGoals}
+              >
+                <span>{metric.label}</span>
+                <strong>{metric.value}</strong>
+                {changed && (
+                  <em aria-live="polite">
+                    {latestEvidence.delta > 0 ? '+' : ''}
+                    {latestEvidence.delta}
+                  </em>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <button
+          className="toolbar-button toolbar-button--return"
+          type="button"
+          onClick={view.paused ? onResume : onPause}
+        >
+          {view.paused ? '继续游戏' : '暂停游戏'}
+        </button>
+      </div>
       <div className="scene-heading">
         <span className="scene-chapter-label">{presentation.chapterLabel}</span>
         <h1 ref={title} className="scene-title" id="worldSceneTitle" tabIndex={-1}>
@@ -263,6 +305,7 @@ interface WorldScenePageProps {
   readonly onPause: () => void;
   readonly onResume: () => void;
   readonly onRetry: () => void;
+  readonly onOpenGoals: () => void;
   readonly canPrevious: boolean;
   readonly canNext: boolean;
   readonly onPrevious: () => void;
@@ -297,6 +340,7 @@ function WorldSceneBook(props: WorldScenePageProps) {
         title={title}
         onPause={props.onPause}
         onResume={props.onResume}
+        onOpenGoals={props.onOpenGoals}
       />
       <div className="scene-workbench">
         <section className="left-page left-page--workbench">

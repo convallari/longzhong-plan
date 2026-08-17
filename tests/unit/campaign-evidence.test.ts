@@ -135,7 +135,7 @@ describe('campaign evidence request', () => {
     expect(request).toMatchObject({
       actId: 'act1.xinye-trial',
       sceneId: 'scene.act1.verify-formation',
-      objective: '在阵门、旗号与退路之间确定核验次序。',
+      objective: '判断轻兵与小旗为何换位，并追问或核验这项推断。',
     });
 
     const incomplete = parseWorldState({
@@ -203,9 +203,9 @@ describe('campaign evidence commit', () => {
       }),
     );
 
-    expect(committed.campaign.metrics.intelligence).toBe(55);
+    expect(committed.campaign.metrics.insight).toBe(55);
     expect(committed.campaign.metricEvidence[0]).toMatchObject({
-      metricId: 'intelligence',
+      metricId: 'insight',
       delta: 5,
     });
     expect(committed.campaign.actionEvidence[0]).toMatchObject({

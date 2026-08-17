@@ -22,12 +22,7 @@ import {
   type CampaignActionResolution,
 } from './campaign-action-state';
 
-export const CAMPAIGN_METRIC_IDS = [
-  'intelligence',
-  'coordination',
-  'readiness',
-  'standing',
-] as const;
+export const CAMPAIGN_METRIC_IDS = ['insight', 'execution', 'coordination', 'integrity'] as const;
 export const CAMPAIGN_METRIC_DELTAS = [-8, -5, -3, 3, 5, 8] as const;
 export const NARRATIVE_GENERATION_STATUSES = ['pending', 'ready', 'failed'] as const;
 export const CAMPAIGN_COMPLETION_STATUSES = ['playing', 'biography_pending', 'completed'] as const;
@@ -71,6 +66,7 @@ export interface CampaignPendingPlayerResponse {
   readonly expectation: 'requested' | 'duty_required';
   readonly opportunityId: string;
   readonly dutyId: DutyId | null;
+  readonly ownership: 'ambient' | 'player_owned';
 }
 
 export interface WorldCampaignState {
@@ -80,8 +76,6 @@ export interface WorldCampaignState {
   readonly actionEvidence: readonly CampaignActionEvidence[];
   readonly actionResolutions: readonly CampaignActionResolution[];
   readonly pendingPlayerResponse: CampaignPendingPlayerResponse | null;
-  readonly playerSilenceCount: number;
-  readonly timedOutDutyOpportunityIds: readonly string[];
   readonly completedOpportunityIds: readonly string[];
   readonly actStartedAtMs: number;
   readonly crossActDutyIds: readonly DutyId[];
@@ -92,14 +86,12 @@ export interface WorldCampaignState {
 
 export function initialWorldCampaignState(actStartedAtMs = 0): WorldCampaignState {
   return {
-    metrics: { intelligence: 50, coordination: 50, readiness: 50, standing: 50 },
+    metrics: { insight: 50, execution: 50, coordination: 50, integrity: 50 },
     metricEvidence: [],
     playerKnowledge: [],
     actionEvidence: [],
     actionResolutions: [],
     pendingPlayerResponse: null,
-    playerSilenceCount: 0,
-    timedOutDutyOpportunityIds: [],
     completedOpportunityIds: [],
     actStartedAtMs,
     crossActDutyIds: [],
@@ -272,23 +264,17 @@ function validateMetricEvidenceChain(
   entries: readonly CampaignMetricEvidence[],
 ): void {
   const running: Record<CampaignMetricId, number> = {
-    intelligence: 50,
+    insight: 50,
+    execution: 50,
     coordination: 50,
-    readiness: 50,
-    standing: 50,
+    integrity: 50,
   };
-  const standingActs = new Set<string>();
   for (const entry of entries) {
     const expected = Math.max(0, Math.min(100, running[entry.metricId] + entry.delta));
     if (entry.resultingValue !== expected) {
       throw new TypeError('WorldState campaign metric evidence has an invalid resulting value');
     }
     running[entry.metricId] = expected;
-    if (entry.metricId !== 'standing') continue;
-    if (standingActs.has(entry.actId)) {
-      throw new TypeError('WorldState campaign standing can be settled only once per act');
-    }
-    standingActs.add(entry.actId);
   }
   if (CAMPAIGN_METRIC_IDS.some((metricId) => metrics[metricId] !== running[metricId])) {
     throw new TypeError('WorldState campaign metrics do not match their evidence chain');
@@ -364,7 +350,14 @@ function parsePendingPlayerResponse(value: unknown): CampaignPendingPlayerRespon
   const object = readObject(value, context);
   assertExactKeys(
     object,
-    ['requestedByCharacterId', 'sourceEventId', 'expectation', 'opportunityId', 'dutyId'],
+    [
+      'requestedByCharacterId',
+      'sourceEventId',
+      'expectation',
+      'opportunityId',
+      'dutyId',
+      'ownership',
+    ],
     context,
   );
   const expectation = readEnum(
@@ -382,6 +375,11 @@ function parsePendingPlayerResponse(value: unknown): CampaignPendingPlayerRespon
     expectation,
     opportunityId: sourceId(object.opportunityId, `${context}.opportunityId`),
     dutyId,
+    ownership: readEnum(
+      object.ownership,
+      ['ambient', 'player_owned'] as const,
+      `${context}.ownership`,
+    ),
   };
 }
 
@@ -397,8 +395,6 @@ export function parseWorldCampaignState(value: unknown): WorldCampaignState {
       'actionEvidence',
       'actionResolutions',
       'pendingPlayerResponse',
-      'playerSilenceCount',
-      'timedOutDutyOpportunityIds',
       'completedOpportunityIds',
       'actStartedAtMs',
       'crossActDutyIds',
@@ -423,13 +419,6 @@ export function parseWorldCampaignState(value: unknown): WorldCampaignState {
   const metricEvidence = parseMetricEvidence(object.metricEvidence);
   const actionEvidence = parseCampaignActionEvidence(object.actionEvidence);
   const actionResolutions = parseCampaignActionResolutions(object.actionResolutions);
-  const timedOutDutyOpportunityIds =
-    object.timedOutDutyOpportunityIds === undefined
-      ? []
-      : readArray(object.timedOutDutyOpportunityIds, `${context}.timedOutDutyOpportunityIds`, {
-          maxLength: 100,
-        }).map((item, index) => sourceId(item, `${context}.timedOutDutyOpportunityIds[${index}]`));
-  unique(timedOutDutyOpportunityIds, `${context}.timedOutDutyOpportunityIds`);
   const completedOpportunityIds =
     object.completedOpportunityIds === undefined
       ? []
@@ -452,11 +441,6 @@ export function parseWorldCampaignState(value: unknown): WorldCampaignState {
     actionEvidence,
     actionResolutions,
     pendingPlayerResponse: parsePendingPlayerResponse(object.pendingPlayerResponse),
-    playerSilenceCount:
-      object.playerSilenceCount === undefined
-        ? 0
-        : readInteger(object.playerSilenceCount, `${context}.playerSilenceCount`, { min: 0 }),
-    timedOutDutyOpportunityIds,
     completedOpportunityIds,
     actStartedAtMs: readInteger(object.actStartedAtMs, `${context}.actStartedAtMs`, { min: 0 }),
     crossActDutyIds: duties,

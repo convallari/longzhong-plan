@@ -43,7 +43,7 @@ function qualifiedState() {
     actId: stableId.act('act5.new-command'),
     campaign: {
       ...state.campaign,
-      metrics: { intelligence: 70, coordination: 70, readiness: 70, standing: 70 },
+      metrics: { insight: 70, execution: 70, coordination: 70, integrity: 70 },
       actionEvidence: [
         semanticEvidence('act5.communication', 'act5.new-command', 'communication'),
         semanticEvidence('act5.observation', 'act5.new-command', 'observation'),
@@ -63,7 +63,7 @@ describe('Bowang deterministic assignment', () => {
         ...liaison,
         campaign: {
           ...liaison.campaign,
-          metrics: { ...liaison.campaign.metrics, intelligence: 78 },
+          metrics: { ...liaison.campaign.metrics, insight: 78 },
         },
       }).dutyId,
     ).toBe('duty.act6.liaison');
@@ -126,18 +126,18 @@ describe('Bowang deterministic settlement', () => {
     expect(content).not.toContain('outcome');
   });
 
-  it('uses the rounded mean of intelligence, coordination and readiness for local cost', () => {
-    expect(
-      bowangLocalCost({ intelligence: 80, coordination: 80, readiness: 79, standing: 0 }),
-    ).toBe('controlled');
-    expect(
-      bowangLocalCost({ intelligence: 65, coordination: 65, readiness: 64, standing: 100 }),
-    ).toBe('losses_intact');
-    expect(
-      bowangLocalCost({ intelligence: 50, coordination: 50, readiness: 49, standing: 100 }),
-    ).toBe('obvious_cost');
-    expect(
-      bowangLocalCost({ intelligence: 49, coordination: 49, readiness: 49, standing: 100 }),
-    ).toBe('heavy_disorder');
+  it('uses independent battle thresholds without averaging the four metrics', () => {
+    expect(bowangLocalCost({ insight: 80, execution: 80, coordination: 80, integrity: 0 })).toBe(
+      'controlled',
+    );
+    expect(bowangLocalCost({ insight: 65, execution: 65, coordination: 65, integrity: 100 })).toBe(
+      'losses_intact',
+    );
+    expect(bowangLocalCost({ insight: 50, execution: 50, coordination: 50, integrity: 100 })).toBe(
+      'obvious_cost',
+    );
+    expect(bowangLocalCost({ insight: 90, execution: 49, coordination: 90, integrity: 100 })).toBe(
+      'heavy_disorder',
+    );
   });
 });

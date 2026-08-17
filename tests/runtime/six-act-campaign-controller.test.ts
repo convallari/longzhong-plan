@@ -24,8 +24,10 @@ class DutyWaitingWorldAi extends AcceptingWorldAi {
   private declaredWait = false;
 
   override async evolveWorld(request: AiWorldEvolutionRequest): Promise<AiWorldEvolutionResponse> {
-    const response = await super.evolveWorld(request);
-    if (this.declaredWait) return response;
+    if (this.declaredWait) return super.evolveWorld(request);
+    this.requests.push(request);
+    const openAction = request.allowedActions.find((action) => action.completion === 'open')!;
+    const response = acceptingResponse(request, openAction);
     this.declaredWait = true;
     return {
       ...response,
@@ -125,7 +127,16 @@ async function advanceCurrentAct(controller: CampaignWorldController) {
   for (let step = 0; step < 80; step += 1) {
     const view = controller.snapshot();
     if (view.action.canSettle) return controller.settleAct();
-    await controller.tick(45_000);
+    if (
+      ['awaiting_player', 'repair_available'].includes(view.action.phase) &&
+      view.action.automaticAdvanceDelayMs === null
+    ) {
+      const interaction =
+        await controller.recordPlayerInput('我依据眼前事实作出判断，并在职责范围内行动。');
+      await controller.runInteraction(interaction.arbitrationRequest);
+    } else {
+      await controller.tick(45_000);
+    }
   }
   const stopped = controller.snapshot();
   throw new Error(
@@ -251,7 +262,7 @@ describe('six-act open campaign controller', () => {
       await controller.recordPlayerInput('我先核验旗号，再沿退路留下可复查标记。');
     const view = await controller.runInteraction(interaction.arbitrationRequest);
 
-    expect(view.metrics.find((item) => item.metricId === 'intelligence')?.value).toBe(55);
+    expect(view.metrics.find((item) => item.metricId === 'insight')?.value).toBe(55);
     expect(view.action.pendingEvidenceInteractionId).toBeNull();
     expect(view.action.latestFeedback).toContain('可靠核验');
     expect(JSON.stringify(view)).not.toContain('choiceId');
@@ -268,8 +279,10 @@ describe('six-act open campaign controller', () => {
     expect(view.recentMetricEvidence).toEqual([]);
     expect(view.action.latestFeedback).toContain('没有形成可复查');
   });
+});
 
-  it('waits ninety seconds for an explicit duty reply, then lets another NPC continue with a local consequence', async () => {
+describe('campaign player-owned wait', () => {
+  it('keeps an explicit duty reply player-owned regardless of elapsed real time', async () => {
     const ai = new DutyWaitingWorldAi();
     const controller = controllerWith(
       new DeterministicEvidencePort(),
@@ -282,16 +295,26 @@ describe('six-act open campaign controller', () => {
     const waiting = await controller.runInteraction(interaction.arbitrationRequest);
     expect(waiting.action).toMatchObject({
       awaitingPlayerResponse: true,
-      automaticAdvanceDelayMs: 90_000,
+      automaticAdvanceDelayMs: null,
     });
+    const before = {
+      revision: waiting.revision,
+      metrics: waiting.metrics,
+      eventCount: waiting.events.length,
+      aiRequests: ai.requests.length,
+    };
 
-    const continued = await controller.tick(90_000);
-    expect(continued.view.action.awaitingPlayerResponse).toBe(false);
-    expect(continued.view.metrics.find((metric) => metric.metricId === 'coordination')?.value).toBe(
-      47,
-    );
-    expect(continued.view.events.some((event) => event.actorId === 'environment')).toBe(true);
-    expect(ai.requests[1]?.actor.characterId).not.toBe(ai.requests[0]?.actor.characterId);
+    const elapsed = await controller.tick(15 * 60_000);
+    expect(elapsed.evolved).toBe(false);
+    expect(elapsed.view.revision).toBe(before.revision);
+    expect(elapsed.view.metrics).toEqual(before.metrics);
+    expect(elapsed.view.events).toHaveLength(before.eventCount);
+    expect(elapsed.view.action.awaitingPlayerResponse).toBe(true);
+    expect(ai.requests).toHaveLength(before.aiRequests);
+
+    const reply = await controller.recordPlayerInput('我现在明确回答，并承担这项职责。');
+    const continued = await controller.runInteraction(reply.arbitrationRequest);
+    expect(continued.action.awaitingPlayerResponse).toBe(false);
   });
 });
 
@@ -302,7 +325,15 @@ describe('campaign workbench page continuity', () => {
 
     for (let step = 0; step < 30; step += 1) {
       const previous = view;
-      view = (await controller.tick(45_000)).view;
+      if (
+        ['awaiting_player', 'repair_available'].includes(view.action.phase) &&
+        view.action.automaticAdvanceDelayMs === null
+      ) {
+        const interaction = await controller.recordPlayerInput('我介入当前现场并完成职责。');
+        view = await controller.runInteraction(interaction.arbitrationRequest);
+      } else {
+        view = (await controller.tick(45_000)).view;
+      }
       const previousMedia = previous.bookPages.filter((page) => page.kind === 'media');
       const currentMedia = view.bookPages.filter((page) => page.kind === 'media');
       if (previous.sceneId === view.sceneId || previousMedia.length !== currentMedia.length)

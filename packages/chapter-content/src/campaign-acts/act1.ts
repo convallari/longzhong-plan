@@ -1,6 +1,12 @@
 import { sceneOpportunity, type CampaignActDefinition } from '../campaign-act-types';
 
 const location = 'location.act1.xinye-field';
+const formationPremise = [
+  '可见事实：曹仁阵中轻兵与小旗轮换了位置。',
+  '可见事实：中军大旗、粮车重辙与两处营门没有移动。',
+  '专业推断：主力未随换位移动；换位意在遮掩主力所在，并混淆各门虚实。',
+  '回答边界：人物应说明可见事实与推断依据，不把未发生的战果或后续原著节点当作已知事实。',
+] as const;
 
 export const ACT1_CAMPAIGN_DEFINITION: CampaignActDefinition = {
   actId: 'act1.xinye-trial',
@@ -14,7 +20,7 @@ export const ACT1_CAMPAIGN_DEFINITION: CampaignActDefinition = {
     {
       locationId: location,
       label: '新野阵前',
-      description: '曹仁列阵逼近，营门、旗号与退路都要在交锋前核实。',
+      description: '曹仁列阵逼近，轻兵与小旗正在换位，中军大旗、车辙和营门却没有移动。',
       tags: ['battlefield', 'xinye', 'daylight'],
     },
   ],
@@ -34,12 +40,15 @@ export const ACT1_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       opportunityId: 'opportunity.act1.verify-approach',
       sceneId: 'scene.act1.verify-formation',
       locationId: location,
-      title: '阵前核验',
-      objective: '在阵门、旗号与退路之间确定核验次序。',
-      duty: '核验至少一项可复查的阵前条件。',
-      dutyBoundary: '可以观察、复核和报告，不得凭猜测替徐庶断定阵势。',
+      title: '换位疑阵',
+      objective: '判断轻兵与小旗为何换位，并追问或核验这项推断。',
+      duty: '分清亲眼所见、专业推断与仍待确认之处。',
+      dutyBoundary: '可以观察、追问、质疑和提出判断，不得把未发生的战果说成事实。',
       ownerCharacterId: 'xu-shu',
       isRemediation: false,
+      participation: 'player_owned',
+      arc: 'judgment',
+      scenePremise: formationPremise,
     }),
     sceneOpportunity({
       opportunityId: 'opportunity.act1.report-priority',
@@ -51,6 +60,9 @@ export const ACT1_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       dutyBoundary: '可以陈述证据和疑点，不得把未证实推测说成定论。',
       ownerCharacterId: 'xu-shu',
       isRemediation: false,
+      participation: 'player_owned',
+      arc: 'judgment',
+      scenePremise: formationPremise,
       completionAttractorId: 'attractor.act1.xushu-recognizes-formation',
     }),
     sceneOpportunity({
@@ -63,6 +75,8 @@ export const ACT1_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       dutyBoundary: '可以传令和核对理解，不得擅自增添追击或指挥命令。',
       ownerCharacterId: 'zhao-yun',
       isRemediation: false,
+      participation: 'player_owned',
+      arc: 'action',
     }),
     sceneOpportunity({
       opportunityId: 'opportunity.act1.support-breakthrough',
@@ -74,6 +88,8 @@ export const ACT1_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       dutyBoundary: '可以维持信号与接应，不得离岗突阵或夺取赵云的破阵主功。',
       ownerCharacterId: 'zhao-yun',
       isRemediation: false,
+      participation: 'player_owned',
+      arc: 'action',
       completionAttractorId: 'attractor.act1.zhaoyun-breaks-formation',
     }),
     sceneOpportunity({
@@ -86,6 +102,8 @@ export const ACT1_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       dutyBoundary: '可以恢复备用信号、接应人员或回报异常，不得越过旗线擅自追击。',
       ownerCharacterId: 'zhao-yun',
       isRemediation: false,
+      participation: 'player_owned',
+      arc: 'action',
     }),
     sceneOpportunity({
       opportunityId: 'opportunity.act1.debrief-repair',
@@ -97,6 +115,8 @@ export const ACT1_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       dutyBoundary: '可以补齐记录和承认代价，不得删除失败事实或冒领主将战功。',
       ownerCharacterId: 'liu-bei',
       isRemediation: true,
+      participation: 'player_owned',
+      arc: 'echo',
       completionAttractorId: 'attractor.act1.caoren-setback',
     }),
   ],

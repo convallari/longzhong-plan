@@ -49,33 +49,33 @@ export function assignBowangDuty(state: WorldState): BowangDutyAssignment {
           },
         ]
       : []),
-    ...(metrics.intelligence >= 60 && hasSemanticEvidence(state, 'act5.new-command', 'observation')
+    ...(metrics.insight >= 60 && hasSemanticEvidence(state, 'act5.new-command', 'observation')
       ? [
           {
             dutyId: 'duty.act6.liaison' as const,
-            basisMetric: 'intelligence' as const,
-            basisValue: metrics.intelligence,
-            reason: '情报达到委派要求，且第五幕留下有效观察证据',
+            basisMetric: 'insight' as const,
+            basisValue: metrics.insight,
+            reason: '洞察达到委派要求，且第五幕留下有效观察证据',
           },
         ]
       : []),
-    ...(metrics.readiness >= 60 && hasSemanticEvidence(state, 'act5.new-command', 'preparation')
+    ...(metrics.execution >= 60 && hasSemanticEvidence(state, 'act5.new-command', 'preparation')
       ? [
           {
             dutyId: 'duty.act6.fire-support' as const,
-            basisMetric: 'readiness' as const,
-            basisValue: metrics.readiness,
-            reason: '战备达到委派要求，且第五幕留下有效准备证据',
+            basisMetric: 'execution' as const,
+            basisValue: metrics.execution,
+            reason: '身手达到委派要求，且第五幕留下有效准备证据',
           },
         ]
       : []),
-    ...(metrics.standing >= 60 && hasSemanticEvidence(state, 'act1.xinye-trial', 'restraint')
+    ...(metrics.integrity >= 60 && hasSemanticEvidence(state, 'act1.xinye-trial', 'restraint')
       ? [
           {
             dutyId: 'duty.act6.local-interception' as const,
-            basisMetric: 'standing' as const,
-            basisValue: metrics.standing,
-            reason: '声望达到委派要求，且第一幕留下有效克制证据',
+            basisMetric: 'integrity' as const,
+            basisValue: metrics.integrity,
+            reason: '信义达到委派要求，且第一幕留下有效克制证据',
           },
         ]
       : []),
@@ -109,9 +109,9 @@ export function settleBowangDuty(
 export type BowangLocalCost = 'controlled' | 'losses_intact' | 'obvious_cost' | 'heavy_disorder';
 
 export function bowangLocalCost(metrics: CampaignMetrics): BowangLocalCost {
-  const score = Math.round((metrics.intelligence + metrics.coordination + metrics.readiness) / 3);
-  if (score >= 80) return 'controlled';
-  if (score >= 65) return 'losses_intact';
-  if (score >= 50) return 'obvious_cost';
+  const battleMetrics = [metrics.insight, metrics.execution, metrics.coordination];
+  if (battleMetrics.every((value) => value >= 80)) return 'controlled';
+  if (battleMetrics.every((value) => value >= 65)) return 'losses_intact';
+  if (battleMetrics.every((value) => value >= 50)) return 'obvious_cost';
   return 'heavy_disorder';
 }

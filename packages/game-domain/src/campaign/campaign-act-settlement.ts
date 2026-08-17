@@ -17,13 +17,11 @@ import {
 import { campaignActOpportunitiesComplete } from './campaign-opportunity-progress';
 
 import { assignBowangDuty, bowangLocalCost, settleBowangDuty } from './bowang-settlement';
-import { applyCampaignMetricChanges } from './campaign-metrics';
-
 const METRIC_LABELS = {
-  intelligence: '情报',
+  insight: '洞察',
+  execution: '身手',
   coordination: '协同',
-  readiness: '战备',
-  standing: '声望',
+  integrity: '信义',
 } as const;
 
 const EVIDENCE_VALUE = {
@@ -219,11 +217,6 @@ function summaryFacts(
   ];
 }
 
-function standingDelta(state: WorldState, definition: CampaignActDefinition): -5 | 3 | 5 {
-  const net = evidenceNet(actEvidence(state, definition));
-  return net >= 15 ? 5 : net >= 0 ? 3 : -5;
-}
-
 function publicEvaluationEvent(state: WorldState, definition: CampaignActDefinition): WorldEvent {
   const revision = state.revision + 1;
   return {
@@ -302,7 +295,7 @@ export function completeCampaignAct(
   if (state.activeInteraction !== null) throw new Error('Campaign interaction is incomplete');
   if (state.campaign.actSummaries.some((summary) => summary.actId === state.actId)) return state;
   const evaluationEvent = publicEvaluationEvent(state, definition);
-  let next = parseWorldState({
+  const next = parseWorldState({
     ...state,
     revision: evaluationEvent.revision,
     simulationTimeMs: evaluationEvent.occurredAtMs,
@@ -314,14 +307,6 @@ export function completeCampaignAct(
     eventLog: [...state.eventLog, evaluationEvent],
     characterStates: recordEvaluationMemory(state, evaluationEvent),
   });
-  next = applyCampaignMetricChanges(next, evaluationEvent.eventId, [
-    {
-      evidenceId: `metric-evidence.${definition.actId}.standing`,
-      metricId: 'standing',
-      delta: standingDelta(state, definition),
-      reason: `${characterName(definition.publicEvaluationOwnerId)}依据本幕公开行动证据作出评定`,
-    },
-  ]);
   return parseWorldState({
     ...next,
     campaign: {

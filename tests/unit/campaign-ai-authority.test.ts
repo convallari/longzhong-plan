@@ -17,15 +17,15 @@ import {
   recordPlayerWorldInput,
 } from '../../packages/game-domain/src/index';
 
-function interactionRequest() {
-  const recorded = recordPlayerWorldInput(
-    createCampaignWorldInitialState(),
-    'command.campaign.ai.authority',
-    '我已核过阵门，请军师判断。',
-  );
+function interactionRequest(
+  initial = createCampaignWorldInitialState(),
+  suffix = 'authority',
+  playerText = '我已核过阵门，请军师判断。',
+) {
+  const recorded = recordPlayerWorldInput(initial, `command.campaign.ai.${suffix}`, playerText);
   const arbitration = buildCampaignSceneArbitrationRequest(
     recorded,
-    'request.campaign.ai.authority.arbitration',
+    `request.campaign.ai.${suffix}.arbitration`,
   );
   const state = commitCampaignSceneArbitration(recorded, arbitration, {
     contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
@@ -42,9 +42,9 @@ function interactionRequest() {
     state,
     request: buildCampaignWorldEvolutionRequest(
       state,
-      'request.campaign.ai.authority.response',
+      `request.campaign.ai.${suffix}.response`,
       'xu-shu',
-      '我已核过阵门，请军师判断。',
+      playerText,
     ),
   };
 }
@@ -107,43 +107,75 @@ function repeatedSpeechProposal(request: AiWorldEvolutionRequest) {
   });
 }
 
+function completionProposal(
+  request: AiWorldEvolutionRequest,
+  stageText: string,
+  progressionAttractorId: string | null = null,
+) {
+  const action = request.allowedActions.find(
+    (candidate) => candidate.actionTag === 'world-action.campaign.advance-current-opportunity',
+  )!;
+  const speakerIds = request.requiredSceneSpeakerIds ?? [];
+  return proposal(request, {
+    actionTag: action.actionTag,
+    beats: [
+      ...speakerIds.map((speakerId) => ({
+        kind: 'dialogue' as const,
+        phase: 'current_scene' as const,
+        speakerId,
+        addressedCharacterIds: ['player'] as const,
+        text: '我会据眼前事实回应并继续处理现场。',
+      })),
+      { kind: 'stage_direction', phase: 'action_result', text: stageText },
+    ],
+    supportingActorUpdates: (request.supportingActors ?? [])
+      .filter((supporting) => speakerIds.includes(supporting.actor.characterId))
+      .map((supporting) => ({
+        actorId: supporting.actor.characterId,
+        interactionObligationResolution: null,
+        evidence: [],
+        beliefUpdates: [],
+        knowledgeUpdates: [],
+        intentionUpdates: [],
+        commitmentUpdates: [],
+        matterUpdates: [],
+        relationshipAttitudeUpdate: null,
+        emotionalState: supporting.actor.emotionalState,
+      })),
+    completedActionTag: action.actionTag,
+    progressionAttractorId,
+  });
+}
+
 // The authority matrix intentionally keeps allowed and rejected structural effects together.
 // eslint-disable-next-line max-lines-per-function
 describe('campaign AI open-scene authority', () => {
-  it('binds each autonomous turn to one consumable opportunity and only its mapped attractor', () => {
-    const state = createCampaignWorldInitialState();
-    const actorId = nextCampaignOpenSceneActor(state)!;
-    const request = buildCampaignWorldEvolutionRequest(
-      state,
+  it('binds completion to a player interaction and only its mapped attractor', () => {
+    const initial = createCampaignWorldInitialState();
+    const autonomous = buildCampaignWorldEvolutionRequest(
+      initial,
       'request.campaign.required-opportunity.first',
-      actorId,
+      nextCampaignOpenSceneActor(initial)!,
     );
-    const action = request.allowedActions[0]!;
+    expect(autonomous.allowedActions.map((action) => action.actionTag)).not.toContain(
+      'world-action.campaign.advance-current-opportunity',
+    );
+    const { state, request } = interactionRequest(initial, 'required-opportunity.first');
     expect(request.currentAttractor).toMatchObject({ status: 'pending', pressure: 0 });
     expect(request.mayAdvanceAttractor).toBe(false);
-    expect(request.allowedActions).toEqual([
-      expect.objectContaining({
-        actionTag: 'world-action.campaign.advance-current-opportunity',
-        completion: 'required',
-        description: expect.stringContaining('阵前核验'),
-      }),
-    ]);
-
+    expect(request.allowedActions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          actionTag: 'world-action.campaign.advance-current-opportunity',
+          completion: 'required',
+          description: expect.stringContaining('换位疑阵'),
+        }),
+      ]),
+    );
     const completedOpportunity = applyCampaignWorldProposal(
       state,
       request,
-      proposal(request, {
-        actionTag: action.actionTag,
-        beats: [
-          {
-            kind: 'stage_direction',
-            phase: 'action_result',
-            text: '徐庶把可复查的阵门、旗号与退路核验次序交代清楚。',
-          },
-        ],
-        completedActionTag: action.actionTag,
-        progressionAttractorId: null,
-      }),
+      completionProposal(request, '徐庶把可复查的阵门、旗号与退路核验次序交代清楚。'),
     );
     expect(completedOpportunity.campaign.completedOpportunityIds).toContain(
       'opportunity.act1.verify-approach',
@@ -151,31 +183,26 @@ describe('campaign AI open-scene authority', () => {
     const reportState = SIX_ACT_WORLD_ADAPTERS.get(state.actId).advanceAfterSceneAction(
       completedOpportunity,
     );
-    const reportRequest = buildCampaignWorldEvolutionRequest(
+    const reportInteraction = interactionRequest(
       reportState,
-      'request.campaign.required-opportunity.report',
-      nextCampaignOpenSceneActor(reportState)!,
+      'required-opportunity.report',
+      '我把旗号、车辙和营门没有移动的事实先报给军师。',
     );
-    const reportAction = reportRequest.allowedActions[0]!;
+    const reportRequest = reportInteraction.request;
+    const reportAction = reportRequest.allowedActions.find(
+      (candidate) => candidate.actionTag === 'world-action.campaign.advance-current-opportunity',
+    )!;
     expect(reportRequest.mayAdvanceAttractor).toBe(true);
     expect(reportAction.description).toContain('徐庶识破八门金锁阵');
-    const incomplete = proposal(reportRequest, {
-      actionTag: reportAction.actionTag,
-      beats: [
-        {
-          kind: 'stage_direction',
-          phase: 'action_result',
-          text: '徐庶把阵势判断与亲卫此前核验的事实相互印证。',
-        },
-      ],
-      completedActionTag: reportAction.actionTag,
-      progressionAttractorId: null,
-    });
-    expect(() => applyCampaignWorldProposal(reportState, reportRequest, incomplete)).toThrow(
-      /mapped historical attractor/i,
+    const incomplete = completionProposal(
+      reportRequest,
+      '徐庶把阵势判断与亲卫此前核验的事实相互印证。',
     );
+    expect(() =>
+      applyCampaignWorldProposal(reportInteraction.state, reportRequest, incomplete),
+    ).toThrow(/mapped historical attractor/i);
 
-    const completed = applyCampaignWorldProposal(reportState, reportRequest, {
+    const completed = applyCampaignWorldProposal(reportInteraction.state, reportRequest, {
       ...incomplete,
       progressionAttractorId: reportRequest.currentAttractor!.attractorId,
     });
@@ -183,36 +210,22 @@ describe('campaign AI open-scene authority', () => {
   });
 
   it('rejects a second event for an already consumed opportunity', () => {
-    const state = createCampaignWorldInitialState();
-    const request = buildCampaignWorldEvolutionRequest(
-      state,
-      'request.campaign.required-opportunity.once',
-      nextCampaignOpenSceneActor(state)!,
+    const { state, request } = interactionRequest(
+      createCampaignWorldInitialState(),
+      'required-opportunity.once',
     );
     const completed = applyCampaignWorldProposal(
       state,
       request,
-      proposal(request, {
-        actionTag: request.allowedActions[0]!.actionTag,
-        beats: [{ kind: 'stage_direction', phase: 'action_result', text: '徐庶完成核验。' }],
-        completedActionTag: request.allowedActions[0]!.actionTag,
-      }),
+      completionProposal(request, '徐庶完成核验。'),
     );
-    const repeatedRequest = buildCampaignWorldEvolutionRequest(
-      completed,
-      'request.campaign.required-opportunity.repeated',
-      nextCampaignOpenSceneActor(completed)!,
-    );
-
+    const repeatedInteraction = interactionRequest(completed, 'required-opportunity.repeated');
+    const repeatedRequest = repeatedInteraction.request;
     expect(() =>
       applyCampaignWorldProposal(
-        completed,
+        repeatedInteraction.state,
         repeatedRequest,
-        proposal(repeatedRequest, {
-          actionTag: repeatedRequest.allowedActions[0]!.actionTag,
-          beats: [{ kind: 'stage_direction', phase: 'action_result', text: '徐庶再次核验。' }],
-          completedActionTag: repeatedRequest.allowedActions[0]!.actionTag,
-        }),
+        completionProposal(repeatedRequest, '徐庶再次核验。'),
       ),
     ).toThrow(/already completed/i);
   });
@@ -233,13 +246,8 @@ describe('campaign AI open-scene authority', () => {
   });
 
   it('does not use repeated prose as a local acceptance gate', () => {
-    const state = createCampaignWorldInitialState();
-    const actorId = nextCampaignOpenSceneActor(state)!;
-    const firstRequest = buildCampaignWorldEvolutionRequest(
-      state,
-      'request.campaign.autonomous-novelty.first',
-      actorId,
-    );
+    const firstInteraction = interactionRequest(createCampaignWorldInitialState(), 'novelty.first');
+    const firstRequest = firstInteraction.request;
     const repeatedBeats = [
       {
         kind: 'stage_direction' as const,
@@ -248,31 +256,23 @@ describe('campaign AI open-scene authority', () => {
       },
     ];
     const first = applyCampaignWorldProposal(
-      state,
+      firstInteraction.state,
       firstRequest,
-      proposal(firstRequest, {
-        actionTag: firstRequest.allowedActions[0]!.actionTag,
-        beats: repeatedBeats,
-        completedActionTag: firstRequest.allowedActions[0]!.actionTag,
-      }),
+      completionProposal(firstRequest, repeatedBeats[0]!.text),
     );
-    const reportState = SIX_ACT_WORLD_ADAPTERS.get(state.actId).advanceAfterSceneAction(first);
-    const secondRequest = buildCampaignWorldEvolutionRequest(
-      reportState,
-      'request.campaign.autonomous-novelty.second',
-      nextCampaignOpenSceneActor(reportState)!,
-    );
+    const reportState = SIX_ACT_WORLD_ADAPTERS.get(first.actId).advanceAfterSceneAction(first);
+    const secondInteraction = interactionRequest(reportState, 'novelty.second');
+    const secondRequest = secondInteraction.request;
     const next = applyCampaignWorldProposal(
-      reportState,
+      secondInteraction.state,
       secondRequest,
-      proposal(secondRequest, {
-        actionTag: secondRequest.allowedActions[0]!.actionTag,
-        beats: repeatedBeats,
-        completedActionTag: secondRequest.allowedActions[0]!.actionTag,
-        progressionAttractorId: secondRequest.currentAttractor!.attractorId,
-      }),
+      completionProposal(
+        secondRequest,
+        repeatedBeats[0]!.text,
+        secondRequest.currentAttractor!.attractorId,
+      ),
     );
-    expect(next.eventLog.at(-1)?.beats).toEqual(repeatedBeats);
+    expect(next.eventLog.at(-1)?.beats.at(-1)).toEqual(repeatedBeats[0]);
   });
 
   it('never offers knowledge as a six-act AI effect and rejects a forged knowledge update', () => {

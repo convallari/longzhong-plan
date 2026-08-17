@@ -260,6 +260,7 @@ function CampaignReadingView({
   canNext,
   previous,
   next,
+  onOpenGoals,
 }: {
   readonly session: Session;
   readonly page: CampaignBookPageView;
@@ -269,6 +270,7 @@ function CampaignReadingView({
   readonly canNext: boolean;
   readonly previous: () => void;
   readonly next: () => void;
+  readonly onOpenGoals: () => void;
 }) {
   const view = session.view;
   if (view === null) return null;
@@ -320,6 +322,7 @@ function CampaignReadingView({
       onPause={() => void session.pause()}
       onResume={() => void session.resume()}
       onRetry={() => void session.retryEvolution()}
+      onOpenGoals={onOpenGoals}
       {...navigation}
     />
   );
@@ -362,6 +365,7 @@ export function App() {
         canNext={book.canNext}
         previous={book.previous}
         next={book.next}
+        onOpenGoals={() => openTab('goals')}
       />
     );
   } else page = <LoadingBook />;

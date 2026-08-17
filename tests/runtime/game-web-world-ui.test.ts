@@ -58,6 +58,25 @@ describe('six-act world UI', () => {
   });
 });
 
+describe('six-act metric toolbar', () => {
+  it('keeps the four orthogonal metrics visible immediately before pause', () => {
+    const scene = source('apps/game-web/src/components/world-scene-page.tsx');
+    const layout = source('apps/game-web/src/styles/layout.css');
+    const components = source('apps/game-web/src/styles/components.css');
+    expect(scene).toContain('className="scene-toolbar-metrics"');
+    expect(scene).toContain('view.metrics.map');
+    expect(scene.indexOf('scene-toolbar-metrics')).toBeLessThan(
+      scene.indexOf('toolbar-button--return'),
+    );
+    expect(scene).toContain('onOpenGoals');
+    expect(layout).toContain('.scene-toolbar-actions');
+    expect(components).toContain('.scene-toolbar-metric');
+    expect(components).toMatch(
+      /@media \(max-width: 900px\), \(orientation: portrait\)[^{]*\{[\s\S]*?\.scene-toolbar-metrics\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*auto\);/,
+    );
+  });
+});
+
 describe('six-act world UI projection', () => {
   it('uses one chapter heading hierarchy without repeated toolbar titles', () => {
     const directory = source('apps/game-web/src/components/world-chapter-directory.tsx');
@@ -185,7 +204,7 @@ describe('third-act world UI style contract', () => {
     const drawers = source('apps/game-web/src/components/book-drawers.tsx');
     expect(runtime).toContain("label: awaitingPlayerResponse ? '回应现场' : '直接介入'");
     expect(runtime).toContain('CAMPAIGN_AUTONOMOUS_DELAY_MS');
-    expect(runtime).toContain('CAMPAIGN_PLAYER_RESPONSE_DELAY_MS');
+    expect(runtime).not.toContain('CAMPAIGN_PLAYER_RESPONSE_DELAY_MS');
     expect(scene).toContain('props.busyLabel');
     expect(app).toContain('正在判断谁会回应…');
     expect(app).toContain('在场人物正在回应…');

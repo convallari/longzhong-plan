@@ -2,30 +2,21 @@ import {
   parseWorldState,
   stableId,
   type AiWorldEvolutionResponse,
-  type CharacterId,
   type WorldState,
 } from '@longzhong/contracts';
 
 import { recordPlayerWorldInput } from '../world/world-state-control';
 import { currentCampaignOpportunity, nextCampaignMilestone } from './campaign-ai';
-import { applyCampaignMetricChanges } from './campaign-metrics';
 
 export const CAMPAIGN_AUTONOMOUS_DELAY_MS = 45_000;
-export const CAMPAIGN_PLAYER_RESPONSE_DELAY_MS = 90_000;
 
-function clearPlayerWait(state: WorldState, resetSilenceCount: boolean): WorldState {
-  if (
-    state.campaign.pendingPlayerResponse === null &&
-    (!resetSilenceCount || state.campaign.playerSilenceCount === 0)
-  ) {
-    return state;
-  }
+function clearPlayerWait(state: WorldState): WorldState {
+  if (state.campaign.pendingPlayerResponse === null) return state;
   return parseWorldState({
     ...state,
     campaign: {
       ...state.campaign,
       pendingPlayerResponse: null,
-      ...(resetSilenceCount ? { playerSilenceCount: 0 } : {}),
     },
   });
 }
@@ -35,18 +26,18 @@ export function recordCampaignPlayerInput(
   commandId: string,
   playerText: string,
 ): WorldState {
-  return clearPlayerWait(recordPlayerWorldInput(state, commandId, playerText), true);
+  return clearPlayerWait(recordPlayerWorldInput(state, commandId, playerText));
 }
 
 export function clearCampaignPlayerWaitAfterInput(state: WorldState): WorldState {
-  return clearPlayerWait(state, true);
+  return clearPlayerWait(state);
 }
 
 export function resetCampaignPlayerWaitForSceneChange(
   previous: WorldState,
   next: WorldState,
 ): WorldState {
-  return previous.sceneId === next.sceneId ? next : clearPlayerWait(next, true);
+  return previous.sceneId === next.sceneId ? next : clearPlayerWait(next);
 }
 
 export function applyCampaignPlayerResponseExpectation(
@@ -58,9 +49,6 @@ export function applyCampaignPlayerResponseExpectation(
   if (expectation === 'none') return next;
   if (previous.sceneId !== next.sceneId || response.progressionAttractorId !== null) {
     throw new TypeError('Campaign cannot wait for the player after leaving the current scene');
-  }
-  if (previous.campaign.playerSilenceCount > 0) {
-    throw new TypeError('Campaign cannot ask the player to wait again after a silence timeout');
   }
   const opportunity = currentCampaignOpportunity(previous);
   if (opportunity === null) {
@@ -91,6 +79,7 @@ export function applyCampaignPlayerResponseExpectation(
         expectation,
         opportunityId: opportunity.opportunityId,
         dutyId,
+        ownership: opportunity.participation ?? 'ambient',
       },
     },
   });
@@ -126,111 +115,4 @@ export function advanceCampaignWorldClock(state: WorldState, elapsedMs: number):
       };
     }),
   });
-}
-
-export function recordCampaignPlayerSilence(
-  state: WorldState,
-  commandIdInput: string,
-  elapsedMs: number,
-): WorldState {
-  if (!Number.isSafeInteger(elapsedMs) || elapsedMs < CAMPAIGN_PLAYER_RESPONSE_DELAY_MS) {
-    throw new RangeError('Campaign player silence requires the full response timeout');
-  }
-  if (state.paused) throw new Error('The world is paused');
-  const pending = state.campaign.pendingPlayerResponse;
-  if (pending === null) throw new Error('Campaign is not waiting for a player response');
-  const commandId = stableId.command(commandIdInput);
-  if (state.processedCommandIds.includes(commandId)) return state;
-  const revision = state.revision + 1;
-  const eventId = stableId.domainEvent(`event.world.${revision}`);
-  const occurredAtMs = state.simulationTimeMs + elapsedMs;
-  const dutyPenalty =
-    pending.expectation === 'duty_required' &&
-    !state.campaign.timedOutDutyOpportunityIds.includes(pending.opportunityId);
-  let next = parseWorldState({
-    ...state,
-    revision,
-    simulationTimeMs: occurredAtMs,
-    processedCommandIds: [...state.processedCommandIds, commandId],
-    eventLog: [
-      ...state.eventLog,
-      {
-        eventId,
-        revision,
-        occurredAtMs,
-        kind: 'environment',
-        visibility: 'character_experience',
-        actorId: 'environment',
-        audienceCharacterIds: [],
-        actionTag: 'world-action.player.response-timeout',
-        beats: [
-          {
-            kind: 'stage_direction',
-            phase: 'current_scene',
-            text: '亲卫没有立即回答，短暂的沉默已经成为在场人物都能察觉的事实。',
-          },
-        ],
-        sceneContext: {
-          actId: state.actId,
-          sceneId: state.sceneId,
-          locationId: state.playerState.locationId,
-        },
-        destinationLocationId: null,
-        establishedCharacterIds: [],
-        interactionId: null,
-        rootEventId: pending.sourceEventId,
-        turnRole: 'autonomous',
-      },
-    ],
-    characterStates: state.characterStates.map((character) =>
-      character.present && character.locationId === state.playerState.locationId
-        ? { ...character, memoryEventIds: [...new Set([...character.memoryEventIds, eventId])] }
-        : character,
-    ),
-    campaign: {
-      ...state.campaign,
-      pendingPlayerResponse: null,
-      playerSilenceCount: state.campaign.playerSilenceCount + 1,
-      timedOutDutyOpportunityIds: dutyPenalty
-        ? [...state.campaign.timedOutDutyOpportunityIds, pending.opportunityId]
-        : state.campaign.timedOutDutyOpportunityIds,
-    },
-  });
-  if (dutyPenalty) {
-    next = applyCampaignMetricChanges(next, eventId, [
-      {
-        evidenceId: `metric-evidence.${pending.opportunityId}.player-silence`,
-        metricId: 'coordination',
-        delta: -3,
-        reason: '明确职责等待中未及时回应，现场由在场人物接管',
-      },
-    ]);
-  }
-  return next;
-}
-
-export function nextCampaignSilenceActor(
-  state: WorldState,
-  requestedByCharacterId: CharacterId,
-): CharacterId | null {
-  const present = state.characterStates.filter(
-    (character) => character.present && character.locationId === state.playerState.locationId,
-  );
-  const preferredIds = [
-    nextCampaignMilestone(state)?.ownerCharacterId,
-    currentCampaignOpportunity(state)?.ownerCharacterId,
-  ];
-  const preferred = preferredIds
-    .filter((characterId): characterId is CharacterId => characterId !== undefined)
-    .map((characterId) => present.find((character) => character.characterId === characterId))
-    .find(
-      (character): character is NonNullable<typeof character> =>
-        character !== undefined && character.characterId !== requestedByCharacterId,
-    );
-  return (
-    preferred?.characterId ??
-    present.find((character) => character.characterId !== requestedByCharacterId)?.characterId ??
-    present.find((character) => character.characterId === requestedByCharacterId)?.characterId ??
-    null
-  );
 }

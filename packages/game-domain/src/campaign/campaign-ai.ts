@@ -29,16 +29,13 @@ import {
   selectAiWorldSupportingCharacters,
 } from '../world/world-request-context';
 import { CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG, campaignActions } from './campaign-ai-actions';
+import { validateCampaignAuthority } from './campaign-ai-authority';
 import {
   campaignDialogueAudience,
-  campaignTransitionStatus,
   currentCampaignOpportunity,
   nextCampaignMilestone,
 } from './campaign-ai-context';
 export { currentCampaignOpportunity, nextCampaignMilestone } from './campaign-ai-context';
-
-const FREE_SCENE_TRUST_EVIDENCE = new Set(['considered_expression', 'overreach', 'deception']);
-const OPEN_CONTINUITY_STATUSES = new Set(['active', 'suspended', 'open']);
 
 function turnMode(state: WorldState, actorId: CharacterId, playerInput?: string) {
   const turn = state.activeInteraction?.plannedTurns.find(
@@ -105,78 +102,6 @@ function effects(mode: ReturnType<typeof turnMode>) {
   return [];
 }
 
-function validateCampaignAuthority(
-  state: WorldState,
-  request: AiWorldEvolutionRequest,
-  response: AiWorldEvolutionResponse,
-): void {
-  const action = request.allowedActions.find((item) => item.actionTag === response.actionTag)!;
-  const opportunity = currentCampaignOpportunity(state);
-  const issues: string[] = [];
-  if (
-    action.actionTag === CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG &&
-    response.progressionAttractorId !== (opportunity?.completionAttractorId ?? null)
-  ) {
-    issues.push('current opportunity must complete only its mapped historical attractor');
-  }
-  if (
-    action.actionTag === CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG &&
-    opportunity !== null &&
-    state.campaign.completedOpportunityIds.includes(opportunity.opportunityId)
-  ) {
-    issues.push('current opportunity is already completed');
-  }
-  if (response.knowledgeUpdates.length > 0) issues.push('cannot create character knowledge');
-  if (action.completion === 'open') {
-    if (response.evidence.some((item) => !FREE_SCENE_TRUST_EVIDENCE.has(item.kind))) {
-      issues.push('open reactions cannot settle completion-based trust evidence');
-    }
-    const transitions = [
-      ...response.intentionUpdates,
-      ...response.commitmentUpdates,
-      ...response.matterUpdates,
-    ]
-      .map(campaignTransitionStatus)
-      .filter((status): status is string => status !== null);
-    if (transitions.some((status) => !OPEN_CONTINUITY_STATUSES.has(status))) {
-      issues.push('open reactions cannot resolve continuity obligations');
-    }
-  } else if (
-    response.evidence.length > 0 ||
-    response.beliefUpdates.length > 0 ||
-    response.intentionUpdates.length > 0 ||
-    response.commitmentUpdates.length > 0 ||
-    response.matterUpdates.length > 0 ||
-    response.relationshipAttitudeUpdate !== null
-  ) {
-    issues.push('history milestones cannot carry unrelated character-state effects');
-  }
-  if (issues.length > 0) {
-    throw new TypeError(`Campaign scene authority violation: ${issues.join('; ')}`);
-  }
-  for (const update of response.supportingActorUpdates ?? []) {
-    const supporting = (request.supportingActors ?? []).find(
-      (candidate) => candidate.actor.characterId === update.actorId,
-    );
-    if (supporting === undefined) {
-      throw new TypeError('Campaign scene updates an unavailable supporting actor');
-    }
-    validateCampaignAuthority(
-      state,
-      {
-        ...request,
-        actor: supporting.actor,
-        supportingActors: [],
-        requiredSceneSpeakerIds: [],
-        interaction: supporting.interaction,
-        allowedEffects: supporting.allowedEffects,
-        continuityCreationIds: supporting.continuityCreationIds,
-      },
-      { ...response, ...update, supportingActorUpdates: [] },
-    );
-  }
-}
-
 function campaignConstraints(
   state: WorldState,
   opportunity: CampaignSceneOpportunityDefinition | null,
@@ -186,13 +111,15 @@ function campaignConstraints(
     '玩家没有预设路线或标准答案；只回应其实际表达与现场可见行动。',
     '不得使用reader_interlude中的内容；visibleEvents未出现的私谈对当前人物未知。',
     `当前现场：${opportunity?.objective ?? '继续世界现场'}。职责边界：${opportunity?.dutyBoundary ?? '不得替玩家虚构行动'}。`,
+    '玩家直接提问时，先实质回答其问题；若人物确实不知道，明确说明未知部分与还需什么条件，不得用泛泛复述或转向他人总结代替回答。',
     '指标、职责评定与个人传记由独立证据验证和本地规则处理，当前响应不得写入这些状态。',
     '只有人物明确把现场停在等待亲卫回答时，才声明playerResponseExpectation=requested；若这是当前职责中必须立刻完成的答复或行动，才声明duty_required；其余一律声明none。',
-    ...(state.campaign.playerSilenceCount > 0
+    ...(opportunity?.participation === 'player_owned'
       ? [
-          '亲卫已经错过上一项明确等待；本轮可自然追问一句，也可由在场人物自行接管并继续，但必须声明playerResponseExpectation=none，不得再次把现场卡在等待亲卫。',
+          '这是玩家所有现场：自主回合只能建立冲突、回应或把现场停在清楚的玩家介入点，不得替玩家完成、默认拒绝、默认沉默或收束该机会；只有真实玩家互动后的主回应可以申报收束。',
         ]
       : []),
+    ...(opportunity?.scenePremise ?? []),
     ...(current === null
       ? []
       : [
@@ -270,6 +197,7 @@ export function buildCampaignWorldEvolutionRequest(
   const actions = campaignActions(
     expectation !== 'none',
     mode === 'story_advance',
+    mode === 'player_reply',
     opportunity,
     currentAttractor,
   );

@@ -1,6 +1,5 @@
 import {
   WORLD_SAVE_CONTRACT_VERSION,
-  parseAiWorldEvolutionRequest,
   parseWorldState,
   parseWorldSaveEnvelope,
   stableId,
@@ -16,7 +15,6 @@ import {
 } from '@longzhong/contracts';
 import {
   CAMPAIGN_WORLD_CONTENT_VERSION,
-  CAMPAIGN_PLAYER_RESPONSE_DELAY_MS,
   CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG,
   SIX_ACT_WORLD_ADAPTERS,
   applyCampaignWorldProposal,
@@ -38,11 +36,9 @@ import {
   markCampaignBiographyFailed,
   nextCampaignInteractionTurn,
   nextCampaignOpenSceneActor,
-  nextCampaignSilenceActor,
   normalizeLegacyCampaignOpportunityProgress,
   pauseWorld,
   recordCampaignPlayerInput,
-  recordCampaignPlayerSilence,
   resetCampaignPlayerWaitForSceneChange,
   resumeWorld,
 } from '@longzhong/game-domain';
@@ -311,31 +307,7 @@ export class CampaignWorldRuntime {
       const hook = SIX_ACT_WORLD_ADAPTERS.get(state.actId).sceneHook;
       const pendingPlayerResponse = state.campaign.pendingPlayerResponse;
       if (pendingPlayerResponse !== null) {
-        if (elapsedMs < CAMPAIGN_PLAYER_RESPONSE_DELAY_MS) {
-          return { view: this.snapshot(), request: null };
-        }
-        const next = recordCampaignPlayerSilence(
-          state,
-          `command.campaign.player-silence.${requestId}`,
-          elapsedMs,
-        );
-        await this.persist(next);
-        const actorId = nextCampaignSilenceActor(
-          next,
-          pendingPlayerResponse.requestedByCharacterId,
-        );
-        if (actorId === null) return { view: this.snapshot(), request: null };
-        const request = this.requestFor(actorId, requestId);
-        return {
-          view: this.snapshot(),
-          request: parseAiWorldEvolutionRequest({
-            ...request,
-            constraints: [
-              ...request.constraints,
-              '亲卫没有回应上一项明确等待。承接这个可见事实自然反应或继续行动；本轮不得再次等待亲卫回答，playerResponseExpectation必须为none。',
-            ],
-          }),
-        };
+        return { view: this.snapshot(), request: null };
       }
       if (hook !== null) {
         if (state.activeInteraction !== null) {

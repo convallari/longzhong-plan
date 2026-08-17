@@ -6,8 +6,9 @@ import { parseWorldState } from './world-state';
 import { migrateWorldStateV3 } from './world-v3-migration';
 import { migrateWorldStateV4 } from './world-v4-migration';
 import { migrateWorldStateV5 } from './world-v5-migration';
+import { migrateWorldStateV7 } from './world-v7-migration';
 
-export const WORLD_SAVE_CONTRACT_VERSION = 7 as const;
+export const WORLD_SAVE_CONTRACT_VERSION = 8 as const;
 
 export interface WorldSaveEnvelope {
   readonly contractVersion: typeof WORLD_SAVE_CONTRACT_VERSION;
@@ -105,10 +106,29 @@ export function migrateWorldSaveEnvelopeV5(value: unknown): WorldSaveEnvelope {
   });
 }
 
+export function migrateWorldSaveEnvelopeV7(value: unknown): WorldSaveEnvelope {
+  const object = readObject(value, 'WorldSaveEnvelopeV7');
+  assertExactKeys(
+    object,
+    ['contractVersion', 'slotId', 'contentVersion', 'createdAtMs', 'updatedAtMs', 'state'],
+    'WorldSaveEnvelopeV7',
+  );
+  const version = readInteger(object.contractVersion, 'WorldSaveEnvelopeV7.contractVersion');
+  if (version !== 7) {
+    throw new RangeError(`Unsupported WorldSaveEnvelope migration version: ${version}`);
+  }
+  return parseWorldSaveEnvelope({
+    ...object,
+    contractVersion: WORLD_SAVE_CONTRACT_VERSION,
+    state: migrateWorldStateV7(object.state),
+  });
+}
+
 export function parseOrMigrateWorldSaveEnvelope(value: unknown): WorldSaveEnvelope {
   const object = readObject(value, 'WorldSaveEnvelope');
   const version = readInteger(object.contractVersion, 'WorldSaveEnvelope.contractVersion');
   if (version === WORLD_SAVE_CONTRACT_VERSION) return parseWorldSaveEnvelope(value);
+  if (version === 7) return migrateWorldSaveEnvelopeV7(value);
   throw new RangeError(`Unsupported WorldSaveEnvelope version: ${version}`);
 }
 

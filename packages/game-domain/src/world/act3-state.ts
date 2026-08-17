@@ -1,4 +1,5 @@
 import {
+  WORLD_STATE_SCHEMA_VERSION,
   parseWorldState,
   stableId,
   type WorldCharacterMemoryDepth,
@@ -216,7 +217,7 @@ export function createAct3WorldInitialState(
   contentVersion = ACT3_WORLD_CONTENT_VERSION,
 ): WorldState {
   return parseWorldState({
-    schemaVersion: 7,
+    schemaVersion: WORLD_STATE_SCHEMA_VERSION,
     contentVersion,
     chapterId: 'longzhong',
     actId: 'act3.two-visits',
@@ -267,15 +268,17 @@ export function createAct3WorldInitialState(
     interactionObligations: [],
     campaign: {
       metrics: {
-        intelligence: 50,
+        insight: 50,
+        execution: 50,
         coordination: 50,
-        readiness: 50,
-        standing: 50,
+        integrity: 50,
       },
       metricEvidence: [],
       playerKnowledge: [],
       actionEvidence: [],
       actionResolutions: [],
+      pendingPlayerResponse: null,
+      completedOpportunityIds: [],
       actStartedAtMs: 0,
       crossActDutyIds: [],
       actSummaries: [],

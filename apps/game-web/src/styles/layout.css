@@ -290,10 +290,13 @@
   );
 }
 
-.toolbar-button--return {
+.scene-toolbar-actions {
+  display: flex;
+  align-items: center;
   grid-column: 3;
   grid-row: 1;
   justify-self: end;
+  gap: clamp(8px, 0.8vw, 12px);
 }
 
 .scene-heading {
@@ -1141,18 +1144,23 @@
     height: auto;
     grid-column: 1;
     grid-row: 1;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: 1fr;
     padding-bottom: 10px;
     gap: 10px;
   }
 
   .scene-heading {
     grid-column: 1;
+    grid-row: 1;
     text-align: left;
   }
 
-  .toolbar-button--return {
-    grid-column: 2;
+  .scene-toolbar-actions {
+    width: 100%;
+    grid-column: 1;
+    grid-row: 2;
+    justify-content: space-between;
+    justify-self: stretch;
   }
 
   .left-page,
