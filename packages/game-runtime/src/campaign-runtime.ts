@@ -365,6 +365,24 @@ export class CampaignWorldRuntime {
     });
   }
 
+  async openAct(requestId: string): Promise<CampaignWorldStep> {
+    return this.enqueue(async () => {
+      const state = this.state();
+      const alreadyOpened = state.eventLog.some(
+        (event) => event.sceneContext?.actId === state.actId,
+      );
+      if (alreadyOpened || state.paused || state.activeInteraction !== null) {
+        return { view: this.snapshot(), request: null };
+      }
+      const actorId = nextCampaignOpenSceneActor(state);
+      if (actorId === null) return { view: this.snapshot(), request: null };
+      return {
+        view: this.snapshot(),
+        request: this.requestFor(actorId, requestId),
+      };
+    });
+  }
+
   async commitArbitration(request: AiSceneArbitrationRequest, response: unknown) {
     return this.enqueue(async () => {
       try {

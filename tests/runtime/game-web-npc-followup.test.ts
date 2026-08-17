@@ -134,9 +134,7 @@ describe('story actor followup scheduling', () => {
     await session.boot();
 
     expect(await session.startNew()).toBe(true);
-    const ticked = await session.tick(45_000);
     expect(session.getSnapshot().message).toBeNull();
-    expect(ticked).toBe(true);
     expect(ai.requests.map((request) => request.turnMode)).toEqual(['story_advance', 'npc_reply']);
     expect(ai.requests[0]?.followup).toMatchObject({
       eligibleCharacterIds: expect.arrayContaining(['guan-yu', 'zhang-fei']),

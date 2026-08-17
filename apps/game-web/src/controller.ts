@@ -221,6 +221,12 @@ export class CampaignWorldController {
     return { view: await this.evolveAndContinue(step.request, onProgress, signal), evolved: true };
   }
 
+  async openAct(onProgress?: WorldBeatProgress, signal?: AbortSignal) {
+    const step = await this.runtime.openAct(this.requestId());
+    if (step.request === null) return { view: step.view, evolved: false };
+    return { view: await this.evolveAndContinue(step.request, onProgress, signal), evolved: true };
+  }
+
   async retryEvolution(
     onProgress?: WorldBeatProgress,
     signal?: AbortSignal,
@@ -235,6 +241,10 @@ export class CampaignWorldController {
       return this.runInteraction(this.runtime.arbitrationFor(this.requestId()), onProgress, signal);
     }
     if (view.interactionStage !== null) return this.continueInteraction(onProgress, signal);
+    const opening = await this.runtime.openAct(this.requestId());
+    if (opening.request !== null) {
+      return this.evolveAndContinue(opening.request, onProgress, signal);
+    }
     const step = await this.runtime.tick(0, this.requestId());
     if (step.request === null) return step.view;
     return this.evolveAndContinue(step.request, onProgress, signal);

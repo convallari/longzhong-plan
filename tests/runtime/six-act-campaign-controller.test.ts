@@ -14,10 +14,11 @@ import {
 } from '../../packages/contracts/src/index';
 import {
   MemoryWorldSavePort,
+  createCampaignWorldRuntime,
   type CampaignBookPageView,
   type CampaignWorldRuntimeView,
 } from '../../packages/game-runtime/src/index';
-import { AcceptingWorldAi } from './support/game-web-world-session-support';
+import { AcceptingWorldAi, acceptingResponse } from './support/game-web-world-session-support';
 
 class DutyWaitingWorldAi extends AcceptingWorldAi {
   private declaredWait = false;
@@ -174,7 +175,11 @@ async function enterAndExpectNextAct(
   ordinal: number,
 ) {
   const previousPageIds = view.bookPages.map((page) => page.pageId);
-  const next = await controller.enterNextAct();
+  const entered = await controller.enterNextAct();
+  expect(entered.act.ordinal).toBe(ordinal + 1);
+  const opening = await controller.openAct();
+  expect(opening.evolved).toBe(true);
+  const next = opening.view;
   expect(next.bookPages.slice(0, previousPageIds.length).map((page) => page.pageId)).toEqual(
     previousPageIds,
   );
@@ -198,11 +203,32 @@ async function enterAndExpectNextAct(
 }
 
 describe('six-act open campaign controller', () => {
+  it('prepares one opening request without advancing world time or reopening accepted content', async () => {
+    const savePort = new MemoryWorldSavePort();
+    const runtime = createCampaignWorldRuntime({ savePort, clock: { nowMs: () => 10_000 } });
+    const slotId = stableId.saveSlot('slot.controller.immediate-opening');
+    await runtime.startNew(slotId);
+    const before = (await savePort.read(slotId))!.state.simulationTimeMs;
+
+    const opening = await runtime.openAct('request.controller.immediate-opening');
+
+    expect(opening.request).not.toBeNull();
+    expect((await savePort.read(slotId))!.state.simulationTimeMs).toBe(before);
+    await runtime.commitEvolution(
+      opening.request!,
+      acceptingResponse(opening.request!, opening.request!.allowedActions[0]!),
+    );
+    expect((await runtime.openAct('request.controller.duplicate-opening')).request).toBeNull();
+  });
+
   it('contains no route choices and keeps all six recaps plus the final biography', async () => {
     const summaryPort = new DeterministicSummaryPort();
     const controller = controllerWith(new DeterministicEvidencePort(), summaryPort);
     let view = await controller.startNew(stableId.saveSlot('slot.controller.open-campaign'));
     expectOpeningCampaign(view);
+    const opening = await controller.openAct();
+    expect(opening.evolved).toBe(true);
+    view = opening.view;
 
     for (let ordinal = 1; ordinal <= 6; ordinal += 1) {
       expect('choices' in view).toBe(false);

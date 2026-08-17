@@ -42,6 +42,7 @@ export interface GameWebResources {
     | 'resume'
     | 'recordPlayerInput'
     | 'runInteraction'
+    | 'openAct'
     | 'tick'
     | 'retryEvolution'
   >;

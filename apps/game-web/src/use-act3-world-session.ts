@@ -151,6 +151,18 @@ export class Act3WorldSessionModel {
     void port.unlock().then(() => port.playCue(cue, variation));
   }
 
+  private async openVisibleAct(
+    view: NonNullable<Act3WorldSessionSnapshot['view']>,
+  ): Promise<NonNullable<Act3WorldSessionSnapshot['view']>> {
+    this.update({ phase: 'playing', view, busy: true, busyStage: 'advancing' });
+    const abort = new AbortController();
+    this.aiAbort = abort;
+    const result = await this.controller().openAct(this.presentProgress, abort.signal);
+    this.aiAbort = null;
+    this.update({ view: result.view, busy: false, busyStage: null });
+    return result.view;
+  }
+
   readonly playAudioCue = (cue: CampaignAudioCue): void => {
     this.sound(cue, this.snapshot.view?.revision ?? 0);
   };
@@ -249,15 +261,21 @@ export class Act3WorldSessionModel {
     if (this.resources === null || this.snapshot.busy) return false;
     this.update({ busy: true, busyStage: 'advancing', message: null });
     try {
-      const view = await this.controller().enterNextAct();
-      this.update({ view, busy: false, busyStage: null });
+      const entered = await this.controller().enterNextAct();
+      this.update({ view: entered, busy: true, busyStage: 'advancing' });
       this.sound(
-        view.act.ordinal === 6 ? 'importantSceneTransition' : 'pageTurn',
-        view.act.ordinal,
+        entered.act.ordinal === 6 ? 'importantSceneTransition' : 'pageTurn',
+        entered.act.ordinal,
       );
+      await this.openVisibleAct(entered);
       return true;
     } catch (error) {
-      this.updateFailure(error, { busy: false, busyStage: null });
+      this.aiAbort = null;
+      this.updateFailure(error, {
+        view: this.hasLoadedWorld ? this.controller().snapshot() : this.snapshot.view,
+        busy: false,
+        busyStage: null,
+      });
       return false;
     }
   };
@@ -308,8 +326,9 @@ export class Act3WorldSessionModel {
     try {
       const view = await this.controller().startNew(createBrowserWorldSlotId(Date.now()));
       this.hasLoadedWorld = true;
-      this.update({ phase: 'playing', view, busy: false, busyStage: null });
+      this.update({ phase: 'playing', view, busy: true, busyStage: 'advancing' });
       this.sound('bookOpen');
+      await this.openVisibleAct(view);
       return true;
     } catch (error) {
       this.aiAbort = null;
@@ -329,7 +348,7 @@ export class Act3WorldSessionModel {
     try {
       const view = await this.controller().load(slotId);
       this.hasLoadedWorld = true;
-      this.update({ phase: 'playing', view, busy: false });
+      await this.openVisibleAct(view);
       return true;
     } catch (error) {
       this.updateFailure(error, { busy: false });

@@ -77,7 +77,36 @@ class UnexpectedFailureWorldAi extends AcceptingWorldAi {
   }
 }
 
+class RecoveringOpeningWorldAi extends AcceptingWorldAi {
+  available = false;
+
+  override evolveWorld(request: AiWorldEvolutionRequest): Promise<AiWorldEvolutionResponse> {
+    if (!this.available) {
+      this.requests.push(request);
+      return Promise.reject(new TypeError('Failed to fetch'));
+    }
+    return super.evolveWorld(request);
+  }
+}
+
 describe('Act3WorldSessionModel failure handling', () => {
+  it('keeps an uncommitted opening recoverable and retries it without waiting for a timer', async () => {
+    const ai = new RecoveringOpeningWorldAi();
+    const { session } = testSession(ai);
+    await session.boot();
+
+    expect(await session.startNew()).toBe(false);
+    expect(session.getSnapshot()).toMatchObject({
+      phase: 'playing',
+      busy: false,
+      view: { paused: true, pauseReason: 'ai_failure', events: [] },
+    });
+
+    ai.available = true;
+    expect(await session.retryEvolution()).toBe(true);
+    expect(session.getSnapshot().view?.events).toHaveLength(1);
+  });
+
   it('repairs once, then automatically pauses without losing the accepted player event', async () => {
     const ai = new AlwaysIllegalWorldAi();
     const { session } = testSession(ai);
@@ -85,12 +114,12 @@ describe('Act3WorldSessionModel failure handling', () => {
     await session.startNew();
 
     expect(await session.submit('我不会替主公写信，只先检查随行物件。')).toBe(false);
-    expect(ai.requests).toHaveLength(2);
-    expect(ai.requests[1]?.repairOfRequestId).toBe(ai.requests[0]?.requestId);
+    expect(ai.requests).toHaveLength(3);
+    expect(ai.requests[2]?.repairOfRequestId).toBe(ai.requests[1]?.requestId);
     expect(session.getSnapshot().view).toMatchObject({
       paused: true,
       pauseReason: 'ai_failure',
-      revision: 1,
+      revision: 2,
     });
     expect(session.getSnapshot().view?.events.at(-1)?.beats[0]?.text).toBe(
       '我不会替主公写信，只先检查随行物件。',

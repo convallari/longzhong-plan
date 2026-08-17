@@ -163,6 +163,13 @@ class DeferredWorldAi implements WorldAiPort {
   }
 }
 
+class ZeroTimeOpeningWorldAi extends AcceptingWorldAi {
+  override async evolveWorld(request: AiWorldEvolutionRequest): Promise<AiWorldEvolutionResponse> {
+    const response = await super.evolveWorld(request);
+    return request.visibleEvents.length === 0 ? { ...response, timeAdvanceMs: 0 } : response;
+  }
+}
+
 class CoexistingWorldSavePort extends MemoryWorldSavePort {
   readonly incompatible = new Set<SaveSlotId>();
 
@@ -251,9 +258,9 @@ describe('Act3WorldSessionModel world play', () => {
     const ai = new DeferredWorldAi();
     const { session } = testSession(ai);
     await session.boot();
-    await session.startNew();
-    const start = session.tick(45_000);
+    const start = session.startNew();
     await vi.waitFor(() => expect(ai.request).not.toBeNull());
+    expect(session.getSnapshot()).toMatchObject({ phase: 'playing', busy: true });
     ai.resolve();
     await start;
 
@@ -413,33 +420,33 @@ describe('Act3WorldSessionModel interrupted beat recovery', () => {
 });
 
 describe('Act3WorldSessionModel direct narrative controls', () => {
-  it('opens a new act without issuing an immediate AI request', async () => {
+  it('requests and displays the opening scene as soon as a new act is visible', async () => {
     const ai = new AcceptingWorldAi();
     const { session } = testSession(ai);
     await session.boot();
 
     expect(await session.startNew()).toBe(true);
 
-    expect(ai.requests).toHaveLength(0);
-    expect(session.getSnapshot().view?.events).toHaveLength(0);
+    expect(ai.requests).toHaveLength(1);
+    expect(session.getSnapshot().view?.events).toHaveLength(1);
     expect(session.getSnapshot()).toMatchObject({ phase: 'playing', busy: false });
   });
 
   it('advances when the autonomous scheduler supplies one complete interval', async () => {
-    const ai = new AcceptingWorldAi();
+    const ai = new ZeroTimeOpeningWorldAi();
     const { session } = testSession(ai);
     await session.boot();
     await session.startNew();
 
     expect(await session.tick(45_000)).toBe(true);
 
-    expect(ai.requests).toHaveLength(1);
-    expect(session.getSnapshot().view?.events).toHaveLength(1);
+    expect(ai.requests).toHaveLength(2);
+    expect(session.getSnapshot().view?.events).toHaveLength(2);
   });
 
   it('runs the autonomous interval without a player-facing continue action', async () => {
     vi.useFakeTimers();
-    const ai = new AcceptingWorldAi();
+    const ai = new ZeroTimeOpeningWorldAi();
     const { session } = testSession(
       ai,
       true,
@@ -452,9 +459,9 @@ describe('Act3WorldSessionModel direct narrative controls', () => {
       await session.startNew();
 
       await vi.advanceTimersByTimeAsync(44_999);
-      expect(ai.requests).toHaveLength(0);
+      expect(ai.requests).toHaveLength(1);
       await vi.advanceTimersByTimeAsync(1);
-      await vi.waitFor(() => expect(ai.requests).toHaveLength(1));
+      await vi.waitFor(() => expect(ai.requests).toHaveLength(2));
     } finally {
       await session.close();
       vi.useRealTimers();
@@ -474,8 +481,8 @@ describe('Act3WorldSessionModel direct narrative controls', () => {
         .view?.events.slice(-2)
         .map((event) => ({ revision: event.revision, actorId: event.actorId })),
     ).toEqual([
-      { revision: 1, actorId: 'player' },
-      { revision: 2, actorId: 'zhang-fei' },
+      { revision: 2, actorId: 'player' },
+      { revision: 3, actorId: 'zhang-fei' },
     ]);
   });
 

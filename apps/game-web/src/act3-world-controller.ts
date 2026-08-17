@@ -107,6 +107,13 @@ export class Act3WorldController {
     return { view: await this.evolveAndContinue(step.request, onProgress, signal), evolved: true };
   }
 
+  async openAct(onProgress?: WorldBeatProgress, signal?: AbortSignal) {
+    if (this.runtime.snapshot().events.length > 0) {
+      return { view: this.runtime.snapshot(), evolved: false };
+    }
+    return this.continueScene(onProgress, signal);
+  }
+
   async continueScene(onProgress?: WorldBeatProgress, signal?: AbortSignal) {
     const step = await this.runtime.continueScene(this.requestId());
     if (step.request === null) return { view: step.view, evolved: false };
@@ -121,6 +128,7 @@ export class Act3WorldController {
       return this.runInteraction(this.runtime.arbitrationFor(this.requestId()), onProgress, signal);
     }
     if (view.interactionStage !== null) return this.continueInteraction(onProgress, signal);
+    if (view.events.length === 0) return (await this.openAct(onProgress, signal)).view;
     const step = await this.runtime.tick(0, this.requestId());
     if (step.request === null) return step.view;
     return this.evolveAndContinue(step.request, onProgress, signal);

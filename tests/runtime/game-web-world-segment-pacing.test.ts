@@ -48,7 +48,6 @@ describe('Act3 world screenplay beat pacing', () => {
     await session.boot();
 
     expect(await session.startNew()).toBe(true);
-    expect(await session.tick(45_000)).toBe(true);
     expect(revealedFrom).toEqual([null, 1, 2, null]);
     expect(pauses).toEqual([2_000, 2_000, 2_000]);
   });
