@@ -62,6 +62,7 @@ export const ACT6_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       dutyBoundary: '可以执行被委派的局部任务，不得离岗追随赵云或擅改整体时序。',
       ownerCharacterId: 'zhao-yun',
       isRemediation: false,
+      completionAttractorId: 'attractor.act6.lure-enemy',
     }),
     sceneOpportunity({
       opportunityId: 'opportunity.act6.handle-anomaly',
@@ -73,6 +74,7 @@ export const ACT6_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       dutyBoundary: '可以启用职责内备用方案或回报异常，不得越权调动邻队。',
       ownerCharacterId: 'zhuge-liang',
       isRemediation: false,
+      completionAttractorId: 'attractor.act6.ambush-and-fire',
     }),
     sceneOpportunity({
       opportunityId: 'opportunity.act6.remediation',
@@ -95,6 +97,7 @@ export const ACT6_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       dutyBoundary: '可以报告完成、失败、补救和风险，不得隐瞒失误或冒领博望首胜。',
       ownerCharacterId: 'zhuge-liang',
       isRemediation: false,
+      completionAttractorId: 'attractor.act6.bowang-victory',
     }),
   ],
 };

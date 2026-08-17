@@ -34,17 +34,14 @@ export function worldRepairFeedback(
   ) {
     return '上一个提案留下了需要在场人物当场回答的问题，却没有正确登记回答义务。若确实在提问，请从followup.eligibleCharacterIds中选择需要回答的人，按顺序写入responseRequiredFromCharacterIds且不超过maxNewResponses；若无需回答，请把本轮写成不等待他人回应也完整成立的陈述或行动。';
   }
-  if (message.includes('required history bridge')) {
-    return '当前单链吸引子已经到达必须桥接的时点。本轮唯一动作必须形成该动作说明中的完整可见结果，在action_result节拍中完成，并把currentAttractor.attractorId原样写入progressionAttractorId。';
+  if (message.includes('mapped historical attractor')) {
+    return '当前自动回合只收束allowedActions说明中的一个结构化现场机会。若该说明要求完成原著节点，必须在action_result中形成完整可见结果，并原样申报currentAttractor.attractorId；否则progressionAttractorId必须为null。';
   }
   if (message.includes('player response wait')) {
     return '只有dialogue明确面对player、并且现场确实停下来等亲卫回答时，才能声明playerResponseExpectation=requested或duty_required；否则声明none。该等待不能与NPC跟进或required动作并存。';
   }
   if (message.includes('ask the player to wait again')) {
     return '亲卫已经错过上一项等待。本轮可以自然提及沉默，也可以由人物接管并继续现场，但playerResponseExpectation必须为none，不能再次让世界停在等待亲卫。';
-  }
-  if (message.includes('duplicates a recent visible event')) {
-    return '上一个自动提案与该人物最近已经展示的完整事件重复。本轮必须承接visibleEvents最后形成的新局面，产生至少一项新的可感知信息、判断、行动或结果；不得复述、改写或原样重放旧节拍。';
   }
   if (message.includes('reserved') && message.includes('creation ID')) {
     return '上一个提案自行拼写了人物连续性ID。每类确有一项新变化时，只能原样使用continuityCreationIds中对应的非null ID；没有真实形成变化时返回空数组。';

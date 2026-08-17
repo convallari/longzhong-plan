@@ -13,6 +13,17 @@ function enterAct4ReaderInterlude() {
   const act4 = SIX_ACT_WORLD_ADAPTERS.get('act4.third-visit');
   let state = act4.enter(createCampaignWorldInitialState());
   for (let index = 0; index < 5; index += 1) {
+    const opportunity = act4.currentOpportunity(state)!;
+    state = parseWorldState({
+      ...state,
+      campaign: {
+        ...state.campaign,
+        completedOpportunityIds: [
+          ...state.campaign.completedOpportunityIds,
+          opportunity.opportunityId,
+        ],
+      },
+    });
     state = act4.advanceAfterSceneAction(state);
   }
   return state;

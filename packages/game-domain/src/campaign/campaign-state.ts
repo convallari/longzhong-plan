@@ -158,6 +158,7 @@ export function createCampaignWorldInitialState(
       pendingPlayerResponse: null,
       playerSilenceCount: 0,
       timedOutDutyOpportunityIds: [],
+      completedOpportunityIds: [],
       actStartedAtMs: 0,
       crossActDutyIds: [],
       actSummaries: [],

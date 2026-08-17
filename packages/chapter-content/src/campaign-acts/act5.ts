@@ -58,6 +58,7 @@ export const ACT5_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       dutyBoundary: '可以核验斥候、地形和来路，不得把传闻并入已经确认的敌情。',
       ownerCharacterId: 'zhuge-liang',
       isRemediation: false,
+      completionAttractorId: 'attractor.act5.xiahoudun-attacks',
     }),
     sceneOpportunity({
       opportunityId: 'opportunity.act5.repeat-orders',
@@ -69,6 +70,7 @@ export const ACT5_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       dutyBoundary: '可以按人、时、地复述军令，不得解释未获知的计策或增添命令。',
       ownerCharacterId: 'zhuge-liang',
       isRemediation: false,
+      completionAttractorId: 'attractor.act5.kongming-deploys-bowang',
     }),
     sceneOpportunity({
       opportunityId: 'opportunity.act5.confirm-receivers',
@@ -80,6 +82,7 @@ export const ACT5_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       dutyBoundary: '可以请求接令者复述触发条件，不得把应诺直接当作理解一致。',
       ownerCharacterId: 'guan-yu',
       isRemediation: false,
+      completionAttractorId: 'attractor.act5.generals-obey-orders',
     }),
     sceneOpportunity({
       opportunityId: 'opportunity.act5.inspect-field',

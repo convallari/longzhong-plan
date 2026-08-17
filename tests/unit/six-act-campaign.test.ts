@@ -7,6 +7,7 @@ import {
 import {
   AI_SCENE_ARBITRATION_CONTRACT_VERSION,
   AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+  parseWorldState,
   type AiWorldEvolutionRequest,
   type AiWorldEvolutionResponse,
   type WorldState,
@@ -18,15 +19,16 @@ import {
   buildCampaignWorldEvolutionRequest,
   commitCampaignSceneArbitration,
   createCampaignWorldInitialState,
-  enterNextCampaignAct,
-  markActRecapFailed,
-  nextCampaignMilestone,
   nextCampaignInteractionTurn,
   nextCampaignOpenSceneActor,
+  normalizeLegacyCampaignOpportunityProgress,
   recordPlayerWorldInput,
 } from '../../packages/game-domain/src/index';
 
-function milestoneResponse(request: AiWorldEvolutionRequest): AiWorldEvolutionResponse {
+function opportunityResponse(
+  request: AiWorldEvolutionRequest,
+  progressionAttractorId: string | null,
+): AiWorldEvolutionResponse {
   const action = request.allowedActions[0]!;
   return {
     contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
@@ -54,38 +56,40 @@ function milestoneResponse(request: AiWorldEvolutionRequest): AiWorldEvolutionRe
     relationshipAttitudeUpdate: null,
     emotionalState: request.actor.emotionalState,
     destinationLocationId: null,
-    completedActionTag: null,
-    progressionAttractorId: request.currentAttractor!.attractorId,
+    completedActionTag: action.actionTag,
+    progressionAttractorId,
     nextDecisionInMs: 45_000,
   };
 }
 
-function satisfyNextMilestone(state: WorldState, index: number) {
-  const milestone = nextCampaignMilestone(state)!;
+function completeCurrentOpportunity(state: WorldState, index: number) {
+  const adapter = SIX_ACT_WORLD_ADAPTERS.get(state.actId);
+  const opportunity = adapter.currentOpportunity(state)!;
   const actorId = nextCampaignOpenSceneActor(state)!;
-  const request = buildCampaignWorldEvolutionRequest(state, `request.milestone.${index}`, actorId);
-  expect(request.allowedActions).not.toHaveLength(0);
-  expect(request.currentAttractor?.attractorId).toBe(milestone.attractorId);
-  expect(request.mayAdvanceAttractor).toBe(true);
-  const next = applyCampaignWorldProposal(state, request, milestoneResponse(request));
-  const progress = next.attractors.find((item) => item.attractorId === milestone.attractorId)!;
-  const event = next.eventLog.find((item) => item.eventId === progress.satisfiedByEventId);
-  expect(progress.status).toBe('satisfied');
-  expect(event).toMatchObject({
-    kind: 'history_anchor',
-    actionTag: request.allowedActions[0]!.actionTag,
-  });
-  return next;
-}
-
-function satisfyCurrentAct(state: WorldState, requestOffset = 0) {
-  let next = state;
-  let index = requestOffset;
-  while (nextCampaignMilestone(next) !== null) {
-    next = satisfyNextMilestone(next, index);
-    index += 1;
+  const request = buildCampaignWorldEvolutionRequest(
+    state,
+    `request.opportunity.${index}`,
+    actorId,
+  );
+  expect(request.allowedActions).toEqual([
+    expect.objectContaining({
+      actionTag: 'world-action.campaign.advance-current-opportunity',
+      completion: 'required',
+    }),
+  ]);
+  expect(request.mayAdvanceAttractor).toBe(opportunity.completionAttractorId !== undefined);
+  const committed = applyCampaignWorldProposal(
+    state,
+    request,
+    opportunityResponse(request, opportunity.completionAttractorId ?? null),
+  );
+  expect(committed.campaign.completedOpportunityIds).toContain(opportunity.opportunityId);
+  if (opportunity.completionAttractorId !== undefined) {
+    expect(
+      committed.attractors.find((item) => item.attractorId === opportunity.completionAttractorId),
+    ).toMatchObject({ status: 'satisfied', satisfiedByEventId: expect.any(String) });
   }
-  return next;
+  return adapter.advanceAfterSceneAction(committed);
 }
 
 describe('six-act open campaign content', () => {
@@ -101,19 +105,51 @@ describe('six-act open campaign content', () => {
         expect(opportunity).not.toHaveProperty('contributionFactEffects');
       }
       expect('commitChoice' in SIX_ACT_WORLD_ADAPTERS.get(definition.actId)).toBe(false);
+
+      if (definition.sceneHookId === undefined) {
+        const mappedAttractors = definition.opportunities.flatMap((opportunity) =>
+          opportunity.completionAttractorId === undefined
+            ? []
+            : [opportunity.completionAttractorId],
+        );
+        expect(mappedAttractors).toEqual(
+          SIX_ACT_HISTORY_ATTRACTORS.filter(
+            (attractor) => attractor.actId === definition.actId,
+          ).map((attractor) => attractor.attractorId),
+        );
+        expect(new Set(mappedAttractors).size).toBe(mappedAttractors.length);
+      }
     }
   });
 
   it('advances narrative context without inventing player completion evidence', () => {
     const initial = createCampaignWorldInitialState();
     const adapter = SIX_ACT_WORLD_ADAPTERS.get(initial.actId);
-    const advanced = adapter.advanceAfterSceneAction(initial);
+    expect(adapter.advanceAfterSceneAction(initial)).toBe(initial);
+    const advanced = completeCurrentOpportunity(initial, 1);
 
     expect(advanced.sceneId).not.toBe(initial.sceneId);
     expect(advanced.campaign.metrics).toEqual(initial.campaign.metrics);
     expect(advanced.campaign.actionEvidence).toEqual([]);
     expect(advanced.campaign.actionResolutions).toEqual([]);
     expect(advanced.facts).toEqual(initial.facts);
+  });
+
+  it('normalizes only opportunities already crossed by an early v7 save', () => {
+    const initial = createCampaignWorldInitialState();
+    const opportunities = SIX_ACT_CAMPAIGN_DEFINITIONS[0]!.opportunities;
+    const legacy = parseWorldState({ ...initial, sceneId: opportunities[2]!.sceneId });
+
+    const normalized = normalizeLegacyCampaignOpportunityProgress(legacy);
+
+    expect(normalized.campaign.completedOpportunityIds).toEqual(
+      opportunities.slice(0, 2).map((opportunity) => opportunity.opportunityId),
+    );
+    expect(normalized.campaign.completedOpportunityIds).not.toContain(
+      opportunities[2]!.opportunityId,
+    );
+    expect(normalized.eventLog).toEqual(legacy.eventLog);
+    expect(normalized.attractors).toEqual(legacy.attractors);
   });
 });
 
@@ -136,21 +172,26 @@ describe('six-act historical attractors', () => {
     );
   });
 
-  it('satisfies milestones through one accepted world event at a time across six acts', () => {
-    let state = createCampaignWorldInitialState();
-    let requestOffset = 1;
-    const witnessedEventIds = new Set<string>();
-    for (const definition of SIX_ACT_CAMPAIGN_DEFINITIONS) {
-      const adapter = SIX_ACT_WORLD_ADAPTERS.get(state.actId);
+  it('consumes all structured opportunities and their mapped milestones in non-hook acts', () => {
+    let witnessedMilestoneCount = 0;
+    for (const definition of SIX_ACT_CAMPAIGN_DEFINITIONS.filter(
+      (candidate) => candidate.sceneHookId === undefined,
+    )) {
+      const adapter = SIX_ACT_WORLD_ADAPTERS.get(definition.actId);
+      let state = adapter.enter(createCampaignWorldInitialState());
       expect(() => adapter.complete(state)).toThrow(/pending historical milestones/i);
       const before = state.eventLog.length;
-      state = satisfyCurrentAct(state, requestOffset);
+      for (let index = 0; index < definition.opportunities.length; index += 1) {
+        state = completeCurrentOpportunity(state, definition.ordinal * 10 + index);
+      }
       const actAttractors = SIX_ACT_HISTORY_ATTRACTORS.filter(
         (item) => item.actId === definition.actId,
       );
-      requestOffset += actAttractors.length;
-      const milestoneEvents = state.eventLog.slice(before);
-      expect(milestoneEvents).toHaveLength(actAttractors.length);
+      const opportunityEvents = state.eventLog
+        .slice(before)
+        .filter((event) => event.actionTag === 'world-action.campaign.advance-current-opportunity');
+      expect(opportunityEvents).toHaveLength(definition.opportunities.length);
+      const witnessedEventIds = new Set<string>();
       for (const attractor of actAttractors) {
         const eventId = state.attractors.find(
           (item) => item.attractorId === attractor.attractorId,
@@ -158,14 +199,13 @@ describe('six-act historical attractors', () => {
         expect(witnessedEventIds.has(eventId)).toBe(false);
         witnessedEventIds.add(eventId);
       }
-      const settled = adapter.complete(state);
-      expect(settled.eventLog).toHaveLength(state.eventLog.length + 1);
-      state =
-        definition.ordinal === SIX_ACT_CAMPAIGN_DEFINITIONS.length
-          ? settled
-          : enterNextCampaignAct(markActRecapFailed(settled, settled.actId));
+      witnessedMilestoneCount += witnessedEventIds.size;
+      if (definition.ordinal < SIX_ACT_CAMPAIGN_DEFINITIONS.length) {
+        const settled = adapter.complete(state);
+        expect(settled.eventLog).toHaveLength(state.eventLog.length + 1);
+      }
     }
-    expect(witnessedEventIds).toHaveLength(22);
+    expect(witnessedMilestoneCount).toBe(18);
   });
 
   it('lets one scene-lead turn continue after a player acknowledgement', () => {
@@ -197,13 +237,13 @@ describe('six-act historical attractors', () => {
     expect(request).toMatchObject({
       turnMode: 'story_advance',
       responseExpectation: 'none',
-      mayAdvanceAttractor: true,
+      mayAdvanceAttractor: false,
     });
     expect(request.playerInput).toBeUndefined();
     expect(request.actor.relevantMemories).toEqual([]);
     expect(request.visibleEvents.filter((event) => event.actorId === 'player')).toHaveLength(1);
 
-    const response = milestoneResponse(request);
+    const response = opportunityResponse(request, null);
     expect(() =>
       applyCampaignWorldProposal(planned, request, {
         ...response,
@@ -211,9 +251,7 @@ describe('six-act historical attractors', () => {
       }),
     ).toThrow(/progression does not match/i);
     const next = applyCampaignWorldProposal(planned, request, response);
-    expect(
-      next.attractors.find((item) => item.attractorId === request.currentAttractor?.attractorId),
-    ).toMatchObject({ status: 'satisfied' });
+    expect(next.campaign.completedOpportunityIds).toContain('opportunity.act1.verify-approach');
     expect(next.activeInteraction).toBeNull();
   });
 });

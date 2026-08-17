@@ -51,6 +51,7 @@ export const ACT1_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       dutyBoundary: '可以陈述证据和疑点，不得把未证实推测说成定论。',
       ownerCharacterId: 'xu-shu',
       isRemediation: false,
+      completionAttractorId: 'attractor.act1.xushu-recognizes-formation',
     }),
     sceneOpportunity({
       opportunityId: 'opportunity.act1.relay-xushu',
@@ -73,6 +74,7 @@ export const ACT1_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       dutyBoundary: '可以维持信号与接应，不得离岗突阵或夺取赵云的破阵主功。',
       ownerCharacterId: 'zhao-yun',
       isRemediation: false,
+      completionAttractorId: 'attractor.act1.zhaoyun-breaks-formation',
     }),
     sceneOpportunity({
       opportunityId: 'opportunity.act1.handle-anomaly',
@@ -95,6 +97,7 @@ export const ACT1_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       dutyBoundary: '可以补齐记录和承认代价，不得删除失败事实或冒领主将战功。',
       ownerCharacterId: 'liu-bei',
       isRemediation: true,
+      completionAttractorId: 'attractor.act1.caoren-setback',
     }),
   ],
 };

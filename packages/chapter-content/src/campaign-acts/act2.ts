@@ -47,6 +47,7 @@ export const ACT2_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       dutyBoundary: '可以查验印记、行程和驿证，不得扣留使者或阻止书信抵达。',
       ownerCharacterId: 'sun-qian',
       isRemediation: false,
+      completionAttractorId: 'attractor.act2.forged-letter-arrives',
     }),
     sceneOpportunity({
       opportunityId: 'opportunity.act2.report-timing',
@@ -80,6 +81,7 @@ export const ACT2_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       dutyBoundary: '可以核对必要人马、文书和护送，不得公开离营时间、方向或军务。',
       ownerCharacterId: 'sun-qian',
       isRemediation: false,
+      completionAttractorId: 'attractor.act2.xushu-leaves',
     }),
     sceneOpportunity({
       opportunityId: 'opportunity.act2.road-anomaly',
@@ -102,6 +104,7 @@ export const ACT2_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       dutyBoundary: '可以复述托付、补齐记录和守诺，不得承诺超出亲卫能力的结果。',
       ownerCharacterId: 'xu-shu',
       isRemediation: true,
+      completionAttractorId: 'attractor.act2.xushu-recommends-kongming',
     }),
   ],
 };

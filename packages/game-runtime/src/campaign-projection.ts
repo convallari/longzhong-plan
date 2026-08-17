@@ -10,6 +10,7 @@ import {
   CAMPAIGN_AUTONOMOUS_DELAY_MS,
   CAMPAIGN_PLAYER_RESPONSE_DELAY_MS,
   SIX_ACT_WORLD_ADAPTERS,
+  campaignActOpportunitiesComplete,
 } from '@longzhong/game-domain';
 
 import type { CampaignWorldRuntimeView, CampaignWorldScenePresentation } from './world-types';
@@ -310,11 +311,15 @@ function actionView(
   const pendingEvidenceInteractionId = unresolvedEvidenceInteraction(state);
   const awaitingPlayerResponse = state.campaign.pendingPlayerResponse !== null;
   const latest = state.campaign.actionResolutions.at(-1);
-  const exit = SIX_ACT_WORLD_ADAPTERS.get(state.actId).definition.exitAttractorId;
+  const definition = SIX_ACT_WORLD_ADAPTERS.get(state.actId).definition;
+  const exit = definition.exitAttractorId;
+  const structuredOpportunitiesComplete =
+    definition.sceneHookId !== undefined || campaignActOpportunitiesComplete(definition, state);
   const canSettle =
     state.activeInteraction === null &&
     !awaitingPlayerResponse &&
     pendingEvidenceInteractionId === null &&
+    structuredOpportunitiesComplete &&
     state.attractors.find((item) => item.attractorId === exit)?.status === 'satisfied';
   const recapExists = state.campaign.actSummaries.some((item) => item.actId === state.actId);
   const awaitingAi = state.activeInteraction !== null || pendingEvidenceInteractionId !== null;

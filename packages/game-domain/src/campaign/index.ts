@@ -8,4 +8,6 @@ export * from './campaign-transition';
 export * from './campaign-ai';
 export * from './campaign-arbitration';
 export * from './campaign-autonomy';
+export * from './campaign-ai-actions';
+export * from './campaign-opportunity-progress';
 export * from './act-scene-hooks';

@@ -140,6 +140,8 @@ describe('DeepSeek world evolution provider', () => {
       '刘备帐下没有留名的亲卫',
       'story_advance',
       'requiredOutcome',
+      '当前结构化现场机会',
+      '不能把过程还原成玩家从未介入的默认版本',
       '唯一目的地',
       '中文现场名',
       '无人回应/无人开门',

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { SIX_ACT_HISTORY_ATTRACTORS } from '../../packages/chapter-content/src/index';
+import {
+  SIX_ACT_CAMPAIGN_DEFINITIONS,
+  SIX_ACT_HISTORY_ATTRACTORS,
+} from '../../packages/chapter-content/src/index';
 import { parseWorldState, stableId } from '../../packages/contracts/src/index';
 
 import {
@@ -57,6 +60,13 @@ function settleAct(state = createCampaignWorldInitialState()) {
   const byAttractor = new Map(
     definitions.map((definition, index) => [definition.attractorId, events[index]!.eventId]),
   );
+  const campaignDefinition = SIX_ACT_CAMPAIGN_DEFINITIONS.find(
+    (definition) => definition.actId === state.actId,
+  )!;
+  const completedOpportunityIds =
+    campaignDefinition.sceneHookId === undefined
+      ? campaignDefinition.opportunities.map((opportunity) => opportunity.opportunityId)
+      : [];
   const withMilestones = parseWorldState({
     ...state,
     revision: state.revision + events.length,
@@ -72,6 +82,12 @@ function settleAct(state = createCampaignWorldInitialState()) {
           }
         : item,
     ),
+    campaign: {
+      ...state.campaign,
+      completedOpportunityIds: [
+        ...new Set([...state.campaign.completedOpportunityIds, ...completedOpportunityIds]),
+      ],
+    },
   });
   return adapter.complete(withMilestones);
 }

@@ -1,6 +1,8 @@
+import type { CampaignSceneOpportunityDefinition } from '@longzhong/chapter-content';
 import type { AiWorldAllowedAction, AiWorldCurrentAttractorContext } from '@longzhong/contracts';
 
-export const CAMPAIGN_BRIDGE_ACTION_TAG = 'world-action.campaign.advance-current-attractor';
+export const CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG =
+  'world-action.campaign.advance-current-opportunity';
 
 function openActions(canReply: boolean): readonly AiWorldAllowedAction[] {
   return [
@@ -45,17 +47,24 @@ function openActions(canReply: boolean): readonly AiWorldAllowedAction[] {
 
 export function campaignActions(
   canReply: boolean,
+  autonomous: boolean,
+  opportunity: CampaignSceneOpportunityDefinition | null,
   current: AiWorldCurrentAttractorContext | null,
-  mayAdvance: boolean,
 ): readonly AiWorldAllowedAction[] {
-  if (current?.status !== 'bridging' || !mayAdvance) return openActions(canReply);
+  if (!autonomous || opportunity === null) return openActions(canReply);
+  const mappedMilestone =
+    current !== null && opportunity.completionAttractorId === current.attractorId ? current : null;
+  const milestone =
+    mappedMilestone !== null
+      ? `本轮还必须完整形成原著节点“${mappedMilestone.label}”：${mappedMilestone.bridgeInstruction}`
+      : '本轮不得申报原著吸引子完成；只收束当前现场机会。';
   return [
     {
-      actionTag: CAMPAIGN_BRIDGE_ACTION_TAG,
+      actionTag: CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG,
       kind: 'act',
       presentation: 'stage_direction',
       completion: 'required',
-      description: `在不破坏既有事实、人物权责与现场连续性的前提下，形成“${current.label}”所需的完整可见桥接结果：${current.bridgeInstruction}`,
+      description: `收束当前结构化现场机会“${opportunity.title}”，形成一项不可与旧事件互换的完整可见变化。目标：${opportunity.objective} 职责边界：${opportunity.dutyBoundary} 必须承接visibleEvents中玩家已经造成的事实、人物记忆、承诺和代价，不得把玩家介入还原成默认过程。${milestone}`,
       allowedLocationIds: [],
     },
   ];

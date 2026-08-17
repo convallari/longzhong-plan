@@ -26,6 +26,7 @@ describe('WorldState v7 campaign continuity', () => {
     expect(parsed.campaign.pendingPlayerResponse).toBeNull();
     expect(parsed.campaign.playerSilenceCount).toBe(0);
     expect(parsed.campaign.timedOutDutyOpportunityIds).toEqual([]);
+    expect(parsed.campaign.completedOpportunityIds).toEqual([]);
     expect(parsed.campaign.actSummaries).toEqual([]);
     expect(parsed.campaign.biography).toEqual({
       status: 'pending',
@@ -40,12 +41,14 @@ describe('WorldState v7 campaign continuity', () => {
     delete earlierCampaign.pendingPlayerResponse;
     delete earlierCampaign.playerSilenceCount;
     delete earlierCampaign.timedOutDutyOpportunityIds;
+    delete earlierCampaign.completedOpportunityIds;
 
     const parsed = parseWorldState({ ...state, campaign: earlierCampaign });
 
     expect(parsed.campaign.pendingPlayerResponse).toBeNull();
     expect(parsed.campaign.playerSilenceCount).toBe(0);
     expect(parsed.campaign.timedOutDutyOpportunityIds).toEqual([]);
+    expect(parsed.campaign.completedOpportunityIds).toEqual([]);
   });
 
   it('round-trips an optional short delivery note without changing save v7', () => {

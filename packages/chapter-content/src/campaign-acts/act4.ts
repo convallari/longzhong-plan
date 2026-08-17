@@ -48,6 +48,7 @@ export const ACT4_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       dutyBoundary: '可以核对外侧分工与行装，不得替刘备改变求访礼数或作出承诺。',
       ownerCharacterId: 'liu-bei',
       isRemediation: false,
+      completionAttractorId: 'attractor.act4.dismount-half-li',
     }),
     sceneOpportunity({
       opportunityId: 'opportunity.act4.half-li-arrangement',
@@ -59,6 +60,7 @@ export const ACT4_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       dutyBoundary: '可以安置马匹和从者，不得抢到柴门前、扰动草庐或冒充守门人。',
       ownerCharacterId: 'guan-yu',
       isRemediation: false,
+      completionAttractorId: 'attractor.act4.liu-bei-waits-alone',
     }),
     sceneOpportunity({
       opportunityId: 'opportunity.act4.zhangfei-concern',
@@ -70,6 +72,7 @@ export const ACT4_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       dutyBoundary: '可以说明外侧守候安排，不得羞辱张飞、附和纵火或替关羽劝止。',
       ownerCharacterId: 'zhang-fei',
       isRemediation: false,
+      completionAttractorId: 'attractor.act4.guan-yu-restrains-zhang-fei',
     }),
     sceneOpportunity({
       opportunityId: 'opportunity.act4.future-identity',
@@ -81,6 +84,7 @@ export const ACT4_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       dutyBoundary: '可以自限、暂不说明或接受查证，不得要求他人相信或用未验证身份取得权威。',
       ownerCharacterId: 'zhang-fei',
       isRemediation: false,
+      completionAttractorId: 'attractor.act4.kongming-wakes-naturally',
     }),
     sceneOpportunity({
       opportunityId: 'opportunity.act4.outer-incident',
@@ -92,6 +96,7 @@ export const ACT4_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       dutyBoundary: '可以在外侧稳住马匹和协调帮手，不得闯入内院或打断刘备候见。',
       ownerCharacterId: 'guan-yu',
       isRemediation: false,
+      completionAttractorId: 'attractor.act4.longzhong-private-counsel',
       readerInterlude: {
         actionTag: 'world-action.act4.reader-longzhong-counsel',
         beats: [
@@ -117,6 +122,7 @@ export const ACT4_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       dutyBoundary: '可以记录刘备明确转述的要点，不得把读者过场冒充亲耳所闻。',
       ownerCharacterId: 'liu-bei',
       isRemediation: true,
+      completionAttractorId: 'attractor.act4.kongming-serves',
     }),
   ],
 };

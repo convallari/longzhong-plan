@@ -82,6 +82,7 @@ export interface WorldCampaignState {
   readonly pendingPlayerResponse: CampaignPendingPlayerResponse | null;
   readonly playerSilenceCount: number;
   readonly timedOutDutyOpportunityIds: readonly string[];
+  readonly completedOpportunityIds: readonly string[];
   readonly actStartedAtMs: number;
   readonly crossActDutyIds: readonly DutyId[];
   readonly actSummaries: readonly ActSummaryState[];
@@ -99,6 +100,7 @@ export function initialWorldCampaignState(actStartedAtMs = 0): WorldCampaignStat
     pendingPlayerResponse: null,
     playerSilenceCount: 0,
     timedOutDutyOpportunityIds: [],
+    completedOpportunityIds: [],
     actStartedAtMs,
     crossActDutyIds: [],
     actSummaries: [],
@@ -397,6 +399,7 @@ export function parseWorldCampaignState(value: unknown): WorldCampaignState {
       'pendingPlayerResponse',
       'playerSilenceCount',
       'timedOutDutyOpportunityIds',
+      'completedOpportunityIds',
       'actStartedAtMs',
       'crossActDutyIds',
       'actSummaries',
@@ -427,6 +430,13 @@ export function parseWorldCampaignState(value: unknown): WorldCampaignState {
           maxLength: 100,
         }).map((item, index) => sourceId(item, `${context}.timedOutDutyOpportunityIds[${index}]`));
   unique(timedOutDutyOpportunityIds, `${context}.timedOutDutyOpportunityIds`);
+  const completedOpportunityIds =
+    object.completedOpportunityIds === undefined
+      ? []
+      : readArray(object.completedOpportunityIds, `${context}.completedOpportunityIds`, {
+          maxLength: 1_000,
+        }).map((item, index) => sourceId(item, `${context}.completedOpportunityIds[${index}]`));
+  unique(completedOpportunityIds, `${context}.completedOpportunityIds`);
   const biography = parseBiography(object.biography);
   const completionStatus = readEnum(
     object.completionStatus,
@@ -447,6 +457,7 @@ export function parseWorldCampaignState(value: unknown): WorldCampaignState {
         ? 0
         : readInteger(object.playerSilenceCount, `${context}.playerSilenceCount`, { min: 0 }),
     timedOutDutyOpportunityIds,
+    completedOpportunityIds,
     actStartedAtMs: readInteger(object.actStartedAtMs, `${context}.actStartedAtMs`, { min: 0 }),
     crossActDutyIds: duties,
     actSummaries: summaries,

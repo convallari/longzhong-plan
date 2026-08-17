@@ -7,6 +7,7 @@ import { parseWorldState, stableId, type WorldState } from '@longzhong/contracts
 
 import { completeCampaignAct, enterCampaignAct } from './campaign-act-settlement';
 import { sceneHookFor, type ActSceneHook } from './act-scene-hooks';
+import { campaignOpportunityCompleted } from './campaign-opportunity-progress';
 
 export interface ActWorldAdapter {
   readonly actId: string;
@@ -128,6 +129,7 @@ class CampaignActWorldAdapter implements ActWorldAdapter {
     if (this.sceneHook !== null) return state;
     const current = this.currentOpportunity(state);
     if (current === null) return state;
+    if (!campaignOpportunityCompleted(state, current)) return state;
     const withInterlude = appendReaderInterlude(state, current);
     const index = this.definition.opportunities.indexOf(current);
     const next = this.definition.opportunities

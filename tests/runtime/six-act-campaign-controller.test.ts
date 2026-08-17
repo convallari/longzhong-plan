@@ -252,8 +252,9 @@ describe('six-act open campaign controller', () => {
     );
     await controller.startNew(stableId.saveSlot('slot.controller.player-silence'));
 
-    const waiting = await controller.tick(45_000);
-    expect(waiting.view.action).toMatchObject({
+    const interaction = await controller.recordPlayerInput('请军师明确我此刻应当回报哪一项。');
+    const waiting = await controller.runInteraction(interaction.arbitrationRequest);
+    expect(waiting.action).toMatchObject({
       awaitingPlayerResponse: true,
       automaticAdvanceDelayMs: 90_000,
     });

@@ -12,7 +12,6 @@ import {
   stableId,
   type AiWorldEvolutionRequest,
   type AiWorldEvolutionResponse,
-  type AiWorldVisibleBeat,
   type CharacterId,
   type WorldCharacterState,
   type WorldState,
@@ -29,7 +28,7 @@ import {
   buildAiWorldPresentCharacters,
   relevantWorldEvents,
 } from '../world/world-request-context';
-import { CAMPAIGN_BRIDGE_ACTION_TAG, campaignActions } from './campaign-ai-actions';
+import { CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG, campaignActions } from './campaign-ai-actions';
 
 const FREE_SCENE_TRUST_EVIDENCE = new Set(['considered_expression', 'overreach', 'deception']);
 const OPEN_CONTINUITY_STATUSES = new Set(['active', 'suspended', 'open']);
@@ -132,8 +131,11 @@ function actorMayAdvanceAttractor(
   state: WorldState,
   actor: WorldCharacterState,
   current: ReturnType<typeof currentAttractorContext>,
+  opportunity: CampaignSceneOpportunityDefinition | null,
 ) {
   if (current === null || state.activeInteraction?.sceneContinuation === 'hold') return false;
+  if (opportunity?.completionAttractorId !== current.attractorId) return false;
+  if (opportunity.ownerCharacterId === actor.characterId) return true;
   const definition = nextCampaignMilestone(state);
   if (definition === null) return false;
   const ownerAvailable = state.characterStates.some(
@@ -161,16 +163,25 @@ function transitionStatus(update: object): string | null {
 }
 
 function validateCampaignAuthority(
+  state: WorldState,
   request: AiWorldEvolutionRequest,
   response: AiWorldEvolutionResponse,
 ): void {
   const action = request.allowedActions.find((item) => item.actionTag === response.actionTag)!;
+  const opportunity = currentCampaignOpportunity(state);
   const issues: string[] = [];
   if (
-    action.actionTag === CAMPAIGN_BRIDGE_ACTION_TAG &&
-    response.progressionAttractorId !== request.currentAttractor?.attractorId
+    action.actionTag === CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG &&
+    response.progressionAttractorId !== (opportunity?.completionAttractorId ?? null)
   ) {
-    issues.push('required history bridge must complete the current attractor');
+    issues.push('current opportunity must complete only its mapped historical attractor');
+  }
+  if (
+    action.actionTag === CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG &&
+    opportunity !== null &&
+    state.campaign.completedOpportunityIds.includes(opportunity.opportunityId)
+  ) {
+    issues.push('current opportunity is already completed');
   }
   if (response.knowledgeUpdates.length > 0) issues.push('cannot create character knowledge');
   if (action.completion === 'open') {
@@ -237,6 +248,19 @@ function campaignReplyToEvent(state: WorldState) {
     : { eventId: event.eventId, actorId: event.actorId, beats: event.beats };
 }
 
+function campaignInteractionContext(state: WorldState, actorId: CharacterId) {
+  if (state.activeInteraction === null) return null;
+  const turn = state.activeInteraction.plannedTurns.find((item) => item.actorId === actorId);
+  return {
+    interactionId: state.activeInteraction.interactionId,
+    rootEventId: state.activeInteraction.triggerEventId,
+    role: turn?.role ?? ('primary' as const),
+    reason: turn?.reason ?? ('addressed' as const),
+    obligationId: null,
+    obligationKind: null,
+  };
+}
+
 export function buildCampaignWorldEvolutionRequest(
   state: WorldState,
   requestId: string,
@@ -257,8 +281,13 @@ export function buildCampaignWorldEvolutionRequest(
   const visibleEvents = relevantWorldEvents(state, actor);
   const opportunity = currentCampaignOpportunity(state);
   const currentAttractor = currentAttractorContext(state);
-  const mayAdvanceAttractor = actorMayAdvanceAttractor(state, actor, currentAttractor);
-  const actions = campaignActions(expectation !== 'none', currentAttractor, mayAdvanceAttractor);
+  const mayAdvanceAttractor = actorMayAdvanceAttractor(state, actor, currentAttractor, opportunity);
+  const actions = campaignActions(
+    expectation !== 'none',
+    mode === 'story_advance',
+    opportunity,
+    currentAttractor,
+  );
   return parseAiWorldEvolutionRequest({
     contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
     requestId,
@@ -268,21 +297,7 @@ export function buildCampaignWorldEvolutionRequest(
     worldRevision: state.revision,
     simulationTimeMs: state.simulationTimeMs,
     turnMode: mode,
-    interaction:
-      state.activeInteraction === null
-        ? null
-        : {
-            interactionId: state.activeInteraction.interactionId,
-            rootEventId: state.activeInteraction.triggerEventId,
-            role:
-              state.activeInteraction.plannedTurns.find((item) => item.actorId === actorId)?.role ??
-              'primary',
-            reason:
-              state.activeInteraction.plannedTurns.find((item) => item.actorId === actorId)
-                ?.reason ?? 'addressed',
-            obligationId: null,
-            obligationKind: null,
-          },
+    interaction: campaignInteractionContext(state, actorId),
     followup: {
       eligibleCharacterIds: [],
       alreadyScheduledCharacterIds:
@@ -331,31 +346,6 @@ function validateAudience(
   }
 }
 
-function normalizedBeatSignature(beats: readonly AiWorldVisibleBeat[]): string {
-  return JSON.stringify(
-    beats.map((beat) => ({
-      ...beat,
-      text: beat.text.trim().replace(/\s+/g, ' '),
-    })),
-  );
-}
-
-function validateAutonomousNovelty(
-  request: AiWorldEvolutionRequest,
-  response: AiWorldEvolutionResponse,
-): void {
-  if (request.turnMode !== 'story_advance') return;
-  const signature = normalizedBeatSignature(response.beats);
-  const duplicatesVisibleEvent = request.visibleEvents.some(
-    (event) =>
-      event.actorId === request.actor.characterId &&
-      normalizedBeatSignature(event.beats) === signature,
-  );
-  if (duplicatesVisibleEvent) {
-    throw new TypeError('Autonomous world proposal duplicates a recent visible event');
-  }
-}
-
 function milestoneForResponse(state: WorldState, response: AiWorldEvolutionResponse) {
   const next = nextCampaignMilestone(state);
   return next !== null && response.progressionAttractorId === next.attractorId ? next : null;
@@ -393,6 +383,21 @@ function updateAttractors(
   });
 }
 
+function campaignAfterOpportunity(
+  state: WorldState,
+  response: AiWorldEvolutionResponse,
+): WorldState['campaign'] {
+  if (response.actionTag !== CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG) return state.campaign;
+  const opportunityId = currentCampaignOpportunity(state)?.opportunityId;
+  if (opportunityId === undefined) return state.campaign;
+  return {
+    ...state.campaign,
+    completedOpportunityIds: [
+      ...new Set([...state.campaign.completedOpportunityIds, opportunityId]),
+    ],
+  };
+}
+
 export function applyCampaignWorldProposal(
   state: WorldState,
   request: AiWorldEvolutionRequest,
@@ -406,10 +411,9 @@ export function applyCampaignWorldProposal(
     (item) => item.characterId === request.actor.characterId && item.present,
   );
   if (actor === undefined) throw new TypeError('World proposal actor is not present');
-  validateCampaignAuthority(request, response);
+  validateCampaignAuthority(state, request, response);
   validateStructuredTransitions(state, actor, request, response);
   validateAudience(state, actor, response);
-  validateAutonomousNovelty(request, response);
   if (response.responseRequiredFromCharacterIds.length > 0) {
     throw new TypeError('Campaign scene cannot create an unplanned followup');
   }
@@ -469,6 +473,7 @@ export function applyCampaignWorldProposal(
     attractors: updateAttractors(state, milestone, eventId, occurredAtMs),
     eventLog: [...state.eventLog, event],
     activeInteraction: interactionAfterProposal(state, request, response),
+    campaign: campaignAfterOpportunity(state, response),
   });
 }
 
@@ -480,6 +485,14 @@ export function nextCampaignOpenSceneActor(state: WorldState): CharacterId | nul
   ) {
     return null;
   }
+  const opportunityOwnerId = currentCampaignOpportunity(state)?.ownerCharacterId;
+  const opportunityOwner = state.characterStates.find(
+    (character) =>
+      character.characterId === opportunityOwnerId &&
+      character.present &&
+      character.locationId === state.playerState.locationId,
+  );
+  if (opportunityOwner !== undefined) return opportunityOwner.characterId;
   const milestoneOwnerId = nextCampaignMilestone(state)?.ownerCharacterId;
   const milestoneOwner = state.characterStates.find(
     (character) =>

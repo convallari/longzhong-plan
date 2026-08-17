@@ -17,6 +17,7 @@ import {
 import {
   CAMPAIGN_WORLD_CONTENT_VERSION,
   CAMPAIGN_PLAYER_RESPONSE_DELAY_MS,
+  CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG,
   SIX_ACT_WORLD_ADAPTERS,
   applyCampaignWorldProposal,
   advanceCampaignWorldClock,
@@ -38,6 +39,7 @@ import {
   nextCampaignInteractionTurn,
   nextCampaignOpenSceneActor,
   nextCampaignSilenceActor,
+  normalizeLegacyCampaignOpportunityProgress,
   pauseWorld,
   recordCampaignPlayerInput,
   recordCampaignPlayerSilence,
@@ -112,7 +114,13 @@ export class CampaignWorldRuntime {
       if (envelope.contentVersion !== CAMPAIGN_WORLD_CONTENT_VERSION) {
         throw new RangeError('World save content version is incompatible');
       }
-      this.envelope = parseWorldSaveEnvelope(envelope);
+      const parsed = parseWorldSaveEnvelope(envelope);
+      const normalizedState = normalizeLegacyCampaignOpportunityProgress(parsed.state);
+      this.envelope =
+        normalizedState === parsed.state
+          ? parsed
+          : parseWorldSaveEnvelope({ ...parsed, state: normalizedState });
+      if (normalizedState !== parsed.state) await this.dependencies.savePort.write(this.envelope);
       return this.snapshot();
     });
   }
@@ -421,7 +429,7 @@ export class CampaignWorldRuntime {
             ? applyCampaignWorldProposal(state, request, response)
             : hook.applyEvolution(state, request, response);
         next = applyCampaignPlayerResponseExpectation(state, next, response);
-        if (hook === null && response.progressionAttractorId !== null) {
+        if (hook === null && response.actionTag === CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG) {
           next = SIX_ACT_WORLD_ADAPTERS.get(state.actId).advanceAfterSceneAction(next);
         }
         next = resetCampaignPlayerWaitForSceneChange(state, next);

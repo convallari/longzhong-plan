@@ -21,6 +21,7 @@ export interface CampaignSceneOpportunityDefinition {
   readonly dutyBoundary: string;
   readonly ownerCharacterId: string;
   readonly isRemediation: boolean;
+  readonly completionAttractorId?: string;
   readonly readerInterlude?: CampaignReaderInterludeDefinition;
   readonly scenePrerequisiteFactIds?: readonly string[];
   readonly scenePrerequisiteAttractorIds?: readonly string[];
