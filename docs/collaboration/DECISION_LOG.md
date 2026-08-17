@@ -59,3 +59,4 @@
 | 2026-08-16 | 已接受 | 保持暖色书皮，以皮革、页层、页边和拙朴框线强化实体书质感，不整体改为蓝色                                         | `docs/design/UI_VISUAL_TOKENS_V3.md`                 |
 | 2026-08-17 | 已接受 | 幕记与最终小传的字数区间改为生成提示，不再因成文偏短或偏长判为失败或追加AI调用                                   | ADR-0014、`docs/architecture/INTERFACES.md`          |
 | 2026-08-17 | 已接受 | NPC可在台词中使用符合能力边界的专业通识和条件性推断，但不因此获得结构化事实或状态写入权限                        | ADR-0006、`docs/architecture/INTERFACES.md`          |
+| 2026-08-17 | 已接受 | 世界生成继承仲裁的hold/may/continue；剧本项以清楚现场功能和尽量新增可感知信息为软目标                            | ADR-0018、`docs/architecture/INTERFACES.md`          |

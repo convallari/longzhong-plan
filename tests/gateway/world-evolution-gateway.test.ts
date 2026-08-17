@@ -19,6 +19,7 @@ const requestBody = parseAiWorldEvolutionRequest({
   simulationTimeMs: 3_000,
   turnMode: 'story_advance',
   responseExpectation: 'none',
+  sceneContinuation: 'continue',
   currentAttractor: null,
   mayAdvanceAttractor: false,
   interaction: null,

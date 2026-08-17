@@ -17,6 +17,7 @@ const request = parseAiWorldEvolutionRequest({
   simulationTimeMs: 0,
   turnMode: 'player_reply',
   responseExpectation: 'optional',
+  sceneContinuation: 'hold',
   currentAttractor: null,
   mayAdvanceAttractor: false,
   interaction: {
@@ -104,7 +105,17 @@ describe('AI world evolution contract', () => {
       alreadyScheduledCharacterIds: [],
       maxNewResponses: 1,
     });
+    expect(request.sceneContinuation).toBe('hold');
     expect(request.continuityCreationIds.intentionId).toBe('intention.liu-bei.1.1');
+  });
+
+  it('requires one of the structural scene-continuation modes', () => {
+    expect(parseAiWorldEvolutionRequest({ ...request, sceneContinuation: 'may' })).toMatchObject({
+      sceneContinuation: 'may',
+    });
+    expect(() =>
+      parseAiWorldEvolutionRequest({ ...request, sceneContinuation: 'always_advance' }),
+    ).toThrow(/sceneContinuation/i);
   });
 
   it('rejects duplicate, secret-bearing, or identity-conflicting public presence', () => {

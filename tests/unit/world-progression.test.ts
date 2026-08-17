@@ -216,6 +216,8 @@ describe('third-act player-proposed travel', () => {
       'liu-bei',
       '采取一项仲裁器已识别的现场行动。',
     );
+    expect(discussion.sceneContinuation).toBe('hold');
+    expect(movement.sceneContinuation).toBe('hold');
     expect(discussion.allowedActions.map((action) => action.kind)).not.toContain('move');
     expect(movement.allowedActions.map((action) => action.kind)).toContain('move');
   });

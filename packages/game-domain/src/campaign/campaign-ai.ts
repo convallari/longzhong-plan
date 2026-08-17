@@ -282,6 +282,7 @@ export function buildCampaignWorldEvolutionRequest(
     worldRevision: state.revision,
     simulationTimeMs: state.simulationTimeMs,
     turnMode: mode,
+    sceneContinuation: state.activeInteraction?.sceneContinuation ?? 'continue',
     interaction: campaignInteractionContext(state, actorId),
     followup: {
       eligibleCharacterIds: [],

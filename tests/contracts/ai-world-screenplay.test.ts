@@ -17,6 +17,7 @@ const REQUEST_INPUT = {
   simulationTimeMs: 4_000,
   turnMode: 'story_advance',
   responseExpectation: 'none',
+  sceneContinuation: 'continue',
   currentAttractor: null,
   mayAdvanceAttractor: false,
   interaction: null,

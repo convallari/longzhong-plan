@@ -256,6 +256,7 @@ export function buildAct3WorldEvolutionRequest(
     worldRevision: state.revision,
     simulationTimeMs: state.simulationTimeMs,
     turnMode,
+    sceneContinuation: interaction?.sceneContinuation ?? 'continue',
     interaction: act3InteractionContext(state, characterId, interactionTurn),
     followup: buildWorldFollowupContext(state, actor, interactionTurn?.role, allowedActions),
     actor: buildAiWorldActorContext(state, actor),

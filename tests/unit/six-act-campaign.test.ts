@@ -260,6 +260,7 @@ describe('six-act historical attractors', () => {
     expect(request).toMatchObject({
       turnMode: 'story_advance',
       responseExpectation: 'none',
+      sceneContinuation: 'continue',
       mayAdvanceAttractor: false,
     });
     expect(request.playerInput).toBeUndefined();

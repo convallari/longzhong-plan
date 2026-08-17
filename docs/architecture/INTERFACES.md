@@ -1,6 +1,6 @@
 ﻿# 公共接口契约 v0.5
 
-> 现行基线：六幕WorldState/Save v7、AiSceneArbitration v2、AiWorldEvolution v9、CampaignActionEvidence v1与NarrativeSummary v1。历史接口版本及其取代关系保留在ADR中，不在现行标题继续沿用旧版本号。
+> 现行基线：六幕WorldState/Save v7、AiSceneArbitration v2、AiWorldEvolution v10、CampaignActionEvidence v1与NarrativeSummary v1。历史接口版本及其取代关系保留在ADR中，不在现行标题继续沿用旧版本号。
 
 ## 原则
 
@@ -71,19 +71,22 @@
 
 `AiSceneArbitrationRequest / Response v2`不创作台词，只判断玩家这次表达的交际功能、是否需要人物回应、0—2名有序回应者，以及`sceneContinuation`：
 
-- `hold`：先处理玩家的问题或请求，本轮不推动当前吸引子；
-- `may`：人物可以在回应玩家的同一份世界响应中顺势推进；
-- `continue`：即使无需专门回应，也安排当前在场的`scene_lead`继续现场。
+- `hold`：处理必要回应后停在当前现场，不主动推进；
+- `may`：人物可以在回应玩家的同一份世界响应中自然地顺势推进，但不强求；
+- `continue`：完成必要回应后继续现场；即使无需专门回应，也安排当前在场的`scene_lead`继续。
+
+该枚举描述现场承接意图，不直接授予吸引子完成权限；历史推进仍单独服从`mayAdvanceAttractor`、结构化机会与本地规则。
 
 六幕每幕只有一条按前置关系排列的吸引子链。运行时只向模型暴露当前一个`hard / elastic`吸引子，不计算多个吸引子的竞争权重；`free`表示两个节点之间的开放现场空间，不登记为阻塞节点。除第三幕既有场景钩子外，每幕同时声明六个有稳定ID的结构化现场机会；自主回合只收束当前一个未消费机会，只有机会的`completionAttractorId`等于当前吸引子时才允许同时完成该历史节点。当前节点的压力仍由本幕叙事时间与`targetTimeMs / latestTimeMs`投影，但压力不再生成可反复调用的宽泛桥接动作，也不授权瞬移、批量满足节点、改写人物所有权或切换隐藏路线。
 
 ## AI世界演化端口
 
-`WorldAiPort.evolveWorld()`接收严格解析的`AiWorldEvolutionRequest v9`：
+`WorldAiPort.evolveWorld()`接收严格解析的`AiWorldEvolutionRequest v10`：
 
 - 当前章节、幕、场景、世界修订和叙事进度；
 - `player_reply / observer_reaction / npc_reply / story_advance / autonomous_action`回合模式，以及内部可存档的`primary / interjector / followup / scene_lead`节拍角色；
-- `responseExpectation: required / optional / none`、当前单一吸引子上下文和`mayAdvanceAttractor`权限；一次请求因此可以同时拥有“回应玩家”和“顺势推进现场”两种权限；
+- `responseExpectation: required / optional / none`与仲裁继承的`sceneContinuation: hold / may / continue`；前者说明是否需要回应，后者分别要求处理必要回应后停在当前现场、允许自然时顺势推进但不强求，或在必要回应后继续现场；
+- 当前单一吸引子上下文和`mayAdvanceAttractor`权限；现场继续不等于自动获得历史节点推进权限；
 - 唯一行动主责人物`actor`的身份、地点、完整人物档案（性格、价值、创作禁区、说话方式、称谓指导和条件反应）、基础关系、质性态度、内部信任、知识（含其已知事实值）、信念、意图、承诺、未决事项与情绪；
 - 最多两名本地批准的`supportingActors`，每名配角各带自己的完整人物快照、交互义务、允许效果和连续性新建ID；`requiredSceneSpeakerIds`列出本次微场景必须形成具名回应的人物；
 - 同地点`presentCharacters`的稳定ID、显示名与公开身份；该名单只校准现场感知，不暴露其他人物的私有知识、信念、意图、承诺、关系或记忆；
@@ -95,9 +98,9 @@
 - `continuityCreationIds`提供本轮每类至多一个精确的新建ID，模型不得自行拼接权威ID；
 - 可选的修复来源请求ID。
 
-响应`AiWorldEvolutionResponse v9`只是一项结构化提案：动作标签、有类型的有序剧本`beats`、叙事时间推进、主责人物连续性候选、实际发言配角各自的`supportingActorUpdates`、目的地，以及可选的`progressionAttractorId`。该字段只能为`null`或请求里的当前吸引子ID，并且只有`mayAdvanceAttractor=true`且本轮含可见`action_result`时才能提交；结构化机会的必需动作还必须回填`completedActionTag`，本地接受后才把当前`opportunityId`记为已消费。它不会直接修改数值、胜负、职责等级或最终结算。多名批准人物可在一个有界微场景中按顺序开口，但动作、目的地、机会消费、历史推进和完成声明仍只属于主责人物。事件受众是各段明确受众按出现顺序去重后的并集；每个人物的新承诺必须由自己的具名台词建立。`nextDecisionInMs`只作为兼容字段存在，运行时不接受AI返回值控制调度。
+响应`AiWorldEvolutionResponse v10`只是一项结构化提案：动作标签、有类型的有序剧本`beats`、叙事时间推进、主责人物连续性候选、实际发言配角各自的`supportingActorUpdates`、目的地，以及可选的`progressionAttractorId`。该字段只能为`null`或请求里的当前吸引子ID，并且只有`mayAdvanceAttractor=true`且本轮含可见`action_result`时才能提交；结构化机会的必需动作还必须回填`completedActionTag`，本地接受后才把当前`opportunityId`记为已消费。它不会直接修改数值、胜负、职责等级或最终结算。多名批准人物可在一个有界微场景中按顺序开口，但动作、目的地、机会消费、历史推进和完成声明仍只属于主责人物。事件受众是各段明确受众按出现顺序去重后的并集；每个人物的新承诺必须由自己的具名台词建立。`nextDecisionInMs`只作为兼容字段存在，运行时不接受AI返回值控制调度。
 
-生成提示中的通常3—6个节拍、简短`delivery`、承接近期事件和避免冗余字段属于软质量目标，不是剧情提交门禁。供应商边界会忽略节拍上的无害额外展示字段，并允许最多24个节拍、每段2000字及80字状态备注的资源安全范围；超过该范围才按异常体量拒绝。硬门禁只用于会改变状态所有权或破坏一致性的内容：请求与修订、批准说话人、必需回应者、在场与受众、允许动作和目的地、互动交棒、知识与连续性来源、读者过场隔离、现场机会单次消费、职责/指标/历史结算权限及可复算存档引用。`story_advance`依靠当前机会ID、必需动作完成和下一机会切换保证结构进展；本地不比较剧情文本、相似度、引号、冒号、关键词或正则。人物自然措辞、自由旁白、分段数量、语气备注、相邻事件文字相同和轻微长度偏差不得单独造成剧情暂停。
+生成提示要求每项`screenplay`承担清楚的现场功能，例如回答、附和、拒绝、情绪反应、命令、行动、观察或过渡，并尽量给玩家增加新的可感知信息；必要的短确认仍可成立。通常3—6个节拍、简短`delivery`、承接近期事件和避免冗余字段同样属于软质量目标，不是剧情提交门禁。供应商边界会忽略节拍上的无害额外展示字段，并允许最多24个节拍、每段2000字及80字状态备注的资源安全范围；超过该范围才按异常体量拒绝。硬门禁只用于会改变状态所有权或破坏一致性的内容：请求与修订、批准说话人、必需回应者、在场与受众、允许动作和目的地、互动交棒、知识与连续性来源、读者过场隔离、现场机会单次消费、职责/指标/历史结算权限及可复算存档引用。`story_advance`依靠当前机会ID、必需动作完成和下一机会切换保证结构进展；本地不比较剧情文本、相似度、引号、冒号、关键词或正则。人物自然措辞、自由旁白、分段数量、语气备注、相邻事件文字相同和轻微长度偏差不得单独造成剧情暂停。
 
 `allowedAction.kind`描述主责人物在世界中做什么，`allowedAction.presentation`声明响应必须包含的主要剧本节拍类型；二者不能互相推断。`beats`按数组顺序保存并公开，允许`dialogue / stage_direction / ambient_voice`。批准人物可以有多段台词，台词节拍显式携带`speakerId + addressedCharacterIds + text`，并可选携带简短`delivery`；人物一旦开口，完整台词应进入自己的`dialogue.text`。`stage_direction`保留动作、神态、环境、可见文字、时间与结果等自由旁白。玩家是当前现场的正式参与者，人物确实对玩家本人说话时，`addressedCharacterIds`使用保留值`player`；声明等待玩家时，最后一个节拍必须是该具名台词，之后不得继续。每个节拍以`current_scene / action_result`绑定来源或结果现场；进入结果阶段后不得返回来源阶段。本地依赖节拍类型和结构化效果验证，不从中文引号、问号、称谓或动作词猜测声音。
 
@@ -158,7 +161,7 @@ campaign子状态保存`completedOpportunityIds`。早期v7缺失时按空数组
 
 - 新建、载入、删除和提交都经过同一队列；
 - 玩家事件先写盘并开启活动节拍，再请求独立现场仲裁；
-- 仲裁结果写盘后，按顺序生成0—2次人物回合；每个回合都可在回应玩家的同时推进当前吸引子。`responseNeed=none + sceneContinuation=continue`时只追加一次`scene_lead`回合，不再机械生成第二份正文高度重叠的现场行动请求；
+- 仲裁结果写盘后，按顺序生成0—2次人物回合，并把`sceneContinuation`原样传入每次世界生成；`hold`不主动推进现场，`may`允许自然承接，`continue`要求在必要回应后继续。`responseNeed=none + sceneContinuation=continue`时只追加一次`scene_lead`回合，不再机械生成第二份正文高度重叠的现场行动请求；
 - 人物响应另以`playerResponseExpectation: none / requested / duty_required`声明是否明确等待玩家；非`none`必须有直接面向`player`的台词，且不得与NPC跟进或必需动作并存。`duty_required`还必须绑定当前现场机会和活动职责；
 - 玩家自由输入涉及职责判断或行动时，在相关人物/现场事件接受后请求独立质性证据评估；只有本地验证和固定映射完成后，证据、指标与职责进展才写盘；
 - AI提案通过领域校验并写盘后才发布新视图；

@@ -54,6 +54,47 @@ function proposal(actionTag: string, emotionalState: string, presentation = 'sta
   };
 }
 
+const WORLD_PROMPT_EXPECTATIONS = [
+  '同一人物可多次开口，多个人物也可自然承接',
+  '不得把已经完成的行动再次宣称为本轮新结果',
+  '不得概括、改写或换一种说法复述最近的visibleEvents',
+  'screenplay每一项应承担清楚的现场功能，例如回答、附和、拒绝、情绪反应、命令、行动、观察或过渡，尽量给玩家增加新的可感知信息。',
+  'sceneContinuation=hold时',
+  '笑声、语气词或含义不明的短句',
+  '刘备帐下没有留名的亲卫',
+  'story_advance',
+  'requiredOutcome',
+  '当前结构化现场机会',
+  '不能把过程还原成玩家从未介入的默认版本',
+  '唯一目的地',
+  '中文现场名',
+  '无人回应/无人开门',
+  '同一现场节拍里已有其他人物先回应',
+  '明日、后日再来',
+  'values、taboos、speechStyle、addressGuidance和reactionTraits',
+  '人物档案是创作约束，不是本场已经发生的事件清单',
+  '不得为了维护立场而补造证据',
+  '涉及当前世界的具体事件、人物状态或秘密时',
+  '符合人物authority与档案能力边界时，可以使用专业领域的一般知识',
+  '只作为人物台词中的解释、判断或推断，不得因此写入knowledgeUpdates',
+  '不得只改写问题或复述玩家已经指出的现象',
+  'presentCharacters',
+  'presentation=dialogue时actor必须至少说一次',
+  '把输出写成玩家可读的现场微场景',
+  '不得把人物说出口的完整台词藏在旁白中',
+  '尽量不超过16字',
+  '没有必要时省略',
+  '只含该人物真正说出口的话',
+  'ambientVoice',
+  'screenplay按数组顺序',
+  '每一项必须且只能填写',
+  'speakerId必须取actor.characterId',
+  'responseRequiredFromCharacterIds',
+  'playerResponseExpectation',
+  'duty_required',
+  'continuityCreationIds',
+];
+
 describe('DeepSeek world provider', () => {
   it('uses a separate public-only scene arbitration prompt', async () => {
     const state = recordPlayerWorldInput(
@@ -135,47 +176,11 @@ describe('DeepSeek world evolution provider', () => {
     });
     expect(fetcher).toHaveBeenCalledTimes(1);
     const body = String(fetcher.mock.calls[0]![1]!.body);
-    for (const expected of [
-      '同一人物可多次开口，多个人物也可自然承接',
-      '不得把已经完成的行动再次宣称为本轮新结果',
-      '不得概括、改写或换一种说法复述最近的visibleEvents',
-      'screenplay每一项必须给玩家新增可感知信息',
-      '笑声、语气词或含义不明的短句',
-      '刘备帐下没有留名的亲卫',
-      'story_advance',
-      'requiredOutcome',
-      '当前结构化现场机会',
-      '不能把过程还原成玩家从未介入的默认版本',
-      '唯一目的地',
-      '中文现场名',
-      '无人回应/无人开门',
-      '同一现场节拍里已有其他人物先回应',
-      '明日、后日再来',
-      'values、taboos、speechStyle、addressGuidance和reactionTraits',
-      '人物档案是创作约束，不是本场已经发生的事件清单',
-      '不得为了维护立场而补造证据',
-      '涉及当前世界的具体事件、人物状态或秘密时',
-      '符合人物authority与档案能力边界时，可以使用专业领域的一般知识',
-      '只作为人物台词中的解释、判断或推断，不得因此写入knowledgeUpdates',
-      '不得只改写问题或复述玩家已经指出的现象',
-      'presentCharacters',
-      'presentation=dialogue时actor必须至少说一次',
-      '把输出写成玩家可读的现场微场景',
-      '不得把人物说出口的完整台词藏在旁白中',
-      '尽量不超过16字',
-      '没有必要时省略',
-      '只含该人物真正说出口的话',
-      'ambientVoice',
-      'screenplay按数组顺序',
-      '每一项必须且只能填写',
-      'speakerId必须取actor.characterId',
-      'responseRequiredFromCharacterIds',
-      'playerResponseExpectation',
-      'duty_required',
-      'continuityCreationIds',
-    ]) {
+    const sent = JSON.parse(body) as { messages: { content: string }[] };
+    for (const expected of WORLD_PROMPT_EXPECTATIONS) {
       expect(body).toContain(expected);
     }
+    expect(JSON.parse(sent.messages[1]!.content)).toMatchObject({ sceneContinuation: 'continue' });
     expect(JSON.parse(body)).toMatchObject({ temperature: 0.2, max_tokens: 2_048 });
     expect(body).toContain('3至6项');
     expect(body).toContain('对亲卫说话使用player');

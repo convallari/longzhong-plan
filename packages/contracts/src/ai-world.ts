@@ -1,5 +1,6 @@
 import type { ActId, ChapterId, CharacterId, RequestId, SceneId } from './ids';
 import { parseStableId, stableId } from './ids';
+import { AI_SCENE_CONTINUATIONS, type AiSceneContinuation } from './ai-scene-arbitration';
 import {
   AI_WORLD_ATTRACTOR_STRENGTHS,
   AI_WORLD_RESPONSE_EXPECTATIONS,
@@ -69,7 +70,7 @@ import {
   readString,
 } from './validation';
 
-export const AI_WORLD_EVOLUTION_CONTRACT_VERSION = 9 as const;
+export const AI_WORLD_EVOLUTION_CONTRACT_VERSION = 10 as const;
 export const AI_WORLD_ACTION_KINDS = ['speak', 'act', 'observe', 'move', 'wait'] as const;
 export const AI_WORLD_ACTION_COMPLETIONS = ['open', 'required'] as const;
 export const AI_WORLD_ACTION_PRESENTATIONS = ['dialogue', 'stage_direction'] as const;
@@ -110,6 +111,8 @@ export interface AiWorldEvolutionRequest {
   readonly worldRevision: number;
   readonly simulationTimeMs: number;
   readonly turnMode: AiWorldTurnMode;
+  /** How strongly arbitration expects this bounded micro-scene to advance after responding. */
+  readonly sceneContinuation: AiSceneContinuation;
   readonly interaction: AiWorldInteractionContext | null;
   readonly followup: AiWorldFollowupContext;
   readonly actor: AiWorldActorContext;
@@ -243,6 +246,7 @@ const AI_WORLD_REQUEST_KEYS = [
   'worldRevision',
   'simulationTimeMs',
   'turnMode',
+  'sceneContinuation',
   'interaction',
   'followup',
   'actor',
@@ -366,6 +370,11 @@ export function parseAiWorldEvolutionRequest(value: unknown): AiWorldEvolutionRe
       min: 0,
     }),
     turnMode: readEnum(object.turnMode, AI_WORLD_TURN_MODES, `${context}.turnMode`),
+    sceneContinuation: readEnum(
+      object.sceneContinuation,
+      AI_SCENE_CONTINUATIONS,
+      `${context}.sceneContinuation`,
+    ),
     interaction: parseAiWorldInteraction(object.interaction),
     followup: parseAiWorldFollowupContext(object.followup),
     ...participants,
