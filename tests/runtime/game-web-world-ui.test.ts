@@ -247,7 +247,7 @@ describe('third-act world UI style contract', () => {
     );
     expect(layout).toContain('.page-turner');
     expect(layout).toContain('.page-folio--left');
-    expect(layout).toMatch(/\.book-tab-rail\s*{[^}]*left:\s*calc\(100% - 2px\);/s);
+    expect(layout).toMatch(/\.book-tab-rail\s*{[^}]*left:\s*calc\(100% - 4px\);/s);
     expect(main).toContain("import './styles/v3-theme.css';");
     expect(main).toContain("import './styles/v3-responsive.css';");
     expect(theme).toContain('.intent-composer::before');
@@ -255,6 +255,8 @@ describe('third-act world UI style contract', () => {
     expect(theme).toContain('.book-stage::before');
     expect(theme).toContain('.book-page-stack');
     expect(theme).toContain('.scene-visual-region');
+    expect(theme).toContain('.book-tab-rail::before');
+    expect(theme).toContain('--tab-paper-deep');
   });
 });
 

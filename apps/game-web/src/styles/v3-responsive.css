@@ -119,9 +119,8 @@
   }
 
   .book-tab {
-    min-height: 58px;
-    border-left-width: 4px;
-    border-radius: 0 16px 14px 0;
+    min-height: 76px;
+    border-radius: 17px;
   }
 
   .overlay-panel,

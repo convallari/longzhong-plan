@@ -782,24 +782,23 @@
 .book-tab-rail {
   position: absolute;
   z-index: 40;
-  top: 13%;
-  left: calc(100% - 2px);
+  top: 11.5%;
+  left: calc(100% - 4px);
   display: grid;
-  width: clamp(48px, 4.65vw, 66px);
-  gap: 9px;
+  width: clamp(58px, 5.1vw, 78px);
+  gap: clamp(10px, 0.8vw, 13px);
 }
 
 .book-tab {
   width: 100%;
-  min-height: clamp(54px, 5.5vw, 88px);
-  padding: 0.7em 0.15em;
-  border: 2px solid rgb(107 78 48 / 28%);
-  border-left: 2px solid rgb(107 78 48 / 18%);
-  border-radius: 0 14px 14px 0;
+  min-height: clamp(82px, 7.4vw, 112px);
+  padding: 0.8em 0.18em;
+  border: 2px solid rgb(91 53 28 / 76%);
+  border-radius: clamp(16px, 1.3vw, 21px);
   color: #49392d;
   background: #ffd775;
   box-shadow: 0 5px 9px rgb(105 67 34 / 12%);
-  font-size: clamp(9px, 0.83vw, 13px);
+  font-size: clamp(14px, 1.18vw, 19px);
   font-weight: 800;
   letter-spacing: 0.12em;
   writing-mode: vertical-rl;
@@ -818,7 +817,7 @@
 }
 
 .book-tab[aria-pressed='true'] {
-  transform: translateX(-8px);
+  transform: translateX(-10px);
   box-shadow: 4px 7px 12px rgb(75 48 28 / 22%);
 }
 
@@ -1248,14 +1247,14 @@
 
   .book-tab-rail {
     top: 76px;
-    left: calc(100% - 1px);
-    width: 56px;
-    gap: 7px;
+    left: calc(100% - 3px);
+    width: 62px;
+    gap: 10px;
   }
 
   .book-tab {
-    min-height: 70px;
-    font-size: 12px;
+    min-height: 82px;
+    font-size: 15px;
   }
 
   .character-stage {

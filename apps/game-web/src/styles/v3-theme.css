@@ -505,30 +505,42 @@ h2,
 }
 
 .book-tab {
-  --tab-paper: #ffd775;
-  --tab-paper-light: #ffe7a3;
-  --tab-edge: #c99435;
+  --tab-paper: #eeb05a;
+  --tab-paper-light: #ffd58a;
+  --tab-paper-deep: #c7782e;
 
   position: relative;
   isolation: isolate;
-  min-height: clamp(58px, 5.7vw, 91px);
+  z-index: 0;
   overflow: hidden;
-  border: 1px solid rgb(96 65 39 / 30%);
-  border-left: 5px solid var(--tab-edge);
-  border-radius: 0 19px 16px 0;
+  border-color: rgb(78 43 23 / 88%);
   background:
-    radial-gradient(circle at 76% 12%, rgb(255 255 255 / 72%) 0 3px, transparent 3.5px),
-    repeating-linear-gradient(0deg, transparent 0 8px, rgb(88 58 35 / 3.5%) 8px 9px),
-    linear-gradient(100deg, var(--tab-paper) 0 48%, var(--tab-paper-light) 100%);
+    linear-gradient(135deg, transparent 0 46%, rgb(76 45 27 / 6%) 47% 52%, transparent 53%) 0 0 /
+      14px 14px,
+    linear-gradient(45deg, transparent 0 46%, rgb(255 250 222 / 10%) 47% 52%, transparent 53%) 0 0 /
+      14px 14px,
+    radial-gradient(circle at 72% 14%, rgb(255 255 244 / 55%), transparent 27%),
+    linear-gradient(
+      110deg,
+      var(--tab-paper-deep),
+      var(--tab-paper) 25% 67%,
+      var(--tab-paper-light)
+    );
   box-shadow:
-    5px 6px 0 rgb(91 58 33 / 17%),
-    8px 10px 14px rgb(75 47 27 / 10%),
-    inset 2px 0 rgb(255 255 255 / 32%),
-    inset 0 2px rgb(255 255 255 / 48%),
-    inset 0 -3px rgb(112 72 38 / 8%);
-  font-size: clamp(10px, 0.9vw, 14px);
-  letter-spacing: 0.1em;
-  text-shadow: 0 1px rgb(255 255 255 / 42%);
+    0 0 0 2px rgb(173 103 49 / 75%),
+    4px 5px 0 rgb(77 43 23 / 30%),
+    7px 9px 13px rgb(58 35 22 / 22%),
+    inset 0 0 0 2px rgb(255 233 176 / 50%),
+    inset 3px 3px 5px rgb(255 248 218 / 42%),
+    inset -4px -5px 5px rgb(94 51 25 / 18%);
+  color: #38251c;
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-shadow:
+    0 1px rgb(255 248 218 / 55%),
+    1px 1px 0 rgb(65 39 25 / 8%);
   transform: rotate(0.5deg);
   transform-origin: left center;
   transition:
@@ -537,49 +549,72 @@ h2,
     box-shadow 150ms ease;
 }
 
+.book-tab-rail {
+  isolation: isolate;
+}
+
+.book-tab-rail::before {
+  position: absolute;
+  z-index: -1;
+  top: -20px;
+  bottom: -20px;
+  left: clamp(8px, 0.68vw, 11px);
+  width: clamp(12px, 1vw, 16px);
+  border: 1px solid rgb(30 72 109 / 82%);
+  border-radius: 5px;
+  content: '';
+  background:
+    repeating-linear-gradient(155deg, transparent 0 7px, rgb(255 255 255 / 14%) 7px 9px),
+    linear-gradient(90deg, #1e5685, #2f83bd 38% 68%, #164d79);
+  box-shadow:
+    2px 1px 0 rgb(14 45 72 / 22%),
+    inset 2px 0 rgb(101 180 225 / 34%),
+    inset -2px 0 rgb(13 51 82 / 24%);
+}
+
 .book-tab::before {
   position: absolute;
   z-index: -1;
-  top: 7px;
-  bottom: 7px;
-  left: 5px;
-  border-left: 2px dotted rgb(84 55 34 / 24%);
+  inset: 4px;
+  border: 1px solid rgb(255 235 184 / 56%);
+  border-radius: max(12px, calc(1.3vw - 4px));
   content: '';
+  box-shadow:
+    0 0 0 1px rgb(105 58 29 / 18%),
+    inset 0 0 8px rgb(108 59 29 / 10%);
 }
 
 .book-tab::after {
   position: absolute;
-  top: 8px;
-  right: 7px;
-  width: 7px;
-  height: 7px;
-  border: 1px solid rgb(86 56 34 / 18%);
-  border-radius: 50%;
+  z-index: -1;
+  inset: 7px auto 7px 7px;
+  width: 2px;
+  border-radius: 999px;
   content: '';
-  background: rgb(255 251 228 / 72%);
-  box-shadow: 0 1px 0 rgb(91 59 36 / 13%);
+  background: rgb(92 50 27 / 18%);
+  box-shadow: 1px 0 rgb(255 241 197 / 28%);
 }
 
 .book-tab--goals {
-  --tab-paper: #a9cf7c;
-  --tab-paper-light: #c9e49e;
-  --tab-edge: #709d45;
+  --tab-paper: #94b789;
+  --tab-paper-light: #bdd2ae;
+  --tab-paper-deep: #66865e;
 
   transform: rotate(-0.65deg);
 }
 
 .book-tab--journal {
-  --tab-paper: #8fc4d8;
-  --tab-paper-light: #b7ddea;
-  --tab-edge: #5b98ae;
+  --tab-paper: #68aee5;
+  --tab-paper-light: #9dcef1;
+  --tab-paper-deep: #3f82bd;
 
   transform: rotate(0.35deg);
 }
 
 .book-tab--system {
-  --tab-paper: #e9a6a0;
-  --tab-paper-light: #f3c4bf;
-  --tab-edge: #bf706b;
+  --tab-paper: #e49595;
+  --tab-paper-light: #f2b8b3;
+  --tab-paper-deep: #b96668;
 
   transform: rotate(-0.5deg);
 }
@@ -590,14 +625,15 @@ h2,
 }
 
 .book-tab[aria-pressed='true'] {
-  filter: saturate(1.05);
-  transform: translateX(-12px) rotate(-0.4deg);
+  filter: brightness(1.025) saturate(1.08);
+  transform: translateX(-14px) rotate(-0.4deg);
   box-shadow:
-    7px 8px 0 rgb(75 48 28 / 22%),
-    10px 12px 17px rgb(75 47 27 / 13%),
-    inset 3px 0 rgb(255 255 255 / 34%),
-    inset 0 2px rgb(255 255 255 / 55%),
-    inset 0 -3px rgb(112 72 38 / 9%);
+    0 0 0 2px rgb(173 103 49 / 82%),
+    6px 7px 0 rgb(72 40 23 / 34%),
+    10px 12px 17px rgb(63 39 25 / 25%),
+    inset 0 0 0 2px rgb(255 238 190 / 58%),
+    inset 3px 3px 5px rgb(255 248 218 / 44%),
+    inset -4px -5px 5px rgb(94 51 25 / 18%);
 }
 
 .page-turn {
