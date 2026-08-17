@@ -60,3 +60,4 @@
 | 2026-08-17 | 已接受 | 幕记与最终小传的字数区间改为生成提示，不再因成文偏短或偏长判为失败或追加AI调用                                   | ADR-0014、`docs/architecture/INTERFACES.md`          |
 | 2026-08-17 | 已接受 | NPC可在台词中使用符合能力边界的专业通识和条件性推断，但不因此获得结构化事实或状态写入权限                        | ADR-0006、`docs/architecture/INTERFACES.md`          |
 | 2026-08-17 | 已接受 | 世界生成继承仲裁的hold/may/continue；剧本项以清楚现场功能和尽量新增可感知信息为软目标                            | ADR-0018、`docs/architecture/INTERFACES.md`          |
+| 2026-08-17 | 已接受 | 六幕改为玩家所有的判断—行动—回响现场；四项指标采用洞察、身手、协同、信义，常驻暂停左侧且不计算总分               | ADR-0019、`docs/design/CHAPTER_GOALS_AND_OUTCOME.md` |
