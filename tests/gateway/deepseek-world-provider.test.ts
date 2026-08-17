@@ -23,8 +23,9 @@ function proposal(actionTag: string, emotionalState: string, presentation = 'sta
       presentation === 'dialogue'
         ? [
             {
-              actorDialogue: {
+              characterDialogue: {
                 phase: 'current_scene',
+                speakerId: 'liu-bei',
                 addressedCharacterIds: [],
                 text: '随行准备已经核对。',
               },
@@ -136,7 +137,7 @@ describe('DeepSeek world evolution provider', () => {
     const init = fetcher.mock.calls[0]![1]!;
     const body = String(init.body);
     for (const expected of [
-      '同一人物可以在动作前后多次开口',
+      '同一人物可多次开口，多个人物也可自然承接',
       '不得把已经完成的行动再次宣称为本轮新结果',
       '不得概括、改写或换一种说法复述最近的visibleEvents',
       'screenplay每一项必须给玩家新增可感知信息',
@@ -155,16 +156,16 @@ describe('DeepSeek world evolution provider', () => {
       '人物档案是创作约束，不是本场已经发生的事件清单',
       '不得为了维护立场而补造证据',
       'presentCharacters',
-      'presentation=dialogue时必须至少包含一个actorDialogue',
-      '把输出写成现场剧本台本',
-      '不能包含任何人物说出口的字句或歌词',
+      'presentation=dialogue时actor必须至少说一次',
+      '把输出写成玩家可读的现场微场景',
+      '不得把人物说出口的完整台词藏在旁白中',
       '尽量不超过16字',
       '没有必要时省略',
-      '真正说出口的完整字句',
+      '只含该人物真正说出口的话',
       'ambientVoice',
       'screenplay按数组顺序',
       '每一项必须且只能填写',
-      '不得输出speakerId',
+      'speakerId必须取actor.characterId',
       'responseRequiredFromCharacterIds',
       'playerResponseExpectation',
       'duty_required',
@@ -172,9 +173,9 @@ describe('DeepSeek world evolution provider', () => {
     ]) {
       expect(body).toContain(expected);
     }
-    expect(JSON.parse(body)).toMatchObject({ temperature: 0.2, max_tokens: 1_536 });
-    expect(body).toContain('1至8项');
-    expect(body).toContain('对玩家本人说话时可以使用player');
+    expect(JSON.parse(body)).toMatchObject({ temperature: 0.2, max_tokens: 2_048 });
+    expect(body).toContain('3至6项');
+    expect(body).toContain('对亲卫说话使用player');
     expect(body).not.toContain('nextDecisionInMs');
     expect(body).not.toContain('意图分类器');
   });
@@ -203,8 +204,9 @@ describe('DeepSeek character profile context', () => {
         ...proposal(action.actionTag, request.actor.emotionalState),
         screenplay: [
           {
-            actorDialogue: {
+            characterDialogue: {
               phase: 'current_scene',
+              speakerId: request.actor.characterId,
               addressedCharacterIds: [],
               text: '少说闲话，看紧四周。',
             },
@@ -347,8 +349,9 @@ describe('DeepSeek world audience repair', () => {
           ...proposal(action.actionTag, request.actor.emotionalState, action.presentation),
           screenplay: [
             {
-              actorDialogue: {
+              characterDialogue: {
                 phase: 'current_scene',
+                speakerId: request.actor.characterId,
                 addressedCharacterIds: ['not-present'],
                 text: '我听见了。',
               },
@@ -361,8 +364,9 @@ describe('DeepSeek world audience repair', () => {
           ...proposal(action.actionTag, request.actor.emotionalState, action.presentation),
           screenplay: [
             {
-              actorDialogue: {
+              characterDialogue: {
                 phase: 'current_scene',
+                speakerId: request.actor.characterId,
                 addressedCharacterIds: [],
                 text: '我听见了。',
               },
@@ -416,8 +420,9 @@ describe('DeepSeek story destination repair', () => {
             action.presentation === 'dialogue'
               ? [
                   {
-                    actorDialogue: {
+                    characterDialogue: {
                       phase: 'action_result',
+                      speakerId: request.actor.characterId,
                       addressedCharacterIds: [],
                       text: '已经抵达归途。',
                     },

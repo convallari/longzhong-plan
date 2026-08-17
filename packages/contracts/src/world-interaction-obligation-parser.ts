@@ -16,6 +16,12 @@ function ids(value: unknown, context: string): readonly string[] {
   return result;
 }
 
+function alignedEventIds(value: unknown, context: string): readonly string[] {
+  return readArray(value, context, { maxLength: 20 }).map((item) =>
+    parseStableId<string>(item, context),
+  );
+}
+
 function parseObligation(value: unknown, index: number) {
   const context = `WorldState.interactionObligations[${index}]`;
   const object = readObject(value, context);
@@ -41,9 +47,10 @@ function parseObligation(value: unknown, index: number) {
     object.resolvedTargetCharacterIds,
     `${context}.resolvedTargetCharacterIds`,
   ).map(stableId.character);
-  const resolutionEventIds = ids(object.resolutionEventIds, `${context}.resolutionEventIds`).map(
-    stableId.domainEvent,
-  );
+  const resolutionEventIds = alignedEventIds(
+    object.resolutionEventIds,
+    `${context}.resolutionEventIds`,
+  ).map(stableId.domainEvent);
   const resolutionKinds = readArray(object.resolutionKinds ?? [], `${context}.resolutionKinds`, {
     maxLength: 20,
   }).map((resolution, resolutionIndex) =>
@@ -110,6 +117,13 @@ export function validateWorldInteractionReferences(
   }
   if (eventLog.some((event) => event.rootEventId !== null && !eventIds.has(event.rootEventId))) {
     throw new TypeError('WorldState event root is unknown');
+  }
+  if (
+    eventLog.some((event) =>
+      event.beats.some((beat) => beat.kind === 'dialogue' && !characterIds.has(beat.speakerId)),
+    )
+  ) {
+    throw new TypeError('WorldState dialogue references an unknown character');
   }
   for (const obligation of obligations) {
     if (obligation.targetCharacterIds.some((characterId) => !characterIds.has(characterId))) {

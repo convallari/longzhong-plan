@@ -7,76 +7,114 @@ import {
   parseAiWorldEvolutionResponse,
 } from '../../packages/contracts/src/index';
 
-function request() {
-  return parseAiWorldEvolutionRequest({
-    contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
-    requestId: 'request.world.screenplay.1',
-    chapterId: 'longzhong',
-    actId: 'act3.two-visits',
-    sceneId: 'scene.act3.first-visit-road',
-    worldRevision: 4,
-    simulationTimeMs: 4_000,
-    turnMode: 'story_advance',
-    responseExpectation: 'none',
-    currentAttractor: null,
-    mayAdvanceAttractor: false,
-    interaction: null,
-    followup: {
-      eligibleCharacterIds: ['guan-yu', 'zhang-fei'],
-      alreadyScheduledCharacterIds: [],
-      maxNewResponses: 1,
-    },
-    actor: {
-      characterId: 'liu-bei',
-      displayName: '刘备',
-      locationId: 'location.act3.longzhong-fields',
-      publicRole: '新野之主',
-      baseRelationToPlayer: '主君与亲卫',
-      authority: '决定求贤行程',
-      persona: '温厚而有决断。',
-      values: ['求贤'],
-      taboos: ['轻慢贤才'],
-      speechStyle: ['温和简洁'],
-      addressGuidance: '按职分称呼。',
-      reactionTraits: ['及时结束闲谈'],
-      relationshipAttitude: 'neutral',
-      trustToPlayer: 50,
-      beliefs: [],
-      knowledge: [],
-      intentions: [],
-      commitments: [],
-      unresolvedMatters: [],
-      emotionalState: '郑重',
-      relevantMemories: [],
-    },
-    presentCharacters: [
-      { characterId: 'liu-bei', displayName: '刘备', publicRole: '新野之主' },
-      { characterId: 'guan-yu', displayName: '关羽', publicRole: '刘备义弟与主将' },
-      { characterId: 'zhang-fei', displayName: '张飞', publicRole: '刘备义弟与主将' },
-    ],
-    encounterableCharacters: [],
-    visibleEvents: [],
-    replyToEvent: null,
-    allowedActions: [
-      {
-        actionTag: 'world-action.act3.advance-story',
-        kind: 'move',
-        presentation: 'stage_direction',
-        completion: 'required',
-        description: '抵达“草庐外”并形成可见结果',
-        allowedLocationIds: ['location.act3.cottage-exterior'],
+const REQUEST_INPUT = {
+  contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+  requestId: 'request.world.screenplay.1',
+  chapterId: 'longzhong',
+  actId: 'act3.two-visits',
+  sceneId: 'scene.act3.first-visit-road',
+  worldRevision: 4,
+  simulationTimeMs: 4_000,
+  turnMode: 'story_advance',
+  responseExpectation: 'none',
+  currentAttractor: null,
+  mayAdvanceAttractor: false,
+  interaction: null,
+  followup: {
+    eligibleCharacterIds: ['guan-yu', 'zhang-fei'],
+    alreadyScheduledCharacterIds: [],
+    maxNewResponses: 1,
+  },
+  actor: {
+    characterId: 'liu-bei',
+    displayName: '刘备',
+    locationId: 'location.act3.longzhong-fields',
+    publicRole: '新野之主',
+    baseRelationToPlayer: '主君与亲卫',
+    authority: '决定求贤行程',
+    persona: '温厚而有决断。',
+    values: ['求贤'],
+    taboos: ['轻慢贤才'],
+    speechStyle: ['温和简洁'],
+    addressGuidance: '按职分称呼。',
+    reactionTraits: ['及时结束闲谈'],
+    relationshipAttitude: 'neutral',
+    trustToPlayer: 50,
+    beliefs: [],
+    knowledge: [],
+    intentions: [],
+    commitments: [],
+    unresolvedMatters: [],
+    emotionalState: '郑重',
+    relevantMemories: [],
+  },
+  supportingActors: [
+    {
+      actor: {
+        characterId: 'guan-yu',
+        displayName: '关羽',
+        locationId: 'location.act3.longzhong-fields',
+        publicRole: '刘备义弟与主将',
+        baseRelationToPlayer: '同僚',
+        authority: '可就军中事务作出判断',
+        persona: '沉稳持重。',
+        values: ['忠义'],
+        taboos: ['轻诺'],
+        speechStyle: ['简洁'],
+        addressGuidance: '按军中职分称呼。',
+        reactionTraits: ['谨慎回应'],
+        relationshipAttitude: 'neutral',
+        trustToPlayer: 50,
+        beliefs: [],
+        knowledge: [],
+        intentions: [],
+        commitments: [],
+        unresolvedMatters: [],
+        emotionalState: '平静',
+        relevantMemories: [],
       },
-    ],
-    allowedEffects: [],
-    continuityCreationIds: {
-      knowledgeId: null,
-      intentionId: null,
-      commitmentId: null,
-      matterId: null,
+      interaction: null,
+      allowedEffects: [],
+      continuityCreationIds: {
+        knowledgeId: null,
+        intentionId: null,
+        commitmentId: null,
+        matterId: null,
+      },
     },
-    constraints: [],
-    repairOfRequestId: null,
-  });
+  ],
+  requiredSceneSpeakerIds: [],
+  presentCharacters: [
+    { characterId: 'liu-bei', displayName: '刘备', publicRole: '新野之主' },
+    { characterId: 'guan-yu', displayName: '关羽', publicRole: '刘备义弟与主将' },
+    { characterId: 'zhang-fei', displayName: '张飞', publicRole: '刘备义弟与主将' },
+  ],
+  encounterableCharacters: [],
+  visibleEvents: [],
+  replyToEvent: null,
+  allowedActions: [
+    {
+      actionTag: 'world-action.act3.advance-story',
+      kind: 'move',
+      presentation: 'stage_direction',
+      completion: 'required',
+      description: '抵达“草庐外”并形成可见结果',
+      allowedLocationIds: ['location.act3.cottage-exterior'],
+    },
+  ],
+  allowedEffects: [],
+  continuityCreationIds: {
+    knowledgeId: null,
+    intentionId: null,
+    commitmentId: null,
+    matterId: null,
+  },
+  constraints: [],
+  repairOfRequestId: null,
+} as const;
+
+function request() {
+  return parseAiWorldEvolutionRequest(REQUEST_INPUT);
 }
 
 function response() {
@@ -122,6 +160,7 @@ function response() {
     intentionUpdates: [],
     commitmentUpdates: [],
     matterUpdates: [],
+    supportingActorUpdates: [],
     relationshipAttitudeUpdate: null,
     emotionalState: '郑重',
     destinationLocationId: 'location.act3.cottage-exterior',
@@ -181,9 +220,9 @@ describe('AI screenplay participant boundaries', () => {
     ).toHaveLength(2);
   });
 
-  it('still rejects a later dialogue spoken by anyone other than the current actor', () => {
+  it('allows approved supporting actors to speak in the same ordered micro-scene', () => {
     const candidate = response();
-    const foreignSpeech = parseAiWorldEvolutionResponse({
+    const supportingSpeech = parseAiWorldEvolutionResponse({
       ...candidate,
       beats: [
         ...candidate.beats.slice(0, 3),
@@ -192,6 +231,46 @@ describe('AI screenplay participant boundaries', () => {
           phase: 'current_scene',
           speakerId: 'guan-yu',
           addressedCharacterIds: ['liu-bei'],
+          text: '兄长放心，关某自会约束军士。',
+        },
+        ...candidate.beats.slice(3),
+      ],
+      supportingActorUpdates: [
+        {
+          actorId: 'guan-yu',
+          interactionObligationResolution: null,
+          evidence: [],
+          beliefUpdates: [],
+          knowledgeUpdates: [],
+          intentionUpdates: [],
+          commitmentUpdates: [],
+          matterUpdates: [],
+          relationshipAttitudeUpdate: null,
+          emotionalState: '平静',
+        },
+      ],
+    });
+
+    expect(
+      assertAiWorldEvolutionResponseMatchesRequest(request(), supportingSpeech).beats.filter(
+        (beat) => beat.kind === 'dialogue',
+      ),
+    ).toHaveLength(2);
+  });
+});
+
+describe('AI screenplay participant rejections', () => {
+  it('rejects a later dialogue spoken by an unapproved present character', () => {
+    const candidate = response();
+    const foreignSpeech = parseAiWorldEvolutionResponse({
+      ...candidate,
+      beats: [
+        ...candidate.beats.slice(0, 3),
+        {
+          kind: 'dialogue',
+          phase: 'current_scene',
+          speakerId: 'zhang-fei',
+          addressedCharacterIds: ['liu-bei'],
           text: '兄长所言极是。',
         },
         ...candidate.beats.slice(3),
@@ -199,7 +278,18 @@ describe('AI screenplay participant boundaries', () => {
     });
 
     expect(() => assertAiWorldEvolutionResponseMatchesRequest(request(), foreignSpeech)).toThrow(
-      /speaker|actor/i,
+      /speaker|approved|actor/i,
+    );
+  });
+
+  it('requires every locally selected responder to speak before the micro-scene completes', () => {
+    const required = parseAiWorldEvolutionRequest({
+      ...request(),
+      requiredSceneSpeakerIds: ['liu-bei', 'guan-yu'],
+    });
+
+    expect(() => assertAiWorldEvolutionResponseMatchesRequest(required, response())).toThrow(
+      /required.*speaker|speaker.*required/i,
     );
   });
 

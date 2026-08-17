@@ -104,8 +104,8 @@ function validateEvent(event: WorldEvent, context: string): void {
     throw new TypeError(`${context} NPC action event cannot contain a dialogue beat`);
   }
   if (dialogues.length > 0) {
-    if (dialogues.some((dialogue) => dialogue.speakerId !== event.actorId)) {
-      throw new TypeError(`${context} dialogue speaker does not match its actor`);
+    if (event.actorId === 'player' || event.actorId === 'environment') {
+      throw new TypeError(`${context} dialogue requires an NPC scene owner`);
     }
     const dialogueAudience = [
       ...new Set(dialogues.flatMap((dialogue) => dialogue.addressedCharacterIds)),

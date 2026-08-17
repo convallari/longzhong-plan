@@ -71,9 +71,13 @@ export function applyCampaignPlayerResponseExpectation(
     throw new TypeError('Campaign duty-required player response has no active duty');
   }
   const source = next.eventLog.at(-1);
+  const responseWaitBeat = response.beats.at(-1);
+  const sourceWaitBeat = source?.beats.at(-1);
   if (
     source === undefined ||
-    source.actorId !== response.beats.find((beat) => beat.kind === 'dialogue')?.speakerId
+    responseWaitBeat?.kind !== 'dialogue' ||
+    sourceWaitBeat?.kind !== 'dialogue' ||
+    sourceWaitBeat.speakerId !== responseWaitBeat.speakerId
   ) {
     throw new TypeError('Campaign player response wait is not bound to the accepted event');
   }
@@ -82,7 +86,7 @@ export function applyCampaignPlayerResponseExpectation(
     campaign: {
       ...next.campaign,
       pendingPlayerResponse: {
-        requestedByCharacterId: stableId.character(source.actorId),
+        requestedByCharacterId: stableId.character(responseWaitBeat.speakerId),
         sourceEventId: source.eventId,
         expectation,
         opportunityId: opportunity.opportunityId,

@@ -24,7 +24,9 @@ import {
 import {
   buildAiWorldActorContext,
   buildAiWorldPresentCharacters,
+  requiredAiWorldSceneSpeakerIds,
   relevantWorldEvents,
+  selectAiWorldSupportingCharacters,
 } from './world-request-context';
 
 function requestActions(
@@ -174,6 +176,53 @@ function visibleReplyEvent(event: WorldState['eventLog'][number] | undefined) {
     : { eventId: event.eventId, actorId: event.actorId, beats: event.beats };
 }
 
+function act3InteractionContext(
+  state: WorldState,
+  characterId: CharacterId,
+  turn: NonNullable<WorldState['activeInteraction']>['plannedTurns'][number] | undefined,
+) {
+  const interaction = state.activeInteraction;
+  if (interaction === null || turn === undefined) return null;
+  const replyEvent = requestReplyEvent(state, characterId, turn.role);
+  const obligation = state.interactionObligations.find(
+    (item) =>
+      item.status === 'open' &&
+      item.sourceEventId === replyEvent?.eventId &&
+      item.targetCharacterIds.includes(characterId),
+  );
+  return {
+    interactionId: interaction.interactionId,
+    rootEventId: interaction.triggerEventId,
+    role: turn.role,
+    reason: turn.reason,
+    obligationId: obligation?.obligationId ?? null,
+    obligationKind: obligation?.kind ?? null,
+  };
+}
+
+function act3SupportingActors(state: WorldState, actor: WorldCharacterState) {
+  const characters = selectAiWorldSupportingCharacters(state, actor);
+  return {
+    characters,
+    contexts: characters.map((supportingActor) => {
+      const turn = state.activeInteraction?.plannedTurns.find(
+        (candidate) => candidate.actorId === supportingActor.characterId,
+      );
+      const allowedEffects = requestEffects(requestTurnMode(turn?.role, undefined), []);
+      return {
+        actor: buildAiWorldActorContext(state, supportingActor),
+        interaction: act3InteractionContext(state, supportingActor.characterId, turn),
+        allowedEffects,
+        continuityCreationIds: buildContinuityCreationIds(
+          supportingActor,
+          state.revision + 1,
+          allowedEffects,
+        ),
+      };
+    }),
+  };
+}
+
 export function buildAct3WorldEvolutionRequest(
   state: WorldState,
   requestId: string,
@@ -192,13 +241,8 @@ export function buildAct3WorldEvolutionRequest(
   const hasPreviousActorEvent = actorEvents.some((event) => event.actorId === characterId);
   const allowedActions = requestActions(state, actor, playerInput, hasPreviousActorEvent, turnMode);
   const replyEvent = requestReplyEvent(state, characterId, interactionTurn?.role);
-  const obligation = state.interactionObligations.find(
-    (item) =>
-      item.status === 'open' &&
-      item.sourceEventId === replyEvent?.eventId &&
-      item.targetCharacterIds.includes(characterId),
-  );
   const allowedEffects = requestEffects(turnMode, allowedActions);
+  const supporting = act3SupportingActors(state, actor);
   const responseExpectation = act3ResponseExpectation(
     interactionTurn?.role,
     interaction?.responseNeed,
@@ -212,19 +256,15 @@ export function buildAct3WorldEvolutionRequest(
     worldRevision: state.revision,
     simulationTimeMs: state.simulationTimeMs,
     turnMode,
-    interaction:
-      interaction === null || interactionTurn === undefined
-        ? null
-        : {
-            interactionId: interaction.interactionId,
-            rootEventId: interaction.triggerEventId,
-            role: interactionTurn.role,
-            reason: interactionTurn.reason,
-            obligationId: obligation?.obligationId ?? null,
-            obligationKind: obligation?.kind ?? null,
-          },
+    interaction: act3InteractionContext(state, characterId, interactionTurn),
     followup: buildWorldFollowupContext(state, actor, interactionTurn?.role, allowedActions),
     actor: buildAiWorldActorContext(state, actor),
+    supportingActors: supporting.contexts,
+    requiredSceneSpeakerIds: requiredAiWorldSceneSpeakerIds(
+      state,
+      actor.characterId,
+      supporting.characters.map((character) => character.characterId),
+    ),
     presentCharacters: buildAiWorldPresentCharacters(state, actor),
     encounterableCharacters: encounterableCharacters(state, actor),
     visibleEvents: actorEvents.map((event) => ({

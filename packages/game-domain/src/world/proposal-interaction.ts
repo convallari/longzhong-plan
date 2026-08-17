@@ -57,7 +57,18 @@ export function interactionAfterProposal(
     };
   }
 
-  const completedActorIds = [...interaction.completedActorIds, request.actor.characterId];
+  const sceneSpeakerIds = response.beats.flatMap((beat) =>
+    beat.kind === 'dialogue' ? [beat.speakerId] : [],
+  );
+  const completedActorIds = [
+    ...new Set([
+      ...interaction.completedActorIds,
+      request.actor.characterId,
+      ...sceneSpeakerIds.filter((speakerId) =>
+        interaction.plannedTurns.some((turn) => turn.actorId === speakerId),
+      ),
+    ]),
+  ];
   const plannedTurns = [
     ...interaction.plannedTurns,
     ...followupActorIds.map((actorId) => ({
@@ -67,7 +78,9 @@ export function interactionAfterProposal(
     })),
   ];
   const finished = plannedTurns.every((turn) => completedActorIds.includes(turn.actorId));
-  if (finished && interaction.sceneActionCommitted) return null;
+  if (finished && (interaction.sceneActionCommitted || request.interaction.role === 'primary')) {
+    return null;
+  }
   return {
     ...interaction,
     plannedTurns,

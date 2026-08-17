@@ -87,12 +87,15 @@ function actorName(actorId: string): string {
   return CHARACTER_NAMES[actorId] ?? '在场人物';
 }
 
-function beatPresentation(actorId: string, kind: WorldEvent['beats'][number]['kind']) {
-  if (kind === 'player_input') return { lineKind: 'thought' as const, speakerName: '我' };
-  if (kind === 'dialogue')
-    return { lineKind: 'dialogue' as const, speakerName: actorName(actorId) };
-  if (kind === 'ambient_voice') return { lineKind: 'ambient_voice' as const, speakerName: null };
-  if (kind === 'system') return { lineKind: 'system' as const, speakerName: null };
+function beatPresentation(beat: WorldEvent['beats'][number]) {
+  if (beat.kind === 'player_input') return { lineKind: 'thought' as const, speakerName: '我' };
+  if (beat.kind === 'dialogue') {
+    return { lineKind: 'dialogue' as const, speakerName: actorName(beat.speakerId) };
+  }
+  if (beat.kind === 'ambient_voice') {
+    return { lineKind: 'ambient_voice' as const, speakerName: null };
+  }
+  if (beat.kind === 'system') return { lineKind: 'system' as const, speakerName: null };
   return { lineKind: 'narration' as const, speakerName: null };
 }
 
@@ -181,7 +184,7 @@ function projectWorldEvents(
         beatIndex,
         kind: beat.kind,
         phase: beat.phase,
-        ...beatPresentation(event.actorId, beat.kind),
+        ...beatPresentation(beat),
         ...(beat.kind === 'ambient_voice' ? { speakerName: beat.sourceLabel } : {}),
         speakerDelivery: beat.kind === 'dialogue' ? (beat.delivery ?? null) : null,
         text: beat.text,

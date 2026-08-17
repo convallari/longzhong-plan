@@ -44,7 +44,53 @@ function testWindow(automaticTimers: boolean): Window {
   } as unknown as Window;
 }
 
-function acceptingResponse(
+function acceptingScene(
+  request: AiWorldEvolutionRequest,
+  action: AiWorldAllowedAction,
+  destination: string | null,
+  progressesAttractor: boolean,
+  progressionText: string | null,
+) {
+  const speakerIds =
+    (request.requiredSceneSpeakerIds?.length ?? 0) > 0
+      ? request.requiredSceneSpeakerIds!
+      : action.presentation === 'dialogue'
+        ? [request.actor.characterId]
+        : [];
+  const phase: 'action_result' | 'current_scene' =
+    destination === null && !progressesAttractor ? 'current_scene' : 'action_result';
+  const dialogues = speakerIds.map((speakerId) => ({
+    kind: 'dialogue' as const,
+    phase,
+    speakerId,
+    addressedCharacterIds:
+      speakerId === request.actor.characterId ? (action.requiredFollowupCharacterIds ?? []) : [],
+    text:
+      speakerId === request.actor.characterId
+        ? request.playerInput === undefined
+          ? (progressionText ?? '我会继续处理眼前现场。')
+          : `我听见了：${request.playerInput}`
+        : '我也在场，先把自己的判断说清。',
+  }));
+  const actionBeat =
+    action.presentation === 'dialogue'
+      ? []
+      : [
+          {
+            kind: 'stage_direction' as const,
+            phase,
+            text:
+              request.playerInput === undefined
+                ? destination === null
+                  ? (progressionText ?? '人物继续观察眼前现场。')
+                  : `人物带队前往${DESTINATION_TEXT[destination] ?? destination}。`
+                : '人物听见了亲卫的表达。',
+          },
+        ];
+  return { speakerIds, beats: [...actionBeat, ...dialogues] };
+}
+
+export function acceptingResponse(
   request: AiWorldEvolutionRequest,
   action: AiWorldAllowedAction,
 ): AiWorldEvolutionResponse {
@@ -62,33 +108,14 @@ function acceptingResponse(
       : progressionLabel === '归途'
         ? '人物离开草庐，已经踏上归途。'
         : null;
+  const scene = acceptingScene(request, action, destination, progressesAttractor, progressionText);
   return {
     contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
     requestId: request.requestId,
     basedOnRevision: request.worldRevision,
     actionTag: action.actionTag,
     beats: [
-      action.presentation === 'dialogue'
-        ? {
-            kind: 'dialogue',
-            phase: 'current_scene',
-            speakerId: request.actor.characterId,
-            addressedCharacterIds: responseRequiredFromCharacterIds,
-            text:
-              request.playerInput === undefined
-                ? (progressionText ?? '我会继续处理眼前现场。')
-                : `我听见了：${request.playerInput}`,
-          }
-        : {
-            kind: 'stage_direction',
-            phase: destination === null && !progressesAttractor ? 'current_scene' : 'action_result',
-            text:
-              request.playerInput === undefined
-                ? destination === null
-                  ? (progressionText ?? '人物继续观察眼前现场。')
-                  : `人物带队前往${DESTINATION_TEXT[destination] ?? destination}。`
-                : `人物听见了亲卫的表达。`,
-          },
+      ...scene.beats,
       {
         kind: 'stage_direction',
         phase: destination === null && !progressesAttractor ? 'current_scene' : 'action_result',
@@ -116,6 +143,21 @@ function acceptingResponse(
     intentionUpdates: [],
     commitmentUpdates: [],
     matterUpdates: [],
+    supportingActorUpdates: (request.supportingActors ?? [])
+      .filter((supporting) => scene.speakerIds.includes(supporting.actor.characterId))
+      .map((supporting) => ({
+        actorId: supporting.actor.characterId,
+        interactionObligationResolution:
+          supporting.interaction?.obligationId == null ? null : ('answered' as const),
+        evidence: [],
+        beliefUpdates: [],
+        knowledgeUpdates: [],
+        intentionUpdates: [],
+        commitmentUpdates: [],
+        matterUpdates: [],
+        relationshipAttitudeUpdate: null,
+        emotionalState: supporting.actor.emotionalState,
+      })),
     relationshipAttitudeUpdate: null,
     emotionalState: request.actor.emotionalState,
     destinationLocationId: destination,

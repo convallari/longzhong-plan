@@ -1,6 +1,6 @@
 ﻿# 公共接口契约 v0.5
 
-> 现行基线：六幕WorldState/Save v7、AiSceneArbitration v2、AiWorldEvolution v8、CampaignActionEvidence v1与NarrativeSummary v1。历史接口版本及其取代关系保留在ADR中，不在现行标题继续沿用旧版本号。
+> 现行基线：六幕WorldState/Save v7、AiSceneArbitration v2、AiWorldEvolution v9、CampaignActionEvidence v1与NarrativeSummary v1。历史接口版本及其取代关系保留在ADR中，不在现行标题继续沿用旧版本号。
 
 ## 原则
 
@@ -79,12 +79,13 @@
 
 ## AI世界演化端口
 
-`WorldAiPort.evolveWorld()`接收严格解析的`AiWorldEvolutionRequest v8`：
+`WorldAiPort.evolveWorld()`接收严格解析的`AiWorldEvolutionRequest v9`：
 
 - 当前章节、幕、场景、世界修订和叙事进度；
 - `player_reply / observer_reaction / npc_reply / story_advance / autonomous_action`回合模式，以及内部可存档的`primary / interjector / followup / scene_lead`节拍角色；
 - `responseExpectation: required / optional / none`、当前单一吸引子上下文和`mayAdvanceAttractor`权限；一次请求因此可以同时拥有“回应玩家”和“顺势推进现场”两种权限；
-- 唯一当前行动者的身份、地点、完整人物档案（性格、价值、创作禁区、说话方式、称谓指导和条件反应）、基础关系、质性态度、内部信任、知识（含其已知事实值）、信念、意图、承诺、未决事项与情绪；
+- 唯一行动主责人物`actor`的身份、地点、完整人物档案（性格、价值、创作禁区、说话方式、称谓指导和条件反应）、基础关系、质性态度、内部信任、知识（含其已知事实值）、信念、意图、承诺、未决事项与情绪；
+- 最多两名本地批准的`supportingActors`，每名配角各带自己的完整人物快照、交互义务、允许效果和连续性新建ID；`requiredSceneSpeakerIds`列出本次微场景必须形成具名回应的人物；
 - 同地点`presentCharacters`的稳定ID、显示名与公开身份；该名单只校准现场感知，不暴露其他人物的私有知识、信念、意图、承诺、关系或记忆；
 - `encounterableCharacters`只列本地内容规则允许当前动作建立的附近人物；它不是已在场名单。只有允许动作与接受响应的`establishCharacterIds`完全匹配，人物才在该事件后进入`presentCharacters`；
 - 该人物能观察、获知或记住的规范事件流`visibleEvents`；人物记忆用于筛选事件，事件正文只在该数组中发送一次，`replyToEvent / latestPlayerEvent / lastActorEvent / continuationBoundary`在供应商输入中只保留稳定ID；
@@ -94,13 +95,13 @@
 - `continuityCreationIds`提供本轮每类至多一个精确的新建ID，模型不得自行拼接权威ID；
 - 可选的修复来源请求ID。
 
-响应`AiWorldEvolutionResponse v8`只是一项结构化提案：动作标签、有类型的有序剧本`beats`、叙事时间推进、人物连续性候选、目的地，以及可选的`progressionAttractorId`。该字段只能为`null`或请求里的当前吸引子ID，并且只有`mayAdvanceAttractor=true`且本轮含可见`action_result`时才能提交；结构化机会的必需动作还必须回填`completedActionTag`，本地接受后才把当前`opportunityId`记为已消费。它不会直接修改数值、胜负、职责等级或最终结算。同一行动者可在一份响应的动作前后形成多个`dialogue`节拍，也可在回应玩家后继续行动。所有台词仍必须由当前行动者说出，事件受众是各段明确受众按出现顺序去重后的并集。新承诺必须由同一响应中的台词建立，听见、考虑和礼貌回应不能升级为承诺。`nextDecisionInMs`只作为兼容字段存在，运行时不接受AI返回值控制调度。
+响应`AiWorldEvolutionResponse v9`只是一项结构化提案：动作标签、有类型的有序剧本`beats`、叙事时间推进、主责人物连续性候选、实际发言配角各自的`supportingActorUpdates`、目的地，以及可选的`progressionAttractorId`。该字段只能为`null`或请求里的当前吸引子ID，并且只有`mayAdvanceAttractor=true`且本轮含可见`action_result`时才能提交；结构化机会的必需动作还必须回填`completedActionTag`，本地接受后才把当前`opportunityId`记为已消费。它不会直接修改数值、胜负、职责等级或最终结算。多名批准人物可在一个有界微场景中按顺序开口，但动作、目的地、机会消费、历史推进和完成声明仍只属于主责人物。事件受众是各段明确受众按出现顺序去重后的并集；每个人物的新承诺必须由自己的具名台词建立。`nextDecisionInMs`只作为兼容字段存在，运行时不接受AI返回值控制调度。
 
-生成提示中的1—8个节拍、舞台说明180字、`delivery`16字、承接近期事件和避免冗余字段属于软质量目标，不是剧情提交门禁。供应商边界会忽略节拍上的无害额外展示字段，并允许最多24个节拍、每段2000字及80字状态备注的资源安全范围；超过该范围才按异常体量拒绝。硬门禁只用于会改变状态所有权或破坏一致性的内容：请求与修订、当前行动者、在场与受众、允许动作和目的地、互动交棒、知识与连续性来源、读者过场隔离、现场机会单次消费、职责/指标/历史结算权限及可复算存档引用。`story_advance`依靠当前机会ID、必需动作完成和下一机会切换保证结构进展；本地不比较剧情文本、相似度、关键词或正则。人物自然措辞、分段数量、语气备注、相邻事件文字相同和轻微长度偏差不得单独造成剧情暂停。
+生成提示中的通常3—6个节拍、简短`delivery`、承接近期事件和避免冗余字段属于软质量目标，不是剧情提交门禁。供应商边界会忽略节拍上的无害额外展示字段，并允许最多24个节拍、每段2000字及80字状态备注的资源安全范围；超过该范围才按异常体量拒绝。硬门禁只用于会改变状态所有权或破坏一致性的内容：请求与修订、批准说话人、必需回应者、在场与受众、允许动作和目的地、互动交棒、知识与连续性来源、读者过场隔离、现场机会单次消费、职责/指标/历史结算权限及可复算存档引用。`story_advance`依靠当前机会ID、必需动作完成和下一机会切换保证结构进展；本地不比较剧情文本、相似度、引号、冒号、关键词或正则。人物自然措辞、自由旁白、分段数量、语气备注、相邻事件文字相同和轻微长度偏差不得单独造成剧情暂停。
 
-`allowedAction.kind`描述人物在世界中做什么，`allowedAction.presentation`声明响应必须包含的主要剧本节拍类型；二者不能互相推断。`beats`按数组顺序保存并公开，允许`dialogue / stage_direction / ambient_voice`。同一人物可以有多段台词，台词节拍显式携带`speakerId + addressedCharacterIds + text`，并可选携带简短`delivery`；人物一旦开口，完整台词进入`dialogue.text`。玩家是当前现场的正式参与者，人物确实对玩家本人说话时，`addressedCharacterIds`使用保留值`player`。每个节拍以`current_scene / action_result`绑定来源或结果现场；进入结果阶段后不得返回来源阶段。本地依赖节拍类型和结构化效果验证，不从中文引号、问号、称谓或动作词猜测声音。
+`allowedAction.kind`描述主责人物在世界中做什么，`allowedAction.presentation`声明响应必须包含的主要剧本节拍类型；二者不能互相推断。`beats`按数组顺序保存并公开，允许`dialogue / stage_direction / ambient_voice`。批准人物可以有多段台词，台词节拍显式携带`speakerId + addressedCharacterIds + text`，并可选携带简短`delivery`；人物一旦开口，完整台词应进入自己的`dialogue.text`。`stage_direction`保留动作、神态、环境、可见文字、时间与结果等自由旁白。玩家是当前现场的正式参与者，人物确实对玩家本人说话时，`addressedCharacterIds`使用保留值`player`；声明等待玩家时，最后一个节拍必须是该具名台词，之后不得继续。每个节拍以`current_scene / action_result`绑定来源或结果现场；进入结果阶段后不得返回来源阶段。本地依赖节拍类型和结构化效果验证，不从中文引号、问号、称谓或动作词猜测声音。
 
-供应商私有响应不必直接复刻公开`beats`。当前DeepSeek适配器要求同一次生成返回按顺序排列的`screenplay`，每项从`stageDirection / actorDialogue / ambientVoice`中选择且只选择一个语义槽位；网关据此规范化为公开节拍，并把`actorDialogue.speakerId`确定性绑定为请求中的当前行动者。零个或多个已知槽位属于结构非法；不影响状态所有权的附带展示字段予以忽略。该转换不检查中文内容、标点、称谓或句式，不增加成功路径AI调用，也不改变`AiWorldEvolutionResponse v8`和Save v7。
+供应商私有响应不必直接复刻公开`beats`。当前DeepSeek适配器要求同一次生成返回按顺序排列的`screenplay`，每项从`stageDirection / characterDialogue / ambientVoice`中选择且只选择一个语义槽位；`characterDialogue`必须显式携带请求批准的`speakerId`，网关据此规范化为公开节拍。零个或多个已知槽位属于结构非法；不影响状态所有权的附带展示字段予以忽略。该转换不检查中文内容、标点、称谓或句式，不增加成功路径AI调用；Save v7已经逐句保存`speakerId`，无需改变存档形状。
 
 本版本按用户决定暂不调用独立语义审阅AI。结构化契约能拒绝错误说话人、缺席受众、无台词的承诺/交棒、错误场景阶段和非法世界效果，但无法数学证明任意中文`stage_direction.text`没有隐藏人物引语。该边界必须公开保留，不使用关键词或正则扫描伪装成语义校验。
 
@@ -120,7 +121,7 @@
 4. 证据、知识、意图、承诺、未决事项与态度变化属于本轮允许效果并引用权威ID；
 5. `completedActionTag`与当前结构化机会匹配且该机会尚未消费；`progressionAttractorId`只指向当前机会显式映射的当前节点，并满足前置与本轮推进权限；
 6. 地点变化、时间推进、读者过场隔离和三个硬边界的状态所有权合法；
-7. 一份响应只形成一个行动者的一个连续回合。
+7. 一份响应只形成一名主责人物拥有的一项世界行动；批准配角只在同一有界微场景内发言并提交各自受限连续性，不得形成第二项世界行动。
 
 自然措辞是否精彩、某段台词是否“像原著”、轻微篇幅偏差和相邻事件是否文学上重复，均由提示词与人工试玩把关，不作为本地拒绝条件。本版本不增加相似度过滤、关键词黑名单、重复文本截断或额外AI审核调用。
 
@@ -170,7 +171,7 @@ campaign子状态保存`completedOpportunityIds`。早期v7缺失时按空数组
 
 ## UI投影
 
-剧情页只渲染一个连续现场：当前环境、玩家原话、串行人物反应和一次后续行动按修订顺序出现。一个`sceneBoundaryKey`对应一个稳定跨页，全部同场记录进入左页正文滚动；右页固定为交互区。只有边界键变化才产生下一跨页，不得按中文长度、段落数或估算行数分页，也不得因同场新事件到来而重排旧书页。页面不得自动追逐新文字、重复环境卡、显示世界时钟或根据中文关键词决定地点/剧情；现场摘要、整本书和右页操作区不滚动。
+剧情页只渲染一个连续现场：当前环境、玩家原话、一次有界多人微场景和必要后续行动按修订顺序出现；微场景内部按`beats`顺序逐项揭示。一个`sceneBoundaryKey`对应一个稳定跨页，全部同场记录进入左页正文滚动；右页固定为交互区。只有边界键变化才产生下一跨页，不得按中文长度、段落数或估算行数分页，也不得因同场新事件到来而重排旧书页。页面不得自动追逐新文字、重复环境卡、显示世界时钟或根据中文关键词决定地点/剧情；现场摘要、整本书和右页操作区不滚动。
 
 网关错误响应使用`{ error: { code, message, diagnostic? } }`，供应商边界必须保留可恢复类别：`provider_timeout`、`provider_rate_limited`、`provider_access_denied`、`provider_unavailable`和`invalid_provider_response`。浏览器只将这些类别翻译为玩家可执行的说明，不展示供应商名称、HTTP状态或上游响应体。供应商修复后仍不符合结构化契约属于`invalid_provider_response`，不得误报为“服务不可用”。可选`diagnostic`只允许`stage`、`repairAttempted`、`initialIssue`和`finalIssue`四项有界信息；错误原因来自本地契约异常的安全化文本，不得包含模型输出、玩家原话、提示词、密钥或上游异常详情。结构化日志携带同一诊断与`requestId`；开发检查栏可显示最近一次诊断，但不得写入游戏存档或玩家书页。
 

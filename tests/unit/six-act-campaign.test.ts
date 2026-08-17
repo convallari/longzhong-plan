@@ -30,6 +30,7 @@ function opportunityResponse(
   progressionAttractorId: string | null,
 ): AiWorldEvolutionResponse {
   const action = request.allowedActions[0]!;
+  const speakerIds = request.requiredSceneSpeakerIds ?? [];
   return {
     contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
     requestId: request.requestId,
@@ -41,6 +42,13 @@ function opportunityResponse(
         phase: 'action_result',
         text: '人物依据现场因果完成了这一段历史进展。',
       },
+      ...speakerIds.map((speakerId) => ({
+        kind: 'dialogue' as const,
+        phase: 'action_result' as const,
+        speakerId,
+        addressedCharacterIds: [],
+        text: '我会依照当前所知继续处理现场。',
+      })),
     ],
     establishedCharacterIds: [],
     responseRequiredFromCharacterIds: [],
@@ -53,6 +61,21 @@ function opportunityResponse(
     intentionUpdates: [],
     commitmentUpdates: [],
     matterUpdates: [],
+    supportingActorUpdates: (request.supportingActors ?? [])
+      .filter((supporting) => speakerIds.includes(supporting.actor.characterId))
+      .map((supporting) => ({
+        actorId: supporting.actor.characterId,
+        interactionObligationResolution:
+          supporting.interaction?.obligationId == null ? null : ('answered' as const),
+        evidence: [],
+        beliefUpdates: [],
+        knowledgeUpdates: [],
+        intentionUpdates: [],
+        commitmentUpdates: [],
+        matterUpdates: [],
+        relationshipAttitudeUpdate: null,
+        emotionalState: supporting.actor.emotionalState,
+      })),
     relationshipAttitudeUpdate: null,
     emotionalState: request.actor.emotionalState,
     destinationLocationId: null,

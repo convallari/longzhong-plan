@@ -26,13 +26,13 @@ export function act3WorldRequestConstraints(
     ) ?? [];
   return [
     '不得声称经历了visibleEvents尚未记录的拜访、会面、离开或结果，也不得提前排定“明日、后日再来”或第二次、第三次拜访；只有当前未遇已经发生后，人物才能基于该结果决定下一步。',
-    '不得替其他人物说话，也不得完成只属于其他人物的行动。不在presentCharacters中的人物可以被谈到，但不得被直接称呼、观察、等待回答或写成眼前可见。',
+    '只有actor与supportingActors中的批准人物可以各自说话，不得替未批准人物发言；行动、目的地与历史推进只属于actor。不在presentCharacters中的人物可以被谈到，但不得被直接称呼、观察、等待回答或写成眼前可见。',
     '玩家原话的说话者始终是玩家，不得把玩家的话、笑或行动归给刘备或其他人。',
     '不要提及系统、模型、吸引子、数值或未来必然事件。',
     '称谓必须与基础主从或社会关系、当前态度和已记录证据一致；任何称谓本身都不能建立新关系。',
     ...(turnMode === 'story_advance'
       ? [
-          '若本轮所选动作没有向在场人物说话，只能使用stage_direction台本节拍；当前actor只表示对此行动负责的人物，不表示舞台说明由该人物说出口。若确实向在场人物说话，必须另用dialogue节拍，并在该节拍中声明speakerId与addressedCharacterIds。',
+          'actor只表示对所选行动负责，不表示舞台说明由其说出口。任何批准人物开口都必须另用dialogue节拍，并声明自己的speakerId与真实addressedCharacterIds；没有人物开口时使用stage_direction。',
         ]
       : []),
     ...(turnMode === 'player_reply'

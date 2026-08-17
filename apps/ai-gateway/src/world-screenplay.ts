@@ -9,7 +9,7 @@ import {
   type CharacterId,
 } from '@longzhong/contracts';
 
-const SCREENPLAY_SLOT_KEYS = ['stageDirection', 'actorDialogue', 'ambientVoice'] as const;
+const SCREENPLAY_SLOT_KEYS = ['stageDirection', 'characterDialogue', 'ambientVoice'] as const;
 
 function stageDirection(value: unknown, context: string): AiWorldPublicBeat {
   const slot = readObject(value, context);
@@ -20,12 +20,20 @@ function stageDirection(value: unknown, context: string): AiWorldPublicBeat {
   };
 }
 
-function actorDialogue(value: unknown, actorId: CharacterId, context: string): AiWorldPublicBeat {
+function characterDialogue(
+  value: unknown,
+  approvedSpeakerIds: ReadonlySet<CharacterId>,
+  context: string,
+): AiWorldPublicBeat {
   const slot = readObject(value, context);
+  const speakerId = stableId.character(slot.speakerId);
+  if (!approvedSpeakerIds.has(speakerId)) {
+    throw new TypeError(`${context}.speakerId is not an approved scene actor`);
+  }
   return {
     kind: 'dialogue',
     phase: readEnum(slot.phase, AI_WORLD_BEAT_PHASES, `${context}.phase`),
-    speakerId: actorId,
+    speakerId,
     addressedCharacterIds: readArray(
       slot.addressedCharacterIds,
       `${context}.addressedCharacterIds`,
@@ -58,9 +66,10 @@ function ambientVoice(value: unknown, context: string): AiWorldPublicBeat {
 
 export function normalizeProviderWorldScreenplay(
   value: unknown,
-  actorId: CharacterId,
+  approvedSpeakerIds: readonly CharacterId[],
 ): readonly AiWorldPublicBeat[] {
   const context = 'ProviderWorldScreenplay';
+  const approvedSpeakers = new Set(approvedSpeakerIds);
   return readArray(value, context, { minLength: 1, maxLength: 24 }).map((value, index) => {
     const itemContext = `${context}[${index}]`;
     const item = readObject(value, itemContext);
@@ -72,8 +81,8 @@ export function normalizeProviderWorldScreenplay(
     }
     const slot = populatedSlots[0]!;
     if (slot === 'stageDirection') return stageDirection(item[slot], `${itemContext}.${slot}`);
-    if (slot === 'actorDialogue') {
-      return actorDialogue(item[slot], actorId, `${itemContext}.${slot}`);
+    if (slot === 'characterDialogue') {
+      return characterDialogue(item[slot], approvedSpeakers, `${itemContext}.${slot}`);
     }
     return ambientVoice(item[slot], `${itemContext}.${slot}`);
   });

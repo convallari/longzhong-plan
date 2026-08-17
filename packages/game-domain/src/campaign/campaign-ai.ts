@@ -1,8 +1,6 @@
-import {
-  SIX_ACT_CAMPAIGN_DEFINITIONS,
-  SIX_ACT_HISTORY_ATTRACTORS,
-  type CampaignSceneOpportunityDefinition,
-  type HistoryAttractorDefinition,
+import type {
+  CampaignSceneOpportunityDefinition,
+  HistoryAttractorDefinition,
 } from '@longzhong/chapter-content';
 import {
   AI_WORLD_EVOLUTION_CONTRACT_VERSION,
@@ -26,70 +24,21 @@ import { buildContinuityCreationIds } from '../world/world-request-capabilities'
 import {
   buildAiWorldActorContext,
   buildAiWorldPresentCharacters,
+  requiredAiWorldSceneSpeakerIds,
   relevantWorldEvents,
+  selectAiWorldSupportingCharacters,
 } from '../world/world-request-context';
 import { CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG, campaignActions } from './campaign-ai-actions';
+import {
+  campaignDialogueAudience,
+  campaignTransitionStatus,
+  currentCampaignOpportunity,
+  nextCampaignMilestone,
+} from './campaign-ai-context';
+export { currentCampaignOpportunity, nextCampaignMilestone } from './campaign-ai-context';
 
 const FREE_SCENE_TRUST_EVIDENCE = new Set(['considered_expression', 'overreach', 'deception']);
 const OPEN_CONTINUITY_STATUSES = new Set(['active', 'suspended', 'open']);
-
-function dialogueAudience(
-  beats: AiWorldEvolutionResponse['beats'],
-): readonly (CharacterId | 'player')[] {
-  return [
-    ...new Set(
-      beats.flatMap((beat) => (beat.kind === 'dialogue' ? beat.addressedCharacterIds : [])),
-    ),
-  ];
-}
-
-function definitionFor(state: WorldState) {
-  return SIX_ACT_CAMPAIGN_DEFINITIONS.find((item) => item.actId === state.actId)!;
-}
-
-export function currentCampaignOpportunity(
-  state: WorldState,
-): CampaignSceneOpportunityDefinition | null {
-  const definition = definitionFor(state);
-  const exact = definition.opportunities.find((item) => item.sceneId === state.sceneId);
-  if (definition.sceneHookId === undefined && exact !== undefined) return exact;
-  return (
-    [...definition.opportunities]
-      .reverse()
-      .find(
-        (item) =>
-          (item.scenePrerequisiteFactIds?.every((factId) => state.facts[factId] === true) ??
-            true) &&
-          (item.scenePrerequisiteAttractorIds?.every(
-            (attractorId) =>
-              state.attractors.find((attractor) => attractor.attractorId === attractorId)
-                ?.status === 'satisfied',
-          ) ??
-            true),
-      ) ??
-    exact ??
-    null
-  );
-}
-
-function prerequisitesSatisfied(state: WorldState, definition: HistoryAttractorDefinition) {
-  return definition.prerequisiteAttractorIds.every(
-    (id) =>
-      state.attractors.find((attractor) => attractor.attractorId === id)?.status === 'satisfied',
-  );
-}
-
-export function nextCampaignMilestone(state: WorldState): HistoryAttractorDefinition | null {
-  return (
-    SIX_ACT_HISTORY_ATTRACTORS.find(
-      (definition) =>
-        definition.actId === state.actId &&
-        state.attractors.find((item) => item.attractorId === definition.attractorId)?.status !==
-          'satisfied' &&
-        prerequisitesSatisfied(state, definition),
-    ) ?? null
-  );
-}
 
 function turnMode(state: WorldState, actorId: CharacterId, playerInput?: string) {
   const turn = state.activeInteraction?.plannedTurns.find(
@@ -156,12 +105,6 @@ function effects(mode: ReturnType<typeof turnMode>) {
   return [];
 }
 
-function transitionStatus(update: object): string | null {
-  return 'targetId' in update && 'status' in update && typeof update.status === 'string'
-    ? update.status
-    : null;
-}
-
 function validateCampaignAuthority(
   state: WorldState,
   request: AiWorldEvolutionRequest,
@@ -193,7 +136,7 @@ function validateCampaignAuthority(
       ...response.commitmentUpdates,
       ...response.matterUpdates,
     ]
-      .map(transitionStatus)
+      .map(campaignTransitionStatus)
       .filter((status): status is string => status !== null);
     if (transitions.some((status) => !OPEN_CONTINUITY_STATUSES.has(status))) {
       issues.push('open reactions cannot resolve continuity obligations');
@@ -210,6 +153,27 @@ function validateCampaignAuthority(
   }
   if (issues.length > 0) {
     throw new TypeError(`Campaign scene authority violation: ${issues.join('; ')}`);
+  }
+  for (const update of response.supportingActorUpdates ?? []) {
+    const supporting = (request.supportingActors ?? []).find(
+      (candidate) => candidate.actor.characterId === update.actorId,
+    );
+    if (supporting === undefined) {
+      throw new TypeError('Campaign scene updates an unavailable supporting actor');
+    }
+    validateCampaignAuthority(
+      state,
+      {
+        ...request,
+        actor: supporting.actor,
+        supportingActors: [],
+        requiredSceneSpeakerIds: [],
+        interaction: supporting.interaction,
+        allowedEffects: supporting.allowedEffects,
+        continuityCreationIds: supporting.continuityCreationIds,
+      },
+      { ...response, ...update, supportingActorUpdates: [] },
+    );
   }
 }
 
@@ -261,6 +225,26 @@ function campaignInteractionContext(state: WorldState, actorId: CharacterId) {
   };
 }
 
+function campaignSupportingActors(state: WorldState, actor: WorldCharacterState) {
+  const characters = selectAiWorldSupportingCharacters(state, actor);
+  return {
+    characters,
+    contexts: characters.map((supportingActor) => {
+      const allowedEffects = effects(turnMode(state, supportingActor.characterId));
+      return {
+        actor: buildAiWorldActorContext(state, supportingActor),
+        interaction: campaignInteractionContext(state, supportingActor.characterId),
+        allowedEffects,
+        continuityCreationIds: buildContinuityCreationIds(
+          supportingActor,
+          state.revision + 1,
+          allowedEffects,
+        ),
+      };
+    }),
+  };
+}
+
 export function buildCampaignWorldEvolutionRequest(
   state: WorldState,
   requestId: string,
@@ -278,6 +262,7 @@ export function buildCampaignWorldEvolutionRequest(
   const mode = turnMode(state, actorId, playerInput);
   const expectation = responseExpectation(state, actorId);
   const allowedEffects = effects(mode);
+  const supporting = campaignSupportingActors(state, actor);
   const visibleEvents = relevantWorldEvents(state, actor);
   const opportunity = currentCampaignOpportunity(state);
   const currentAttractor = currentAttractorContext(state);
@@ -305,6 +290,12 @@ export function buildCampaignWorldEvolutionRequest(
       maxNewResponses: 0,
     },
     actor: buildAiWorldActorContext(state, actor),
+    supportingActors: supporting.contexts,
+    requiredSceneSpeakerIds: requiredAiWorldSceneSpeakerIds(
+      state,
+      actor.characterId,
+      supporting.characters.map((character) => character.characterId),
+    ),
     presentCharacters: buildAiWorldPresentCharacters(state, actor),
     encounterableCharacters: [],
     visibleEvents: visibleEvents.map((event) => ({
@@ -437,7 +428,7 @@ export function applyCampaignWorldProposal(
           : ('npc_utterance' as const),
     visibility: 'character_experience' as const,
     actorId: actor.characterId,
-    audienceCharacterIds: dialogueAudience(response.beats),
+    audienceCharacterIds: campaignDialogueAudience(response.beats),
     actionTag: response.actionTag,
     beats: response.beats,
     sceneContext: {

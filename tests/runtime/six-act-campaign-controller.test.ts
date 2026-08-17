@@ -29,6 +29,7 @@ class DutyWaitingWorldAi extends AcceptingWorldAi {
     return {
       ...response,
       beats: [
+        ...response.beats,
         {
           kind: 'dialogue',
           phase: 'current_scene',
@@ -36,7 +37,6 @@ class DutyWaitingWorldAi extends AcceptingWorldAi {
           addressedCharacterIds: ['player'],
           text: '此刻轮到你按亲卫职责作答。',
         },
-        ...response.beats,
       ],
       playerResponseExpectation: 'duty_required',
       progressionAttractorId: null,

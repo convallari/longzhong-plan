@@ -303,12 +303,21 @@ describe('campaign AI open-scene authority', () => {
     (text) => {
       const { state, request } = interactionRequest();
       const response = proposal(request, {
-        beats: [{ kind: 'stage_direction', phase: 'action_result', text }],
+        beats: [
+          {
+            kind: 'dialogue',
+            phase: 'current_scene',
+            speakerId: request.actor.characterId,
+            addressedCharacterIds: ['player'],
+            text: '我先核对此事。',
+          },
+          { kind: 'stage_direction', phase: 'action_result', text },
+        ],
         actionTag: 'world-action.campaign.observe-current-scene',
       });
 
       const next = applyCampaignWorldProposal(state, request, response);
-      expect(next.eventLog.at(-1)?.beats[0]?.text).toBe(text);
+      expect(next.eventLog.at(-1)?.beats.at(-1)?.text).toBe(text);
       expect(next.campaign).toEqual(state.campaign);
       expect(next.facts).toEqual(state.facts);
     },

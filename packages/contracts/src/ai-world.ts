@@ -1,6 +1,5 @@
 import type { ActId, ChapterId, CharacterId, RequestId, SceneId } from './ids';
 import { parseStableId, stableId } from './ids';
-import { parseAiWorldActor, parseAiWorldPresentCharacters } from './ai-world-actor-parser';
 import {
   AI_WORLD_ATTRACTOR_STRENGTHS,
   AI_WORLD_RESPONSE_EXPECTATIONS,
@@ -16,10 +15,23 @@ import type {
   AiWorldPresentCharacter,
   AiWorldPublicBeat,
   AiWorldVisibleEvent,
-  AiWorldVisibleBeat,
   AiWorldCurrentAttractorContext,
   AiWorldResponseExpectation,
 } from './ai-world-context';
+import {
+  AI_WORLD_BEAT_PHASES,
+  AI_WORLD_INTERACTION_ROLES,
+  AI_WORLD_VISIBLE_BEAT_KINDS,
+  parseAiWorldContinuityCreationIds,
+  parseAiWorldInteraction,
+  parseAiWorldRequestParticipants,
+  parseAiWorldVisibleEvents,
+} from './ai-world-request-sections';
+export {
+  AI_WORLD_BEAT_PHASES,
+  AI_WORLD_INTERACTION_ROLES,
+  AI_WORLD_VISIBLE_BEAT_KINDS,
+} from './ai-world-request-sections';
 export type {
   AiWorldActorBelief,
   AiWorldActorCommitment,
@@ -39,7 +51,6 @@ export type {
   AiWorldResponseExpectation,
 } from './ai-world-context';
 import {
-  WORLD_ARBITRATION_REASONS,
   WORLD_INTERACTION_OBLIGATION_KINDS,
   type WorldInteractionObligationKind,
   type WorldInteractionObligationResolution,
@@ -58,17 +69,11 @@ import {
   readString,
 } from './validation';
 
-export const AI_WORLD_EVOLUTION_CONTRACT_VERSION = 8 as const;
+export const AI_WORLD_EVOLUTION_CONTRACT_VERSION = 9 as const;
 export const AI_WORLD_ACTION_KINDS = ['speak', 'act', 'observe', 'move', 'wait'] as const;
 export const AI_WORLD_ACTION_COMPLETIONS = ['open', 'required'] as const;
 export const AI_WORLD_ACTION_PRESENTATIONS = ['dialogue', 'stage_direction'] as const;
-export const AI_WORLD_BEAT_PHASES = ['current_scene', 'action_result'] as const;
 export const AI_WORLD_BEAT_KINDS = ['dialogue', 'stage_direction', 'ambient_voice'] as const;
-export const AI_WORLD_VISIBLE_BEAT_KINDS = [
-  'player_input',
-  ...AI_WORLD_BEAT_KINDS,
-  'system',
-] as const;
 export const AI_WORLD_BELIEF_EVIDENCE_KINDS = ['supports', 'contradicts'] as const;
 export const AI_WORLD_TURN_MODES = [
   'player_reply',
@@ -76,12 +81,6 @@ export const AI_WORLD_TURN_MODES = [
   'npc_reply',
   'story_advance',
   'autonomous_action',
-] as const;
-export const AI_WORLD_INTERACTION_ROLES = [
-  'primary',
-  'interjector',
-  'followup',
-  'scene_lead',
 ] as const;
 export const AI_WORLD_PLAYER_RESPONSE_EXPECTATIONS = [
   'none',
@@ -114,6 +113,10 @@ export interface AiWorldEvolutionRequest {
   readonly interaction: AiWorldInteractionContext | null;
   readonly followup: AiWorldFollowupContext;
   readonly actor: AiWorldActorContext;
+  /** Other locally approved characters who may speak inside this same bounded micro-scene. */
+  readonly supportingActors?: readonly AiWorldSupportingActorContext[];
+  /** Locally scheduled responders whose dialogue must appear before this micro-scene may finish. */
+  readonly requiredSceneSpeakerIds?: readonly CharacterId[];
   readonly presentCharacters: readonly AiWorldPresentCharacter[];
   readonly encounterableCharacters: readonly AiWorldPresentCharacter[];
   readonly visibleEvents: readonly AiWorldVisibleEvent[];
@@ -127,6 +130,13 @@ export interface AiWorldEvolutionRequest {
   readonly constraints: readonly string[];
   readonly playerInput?: string;
   readonly repairOfRequestId: RequestId | null;
+}
+
+export interface AiWorldSupportingActorContext {
+  readonly actor: AiWorldActorContext;
+  readonly interaction: AiWorldInteractionContext | null;
+  readonly allowedEffects: readonly string[];
+  readonly continuityCreationIds: AiWorldContinuityCreationIds;
 }
 
 export interface AiWorldTrustEvidenceProposal {
@@ -180,6 +190,19 @@ export interface AiWorldKnowledgeProposal {
   readonly sourceKind: WorldKnowledgeSourceKind;
 }
 
+export interface AiWorldSupportingActorUpdateProposal {
+  readonly actorId: CharacterId;
+  readonly interactionObligationResolution: WorldInteractionObligationResolution | null;
+  readonly evidence: readonly AiWorldTrustEvidenceProposal[];
+  readonly beliefUpdates: readonly AiWorldBeliefUpdateProposal[];
+  readonly knowledgeUpdates: readonly AiWorldKnowledgeProposal[];
+  readonly intentionUpdates: readonly AiWorldIntentionUpdateProposal[];
+  readonly commitmentUpdates: readonly AiWorldCommitmentUpdateProposal[];
+  readonly matterUpdates: readonly AiWorldMatterUpdateProposal[];
+  readonly relationshipAttitudeUpdate: WorldRelationshipAttitude | null;
+  readonly emotionalState: string;
+}
+
 export interface AiWorldEvolutionResponse {
   readonly contractVersion: typeof AI_WORLD_EVOLUTION_CONTRACT_VERSION;
   readonly requestId: RequestId;
@@ -200,6 +223,7 @@ export interface AiWorldEvolutionResponse {
   readonly intentionUpdates: readonly AiWorldIntentionUpdateProposal[];
   readonly commitmentUpdates: readonly AiWorldCommitmentUpdateProposal[];
   readonly matterUpdates: readonly AiWorldMatterUpdateProposal[];
+  readonly supportingActorUpdates?: readonly AiWorldSupportingActorUpdateProposal[];
   readonly relationshipAttitudeUpdate: WorldRelationshipAttitude | null;
   readonly emotionalState: string;
   readonly destinationLocationId: string | null;
@@ -222,6 +246,8 @@ const AI_WORLD_REQUEST_KEYS = [
   'interaction',
   'followup',
   'actor',
+  'supportingActors',
+  'requiredSceneSpeakerIds',
   'presentCharacters',
   'encounterableCharacters',
   'visibleEvents',
@@ -314,136 +340,6 @@ function parseAction(value: unknown, index: number): AiWorldAllowedAction {
   };
 }
 
-function parseInteraction(value: unknown): AiWorldInteractionContext | null {
-  if (value === null) return null;
-  const context = 'AiWorldEvolutionRequest.interaction';
-  const object = readObject(value, context);
-  assertExactKeys(
-    object,
-    ['interactionId', 'rootEventId', 'role', 'reason', 'obligationId', 'obligationKind'],
-    context,
-  );
-  return {
-    interactionId: id(object.interactionId, `${context}.interactionId`),
-    rootEventId: id(object.rootEventId, `${context}.rootEventId`),
-    role: readEnum(object.role, AI_WORLD_INTERACTION_ROLES, `${context}.role`),
-    reason: readEnum(object.reason, WORLD_ARBITRATION_REASONS, `${context}.reason`),
-    obligationId:
-      object.obligationId === undefined || object.obligationId === null
-        ? null
-        : id(object.obligationId, `${context}.obligationId`),
-    obligationKind:
-      object.obligationKind === undefined || object.obligationKind === null
-        ? null
-        : readEnum(
-            object.obligationKind,
-            WORLD_INTERACTION_OBLIGATION_KINDS,
-            `${context}.obligationKind`,
-          ),
-  };
-}
-
-function parseContinuityCreationIds(value: unknown): AiWorldContinuityCreationIds {
-  const context = 'AiWorldEvolutionRequest.continuityCreationIds';
-  const object = readObject(value, context);
-  assertExactKeys(object, ['knowledgeId', 'intentionId', 'commitmentId', 'matterId'], context);
-  const optionalId = (field: keyof AiWorldContinuityCreationIds) =>
-    object[field] === null ? null : id(object[field], `${context}.${field}`);
-  return {
-    knowledgeId: optionalId('knowledgeId'),
-    intentionId: optionalId('intentionId'),
-    commitmentId: optionalId('commitmentId'),
-    matterId: optionalId('matterId'),
-  };
-}
-
-function parseVisibleBeats(value: unknown, context: string): readonly AiWorldVisibleBeat[] {
-  return readArray(value, context, { minLength: 1, maxLength: 24 }).map((item, index) => {
-    const beatContext = `${context}[${index}]`;
-    const beat = readObject(item, beatContext);
-    const kind = readEnum(beat.kind, AI_WORLD_VISIBLE_BEAT_KINDS, `${beatContext}.kind`);
-    const phase = readEnum(beat.phase, AI_WORLD_BEAT_PHASES, `${beatContext}.phase`);
-    const text = readString(beat.text, `${beatContext}.text`, {
-      minLength: 1,
-      maxLength: 2_000,
-    });
-    if (kind === 'dialogue') {
-      assertExactKeys(
-        beat,
-        ['kind', 'phase', 'speakerId', 'addressedCharacterIds', 'delivery', 'text'],
-        beatContext,
-      );
-      return {
-        kind,
-        phase,
-        speakerId: stableId.character(beat.speakerId),
-        addressedCharacterIds: readArray(
-          beat.addressedCharacterIds,
-          `${beatContext}.addressedCharacterIds`,
-          { maxLength: 20 },
-        ).map((characterId) =>
-          characterId === 'player' ? 'player' : stableId.character(characterId),
-        ),
-        ...(beat.delivery === undefined
-          ? {}
-          : {
-              delivery: readString(beat.delivery, `${beatContext}.delivery`, {
-                minLength: 1,
-                maxLength: 80,
-              }),
-            }),
-        text,
-      };
-    }
-    if (kind === 'ambient_voice') {
-      assertExactKeys(beat, ['kind', 'phase', 'sourceLabel', 'text'], beatContext);
-      return {
-        kind,
-        phase,
-        sourceLabel: readString(beat.sourceLabel, `${beatContext}.sourceLabel`, {
-          minLength: 1,
-          maxLength: 80,
-        }),
-        text,
-      };
-    }
-    assertExactKeys(beat, ['kind', 'phase', 'text'], beatContext);
-    return { kind, phase, text };
-  });
-}
-
-function parseVisibleEvents(value: unknown): readonly AiWorldVisibleEvent[] {
-  const context = 'AiWorldEvolutionRequest.visibleEvents';
-  return readArray(value, context, { maxLength: 30 }).map((item, index) => {
-    const eventContext = `${context}[${index}]`;
-    const event = readObject(item, eventContext);
-    assertExactKeys(event, ['eventId', 'actorId', 'beats'], eventContext);
-    return {
-      eventId: id(event.eventId, `${eventContext}.eventId`),
-      actorId: readString(event.actorId, `${eventContext}.actorId`, {
-        minLength: 1,
-        maxLength: 80,
-      }),
-      beats: parseVisibleBeats(event.beats, `${eventContext}.beats`),
-    };
-  });
-}
-
-function assertActorIsPresent(
-  actor: AiWorldActorContext,
-  presentCharacters: readonly AiWorldPresentCharacter[],
-): void {
-  const context = 'AiWorldEvolutionRequest.presentCharacters';
-  const presentActor = presentCharacters.find((item) => item.characterId === actor.characterId);
-  if (presentActor === undefined) throw new TypeError(`${context} must include the actor`);
-  if (
-    presentActor.displayName !== actor.displayName ||
-    presentActor.publicRole !== actor.publicRole
-  ) {
-    throw new TypeError(`${context} actor identity does not match actor profile`);
-  }
-}
-
 export function parseAiWorldEvolutionRequest(value: unknown): AiWorldEvolutionRequest {
   const context = 'AiWorldEvolutionRequest';
   const object = readObject(value, context);
@@ -457,17 +353,8 @@ export function parseAiWorldEvolutionRequest(value: unknown): AiWorldEvolutionRe
   }).map(parseAction);
   if (new Set(allowedActions.map((item) => item.actionTag)).size !== allowedActions.length)
     throw new TypeError(`${context}.allowedActions contains duplicate action tags`);
-  const visibleEvents = parseVisibleEvents(object.visibleEvents);
-  const actor = parseAiWorldActor(object.actor);
-  const presentCharacters = parseAiWorldPresentCharacters(object.presentCharacters);
-  const encounterableCharacters =
-    object.encounterableCharacters === undefined
-      ? []
-      : parseAiWorldPresentCharacters(object.encounterableCharacters, {
-          context: `${context}.encounterableCharacters`,
-          minLength: 0,
-        });
-  assertActorIsPresent(actor, presentCharacters);
+  const visibleEvents = parseAiWorldVisibleEvents(object.visibleEvents);
+  const participants = parseAiWorldRequestParticipants(object);
   const base = {
     contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
     requestId: stableId.request(object.requestId),
@@ -479,16 +366,14 @@ export function parseAiWorldEvolutionRequest(value: unknown): AiWorldEvolutionRe
       min: 0,
     }),
     turnMode: readEnum(object.turnMode, AI_WORLD_TURN_MODES, `${context}.turnMode`),
-    interaction: parseInteraction(object.interaction),
+    interaction: parseAiWorldInteraction(object.interaction),
     followup: parseAiWorldFollowupContext(object.followup),
-    actor,
-    presentCharacters,
-    encounterableCharacters,
+    ...participants,
     visibleEvents,
     replyToEvent:
       object.replyToEvent === undefined || object.replyToEvent === null
         ? null
-        : parseVisibleEvents([object.replyToEvent])[0]!,
+        : parseAiWorldVisibleEvents([object.replyToEvent])[0]!,
     responseExpectation: readEnum(
       object.responseExpectation,
       AI_WORLD_RESPONSE_EXPECTATIONS,
@@ -498,7 +383,7 @@ export function parseAiWorldEvolutionRequest(value: unknown): AiWorldEvolutionRe
     mayAdvanceAttractor: readBoolean(object.mayAdvanceAttractor, `${context}.mayAdvanceAttractor`),
     allowedActions,
     allowedEffects: strings(object.allowedEffects, `${context}.allowedEffects`, 30, 100),
-    continuityCreationIds: parseContinuityCreationIds(object.continuityCreationIds),
+    continuityCreationIds: parseAiWorldContinuityCreationIds(object.continuityCreationIds),
     constraints: strings(object.constraints, `${context}.constraints`, 30, 400),
     repairOfRequestId:
       object.repairOfRequestId === null ? null : stableId.request(object.repairOfRequestId),

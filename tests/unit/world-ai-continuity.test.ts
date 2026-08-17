@@ -4,7 +4,6 @@ import {
   AI_SCENE_ARBITRATION_CONTRACT_VERSION,
   AI_WORLD_EVOLUTION_CONTRACT_VERSION,
   parseAiWorldEvolutionResponse,
-  type AiWorldEvolutionRequest,
 } from '../../packages/contracts/src/index';
 import {
   applyAct3WorldProposal,
@@ -14,43 +13,7 @@ import {
   createAct3WorldInitialState,
   recordPlayerWorldInput,
 } from '../../packages/game-domain/src/index';
-
-function continuityResponse(request: AiWorldEvolutionRequest, overrides: Record<string, unknown>) {
-  return parseAiWorldEvolutionResponse({
-    contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
-    requestId: request.requestId,
-    basedOnRevision: request.worldRevision,
-    actionTag: request.allowedActions[0]!.actionTag,
-    beats: [
-      {
-        kind: 'dialogue',
-        phase: 'current_scene',
-        speakerId: request.actor.characterId,
-        addressedCharacterIds: [],
-        text: '我已听清此事。',
-      },
-      {
-        kind: 'stage_direction',
-        phase: 'current_scene',
-        text: `${request.actor.displayName}郑重看向亲卫。`,
-      },
-    ],
-    timeAdvanceMs: 1_000,
-    evidence: [],
-    beliefUpdates: [],
-    knowledgeUpdates: [],
-    intentionUpdates: [],
-    commitmentUpdates: [],
-    matterUpdates: [],
-    relationshipAttitudeUpdate: null,
-    emotionalState: '郑重',
-    destinationLocationId: null,
-    completedActionTag: null,
-    progressionAttractorId: null,
-    nextDecisionInMs: 45_000,
-    ...overrides,
-  });
-}
+import { continuityResponse } from './support/world-continuity-response';
 
 describe('compact relationship validation', () => {
   it('persists an NPC reply explicitly addressed to the player as a valid present participant', () => {
@@ -288,74 +251,6 @@ describe('world scene observer request isolation', () => {
     ).toBe(true);
     expect(request.allowedEffects).not.toContain('knowledge');
     expect(JSON.stringify(request.actor)).not.toContain('liu-bei.intentions');
-  });
-});
-
-describe('world scene responder context', () => {
-  it('shows a later responder the earlier public response from the same beat', () => {
-    const recorded = recordPlayerWorldInput(
-      createAct3WorldInitialState(),
-      'command.world.interjection.context',
-      '刘备不过如此。',
-    );
-    const arbitration = buildAct3SceneArbitrationRequest(
-      recorded,
-      'request.world.interjection.context.arbitration',
-    );
-    const planned = commitAct3SceneArbitration(recorded, arbitration, {
-      contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
-      requestId: arbitration.requestId,
-      basedOnRevision: arbitration.worldRevision,
-      speechAct: 'statement',
-      responseNeed: 'optional',
-      sceneContinuation: 'may',
-      continuationEventId: null,
-      silenceReason: null,
-      turns: [
-        { actorId: 'zhang-fei', role: 'interjector', reason: 'protective_reaction' },
-        { actorId: 'liu-bei', role: 'primary', reason: 'addressed' },
-      ],
-    });
-    const zhangRequest = buildAct3WorldEvolutionRequest(
-      planned,
-      'request.world.interjection.context.zhang-fei',
-      'zhang-fei',
-      '刘备不过如此。',
-    );
-    const afterZhang = applyAct3WorldProposal(
-      planned,
-      zhangRequest,
-      continuityResponse(zhangRequest, {
-        beats: [
-          {
-            kind: 'dialogue',
-            phase: 'current_scene',
-            speakerId: zhangRequest.actor.characterId,
-            addressedCharacterIds: [],
-            text: '休得对我兄长无礼。',
-          },
-          { kind: 'stage_direction', phase: 'current_scene', text: '张飞横身上前，截住话头。' },
-        ],
-      }),
-    );
-    const liuRequest = buildAct3WorldEvolutionRequest(
-      afterZhang,
-      'request.world.interjection.context.liu-bei',
-      'liu-bei',
-      '刘备不过如此。',
-    );
-
-    expect(liuRequest.visibleEvents).toContainEqual(
-      expect.objectContaining({
-        actorId: 'zhang-fei',
-        beats: [
-          expect.objectContaining({ kind: 'dialogue', text: '休得对我兄长无礼。' }),
-          expect.anything(),
-        ],
-      }),
-    );
-    expect(liuRequest.constraints.join('\n')).toContain('不得覆盖前一个人物已经形成的结果');
-    expect(liuRequest.constraints.join('\n')).toContain('相同称呼或句式本身不构成错误');
   });
 });
 

@@ -18,7 +18,7 @@ import {
   readString,
 } from './validation';
 
-const ACTOR_CONTEXT = 'AiWorldEvolutionRequest.actor';
+const DEFAULT_ACTOR_CONTEXT = 'AiWorldEvolutionRequest.actor';
 const ACTOR_KEYS = [
   'characterId',
   'displayName',
@@ -69,10 +69,11 @@ function parseBelief(value: unknown, context: string): AiWorldActorBelief {
 function parseActorStateEntries(
   object: Record<string, unknown>,
   field: 'intentions' | 'commitments' | 'unresolvedMatters',
+  actorContext: string,
 ) {
-  return readArray(object[field], `${ACTOR_CONTEXT}.${field}`, { maxLength: 100 }).map(
+  return readArray(object[field], `${actorContext}.${field}`, { maxLength: 100 }).map(
     (item, index) => {
-      const itemContext = `${ACTOR_CONTEXT}.${field}[${index}]`;
+      const itemContext = `${actorContext}.${field}[${index}]`;
       const entry = readObject(item, itemContext);
       const idKey =
         field === 'intentions'
@@ -90,10 +91,10 @@ function parseActorStateEntries(
   );
 }
 
-function parseActorKnowledge(object: Record<string, unknown>) {
-  return readArray(object.knowledge, `${ACTOR_CONTEXT}.knowledge`, { maxLength: 100 }).map(
+function parseActorKnowledge(object: Record<string, unknown>, actorContext: string) {
+  return readArray(object.knowledge, `${actorContext}.knowledge`, { maxLength: 100 }).map(
     (item, index) => {
-      const context = `${ACTOR_CONTEXT}.knowledge[${index}]`;
+      const context = `${actorContext}.knowledge[${index}]`;
       const entry = readObject(item, context);
       assertExactKeys(entry, ['knowledgeId', 'factId', 'factValue', 'sourceKind'], context);
       return {
@@ -110,10 +111,10 @@ function parseActorKnowledge(object: Record<string, unknown>) {
   );
 }
 
-function parseActorContinuity(object: Record<string, unknown>) {
-  const intentions = parseActorStateEntries(object, 'intentions');
-  const commitments = parseActorStateEntries(object, 'commitments');
-  const matters = parseActorStateEntries(object, 'unresolvedMatters');
+function parseActorContinuity(object: Record<string, unknown>, actorContext: string) {
+  const intentions = parseActorStateEntries(object, 'intentions', actorContext);
+  const commitments = parseActorStateEntries(object, 'commitments', actorContext);
+  const matters = parseActorStateEntries(object, 'unresolvedMatters', actorContext);
   return {
     intentions: intentions.map(({ entry, idKey, itemContext }) => ({
       intentionId: id(entry[idKey], `${itemContext}.${idKey}`),
@@ -143,65 +144,63 @@ function parseActorContinuity(object: Record<string, unknown>) {
   };
 }
 
-export function parseAiWorldActor(value: unknown): AiWorldActorContext {
-  const object = readObject(value, ACTOR_CONTEXT);
-  assertExactKeys(object, ACTOR_KEYS, ACTOR_CONTEXT);
+export function parseAiWorldActor(
+  value: unknown,
+  actorContext = DEFAULT_ACTOR_CONTEXT,
+): AiWorldActorContext {
+  const object = readObject(value, actorContext);
+  assertExactKeys(object, ACTOR_KEYS, actorContext);
   return {
     characterId: stableId.character(object.characterId),
-    displayName: readString(object.displayName, `${ACTOR_CONTEXT}.displayName`, {
+    displayName: readString(object.displayName, `${actorContext}.displayName`, {
       minLength: 1,
       maxLength: 80,
     }),
-    locationId: id(object.locationId, `${ACTOR_CONTEXT}.locationId`),
-    publicRole: readString(object.publicRole, `${ACTOR_CONTEXT}.publicRole`, {
+    locationId: id(object.locationId, `${actorContext}.locationId`),
+    publicRole: readString(object.publicRole, `${actorContext}.publicRole`, {
       minLength: 1,
       maxLength: 160,
     }),
     baseRelationToPlayer: readString(
       object.baseRelationToPlayer,
-      `${ACTOR_CONTEXT}.baseRelationToPlayer`,
+      `${actorContext}.baseRelationToPlayer`,
       { minLength: 1, maxLength: 160 },
     ),
-    authority: readString(object.authority, `${ACTOR_CONTEXT}.authority`, {
+    authority: readString(object.authority, `${actorContext}.authority`, {
       minLength: 1,
       maxLength: 240,
     }),
-    persona: readString(object.persona, `${ACTOR_CONTEXT}.persona`, {
+    persona: readString(object.persona, `${actorContext}.persona`, {
       minLength: 1,
       maxLength: 1_000,
     }),
-    values: strings(object.values, `${ACTOR_CONTEXT}.values`, 12, 240),
-    taboos: strings(object.taboos, `${ACTOR_CONTEXT}.taboos`, 12, 240),
-    speechStyle: strings(object.speechStyle, `${ACTOR_CONTEXT}.speechStyle`, 12, 240),
-    addressGuidance: readString(object.addressGuidance, `${ACTOR_CONTEXT}.addressGuidance`, {
+    values: strings(object.values, `${actorContext}.values`, 12, 240),
+    taboos: strings(object.taboos, `${actorContext}.taboos`, 12, 240),
+    speechStyle: strings(object.speechStyle, `${actorContext}.speechStyle`, 12, 240),
+    addressGuidance: readString(object.addressGuidance, `${actorContext}.addressGuidance`, {
       minLength: 1,
       maxLength: 500,
     }),
-    reactionTraits: strings(object.reactionTraits, `${ACTOR_CONTEXT}.reactionTraits`, 12, 320),
+    reactionTraits: strings(object.reactionTraits, `${actorContext}.reactionTraits`, 12, 320),
     relationshipAttitude: readEnum(
       object.relationshipAttitude,
       WORLD_RELATIONSHIP_ATTITUDES,
-      `${ACTOR_CONTEXT}.relationshipAttitude`,
+      `${actorContext}.relationshipAttitude`,
     ),
-    trustToPlayer: readInteger(object.trustToPlayer, `${ACTOR_CONTEXT}.trustToPlayer`, {
+    trustToPlayer: readInteger(object.trustToPlayer, `${actorContext}.trustToPlayer`, {
       min: 0,
       max: 100,
     }),
-    beliefs: readArray(object.beliefs, `${ACTOR_CONTEXT}.beliefs`, { maxLength: 30 }).map(
-      (item, index) => parseBelief(item, `${ACTOR_CONTEXT}.beliefs[${index}]`),
+    beliefs: readArray(object.beliefs, `${actorContext}.beliefs`, { maxLength: 30 }).map(
+      (item, index) => parseBelief(item, `${actorContext}.beliefs[${index}]`),
     ),
-    knowledge: parseActorKnowledge(object),
-    ...parseActorContinuity(object),
-    emotionalState: readString(object.emotionalState, `${ACTOR_CONTEXT}.emotionalState`, {
+    knowledge: parseActorKnowledge(object, actorContext),
+    ...parseActorContinuity(object, actorContext),
+    emotionalState: readString(object.emotionalState, `${actorContext}.emotionalState`, {
       minLength: 1,
       maxLength: 160,
     }),
-    relevantMemories: strings(
-      object.relevantMemories,
-      `${ACTOR_CONTEXT}.relevantMemories`,
-      20,
-      500,
-    ),
+    relevantMemories: strings(object.relevantMemories, `${actorContext}.relevantMemories`, 20, 500),
   };
 }
 

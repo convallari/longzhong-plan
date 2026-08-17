@@ -20,8 +20,9 @@ describe('DeepSeek dialogue delivery', () => {
       actionTag: action.actionTag,
       screenplay: [
         {
-          actorDialogue: {
+          characterDialogue: {
             phase: 'current_scene',
+            speakerId: request.actor.characterId,
             addressedCharacterIds: [],
             delivery: '沉声',
             text: '隆中有一位贤才，值得亲自去请。',

@@ -2,6 +2,7 @@ import { characterContinuityProfile } from '@longzhong/chapter-content';
 import {
   type AiWorldActorContext,
   type AiWorldPresentCharacter,
+  type CharacterId,
   type WorldCharacterState,
   type WorldState,
 } from '@longzhong/contracts';
@@ -90,4 +91,49 @@ export function buildAiWorldPresentCharacters(
         publicRole: profile.publicRole,
       };
     });
+}
+
+export function selectAiWorldSupportingCharacters(
+  state: WorldState,
+  actor: WorldCharacterState,
+): readonly WorldCharacterState[] {
+  const plannedIds =
+    state.activeInteraction?.plannedTurns
+      .filter(
+        (turn) =>
+          turn.actorId !== actor.characterId &&
+          !state.activeInteraction?.completedActorIds.includes(turn.actorId),
+      )
+      .map((turn) => turn.actorId) ?? [];
+  const presentIds = state.characterStates
+    .filter(
+      (candidate) =>
+        candidate.characterId !== actor.characterId &&
+        candidate.present &&
+        candidate.locationId === actor.locationId,
+    )
+    .map((candidate) => candidate.characterId);
+  const orderedIds = [...new Set(state.activeInteraction === null ? presentIds : plannedIds)].slice(
+    0,
+    2,
+  );
+  return orderedIds.map((characterId) =>
+    state.characterStates.find((candidate) => candidate.characterId === characterId)!,
+  );
+}
+
+export function requiredAiWorldSceneSpeakerIds(
+  state: WorldState,
+  actorId: CharacterId,
+  supportingActorIds: readonly CharacterId[],
+): readonly CharacterId[] {
+  if (state.activeInteraction === null) return [];
+  const approved = new Set([actorId, ...supportingActorIds]);
+  return state.activeInteraction.plannedTurns
+    .filter(
+      (turn) =>
+        approved.has(turn.actorId) &&
+        !state.activeInteraction?.completedActorIds.includes(turn.actorId),
+    )
+    .map((turn) => turn.actorId);
 }

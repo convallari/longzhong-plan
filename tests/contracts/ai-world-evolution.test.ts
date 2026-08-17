@@ -365,7 +365,9 @@ describe('AI world proposal boundaries', () => {
       /followup/i,
     );
   });
+});
 
+describe('AI world player-facing proposal boundaries', () => {
   it('allows an addressed remark that does not require a reply', () => {
     const response = parseAiWorldEvolutionResponse({
       ...handoffResponse,
@@ -400,6 +402,21 @@ describe('AI world proposal boundaries', () => {
       playerResponseExpectation: 'requested',
     });
     expect(assertAiWorldEvolutionResponseMatchesRequest(request, waiting)).toBe(waiting);
+
+    const continuedAfterWait = parseAiWorldEvolutionResponse({
+      ...waiting,
+      beats: [
+        ...waiting.beats,
+        {
+          kind: 'stage_direction',
+          phase: 'current_scene',
+          text: '刘备没有等亲卫回答，便转身继续赶路。',
+        },
+      ],
+    });
+    expect(() => assertAiWorldEvolutionResponseMatchesRequest(request, continuedAfterWait)).toThrow(
+      /player response|last beat|wait/i,
+    );
 
     const notAddressed = parseAiWorldEvolutionResponse({
       ...baseResponse,

@@ -332,6 +332,38 @@ function establishEncounteredCharacters(
   };
 }
 
+function proposalObligationResolutions(
+  request: AiWorldEvolutionRequest,
+  response: AiWorldEvolutionResponse,
+) {
+  const primary =
+    request.interaction?.obligationId == null || response.interactionObligationResolution == null
+      ? []
+      : [
+          {
+            obligationId: request.interaction.obligationId,
+            actorId: request.actor.characterId,
+            resolution: response.interactionObligationResolution,
+          },
+        ];
+  const supporting = (response.supportingActorUpdates ?? []).flatMap((update) => {
+    const context = (request.supportingActors ?? []).find(
+      (candidate) => candidate.actor.characterId === update.actorId,
+    );
+    return context?.interaction?.obligationId == null ||
+      update.interactionObligationResolution == null
+      ? []
+      : [
+          {
+            obligationId: context.interaction.obligationId,
+            actorId: update.actorId,
+            resolution: update.interactionObligationResolution,
+          },
+        ];
+  });
+  return [...primary, ...supporting];
+}
+
 function interactionObligationsAfterProposal(
   state: WorldState,
   request: AiWorldEvolutionRequest,
@@ -339,25 +371,28 @@ function interactionObligationsAfterProposal(
   eventId: ReturnType<typeof stableId.domainEvent>,
 ) {
   let obligations = [...state.interactionObligations];
-  const replySourceEventId = request.replyToEvent?.eventId;
-  if (request.turnMode === 'npc_reply' && replySourceEventId !== undefined) {
+  const resolutions = proposalObligationResolutions(request, response);
+  if (resolutions.length > 0) {
     obligations = obligations.map((obligation) => {
-      if (
-        obligation.status !== 'open' ||
-        obligation.sourceEventId !== replySourceEventId ||
-        !obligation.targetCharacterIds.includes(request.actor.characterId)
-      ) {
-        return obligation;
-      }
+      const matching = resolutions.filter(
+        (resolution) =>
+          obligation.status === 'open' &&
+          resolution.obligationId === obligation.obligationId &&
+          obligation.targetCharacterIds.includes(resolution.actorId),
+      );
+      if (matching.length === 0) return obligation;
       const resolvedTargetCharacterIds = [
         ...obligation.resolvedTargetCharacterIds,
-        request.actor.characterId,
+        ...matching.map((resolution) => resolution.actorId),
       ].filter((characterId, index, values) => values.indexOf(characterId) === index);
       return {
         ...obligation,
         resolvedTargetCharacterIds,
-        resolutionEventIds: [...obligation.resolutionEventIds, eventId],
-        resolutionKinds: [...obligation.resolutionKinds, response.interactionObligationResolution!],
+        resolutionEventIds: [...obligation.resolutionEventIds, ...matching.map(() => eventId)],
+        resolutionKinds: [
+          ...obligation.resolutionKinds,
+          ...matching.map((resolution) => resolution.resolution),
+        ],
         status: obligation.targetCharacterIds.every((characterId) =>
           resolvedTargetCharacterIds.includes(characterId),
         )

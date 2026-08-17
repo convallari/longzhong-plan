@@ -157,11 +157,10 @@ export function commitAct3SceneArbitration(
 export function nextInteractionTurn(state: WorldState) {
   const interaction = state.activeInteraction;
   if (interaction === null || interaction.stage !== 'awaiting_reactions') return null;
-  return (
-    interaction.plannedTurns.find(
-      (turn) => !interaction.completedActorIds.includes(turn.actorId),
-    ) ?? null
+  const remaining = interaction.plannedTurns.filter(
+    (turn) => !interaction.completedActorIds.includes(turn.actorId),
   );
+  return remaining.find((turn) => turn.role === 'primary') ?? remaining[0] ?? null;
 }
 
 export function sceneActionActorId(state: WorldState): CharacterId | null {

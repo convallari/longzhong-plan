@@ -2,13 +2,10 @@
 
 import {
   AI_SCENE_ARBITRATION_CONTRACT_VERSION,
-  AI_WORLD_EVOLUTION_CONTRACT_VERSION,
   WORLD_SAVE_CONTRACT_VERSION,
   parseWorldState,
   parseWorldSaveEnvelope,
   stableId,
-  type AiWorldEvolutionRequest,
-  type AiWorldEvolutionResponse,
 } from '../../packages/contracts/src/index';
 import {
   ACT3_ADVANCE_STORY_ACTION,
@@ -21,69 +18,7 @@ import {
   createAct3WorldRuntime,
   projectAct3WorldView,
 } from '../../packages/game-runtime/src/index';
-
-function responseFor(
-  request: AiWorldEvolutionRequest,
-  actionTag = 'world-action.act3.respond-to-player',
-  overrides: Record<string, unknown> = {},
-): AiWorldEvolutionResponse {
-  const action = request.allowedActions.find((candidate) => candidate.actionTag === actionTag);
-  const addressedCharacterIds = action?.requiredFollowupCharacterIds ?? [];
-  const phase = actionTag === ACT3_ADVANCE_STORY_ACTION ? 'action_result' : 'current_scene';
-  return {
-    contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
-    requestId: request.requestId,
-    basedOnRevision: request.worldRevision,
-    actionTag,
-    beats:
-      action?.presentation === 'stage_direction'
-        ? [
-            {
-              kind: 'stage_direction',
-              phase,
-              text: '眼前的人依照当前所知作出可观察行动。',
-            },
-          ]
-        : [
-            {
-              kind: 'dialogue',
-              phase,
-              speakerId: request.actor.characterId,
-              addressedCharacterIds,
-              text: '我会依照当前所知回应。',
-            },
-            {
-              kind: 'stage_direction',
-              phase,
-              text: '他的行动发生在当前地点，没有替任何人越权。',
-            },
-          ],
-    establishedCharacterIds: action?.establishCharacterIds ?? [],
-    responseRequiredFromCharacterIds: action?.requiredFollowupCharacterIds ?? [],
-    interactionObligationKind: action?.interactionObligationKind ?? null,
-    interactionObligationResolution: request.interaction?.obligationId != null ? 'answered' : null,
-    timeAdvanceMs: 1_000,
-    evidence: request.playerInput
-      ? [{ kind: 'considered_expression', summary: '这句话与眼前准备有关' }]
-      : [],
-    beliefUpdates: [],
-    knowledgeUpdates: [],
-    intentionUpdates: [],
-    commitmentUpdates: [],
-    matterUpdates: [],
-    relationshipAttitudeUpdate: null,
-    emotionalState: '专注于眼前事务',
-    destinationLocationId: null,
-    completedActionTag:
-      request.allowedActions.find((action) => action.actionTag === actionTag)?.completion ===
-      'required'
-        ? actionTag
-        : null,
-    progressionAttractorId: null,
-    nextDecisionInMs: 5_000,
-    ...overrides,
-  };
-}
+import { responseFor } from './support/act3-world-response';
 
 describe('Act3WorldRuntime persistence', () => {
   it('upgrades the live-AI v3 content marker after schema migration', async () => {
@@ -462,7 +397,7 @@ describe('Act3WorldRuntime event persistence and restoration', () => {
 });
 
 describe('Act3WorldRuntime revision and pacing', () => {
-  it('resumes an interrupted multi-actor beat without duplicating completed responders', async () => {
+  it('retries an uncommitted multi-actor beat atomically without duplicating responders', async () => {
     const port = new MemoryWorldSavePort();
     const slotId = stableId.saveSlot('slot.world.interrupted-beat');
     const runtime = createAct3WorldRuntime({ savePort: port, clock: { nowMs: () => 100 } });
@@ -487,7 +422,10 @@ describe('Act3WorldRuntime revision and pacing', () => {
       ],
     });
     const first = runtime.nextInteractionStep('request.world.interrupted.zhang');
-    await runtime.commitEvolution(first.request!, responseFor(first.request!));
+    expect(first.request).toMatchObject({
+      actor: { characterId: 'liu-bei' },
+      requiredSceneSpeakerIds: ['zhang-fei', 'liu-bei'],
+    });
     await runtime.pauseForAiFailure();
 
     const restored = createAct3WorldRuntime({ savePort: port, clock: { nowMs: () => 200 } });
@@ -501,9 +439,10 @@ describe('Act3WorldRuntime revision and pacing', () => {
     expect(next.request).toMatchObject({
       turnMode: 'player_reply',
       actor: { characterId: 'liu-bei' },
+      requiredSceneSpeakerIds: ['zhang-fei', 'liu-bei'],
     });
     expect(
       restored.snapshot().events.filter((event) => event.actorId === 'zhang-fei'),
-    ).toHaveLength(1);
+    ).toHaveLength(0);
   });
 });

@@ -62,6 +62,7 @@ function openingQuestion(request: AiWorldEvolutionRequest): AiWorldEvolutionResp
 }
 
 function npcReply(request: AiWorldEvolutionRequest): AiWorldEvolutionResponse {
+  const supportingActor = request.supportingActors?.[0]?.actor;
   return {
     ...baseResponse(request),
     beats: [
@@ -78,9 +79,40 @@ function npcReply(request: AiWorldEvolutionRequest): AiWorldEvolutionResponse {
       {
         kind: 'stage_direction',
         phase: 'current_scene',
-        text: `${request.actor.displayName}当面答复刘备。`,
+        text: `${request.actor.displayName}${supportingActor === undefined ? '' : `与${supportingActor.displayName}`}当面答复刘备。`,
       },
+      ...(supportingActor === undefined
+        ? []
+        : [
+            {
+              kind: 'dialogue' as const,
+              phase: 'current_scene' as const,
+              speakerId: supportingActor.characterId,
+              addressedCharacterIds: [stableId.character('liu-bei')],
+              text: '哥哥要去，俺自然同去。',
+            },
+          ]),
     ],
+    supportingActorUpdates:
+      supportingActor === undefined
+        ? []
+        : [
+            {
+              actorId: supportingActor.characterId,
+              interactionObligationResolution:
+                request.supportingActors?.[0]?.interaction?.obligationId == null
+                  ? null
+                  : 'answered',
+              evidence: [],
+              beliefUpdates: [],
+              knowledgeUpdates: [],
+              intentionUpdates: [],
+              commitmentUpdates: [],
+              matterUpdates: [],
+              relationshipAttitudeUpdate: null,
+              emotionalState: supportingActor.emotionalState,
+            },
+          ],
     responseRequiredFromCharacterIds: [],
     interactionObligationKind: null,
     interactionObligationResolution: 'answered',
@@ -88,7 +120,7 @@ function npcReply(request: AiWorldEvolutionRequest): AiWorldEvolutionResponse {
 }
 
 describe('story actor followup scheduling', () => {
-  it('finishes every declared in-scene reply before ending the beat', async () => {
+  it('finishes every declared in-scene reply in one bounded multi-character request', async () => {
     const ai = new OpeningQuestionWorldAi();
     const { session } = testSession(ai);
     const presentedActors: string[][] = [];
@@ -102,36 +134,37 @@ describe('story actor followup scheduling', () => {
     await session.boot();
 
     expect(await session.startNew()).toBe(true);
-    expect(await session.tick(45_000)).toBe(true);
-    expect(ai.requests.map((request) => request.turnMode)).toEqual([
-      'story_advance',
-      'npc_reply',
-      'npc_reply',
-    ]);
+    const ticked = await session.tick(45_000);
+    expect(session.getSnapshot().message).toBeNull();
+    expect(ticked).toBe(true);
+    expect(ai.requests.map((request) => request.turnMode)).toEqual(['story_advance', 'npc_reply']);
     expect(ai.requests[0]?.followup).toMatchObject({
       eligibleCharacterIds: expect.arrayContaining(['guan-yu', 'zhang-fei']),
       maxNewResponses: 2,
     });
-    expect(ai.requests.slice(1).map((request) => request.replyToEvent?.actorId)).toEqual([
-      'liu-bei',
-      'liu-bei',
-    ]);
+    expect(ai.requests[1]).toMatchObject({
+      replyToEvent: { actorId: 'liu-bei' },
+      requiredSceneSpeakerIds: ['guan-yu', 'zhang-fei'],
+    });
+    expect(
+      ai.requests[1]?.supportingActors?.map((supporting) => supporting.actor.characterId),
+    ).toContain('zhang-fei');
     expect(session.getSnapshot().view).toMatchObject({ interactionStage: null });
     expect(session.getSnapshot().view?.events.map((event) => event.actorId)).toEqual([
       'liu-bei',
       'guan-yu',
-      'zhang-fei',
     ]);
     expect(session.getSnapshot().view?.events[0]).toMatchObject({
       beats: expect.arrayContaining([
         expect.objectContaining({ lineKind: 'dialogue', speakerName: '刘备' }),
       ]),
     });
-    expect(presentedActors).toEqual([
-      [],
-      ['liu-bei'],
-      ['liu-bei', 'guan-yu'],
-      ['liu-bei', 'guan-yu', 'zhang-fei'],
-    ]);
+    expect(session.getSnapshot().view?.events[1]).toMatchObject({
+      beats: expect.arrayContaining([
+        expect.objectContaining({ lineKind: 'dialogue', speakerName: '关羽' }),
+        expect.objectContaining({ lineKind: 'dialogue', speakerName: '张飞' }),
+      ]),
+    });
+    expect(presentedActors).toEqual([[], ['liu-bei'], ['liu-bei', 'guan-yu']]);
   });
 });

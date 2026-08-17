@@ -12,7 +12,11 @@ import {
   type WorldAiPort,
 } from '../../packages/contracts/src/index';
 import { MemoryWorldSavePort, createAct3WorldRuntime } from '../../packages/game-runtime/src/index';
-import { AcceptingWorldAi, testSession } from './support/game-web-world-session-support';
+import {
+  AcceptingWorldAi,
+  acceptingResponse,
+  testSession,
+} from './support/game-web-world-session-support';
 
 class InterjectingWorldAi extends AcceptingWorldAi {
   override arbitrateScene(request: AiSceneArbitrationRequest): Promise<AiSceneArbitrationResponse> {
@@ -44,30 +48,7 @@ class MovingPrimaryWorldAi extends AcceptingWorldAi {
     if (request.turnMode !== 'player_reply') return super.evolveWorld(request);
     this.requests.push(request);
     const action = request.allowedActions.find((candidate) => candidate.kind === 'move')!;
-    return Promise.resolve({
-      contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
-      requestId: request.requestId,
-      basedOnRevision: request.worldRevision,
-      actionTag: action.actionTag,
-      beats: [
-        { kind: 'stage_direction', phase: 'current_scene', text: '刘备先沿路查看。' },
-        { kind: 'stage_direction', phase: 'action_result', text: '刘备带领随行人员抵达隆中山道。' },
-      ],
-      responseRequiredFromCharacterIds: [],
-      timeAdvanceMs: 2_000,
-      evidence: [],
-      beliefUpdates: [],
-      knowledgeUpdates: [],
-      intentionUpdates: [],
-      commitmentUpdates: [],
-      matterUpdates: [],
-      relationshipAttitudeUpdate: null,
-      emotionalState: request.actor.emotionalState,
-      destinationLocationId: action.allowedLocationIds[0]!,
-      completedActionTag: action.completion === 'required' ? action.actionTag : null,
-      progressionAttractorId: null,
-      nextDecisionInMs: 45_000,
-    });
+    return Promise.resolve(acceptingResponse(request, action));
   }
 }
 
@@ -250,10 +231,9 @@ describe('Act3WorldSessionModel world play', () => {
     if (!submitted) throw new Error(`submission failed: ${session.getSnapshot().message}`);
 
     const events = session.getSnapshot().view?.events ?? [];
-    expect(events.slice(-3).map((event) => event.beats[0]?.text)).toEqual([
+    expect(events.slice(-2).map((event) => event.beats[0]?.text)).toEqual([
       playerText,
       expect.stringContaining(playerText.slice(0, 20)),
-      expect.stringContaining('卧龙岗下'),
     ]);
     const slotId = (await worldSavePort.listSlots())[0]!;
     expect(JSON.stringify(await worldSavePort.read(slotId))).toContain(playerText);
@@ -287,17 +267,13 @@ describe('Act3WorldSessionModel world play', () => {
     });
 
     ai.resolve();
-    await vi.waitFor(() => {
-      expect(ai.request).not.toBeNull();
-      expect(ai.request?.playerInput).toBeUndefined();
-    });
-    ai.resolve();
     await expect(submission).resolves.toBe(true);
+    expect(ai.request).toBeNull();
   });
 });
 
 describe('Act3WorldSessionModel narrative continuation', () => {
-  it('lets an observer interject, then the addressed actor respond, then advances once', async () => {
+  it('lets an observer interject and the addressed actor respond in one micro-scene', async () => {
     const ai = new InterjectingWorldAi();
     const { session } = testSession(ai);
     await session.boot();
@@ -305,24 +281,20 @@ describe('Act3WorldSessionModel narrative continuation', () => {
 
     expect(await session.submit('刘备不过如此。')).toBe(true);
 
-    expect(
-      session
-        .getSnapshot()
-        .view?.events.slice(-4)
-        .map((event) => ({ actorId: event.actorId, turnRole: event.kind })),
-    ).toEqual([
-      { actorId: 'player', turnRole: 'player' },
-      { actorId: 'zhang-fei', turnRole: 'character' },
-      { actorId: 'liu-bei', turnRole: 'character' },
-      { actorId: 'liu-bei', turnRole: 'character' },
+    expect(session.getSnapshot().view?.events.slice(-2)).toMatchObject([
+      { actorId: 'player', kind: 'player' },
+      {
+        actorId: 'liu-bei',
+        kind: 'character',
+        beats: [
+          expect.objectContaining({ lineKind: 'dialogue', speakerName: '张飞' }),
+          expect.objectContaining({ lineKind: 'dialogue', speakerName: '刘备' }),
+          expect.objectContaining({ lineKind: 'narration' }),
+        ],
+      },
     ]);
-    expect(ai.requests.slice(-3).map((request) => request.turnMode)).toEqual([
-      'observer_reaction',
-      'player_reply',
-      'story_advance',
-    ]);
-    expect(ai.requests.at(-1)?.playerInput).toBeUndefined();
-    expect(ai.requests.at(-1)?.replyToEvent).toBeNull();
+    expect(ai.requests.slice(-1).map((request) => request.turnMode)).toEqual(['player_reply']);
+    expect(ai.requests.at(-1)?.requiredSceneSpeakerIds).toEqual(['zhang-fei', 'liu-bei']);
   });
 
   it('counts an authorized primary movement as the single scene action', async () => {
@@ -489,7 +461,7 @@ describe('Act3WorldSessionModel direct narrative controls', () => {
     }
   });
 
-  it('commits an explicitly addressed reply and then one scene action in strict revision order', async () => {
+  it('commits an explicitly addressed reply in strict revision order', async () => {
     const { session } = testSession();
     await session.boot();
     await session.startNew();
@@ -499,12 +471,11 @@ describe('Act3WorldSessionModel direct narrative controls', () => {
     expect(
       session
         .getSnapshot()
-        .view?.events.slice(-3)
+        .view?.events.slice(-2)
         .map((event) => ({ revision: event.revision, actorId: event.actorId })),
     ).toEqual([
       { revision: 1, actorId: 'player' },
       { revision: 2, actorId: 'zhang-fei' },
-      { revision: 3, actorId: 'liu-bei' },
     ]);
   });
 

@@ -9,6 +9,7 @@ import {
   type AiWorldMatterCreationProposal,
   type AiWorldMatterUpdateProposal,
   type AiWorldStateTransitionProposal,
+  type AiWorldSupportingActorUpdateProposal,
   type WorldCharacterState,
   type WorldState,
   type WorldTrustEvidenceKind,
@@ -27,7 +28,7 @@ const TRUST_DELTA: Readonly<Record<WorldTrustEvidenceKind, number>> = {
 
 function updateBeliefs(
   actor: WorldCharacterState,
-  response: AiWorldEvolutionResponse,
+  response: AiWorldEvolutionResponse | AiWorldSupportingActorUpdateProposal,
   eventId: ReturnType<typeof stableId.domainEvent>,
   revision: number,
 ) {
@@ -55,7 +56,7 @@ function updateBeliefs(
 
 function updateTrust(
   actor: WorldCharacterState,
-  response: AiWorldEvolutionResponse,
+  response: AiWorldEvolutionResponse | AiWorldSupportingActorUpdateProposal,
   eventId: ReturnType<typeof stableId.domainEvent>,
   revision: number,
 ) {
@@ -120,7 +121,7 @@ function transitionStatuses<T extends object, K extends keyof T>(
 
 function updateIntentions(
   actor: WorldCharacterState,
-  response: AiWorldEvolutionResponse,
+  response: AiWorldEvolutionResponse | AiWorldSupportingActorUpdateProposal,
   eventId: ReturnType<typeof stableId.domainEvent>,
 ) {
   const transitions = response.intentionUpdates.filter(isTransition);
@@ -133,7 +134,7 @@ function updateIntentions(
 
 function updateCommitments(
   actor: WorldCharacterState,
-  response: AiWorldEvolutionResponse,
+  response: AiWorldEvolutionResponse | AiWorldSupportingActorUpdateProposal,
   eventId: ReturnType<typeof stableId.domainEvent>,
 ) {
   const transitions = response.commitmentUpdates.filter(isTransition);
@@ -150,7 +151,7 @@ function updateCommitments(
 
 function updateMatters(
   actor: WorldCharacterState,
-  response: AiWorldEvolutionResponse,
+  response: AiWorldEvolutionResponse | AiWorldSupportingActorUpdateProposal,
   eventId: ReturnType<typeof stableId.domainEvent>,
 ) {
   const transitions = response.matterUpdates.filter(isTransition);
@@ -167,7 +168,7 @@ function updateMatters(
 
 function updateActor(
   actor: WorldCharacterState,
-  response: AiWorldEvolutionResponse,
+  response: AiWorldEvolutionResponse | AiWorldSupportingActorUpdateProposal,
   eventId: ReturnType<typeof stableId.domainEvent>,
   revision: number,
   occurredAtMs: number,
@@ -209,6 +210,12 @@ export function updateCharactersAfterProposal(
   return characters.map((character) => {
     if (character.characterId === actor.characterId) {
       return updateActor(character, response, eventId, revision, occurredAtMs);
+    }
+    const supportingUpdate = (response.supportingActorUpdates ?? []).find(
+      (update) => update.actorId === character.characterId,
+    );
+    if (supportingUpdate !== undefined) {
+      return updateActor(character, supportingUpdate, eventId, revision, occurredAtMs);
     }
     const observed =
       addressedCharacterIds.includes(character.characterId) ||
@@ -303,6 +310,48 @@ function validateNewCommitments(
   }
 }
 
+function validateSupportingTransitions(
+  state: WorldState,
+  request: AiWorldEvolutionRequest,
+  response: AiWorldEvolutionResponse,
+): void {
+  for (const update of response.supportingActorUpdates ?? []) {
+    const supporting = (request.supportingActors ?? []).find(
+      (candidate) => candidate.actor.characterId === update.actorId,
+    );
+    const actor = state.characterStates.find(
+      (candidate) => candidate.characterId === update.actorId && candidate.present,
+    );
+    if (supporting === undefined || actor === undefined) {
+      throw new TypeError('World proposal updates an unavailable supporting actor');
+    }
+    const role = supporting.interaction?.role;
+    const turnMode =
+      role === 'interjector'
+        ? ('observer_reaction' as const)
+        : role === 'followup'
+          ? ('npc_reply' as const)
+          : role === 'primary'
+            ? ('player_reply' as const)
+            : ('story_advance' as const);
+    validateStructuredTransitions(
+      state,
+      actor,
+      {
+        ...request,
+        actor: supporting.actor,
+        supportingActors: [],
+        requiredSceneSpeakerIds: [],
+        interaction: supporting.interaction,
+        turnMode,
+        allowedEffects: supporting.allowedEffects,
+        continuityCreationIds: supporting.continuityCreationIds,
+      },
+      { ...response, ...update, supportingActorUpdates: [] },
+    );
+  }
+}
+
 export function validateStructuredTransitions(
   state: WorldState,
   actor: WorldCharacterState,
@@ -348,4 +397,6 @@ export function validateStructuredTransitions(
     actor.unresolvedMatters.map((item) => item.matterId),
     ['open', 'resolved', 'abandoned'],
   );
+  if (actor.characterId !== request.actor.characterId) return;
+  validateSupportingTransitions(state, request, response);
 }
