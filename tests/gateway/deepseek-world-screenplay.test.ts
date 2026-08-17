@@ -54,6 +54,21 @@ function validStageDirection() {
   ];
 }
 
+function neutralSupportingUpdate(actorId: string, emotionalState: string) {
+  return {
+    actorId,
+    interactionObligationResolution: null,
+    evidence: [],
+    beliefUpdates: [],
+    knowledgeUpdates: [],
+    intentionUpdates: [],
+    commitmentUpdates: [],
+    matterUpdates: [],
+    relationshipAttitudeUpdate: null,
+    emotionalState,
+  };
+}
+
 function providerWith(
   fetcher: (input: string | URL | Request, init?: RequestInit) => Promise<Response>,
 ) {
@@ -199,6 +214,244 @@ describe('DeepSeek semantic screenplay slots', () => {
     expect(result.beats[0]?.text).toContain('目光从阵门移向军师');
     expect(result.beats[2]).toMatchObject({ speakerId: supportingId });
     expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('DeepSeek supporting actor update normalization', () => {
+  it('drops untrusted extra fields from supporting actor updates without spending a repair call', async () => {
+    const { request, action } = worldCase('supporting-update-extra-fields');
+    const supporting = request.supportingActors?.[0];
+    if (supporting === undefined) throw new Error('Expected one approved supporting actor');
+    const screenplay = [
+      {
+        stageDirection: {
+          phase: 'current_scene',
+          text: '两人一同转向阵门核验旗号。',
+        },
+      },
+      {
+        characterDialogue: {
+          phase: 'current_scene',
+          speakerId: request.actor.characterId,
+          addressedCharacterIds: [supporting.actor.characterId],
+          text: '阵门既明，请按旗号接应。',
+        },
+      },
+      {
+        characterDialogue: {
+          phase: 'current_scene',
+          speakerId: supporting.actor.characterId,
+          addressedCharacterIds: [request.actor.characterId],
+          text: '好，我以旗号指引。',
+        },
+      },
+    ];
+    const supportingUpdate = {
+      actorId: supporting.actor.characterId,
+      interactionObligationResolution: null,
+      evidence: [],
+      beliefUpdates: [],
+      knowledgeUpdates: [],
+      intentionUpdates: [],
+      commitmentUpdates: [],
+      matterUpdates: [],
+      relationshipAttitudeUpdate: null,
+      emotionalState: supporting.actor.emotionalState,
+      actionTag: action.actionTag,
+      destinationLocationId: null,
+      nextDecisionInMs: 45_000,
+    };
+    const fetcher = vi.fn(async () =>
+      response({
+        ...proposal(action.actionTag, request.actor.emotionalState, screenplay),
+        supportingActorUpdates: [supportingUpdate],
+      }),
+    );
+
+    const result = parseAiWorldEvolutionResponse(
+      await providerWith(fetcher).evolveWorld(request, new AbortController().signal),
+    );
+
+    expect(result.supportingActorUpdates).toEqual([
+      {
+        actorId: supporting.actor.characterId,
+        interactionObligationResolution: null,
+        evidence: [],
+        beliefUpdates: [],
+        knowledgeUpdates: [],
+        intentionUpdates: [],
+        commitmentUpdates: [],
+        matterUpdates: [],
+        relationshipAttitudeUpdate: null,
+        emotionalState: supporting.actor.emotionalState,
+      },
+    ]);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('DeepSeek supporting actor update speaker alignment', () => {
+  it('drops a state update for an approved supporting actor who did not speak', async () => {
+    const { request, action } = worldCase('silent-supporting-update');
+    const supporting = request.supportingActors?.[0];
+    if (supporting === undefined) throw new Error('Expected one approved supporting actor');
+    const fetcher = vi.fn(async () =>
+      response({
+        ...proposal(action.actionTag, request.actor.emotionalState, validStageDirection()),
+        supportingActorUpdates: [
+          neutralSupportingUpdate(supporting.actor.characterId, supporting.actor.emotionalState),
+        ],
+      }),
+    );
+
+    const result = await providerWith(fetcher).evolveWorld(request, new AbortController().signal);
+
+    expect(result.supportingActorUpdates).toEqual([]);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it('records a speaking supporting actor with no semantic state changes', async () => {
+    const { request, action } = worldCase('missing-neutral-supporting-update');
+    const supporting = request.supportingActors?.[0];
+    if (supporting === undefined) throw new Error('Expected one approved supporting actor');
+    const fetcher = vi.fn(async () =>
+      response({
+        ...proposal(action.actionTag, request.actor.emotionalState, [
+          {
+            characterDialogue: {
+              phase: 'current_scene',
+              speakerId: supporting.actor.characterId,
+              addressedCharacterIds: [request.actor.characterId],
+              text: '旗号已经看清。',
+            },
+          },
+          ...validStageDirection(),
+        ]),
+      }),
+    );
+
+    const result = await providerWith(fetcher).evolveWorld(request, new AbortController().signal);
+
+    expect(result.supportingActorUpdates).toEqual([
+      neutralSupportingUpdate(supporting.actor.characterId, supporting.actor.emotionalState),
+    ]);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('DeepSeek supporting actor update alignment safety', () => {
+  it('does not discard a silent supporting actor update with a real state change', async () => {
+    const { request, action } = worldCase('silent-supporting-state-change');
+    const supporting = request.supportingActors?.[0];
+    if (supporting === undefined) throw new Error('Expected one approved supporting actor');
+    const fetcher = vi.fn(async () =>
+      response({
+        ...proposal(action.actionTag, request.actor.emotionalState, validStageDirection()),
+        supportingActorUpdates: [
+          {
+            ...neutralSupportingUpdate(
+              supporting.actor.characterId,
+              supporting.actor.emotionalState,
+            ),
+            emotionalState: '情绪发生变化',
+          },
+        ],
+      }),
+    );
+
+    await expect(
+      providerWith(fetcher).evolveWorld(request, new AbortController().signal),
+    ).rejects.toMatchObject({ kind: 'invalid_response' });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not invent an obligation resolution for a speaking supporting actor', async () => {
+    const { request, action } = worldCase('missing-supporting-obligation-resolution');
+    const supporting = request.supportingActors?.[0];
+    if (supporting === undefined) throw new Error('Expected one approved supporting actor');
+    const supportingActors = [
+      {
+        ...supporting,
+        interaction: {
+          interactionId: 'interaction.deepseek.supporting',
+          rootEventId: 'event.deepseek.supporting.root',
+          role: 'primary' as const,
+          reason: 'addressed' as const,
+          obligationId: 'obligation.deepseek.supporting',
+          obligationKind: 'answer' as const,
+        },
+      },
+      ...(request.supportingActors?.slice(1) ?? []),
+    ];
+    const fetcher = vi.fn(async () =>
+      response({
+        ...proposal(action.actionTag, request.actor.emotionalState, [
+          {
+            characterDialogue: {
+              phase: 'current_scene',
+              speakerId: supporting.actor.characterId,
+              addressedCharacterIds: [request.actor.characterId],
+              text: '我已经听见，但此事尚不能答复。',
+            },
+          },
+          ...validStageDirection(),
+        ]),
+      }),
+    );
+
+    await expect(
+      providerWith(fetcher).evolveWorld(
+        { ...request, supportingActors },
+        new AbortController().signal,
+      ),
+    ).rejects.toMatchObject({ kind: 'invalid_response' });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('DeepSeek supporting actor update safety', () => {
+  it('still rejects a supporting actor update that omits required state fields', async () => {
+    const { request, action } = worldCase('supporting-update-missing-fields');
+    const supporting = request.supportingActors?.[0];
+    if (supporting === undefined) throw new Error('Expected one approved supporting actor');
+    const fetcher = vi.fn(async () =>
+      response({
+        ...proposal(action.actionTag, request.actor.emotionalState, [
+          {
+            stageDirection: {
+              phase: 'current_scene',
+              text: '两人一同转向阵门核验旗号。',
+            },
+          },
+          {
+            characterDialogue: {
+              phase: 'current_scene',
+              speakerId: supporting.actor.characterId,
+              addressedCharacterIds: [request.actor.characterId],
+              text: '旗号已经看清。',
+            },
+          },
+        ]),
+        supportingActorUpdates: [
+          {
+            actorId: supporting.actor.characterId,
+            interactionObligationResolution: null,
+            evidence: [],
+            beliefUpdates: [],
+            knowledgeUpdates: [],
+            intentionUpdates: [],
+            commitmentUpdates: [],
+            matterUpdates: [],
+            relationshipAttitudeUpdate: null,
+          },
+        ],
+      }),
+    );
+
+    await expect(
+      providerWith(fetcher).evolveWorld(request, new AbortController().signal),
+    ).rejects.toMatchObject({ kind: 'invalid_response' });
+    expect(fetcher).toHaveBeenCalledTimes(2);
   });
 });
 

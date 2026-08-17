@@ -23,6 +23,7 @@ import {
   type DeepSeekFetcher,
   type DeepSeekRequestConfig,
 } from './deepseek-request-json';
+import { normalizeProviderSupportingActorUpdates } from './supporting-actor-updates';
 import { normalizeProviderWorldScreenplay } from './world-screenplay';
 
 const LOCAL_NEXT_DECISION_MS = 45_000;
@@ -148,7 +149,7 @@ function worldMessages(request: AiWorldEvolutionRequest) {
         '8.1.2. 同一人物可多次开口，多个人物也可自然承接；每次发言各写一个characterDialogue并保持现场顺序。addressedCharacterIds只列该次发言明确面对的人；对亲卫说话使用player。delivery只在确实改变读法时使用，尽量不超过16字，没有必要时省略。所选动作presentation=dialogue时actor必须至少说一次；presentation=stage_direction时至少有一项stageDirection。requiredSceneSpeakerIds中的每个人都必须至少说一次，并按该数组顺序首次开口；插话者因此仍可先于主要回应者。',
         '8.1.3. actor仍是唯一行动主责人。supportingActors不是额外回合，也不能再发起新的多人链；本次输出在一个自然停止点结束。',
         '8.2. screenplay每一项都要声明phase=current_scene或action_result。没有移动时全部使用current_scene；移动行动中，抵达目的地前的台词和动作使用current_scene，抵达及此后可见结果使用action_result。一旦进入action_result，后续项不得回到current_scene。',
-        '9. 不得输出关系数值。actor的结构化变化放在顶层并受allowedEffects与continuityCreationIds约束。每位实际发言的supportingActor必须有且只有一项同ID的supportingActorUpdates，其变化受该人物自己的allowedEffects与continuityCreationIds约束；仅保存现场记忆且无额外变化时返回空数组、null与当前emotionalState。若该supportingActor.interaction.obligationId非null，还必须按真实结果填写interactionObligationResolution，否则填null。承诺必须由对应人物在characterDialogue中明确说出，不能把听见、考虑、请求、礼貌回应或别人的决定写成承诺。',
+        '9. 不得输出关系数值。actor的结构化变化放在顶层并受allowedEffects与continuityCreationIds约束。每位实际发言的supportingActor必须有且只有一项同ID的supportingActorUpdates；每项只能含actorId,interactionObligationResolution,evidence,beliefUpdates,knowledgeUpdates,intentionUpdates,commitmentUpdates,matterUpdates,relationshipAttitudeUpdate,emotionalState，不得复制顶层的动作、目的地、时间或推进字段。其变化受该人物自己的allowedEffects与continuityCreationIds约束；仅保存现场记忆且无额外变化时返回空数组、null与当前emotionalState。若该supportingActor.interaction.obligationId非null，还必须按真实结果填写interactionObligationResolution，否则填null。承诺必须由对应人物在characterDialogue中明确说出，不能把听见、考虑、请求、礼貌回应或别人的决定写成承诺。',
         '9.0.1. progressionAttractorId只能返回null或currentAttractor.attractorId。只有mayAdvanceAttractor=true、screenplay中出现phase=action_result的项、requiredOutcome明确要求完成该原著节点且本轮可见结果确实完成时才能申报；仅讨论、打算、复述、靠近节点或只收束未映射的现场机会时必须返回null。',
         '9.1. allowedEffects为空时，evidence、beliefUpdates、knowledgeUpdates、intentionUpdates、commitmentUpdates、matterUpdates必须全部返回空数组，relationshipAttitudeUpdate必须返回null；不要为普通移动桥接新增人物状态。',
         '9.2. characterDialogue.addressedCharacterIds只表示该speakerId本次明确对谁说话。当前微场景已经合并requiredSceneSpeakerIds的既定回应，不要再把他们写入responseRequiredFromCharacterIds。只有本场之外确需下一次调用的新义务才可交棒，并受followup名额约束；普通提及不建立义务。',
@@ -177,15 +178,16 @@ function worldResponse(request: AiWorldEvolutionRequest, content: Record<string,
   const selectedAction = request.allowedActions.find(
     (action) => action.actionTag === content.actionTag,
   );
+  const beats = normalizeProviderWorldScreenplay(content.screenplay, [
+    request.actor.characterId,
+    ...(request.supportingActors ?? []).map((supporting) => supporting.actor.characterId),
+  ]);
   return {
     contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
     requestId: request.requestId,
     basedOnRevision: request.worldRevision,
     actionTag: content.actionTag,
-    beats: normalizeProviderWorldScreenplay(content.screenplay, [
-      request.actor.characterId,
-      ...(request.supportingActors ?? []).map((supporting) => supporting.actor.characterId),
-    ]),
+    beats,
     establishedCharacterIds:
       selectedAction?.establishCharacterIds ?? content.establishedCharacterIds ?? [],
     responseRequiredFromCharacterIds:
@@ -203,7 +205,11 @@ function worldResponse(request: AiWorldEvolutionRequest, content: Record<string,
     intentionUpdates: content.intentionUpdates,
     commitmentUpdates: content.commitmentUpdates,
     matterUpdates: content.matterUpdates,
-    supportingActorUpdates: content.supportingActorUpdates ?? [],
+    supportingActorUpdates: normalizeProviderSupportingActorUpdates(
+      request,
+      beats,
+      content.supportingActorUpdates ?? [],
+    ),
     relationshipAttitudeUpdate: content.relationshipAttitudeUpdate,
     emotionalState: content.emotionalState,
     destinationLocationId: content.destinationLocationId,
@@ -339,7 +345,7 @@ function worldRepairInstruction(
     request.interaction?.obligationId != null
       ? `当前人物正在处理${request.interaction.obligationKind ?? 'respond'}义务，interactionObligationResolution必须按实际结果返回允许枚举之一。`
       : '若本轮声明responseRequiredFromCharacterIds，还必须声明interactionObligationKind；否则两者都不得虚构。';
-  return `上一个提案未通过本地契约校验：${feedback}。${destinationInstruction}${completionInstruction}${obligationInstruction}批准人物的发言必须留在对应speakerId的characterDialogue.text，必要的短状态只放characterDialogue.delivery，stageDirection不得承载人物台词；screenplay每项只能填写一个语义槽位。只修正非法字段，保持人物、玩家原话和现场连续性，重新返回完整JSON。`;
+  return `上一个提案未通过本地契约校验：${feedback}。${destinationInstruction}${completionInstruction}${obligationInstruction}批准人物的发言必须留在对应speakerId的characterDialogue.text，必要的短状态只放characterDialogue.delivery，stageDirection不得承载人物台词；screenplay每项只能填写一个语义槽位。supportingActorUpdates每项只能含actorId,interactionObligationResolution,evidence,beliefUpdates,knowledgeUpdates,intentionUpdates,commitmentUpdates,matterUpdates,relationshipAttitudeUpdate,emotionalState。只修正非法字段，保持人物、玩家原话和现场连续性，重新返回完整JSON。`;
 }
 
 async function summarizeNarrative(
