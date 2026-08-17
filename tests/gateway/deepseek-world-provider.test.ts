@@ -134,8 +134,7 @@ describe('DeepSeek world evolution provider', () => {
       nextDecisionInMs: 45_000,
     });
     expect(fetcher).toHaveBeenCalledTimes(1);
-    const init = fetcher.mock.calls[0]![1]!;
-    const body = String(init.body);
+    const body = String(fetcher.mock.calls[0]![1]!.body);
     for (const expected of [
       '同一人物可多次开口，多个人物也可自然承接',
       '不得把已经完成的行动再次宣称为本轮新结果',
@@ -155,6 +154,10 @@ describe('DeepSeek world evolution provider', () => {
       'values、taboos、speechStyle、addressGuidance和reactionTraits',
       '人物档案是创作约束，不是本场已经发生的事件清单',
       '不得为了维护立场而补造证据',
+      '涉及当前世界的具体事件、人物状态或秘密时',
+      '符合人物authority与档案能力边界时，可以使用专业领域的一般知识',
+      '只作为人物台词中的解释、判断或推断，不得因此写入knowledgeUpdates',
+      '不得只改写问题或复述玩家已经指出的现象',
       'presentCharacters',
       'presentation=dialogue时actor必须至少说一次',
       '把输出写成玩家可读的现场微场景',
