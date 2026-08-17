@@ -257,6 +257,9 @@ describe('third-act world UI style contract', () => {
     expect(theme).toContain('.scene-visual-region');
     expect(theme).toContain('.book-tab-rail::before');
     expect(theme).toContain('--tab-paper-deep');
+    expect(theme).toMatch(
+      /\.book-tab\s*\{[^}]*font-family:\s*var\(--font-text\);[^}]*font-weight:\s*800;/s,
+    );
   });
 });
 

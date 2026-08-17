@@ -798,7 +798,7 @@
   color: #49392d;
   background: #ffd775;
   box-shadow: 0 5px 9px rgb(105 67 34 / 12%);
-  font-size: clamp(14px, 1.18vw, 19px);
+  font-size: clamp(21px, 1.85vw, 29px);
   font-weight: 800;
   letter-spacing: 0.12em;
   writing-mode: vertical-rl;
@@ -1254,7 +1254,7 @@
 
   .book-tab {
     min-height: 82px;
-    font-size: 15px;
+    font-size: 22px;
   }
 
   .character-stage {
