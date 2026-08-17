@@ -6,6 +6,14 @@
   font-weight: 400;
 }
 
+@font-face {
+  font-family: 'LXGW Marker Gothic Bookmark';
+  src: url('../assets/fonts/LXGWMarkerGothic-Bookmark.woff2') format('woff2');
+  font-display: swap;
+  font-style: normal;
+  font-weight: 400;
+}
+
 :root {
   color: #3b332c;
   background: #f3c996;
@@ -32,6 +40,8 @@
   --font-text: 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif;
   --font-literary: KaiTi, STKaiti, 'FangSong', SimSun, serif;
   --font-display: 'Smiley Sans', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif;
+  --font-bookmark:
+    'LXGW Marker Gothic Bookmark', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif;
   --ink-strong: #2d2520;
   --ink-soft: #604a3a;
   --paper-note: #fff0bd;

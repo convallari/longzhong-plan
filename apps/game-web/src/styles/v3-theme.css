@@ -535,9 +535,11 @@ h2,
     inset -4px -5px 5px rgb(94 51 25 / 18%);
   color: #38251c;
   cursor: pointer;
-  font-family: var(--font-text);
-  font-weight: 800;
+  font-family: var(--font-bookmark);
+  font-weight: 400;
   letter-spacing: 0.12em;
+  -webkit-text-stroke: 0.4px currentColor;
+  paint-order: stroke fill;
   text-shadow:
     0 1px rgb(255 248 218 / 55%),
     1px 1px 0 rgb(65 39 25 / 8%);

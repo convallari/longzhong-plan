@@ -248,6 +248,9 @@ describe('third-act world UI style contract', () => {
     expect(layout).toContain('.page-turner');
     expect(layout).toContain('.page-folio--left');
     expect(layout).toMatch(/\.book-tab-rail\s*{[^}]*left:\s*calc\(100% - 4px\);/s);
+    expect(tokens).toContain("font-family: 'LXGW Marker Gothic Bookmark';");
+    expect(tokens).toContain("url('../assets/fonts/LXGWMarkerGothic-Bookmark.woff2')");
+    expect(tokens).toContain('--font-bookmark:');
     expect(main).toContain("import './styles/v3-theme.css';");
     expect(main).toContain("import './styles/v3-responsive.css';");
     expect(theme).toContain('.intent-composer::before');
@@ -258,7 +261,7 @@ describe('third-act world UI style contract', () => {
     expect(theme).toContain('.book-tab-rail::before');
     expect(theme).toContain('--tab-paper-deep');
     expect(theme).toMatch(
-      /\.book-tab\s*\{[^}]*font-family:\s*var\(--font-text\);[^}]*font-weight:\s*800;/s,
+      /\.book-tab\s*\{[^}]*font-family:\s*var\(--font-bookmark\);[^}]*font-weight:\s*400;[^}]*-webkit-text-stroke:\s*0\.4px currentColor;/s,
     );
   });
 });
