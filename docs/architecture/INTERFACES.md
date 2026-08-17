@@ -100,6 +100,8 @@
 
 `allowedAction.kind`描述人物在世界中做什么，`allowedAction.presentation`声明响应必须包含的主要剧本节拍类型；二者不能互相推断。`beats`按数组顺序保存并公开，允许`dialogue / stage_direction / ambient_voice`。同一人物可以有多段台词，台词节拍显式携带`speakerId + addressedCharacterIds + text`，并可选携带简短`delivery`；人物一旦开口，完整台词进入`dialogue.text`。玩家是当前现场的正式参与者，人物确实对玩家本人说话时，`addressedCharacterIds`使用保留值`player`。每个节拍以`current_scene / action_result`绑定来源或结果现场；进入结果阶段后不得返回来源阶段。本地依赖节拍类型和结构化效果验证，不从中文引号、问号、称谓或动作词猜测声音。
 
+供应商私有响应不必直接复刻公开`beats`。当前DeepSeek适配器要求同一次生成返回按顺序排列的`screenplay`，每项从`stageDirection / actorDialogue / ambientVoice`中选择且只选择一个语义槽位；网关据此规范化为公开节拍，并把`actorDialogue.speakerId`确定性绑定为请求中的当前行动者。零个或多个已知槽位属于结构非法；不影响状态所有权的附带展示字段予以忽略。该转换不检查中文内容、标点、称谓或句式，不增加成功路径AI调用，也不改变`AiWorldEvolutionResponse v8`和Save v7。
+
 本版本按用户决定暂不调用独立语义审阅AI。结构化契约能拒绝错误说话人、缺席受众、无台词的承诺/交棒、错误场景阶段和非法世界效果，但无法数学证明任意中文`stage_direction.text`没有隐藏人物引语。该边界必须公开保留，不使用关键词或正则扫描伪装成语义校验。
 
 玩家是当前现场可被人物直接称呼的正式参与者。人物对玩家本人说话时，`addressedCharacterIds`使用保留值`player`；该值可进入公开事件与存档，但不能进入NPC专用的`responseRequiredFromCharacterIds`，也不会触发系统替玩家生成回答。不在场NPC仍须经过相遇建立后才能成为受众。

@@ -18,14 +18,14 @@ describe('DeepSeek dialogue delivery', () => {
     )!;
     const content = {
       actionTag: action.actionTag,
-      beats: [
+      screenplay: [
         {
-          kind: 'dialogue',
-          phase: 'current_scene',
-          speakerId: request.actor.characterId,
-          addressedCharacterIds: [],
-          delivery: '沉声',
-          text: '隆中有一位贤才，值得亲自去请。',
+          actorDialogue: {
+            phase: 'current_scene',
+            addressedCharacterIds: [],
+            delivery: '沉声',
+            text: '隆中有一位贤才，值得亲自去请。',
+          },
         },
       ],
       timeAdvanceMs: 1_000,
