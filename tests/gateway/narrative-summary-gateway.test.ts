@@ -104,6 +104,41 @@ describe('narrative summary gateway', () => {
   });
 });
 
+describe('narrative summary gateway length guidance', () => {
+  it('accepts grounded prose outside the suggested range', async () => {
+    const shortText = '亲卫核验信号，据实复命。';
+    const handler = createAiGatewayHandler({
+      provider: gatewayProvider(
+        summaryResponse([
+          {
+            text: shortText,
+            citedSourceIds: ['summary-source.act1.duty', 'summary-source.act1.cost'],
+          },
+        ]),
+      ),
+      clock: { nowMs: () => 100 },
+      allowedOrigins: ['http://localhost:4174'],
+    });
+    const response = await handler(
+      new Request('http://gateway.local/v1/ai/narrative-summary', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'http://localhost:4174' },
+        body: JSON.stringify(request),
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(
+      summaryResponse([
+        {
+          text: shortText,
+          citedSourceIds: ['summary-source.act1.duty', 'summary-source.act1.cost'],
+        },
+      ]),
+    );
+  });
+});
+
 describe('DeepSeek narrative summary provider', () => {
   it('requests paragraph-level citations and validates the returned JSON', async () => {
     const fetcher = vi.fn(async (_input: string | URL | Request, init?: RequestInit) => {
@@ -142,6 +177,8 @@ describe('DeepSeek narrative summary provider', () => {
     const body = String(fetcher.mock.calls[0]![1]!.body);
     expect(body).toContain('每一段都必须有非空citedSourceIds');
     expect(body).toContain('不得补造姓名、性别、出身、功劳或关系');
+    expect(body).toContain('建议控制在100至180个字符');
+    expect(body).toContain('不得为凑字数填充或补造');
     expect(body).toContain('只返回JSON字段paragraphs');
   });
 });

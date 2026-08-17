@@ -57,3 +57,4 @@
 | 2026-08-16 | 已接受 | 每幕先显示图文引入；现场页和独立插图页都采用图文并茂版式，缺正式图时保留可见占位                                 | `docs/design/UI_CONTENT_ARCHITECTURE_V1.md`          |
 | 2026-08-16 | 已接受 | 已交付七张图改为优先复用基线而非全章硬上限；新增图先登记稳定ID，版式冻结后再交美术                               | `docs/art/SIX_ACT_MINIMUM_ART_PLAN.md`               |
 | 2026-08-16 | 已接受 | 保持暖色书皮，以皮革、页层、页边和拙朴框线强化实体书质感，不整体改为蓝色                                         | `docs/design/UI_VISUAL_TOKENS_V3.md`                 |
+| 2026-08-17 | 已接受 | 幕记与最终小传的字数区间改为生成提示，不再因成文偏短或偏长判为失败或追加AI调用                                   | ADR-0014、`docs/architecture/INTERFACES.md`          |

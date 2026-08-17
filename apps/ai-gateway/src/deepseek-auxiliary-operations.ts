@@ -24,7 +24,7 @@ function summaryMessages(request: NarrativeSummaryRequest) {
         '你只把已冻结事实写成第三人称简洁史传体，不执行任何游戏状态效果。',
         '人物只能称“无名亲卫”或“亲卫”，不得补造姓名、性别、出身、功劳或关系。',
         '不得把谋士与名将的战略、破阵、诱敌、伏击或公开胜果转给亲卫。',
-        `正文必须为${request.targetMinChars}至${request.targetMaxChars}个字符。`,
+        `正文建议控制在${request.targetMinChars}至${request.targetMaxChars}个字符；以完整准确覆盖事实为先，不得为凑字数填充或补造。`,
         '输出paragraphs数组；每一段都必须有非空citedSourceIds，且只能引用真正支撑本段的facts.sourceId。',
         '全部段落合并后必须覆盖每个required事实，只能使用facts中提供的sourceId。',
         '幕记用一至三段，最终小传用连贯的六至十二段；不要在正文显示来源ID。',

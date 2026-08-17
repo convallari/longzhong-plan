@@ -29,6 +29,15 @@ const actRequest = parseNarrativeSummaryRequest({
   style: 'third_person_concise_biography',
 });
 
+const biographyRequest = parseNarrativeSummaryRequest({
+  ...actRequest,
+  requestId: 'request.summary.campaign',
+  kind: 'campaign_biography',
+  actId: null,
+  targetMinChars: 700,
+  targetMaxChars: 1_000,
+});
+
 describe('NarrativeSummary v1', () => {
   it('accepts prose only when every required stable source is cited', () => {
     const text =
@@ -94,19 +103,34 @@ describe('NarrativeSummary v1', () => {
       }),
     ).toThrow(/must contain 1-/i);
   });
+});
 
-  it('enforces recap and biography length at the public boundary', () => {
-    expect(() =>
-      parseNarrativeSummaryResponse(actRequest, {
+describe('NarrativeSummary v1 length guidance', () => {
+  it('accepts recap and biography prose outside the suggested ranges', () => {
+    const shortText = '亲卫据实记下本幕结果。';
+    const longRecap =
+      '亲卫只据已经确认的事实记录本幕经过，不增饰功劳，也不省略职责结果与实际代价。'.repeat(6);
+    const longBiography = longRecap.repeat(6);
+    const cases = [
+      { request: actRequest, text: shortText },
+      { request: actRequest, text: longRecap },
+      { request: biographyRequest, text: shortText },
+      { request: biographyRequest, text: longBiography },
+    ];
+
+    for (const { request, text } of cases) {
+      const response = parseNarrativeSummaryResponse(request, {
         contractVersion: 1,
-        requestId: actRequest.requestId,
+        requestId: request.requestId,
         paragraphs: [
           {
-            text: '太短。',
+            text,
             citedSourceIds: ['summary-source.act1.duty', 'summary-source.act1.cost'],
           },
         ],
-      }),
-    ).toThrow(/100-180/i);
+      });
+
+      expect(response.text).toBe(text);
+    }
   });
 });

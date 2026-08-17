@@ -41,7 +41,9 @@ export interface NarrativeSummaryRequest {
   readonly kind: NarrativeSummaryKind;
   readonly actId: ActId | null;
   readonly facts: readonly NarrativeSummaryFact[];
+  /** Generation guidance only; prose outside this range remains contract-valid. */
   readonly targetMinChars: number;
+  /** Generation guidance only; prose outside this range remains contract-valid. */
   readonly targetMaxChars: number;
   readonly style: NarrativeSummaryStyle;
 }
@@ -169,19 +171,11 @@ export function parseNarrativeSummaryResponse(
       throw new TypeError(`${paragraphContext} cites an unknown source`);
     }
     return {
-      text: readString(paragraph.text, `${paragraphContext}.text`, {
-        minLength: 1,
-        maxLength: request.targetMaxChars,
-      }),
+      text: readString(paragraph.text, `${paragraphContext}.text`, { minLength: 1 }),
       citedSourceIds,
     };
   });
   const text = paragraphs.map((paragraph) => paragraph.text).join('\n\n');
-  if (text.length < request.targetMinChars || text.length > request.targetMaxChars) {
-    throw new RangeError(
-      `${context}.paragraphs combined text must be ${request.targetMinChars}-${request.targetMaxChars} characters`,
-    );
-  }
   const citedSourceIds = [...new Set(paragraphs.flatMap((paragraph) => paragraph.citedSourceIds))];
   const cited = new Set(citedSourceIds);
   if (request.facts.some((fact) => fact.required && !cited.has(fact.sourceId))) {
