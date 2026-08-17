@@ -1,30 +1,31 @@
 import {
   AI_SCENE_ARBITRATION_CONTRACT_VERSION,
   AI_WORLD_EVOLUTION_CONTRACT_VERSION,
-  CAMPAIGN_EVIDENCE_ASSESSMENT_CONTRACT_VERSION,
-  NARRATIVE_SUMMARY_CONTRACT_VERSION,
   assertAiSceneArbitrationMatchesRequest,
   assertAiWorldEvolutionResponseMatchesRequest,
   parseAiSceneArbitrationResponse,
   parseAiWorldEvolutionResponse,
-  parseCampaignEvidenceAssessmentResponse,
-  parseNarrativeSummaryResponse,
   type AiSceneArbitrationRequest,
   type AiWorldEvolutionRequest,
-  type CampaignEvidenceAssessmentRequest,
-  type NarrativeSummaryRequest,
 } from '@longzhong/contracts';
 
 import type { AiGatewayProvider } from './types';
+import { assessEvidence, summarizeNarrative } from './deepseek-auxiliary-operations';
 import { ProviderFailure } from './provider-failure';
 import { contractDiagnostic, safeContractIssue } from './provider-diagnostic';
 import {
+  captureContractFailure,
   requestJsonWithOneStructuralRetry,
   type DeepSeekFetcher,
   type DeepSeekRequestConfig,
 } from './deepseek-request-json';
+import {
+  providerFailureCaptureContext,
+  type AiProviderFailureCaptureSink,
+} from './provider-failure-capture';
 import { normalizeProviderSupportingActorUpdates } from './supporting-actor-updates';
 import { normalizeProviderWorldScreenplay } from './world-screenplay';
+import { worldRepairInstruction } from './world-repair-instruction';
 
 const LOCAL_NEXT_DECISION_MS = 45_000;
 
@@ -34,6 +35,7 @@ export interface DeepSeekProviderOptions {
   readonly model: string;
   readonly fetcher?: DeepSeekFetcher;
   readonly maxTokens?: number;
+  readonly failureCaptureSink?: AiProviderFailureCaptureSink;
 }
 
 type DeepSeekConfig = DeepSeekRequestConfig;
@@ -96,6 +98,9 @@ function parseOptions(options: DeepSeekProviderOptions): DeepSeekConfig {
     model,
     fetcher: options.fetcher ?? fetch,
     maxTokens,
+    ...(options.failureCaptureSink === undefined
+      ? {}
+      : { failureCaptureSink: options.failureCaptureSink }),
   };
 }
 
@@ -262,146 +267,11 @@ function arbitrationResponse(request: AiSceneArbitrationRequest, content: Record
   );
 }
 
-function summaryMessages(request: NarrativeSummaryRequest) {
-  return [
-    {
-      role: 'system',
-      content: [
-        '你只把已冻结事实写成第三人称简洁史传体，不执行任何游戏状态效果。',
-        '人物只能称“无名亲卫”或“亲卫”，不得补造姓名、性别、出身、功劳或关系。',
-        '不得把谋士与名将的战略、破阵、诱敌、伏击或公开胜果转给亲卫。',
-        `正文必须为${request.targetMinChars}至${request.targetMaxChars}个字符。`,
-        '输出paragraphs数组；每一段都必须有非空citedSourceIds，且只能引用真正支撑本段的facts.sourceId。',
-        '全部段落合并后必须覆盖每个required事实，只能使用facts中提供的sourceId。',
-        '幕记用一至三段，最终小传用连贯的六至十二段；不要在正文显示来源ID。',
-        '只返回JSON字段paragraphs；每项只有text,citedSourceIds。',
-      ].join('\n'),
-    },
-    { role: 'user', content: JSON.stringify(request) },
-  ];
-}
-
-function campaignEvidenceMessages(request: CampaignEvidenceAssessmentRequest) {
-  return [
-    {
-      role: 'system',
-      content: [
-        '你是行动证据的质性评估器，不是路线设计器、结算器或历史裁决者。',
-        '逐项读取visibleSources中的eventId、actorId和text；只依据这些可见事件原文、subjectEventIds、objective与dutyBoundary，判断本次互动是否形成一项可验证的职责贡献或失误。visibleSourceEventIds只是与visibleSources同序绑定的来源索引，不能代替阅读text。不得补造现场事实。',
-        '不得选择或建议任何路线、选项、策略，也不得输出推荐行动或预设结果。',
-        '最多返回一个claim。证据不足、只有含糊表态或没有可验证行动时，claims返回空数组，并在noClaimReason中简要说明；有claim时noClaimReason必须为null。',
-        'category只能是observation,communication,preparation,restraint,remediation。',
-        'level只能是minor_failure,clear_failure,severe_failure,limited_effective,reliable,critical_contribution。',
-        'dutyRelevance只能是direct,supporting,overreach。有效贡献不能标为overreach；失败必须remediationNeeded=true，其他情况必须为false。',
-        'sourceEventIds只能引用visibleSourceEventIds，且至少包含一个subjectEventIds；critical_contribution至少引用两个来源。rationale只解释来源如何支持质性判断。',
-        '不得输出指标ID、指标数值、数值变化、胜负、历史节点状态、职责等级、存档修改或任何额外字段。',
-        '只返回JSON字段claims,noClaimReason；claim每项只有category,level,dutyRelevance,sourceEventIds,rationale,remediationNeeded。',
-      ].join('\n'),
-    },
-    { role: 'user', content: JSON.stringify(request) },
-  ];
-}
-
-function campaignEvidenceResponse(
-  request: CampaignEvidenceAssessmentRequest,
-  content: Record<string, unknown>,
-) {
-  return parseCampaignEvidenceAssessmentResponse(request, {
-    contractVersion: CAMPAIGN_EVIDENCE_ASSESSMENT_CONTRACT_VERSION,
-    requestId: request.requestId,
-    basedOnRevision: request.worldRevision,
-    interactionId: request.interactionId,
-    claims: content.claims,
-    noClaimReason: content.noClaimReason,
-  });
-}
-
 function validateWorldResponse(request: AiWorldEvolutionRequest, content: Record<string, unknown>) {
   return assertAiWorldEvolutionResponseMatchesRequest(
     request,
     parseAiWorldEvolutionResponse(worldResponse(request, content)),
   );
-}
-
-function worldRepairInstruction(
-  request: AiWorldEvolutionRequest,
-  content: Record<string, unknown>,
-  feedback: string,
-): string {
-  const selectedAction = request.allowedActions.find(
-    (action) => action.actionTag === content.actionTag,
-  );
-  const destinationInstruction =
-    selectedAction?.allowedLocationIds.length === 1
-      ? `所选动作的唯一合法目的地是${selectedAction.allowedLocationIds[0]}，destinationLocationId必须返回这个完整ID。`
-      : selectedAction?.allowedLocationIds.length === 0
-        ? '所选动作不允许移动，destinationLocationId必须返回null。'
-        : '';
-  const completionInstruction =
-    selectedAction?.completion === 'required'
-      ? `该动作必须在本轮自行完成“${selectedAction.description}”，不得提问、等待或把回答交给别人，responseRequiredFromCharacterIds必须为空，并把${selectedAction.actionTag}原样写入completedActionTag。`
-      : '';
-  const obligationInstruction =
-    request.interaction?.obligationId != null
-      ? `当前人物正在处理${request.interaction.obligationKind ?? 'respond'}义务，interactionObligationResolution必须按实际结果返回允许枚举之一。`
-      : '若本轮声明responseRequiredFromCharacterIds，还必须声明interactionObligationKind；否则两者都不得虚构。';
-  return `上一个提案未通过本地契约校验：${feedback}。${destinationInstruction}${completionInstruction}${obligationInstruction}批准人物的发言必须留在对应speakerId的characterDialogue.text，必要的短状态只放characterDialogue.delivery，stageDirection不得承载人物台词；screenplay每项只能填写一个语义槽位。supportingActorUpdates每项只能含actorId,interactionObligationResolution,evidence,beliefUpdates,knowledgeUpdates,intentionUpdates,commitmentUpdates,matterUpdates,relationshipAttitudeUpdate,emotionalState。只修正非法字段，保持人物、玩家原话和现场连续性，重新返回完整JSON。`;
-}
-
-async function summarizeNarrative(
-  config: DeepSeekConfig,
-  request: NarrativeSummaryRequest,
-  signal: AbortSignal,
-) {
-  const content = await requestJsonWithOneStructuralRetry(config, summaryMessages(request), signal);
-  try {
-    return parseNarrativeSummaryResponse(request, {
-      contractVersion: NARRATIVE_SUMMARY_CONTRACT_VERSION,
-      requestId: request.requestId,
-      paragraphs: content.paragraphs,
-    });
-  } catch (error) {
-    throw new ProviderFailure(
-      'invalid_response',
-      undefined,
-      contractDiagnostic('contract_validation', error),
-    );
-  }
-}
-
-async function assessEvidence(
-  config: DeepSeekConfig,
-  request: CampaignEvidenceAssessmentRequest,
-  signal: AbortSignal,
-) {
-  const messages = campaignEvidenceMessages(request);
-  const content = await requestJsonWithOneStructuralRetry(config, messages, signal);
-  try {
-    return campaignEvidenceResponse(request, content);
-  } catch (error) {
-    const feedback = safeContractIssue(error);
-    const repaired = await requestJsonWithOneStructuralRetry(
-      config,
-      [
-        ...messages,
-        { role: 'assistant', content: JSON.stringify(content) },
-        {
-          role: 'user',
-          content: `上一个质性证据判断未通过本地契约校验：${feedback}。只修正来源引用、枚举、失败与补救关系或claim/noClaim互斥；不得增加路线、指标、数值、胜负、节点或职责等级。重新返回完整JSON。`,
-        },
-      ],
-      signal,
-    );
-    try {
-      return campaignEvidenceResponse(request, repaired);
-    } catch (finalError) {
-      throw new ProviderFailure(
-        'invalid_response',
-        undefined,
-        contractDiagnostic('contract_validation', error, finalError),
-      );
-    }
-  }
 }
 
 async function arbitrateScene(
@@ -410,11 +280,18 @@ async function arbitrateScene(
   signal: AbortSignal,
 ) {
   const messages = arbitrationMessages(request);
-  const content = await requestJsonWithOneStructuralRetry(config, messages, signal);
+  const initialCapture = providerFailureCaptureContext(request.requestId, 'arbitration', 'initial');
+  const content = await requestJsonWithOneStructuralRetry(config, messages, signal, initialCapture);
   let result;
   try {
     result = arbitrationResponse(request, content);
   } catch (error) {
+    captureContractFailure(config, initialCapture, content, error);
+    const repairCapture = providerFailureCaptureContext(
+      request.requestId,
+      'arbitration',
+      'contract_repair',
+    );
     const repaired = await requestJsonWithOneStructuralRetry(
       config,
       [
@@ -426,10 +303,12 @@ async function arbitrateScene(
         },
       ],
       signal,
+      repairCapture,
     );
     try {
       return arbitrationResponse(request, repaired);
     } catch (finalError) {
+      captureContractFailure(config, repairCapture, repaired, finalError);
       throw new ProviderFailure(
         'invalid_response',
         undefined,
@@ -446,10 +325,17 @@ async function evolveWorld(
   signal: AbortSignal,
 ) {
   const messages = worldMessages(request);
-  const content = await requestJsonWithOneStructuralRetry(config, messages, signal);
+  const initialCapture = providerFailureCaptureContext(request.requestId, 'world', 'initial');
+  const content = await requestJsonWithOneStructuralRetry(config, messages, signal, initialCapture);
   try {
     return validateWorldResponse(request, content);
   } catch (error) {
+    captureContractFailure(config, initialCapture, content, error);
+    const repairCapture = providerFailureCaptureContext(
+      request.requestId,
+      'world',
+      'contract_repair',
+    );
     const repaired = await requestJsonWithOneStructuralRetry(
       config,
       [
@@ -461,10 +347,12 @@ async function evolveWorld(
         },
       ],
       signal,
+      repairCapture,
     );
     try {
       return validateWorldResponse(request, repaired);
     } catch (finalError) {
+      captureContractFailure(config, repairCapture, repaired, finalError);
       throw new ProviderFailure(
         'invalid_response',
         undefined,

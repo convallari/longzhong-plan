@@ -2,17 +2,19 @@ import { describe, expect, it } from 'vitest';
 
 import { createDeepSeekProvider } from '../../apps/ai-gateway/src/deepseek-provider';
 import { ProviderFailure } from '../../apps/ai-gateway/src/provider-failure';
+import type { AiProviderFailureCaptureSink } from '../../apps/ai-gateway/src/provider-failure-capture';
 import {
   buildAct3WorldEvolutionRequest,
   createAct3WorldInitialState,
 } from '../../packages/game-domain/src/index';
 
-function providerWith(fetcher: typeof fetch) {
+function providerWith(fetcher: typeof fetch, failureCaptureSink?: AiProviderFailureCaptureSink) {
   return createDeepSeekProvider({
     baseUrl: 'https://api.example.test/v1',
     apiKey: 'secret-key',
     model: 'world-model',
     fetcher,
+    failureCaptureSink,
   });
 }
 
@@ -67,8 +69,10 @@ describe('DeepSeek provider failure classification', () => {
   });
 
   it('classifies malformed successful JSON as an invalid response', async () => {
-    const provider = providerWith(async () =>
-      Promise.resolve(new Response('{not-json', { status: 200 })),
+    const captured: unknown[] = [];
+    const provider = providerWith(
+      async () => Promise.resolve(new Response('{not-json', { status: 200 })),
+      { write: (event) => captured.push(event) },
     );
 
     await expect(
@@ -83,5 +87,19 @@ describe('DeepSeek provider failure classification', () => {
         finalIssue: 'Provider response body was not complete JSON',
       },
     } satisfies Partial<ProviderFailure>);
+    expect(captured).toEqual([
+      expect.objectContaining({
+        structuralAttempt: 1,
+        stage: 'json_decode',
+        payloadKind: 'http_body',
+        rawResponse: '{not-json',
+      }),
+      expect.objectContaining({
+        structuralAttempt: 2,
+        stage: 'json_decode',
+        payloadKind: 'http_body',
+        rawResponse: '{not-json',
+      }),
+    ]);
   });
 });

@@ -173,9 +173,11 @@ campaign子状态保存`completedOpportunityIds`。早期v7缺失时按空数组
 
 剧情页只渲染一个连续现场：当前环境、玩家原话、一次有界多人微场景和必要后续行动按修订顺序出现；微场景内部按`beats`顺序逐项揭示。一个`sceneBoundaryKey`对应一个稳定跨页，全部同场记录进入左页正文滚动；右页固定为交互区。只有边界键变化才产生下一跨页，不得按中文长度、段落数或估算行数分页，也不得因同场新事件到来而重排旧书页。页面不得自动追逐新文字、重复环境卡、显示世界时钟或根据中文关键词决定地点/剧情；现场摘要、整本书和右页操作区不滚动。
 
-网关错误响应使用`{ error: { code, message, diagnostic? } }`，供应商边界必须保留可恢复类别：`provider_timeout`、`provider_rate_limited`、`provider_access_denied`、`provider_unavailable`和`invalid_provider_response`。浏览器只将这些类别翻译为玩家可执行的说明，不展示供应商名称、HTTP状态或上游响应体。供应商修复后仍不符合结构化契约属于`invalid_provider_response`，不得误报为“服务不可用”。可选`diagnostic`只允许`stage`、`repairAttempted`、`initialIssue`和`finalIssue`四项有界信息；错误原因来自本地契约异常的安全化文本，不得包含模型输出、玩家原话、提示词、密钥或上游异常详情。结构化日志携带同一诊断与`requestId`；开发检查栏可显示最近一次诊断，但不得写入游戏存档或玩家书页。
+网关错误响应使用`{ error: { code, message, diagnostic? } }`，供应商边界必须保留可恢复类别：`provider_timeout`、`provider_rate_limited`、`provider_access_denied`、`provider_unavailable`和`invalid_provider_response`。浏览器只将这些类别翻译为玩家可执行的说明，不展示供应商名称、HTTP状态或上游响应体。供应商修复后仍不符合结构化契约属于`invalid_provider_response`，不得误报为“服务不可用”。可选`diagnostic`只允许`stage`、`repairAttempted`、`initialIssue`和`finalIssue`四项有界信息；错误原因来自本地契约异常的安全化文本，不得包含模型输出、玩家原话、提示词、密钥或上游异常详情。普通结构化日志携带同一诊断与`requestId`；开发检查栏可显示最近一次诊断，但不得写入游戏存档或玩家书页。
 
-本地执行`npm run dev:campaign-live`时，AI网关把同一份隐私安全结构化事件追加到仓库内`.runtime/logs/ai-gateway.ndjson`；`.runtime/`不进入Git。每行包含`loggedAt`、路由、状态、错误类别、请求ID、尝试次数、缓存结果和有界诊断，但不得记录提示词、玩家文本、模型响应、密钥、上游响应体或原始网络异常。上游非成功HTTP只以`provider_http`和数字状态记录，传输失败只以`provider_transport`和通用说明记录。该日志属于开发运行诊断，不进入`WorldState / Save v7`，也不在玩家书页显示。
+本地执行`npm run dev:campaign-live`时，AI网关把隐私安全结构化事件追加到仓库内`.runtime/logs/ai-gateway.ndjson`；`.runtime/`不进入Git。普通日志每行包含`loggedAt`、路由、状态、错误类别、请求ID、尝试次数、缓存结果和有界诊断，不记录提示词、玩家文本、模型响应、密钥、上游响应体或原始网络异常。上游非成功HTTP只以`provider_http`和数字状态记录，传输失败只以`provider_transport`和通用说明记录。
+
+同一仅限本机的启动器另外把JSON解码失败或契约校验失败的AI原始回复追加到`.runtime/logs/ai-gateway-failures.ndjson`。每条包含`requestId`、路由、首次生成或契约修复阶段、结构修复次数、失败阶段、安全化原因、载荷种类和未改写的供应商回复；首次失败即记录，即使后续自动修复成功也保留。该失败日志不经`GatewayProviderDiagnostic / GatewayLogEvent`传播，不输出到终端、浏览器、遥测、存档或正式环境，也不记录提示词、密钥和发送给供应商的请求原文。由于模型可能复述玩家话语，此文件属于本机敏感诊断材料，不得提交或共享；不再需要时随`.runtime`清理。
 
 `CampaignWorldRuntimeView`是六幕玩家界面的唯一输入；原`Act3WorldRuntimeView`只允许作为迁移期类型别名，不存在第二套状态或页面规则：
 

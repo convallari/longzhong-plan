@@ -5,7 +5,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { stableId } from '../../packages/contracts/src/index';
-import { createLocalGatewayLogSink } from '../../tools/local-gateway-log';
+import {
+  createLocalAiFailureLogSink,
+  createLocalGatewayLogSink,
+} from '../../tools/local-gateway-log';
 
 describe('local AI gateway log', () => {
   it('appends timestamped NDJSON without changing the terminal event', () => {
@@ -40,6 +43,43 @@ describe('local AI gateway log', () => {
         ...event,
       });
       expect(terminal).toEqual([`${JSON.stringify(event)}\n`]);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('writes an exact failed model reply only to the local failure log', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'longzhong-ai-failure-log-'));
+    const logPath = join(directory, 'ai-gateway-failures.ndjson');
+    const rawResponse = '{\n  "screenplay": ["未通过的原始回复"]\n}';
+    try {
+      const sink = createLocalAiFailureLogSink({
+        logPath,
+        nowIso: () => '2026-08-17T00:00:00.000Z',
+      });
+
+      sink.write({
+        requestId: stableId.request('request.gateway.failure-log.1'),
+        route: 'world',
+        generation: 'contract_repair',
+        structuralAttempt: 1,
+        stage: 'contract_validation',
+        issue: 'AI world response is invalid',
+        payloadKind: 'message_content',
+        rawResponse,
+      });
+
+      expect(JSON.parse(readFileSync(logPath, 'utf8').trim())).toEqual({
+        loggedAt: '2026-08-17T00:00:00.000Z',
+        requestId: 'request.gateway.failure-log.1',
+        route: 'world',
+        generation: 'contract_repair',
+        structuralAttempt: 1,
+        stage: 'contract_validation',
+        issue: 'AI world response is invalid',
+        payloadKind: 'message_content',
+        rawResponse,
+      });
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }

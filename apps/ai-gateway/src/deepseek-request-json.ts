@@ -3,7 +3,14 @@ import {
   jsonDecodeDiagnostic,
   providerHttpDiagnostic,
   providerTransportDiagnostic,
+  safeContractIssue,
 } from './provider-diagnostic';
+import {
+  writeProviderFailureCapture,
+  type AiProviderFailureCaptureContext,
+  type AiProviderFailurePayloadKind,
+  type AiProviderFailureCaptureSink,
+} from './provider-failure-capture';
 
 export type DeepSeekFetcher = (
   input: string | URL | Request,
@@ -16,33 +23,75 @@ export interface DeepSeekRequestConfig {
   readonly model: string;
   readonly fetcher: DeepSeekFetcher;
   readonly maxTokens: number;
+  readonly failureCaptureSink?: AiProviderFailureCaptureSink;
 }
 
-function parseContent(value: unknown): Record<string, unknown> {
+interface ProviderResponseSource {
+  readonly payloadKind: 'message_content';
+  readonly rawResponse: string;
+  readonly structuralAttempt: 1 | 2;
+}
+
+class ProviderJsonFailure extends ProviderFailure {
+  constructor(
+    readonly rawResponse: string,
+    readonly payloadKind: AiProviderFailurePayloadKind,
+  ) {
+    super('invalid_response', undefined, jsonDecodeDiagnostic(false));
+  }
+}
+
+const providerResponseSources = new WeakMap<Record<string, unknown>, ProviderResponseSource>();
+
+function jsonFailure(rawResponse: string, payloadKind: AiProviderFailurePayloadKind): never {
+  throw new ProviderJsonFailure(rawResponse, payloadKind);
+}
+
+function parseContent(responseBody: string): Record<string, unknown> {
+  let value: unknown;
+  try {
+    value = JSON.parse(responseBody) as unknown;
+  } catch {
+    return jsonFailure(responseBody, 'http_body');
+  }
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new TypeError('DeepSeek response must be an object');
+    return jsonFailure(responseBody, 'http_body');
   }
   const choices = (value as Record<string, unknown>).choices;
   if (!Array.isArray(choices) || choices.length < 1) {
-    throw new TypeError('DeepSeek response is empty');
+    return jsonFailure(responseBody, 'http_body');
   }
   const first = choices[0];
   if (typeof first !== 'object' || first === null || Array.isArray(first)) {
-    throw new TypeError('DeepSeek response choice is invalid');
+    return jsonFailure(responseBody, 'http_body');
   }
   const message = (first as Record<string, unknown>).message;
   if (typeof message !== 'object' || message === null || Array.isArray(message)) {
-    throw new TypeError('DeepSeek response message is invalid');
+    return jsonFailure(responseBody, 'http_body');
   }
   const content = (message as Record<string, unknown>).content;
-  if (typeof content !== 'string' || content.length < 2 || content.length > 16_384) {
-    throw new TypeError('DeepSeek response content is invalid');
+  if (typeof content !== 'string') {
+    return jsonFailure(responseBody, 'http_body');
   }
-  const parsed: unknown = JSON.parse(content);
+  if (content.length < 2 || content.length > 16_384) {
+    return jsonFailure(content, 'message_content');
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(content) as unknown;
+  } catch {
+    return jsonFailure(content, 'message_content');
+  }
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new TypeError('DeepSeek JSON content must be an object');
+    return jsonFailure(content, 'message_content');
   }
-  return parsed as Record<string, unknown>;
+  const result = parsed as Record<string, unknown>;
+  providerResponseSources.set(result, {
+    payloadKind: 'message_content',
+    rawResponse: content,
+    structuralAttempt: 1,
+  });
+  return result;
 }
 
 async function requestJson(
@@ -79,24 +128,60 @@ async function requestJson(
     throw new ProviderFailure('unavailable', undefined, diagnostic);
   }
   try {
-    return parseContent(await response.json());
+    return parseContent(await response.text());
   } catch (error) {
     if (error instanceof ProviderFailure) throw error;
     throw new ProviderFailure('invalid_response', undefined, jsonDecodeDiagnostic(false));
   }
 }
 
+function captureJsonFailure(
+  config: DeepSeekRequestConfig,
+  context: AiProviderFailureCaptureContext,
+  error: ProviderJsonFailure,
+  structuralAttempt: 1 | 2,
+): void {
+  writeProviderFailureCapture(config.failureCaptureSink, {
+    ...context,
+    structuralAttempt,
+    stage: 'json_decode',
+    issue: jsonDecodeDiagnostic(false).initialIssue,
+    payloadKind: error.payloadKind,
+    rawResponse: error.rawResponse,
+  });
+}
+
+export function captureContractFailure(
+  config: DeepSeekRequestConfig,
+  context: AiProviderFailureCaptureContext,
+  content: Record<string, unknown>,
+  error: unknown,
+): void {
+  const source = providerResponseSources.get(content);
+  if (source === undefined) return;
+  writeProviderFailureCapture(config.failureCaptureSink, {
+    ...context,
+    structuralAttempt: source.structuralAttempt,
+    stage: 'contract_validation',
+    issue: safeContractIssue(error),
+    payloadKind: source.payloadKind,
+    rawResponse: source.rawResponse,
+  });
+}
+
 export async function requestJsonWithOneStructuralRetry(
   config: DeepSeekRequestConfig,
   messages: readonly { readonly role: string; readonly content: string }[],
   signal: AbortSignal,
+  context: AiProviderFailureCaptureContext,
 ): Promise<Record<string, unknown>> {
   try {
     return await requestJson(config, messages, signal);
   } catch (error) {
     if (!(error instanceof ProviderFailure) || error.kind !== 'invalid_response') throw error;
+    if (error instanceof ProviderJsonFailure) captureJsonFailure(config, context, error, 1);
     try {
-      return await requestJson(
+      const repaired = await requestJson(
         config,
         [
           ...messages,
@@ -108,8 +193,16 @@ export async function requestJsonWithOneStructuralRetry(
         ],
         signal,
       );
+      const source = providerResponseSources.get(repaired);
+      if (source !== undefined) {
+        providerResponseSources.set(repaired, { ...source, structuralAttempt: 2 });
+      }
+      return repaired;
     } catch (finalError) {
       if (finalError instanceof ProviderFailure && finalError.kind === 'invalid_response') {
+        if (finalError instanceof ProviderJsonFailure) {
+          captureJsonFailure(config, context, finalError, 2);
+        }
         throw new ProviderFailure('invalid_response', undefined, jsonDecodeDiagnostic(true));
       }
       throw finalError;

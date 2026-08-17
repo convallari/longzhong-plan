@@ -1,7 +1,12 @@
 import { createAiGatewayHandler, createDeepSeekProvider } from '../apps/ai-gateway/src/index';
 import { createAiGatewayHttpServer } from '../apps/ai-gateway/src/node-server';
 import { readLocalAiConfig, resolveLocalAiConfigPath, type LocalAiConfig } from './local-ai-config';
-import { createLocalGatewayLogSink, DEFAULT_LOCAL_GATEWAY_LOG_PATH } from './local-gateway-log';
+import {
+  createLocalAiFailureLogSink,
+  createLocalGatewayLogSink,
+  DEFAULT_LOCAL_AI_FAILURE_LOG_PATH,
+  DEFAULT_LOCAL_GATEWAY_LOG_PATH,
+} from './local-gateway-log';
 
 function argument(name: string): string | undefined {
   const index = process.argv.indexOf(`--${name}`);
@@ -11,7 +16,10 @@ function argument(name: string): string | undefined {
 function configuredProvider(config: LocalAiConfig) {
   switch (config.provider) {
     case 'deepseek-compatible':
-      return createDeepSeekProvider(config);
+      return createDeepSeekProvider({
+        ...config,
+        failureCaptureSink: createLocalAiFailureLogSink(),
+      });
   }
 }
 
@@ -32,6 +40,7 @@ async function main(): Promise<void> {
   server.listen(port, '127.0.0.1', () => {
     process.stdout.write(`AI gateway (${config.provider}) ready at http://127.0.0.1:${port}\n`);
     process.stdout.write(`AI gateway log: ${DEFAULT_LOCAL_GATEWAY_LOG_PATH}\n`);
+    process.stdout.write(`Failed AI responses: ${DEFAULT_LOCAL_AI_FAILURE_LOG_PATH}\n`);
   });
 }
 
