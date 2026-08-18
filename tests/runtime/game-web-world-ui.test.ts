@@ -322,13 +322,19 @@ describe('third-act world UI style contract', () => {
     const theme = source('apps/game-web/src/styles/v3-theme.css');
     const responsive = source('apps/game-web/src/styles/v3-responsive.css');
     const spreadStyle = theme.match(/\.book-spread\s*\{([^}]*)\}/s)?.[1] ?? '';
+    const coverStyle = theme.match(/\.book-stage::before\s*\{([^}]*)\}/s)?.[1] ?? '';
     expect(spreadStyle).not.toContain('var(--book-edge-lake)');
     expect(spreadStyle).not.toContain('var(--book-edge-sunny)');
     expect(spreadStyle).not.toContain('var(--book-edge-coral)');
     expect(responsive).not.toContain('var(--book-edge-');
-    expect(theme).toMatch(
-      /\.book-stage::before\s*\{[^}]*inset:\s*-12px -10px -24px -14px;[^}]*radial-gradient[^}]*linear-gradient[^}]*background-blend-mode:\s*multiply,\s*screen,\s*soft-light,\s*soft-light,\s*normal;[^}]*box-shadow:/s,
+    expect(coverStyle).toContain('inset: -12px -10px -24px -14px;');
+    expect(coverStyle).toMatch(/repeating-linear-gradient\(\s*45deg,/s);
+    expect(coverStyle).toMatch(/repeating-linear-gradient\(\s*135deg,/s);
+    expect(coverStyle).toContain('linear-gradient(145deg, #df985f, #cb744a 58%, #a85539)');
+    expect(coverStyle).toContain(
+      'background-blend-mode: multiply, screen, screen, multiply, soft-light, normal;',
     );
+    expect(coverStyle).toContain('box-shadow:');
     expect(theme).toMatch(
       /\.intent-composer\s*\{[^}]*border:\s*2px solid[^}]*box-shadow:[^}]*3px 4px 0[^}]*7px 9px 0/s,
     );
