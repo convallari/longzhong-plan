@@ -182,7 +182,7 @@ describe('world scene arbitration request isolation', () => {
     expect(next.sceneId).toBe(state.sceneId);
   });
 
-  it('gives the arbitrator recent public context for a short follow-up', () => {
+  it('carries the short follow-up once as the trigger instead of duplicating it', () => {
     const recorded = recordPlayerWorldInput(
       createAct3WorldInitialState(),
       'command.world.short-question',
@@ -191,7 +191,40 @@ describe('world scene arbitration request isolation', () => {
 
     const arbitration = buildAct3SceneArbitrationRequest(recorded, 'request.world.short-question');
     expect(arbitration.triggerEvent.text).toBe('那怎么办');
-    expect(arbitration.visibleEvents.at(-1)?.text).toBe('那怎么办');
+    expect(arbitration.visibleEvents).toEqual([]);
+  });
+
+  it('offers a focused visible continuation only when orientation may continue', () => {
+    const recorded = recordPlayerWorldInput(
+      createAct3WorldInitialState(),
+      'command.world.orientation',
+      '？',
+    );
+    const arbitration = buildAct3SceneArbitrationRequest(recorded, 'request.world.orientation');
+    const oriented = commitAct3SceneArbitration(recorded, arbitration, {
+      contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
+      requestId: arbitration.requestId,
+      basedOnRevision: arbitration.worldRevision,
+      speechAct: 'unclear',
+      playerNeedsOrientation: true,
+      contributionPotential: false,
+      responseNeed: 'required',
+      sceneContinuation: 'may',
+      continuationEventId: null,
+      silenceReason: null,
+      turns: [{ actorId: 'liu-bei', role: 'primary', reason: 'recent_exchange' }],
+    });
+    const request = buildAct3WorldEvolutionRequest(
+      oriented,
+      'request.world.orientation.response',
+      'liu-bei',
+      '？',
+    );
+
+    expect(request.allowedActions.map((action) => action.actionTag)).toEqual([
+      'world-action.act3.respond-to-player',
+      'world-action.act3.orient-through-current-scene',
+    ]);
   });
 });
 
@@ -211,6 +244,8 @@ describe('world scene observer request isolation', () => {
       requestId: arbitration.requestId,
       basedOnRevision: arbitration.worldRevision,
       speechAct: 'statement',
+      playerNeedsOrientation: false,
+      contributionPotential: true,
       responseNeed: 'optional',
       sceneContinuation: 'may',
       continuationEventId: null,

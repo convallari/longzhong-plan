@@ -5,6 +5,7 @@ import {
   parseAiSceneArbitrationRequest,
   parseAiSceneArbitrationResponse,
   parseWorldState,
+  stableId,
   type AiSceneArbitrationRequest,
   type CharacterId,
   type WorldInteractionTurn,
@@ -16,6 +17,21 @@ import { currentCampaignOpportunity, nextCampaignMilestone } from './campaign-ai
 function namedIn(text: string, characterId: CharacterId) {
   const displayName = characterContinuityProfile(characterId)?.displayName;
   return displayName !== undefined && text.includes(displayName);
+}
+
+function recentInterlocutorId(state: WorldState, triggerEventId: string): string | null {
+  for (const event of [...state.eventLog].reverse()) {
+    if (
+      event.eventId === triggerEventId ||
+      event.visibility !== 'character_experience' ||
+      event.actionTag === 'world-action.campaign.evidence-result'
+    ) {
+      continue;
+    }
+    const dialogue = [...event.beats].reverse().find((beat) => beat.kind === 'dialogue');
+    if (dialogue?.kind === 'dialogue') return dialogue.speakerId;
+  }
+  return null;
 }
 
 export function buildCampaignSceneArbitrationRequest(
@@ -47,6 +63,7 @@ export function buildCampaignSceneArbitrationRequest(
       ? 0
       : (state.attractors.find((item) => item.attractorId === milestone.attractorId)?.pressure ??
         0);
+  const recentId = recentInterlocutorId(state, trigger.eventId);
   return parseAiSceneArbitrationRequest({
     contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
     requestId,
@@ -58,6 +75,11 @@ export function buildCampaignSceneArbitrationRequest(
     triggerEvent: { eventId: trigger.eventId, actorId: 'player', text },
     visibleEvents: state.eventLog
       .filter((event) => event.visibility === 'character_experience')
+      .filter(
+        (event) =>
+          event.eventId !== trigger.eventId &&
+          event.actionTag !== 'world-action.campaign.evidence-result',
+      )
       .slice(-12)
       .map((event) => ({
         eventId: event.eventId,
@@ -78,7 +100,7 @@ export function buildCampaignSceneArbitrationRequest(
           .map((intention) => intention.summary),
         reactionTraits: profile.reactionTraits,
         explicitlyAddressed: namedIn(text, character.characterId),
-        recentInterlocutor: false,
+        recentInterlocutor: character.characterId === recentId,
         sceneLead: character.characterId === sceneLeadId,
         alreadyResponded: interaction.completedActorIds.includes(character.characterId),
       };
@@ -112,8 +134,17 @@ export function commitCampaignSceneArbitration(
       reason: 'authority_duty',
     });
   }
+  const focusEventId = stableId.domainEvent(
+    response.continuationEventId ?? state.activeInteraction.triggerEventId,
+  );
+  const eventLog = state.eventLog.map((event) =>
+    event.eventId === state.activeInteraction?.triggerEventId
+      ? { ...event, campaignEvidenceCandidate: response.contributionPotential }
+      : event,
+  );
   return parseWorldState({
     ...state,
+    eventLog,
     activeInteraction:
       plannedTurns.length === 0
         ? null
@@ -123,6 +154,10 @@ export function commitCampaignSceneArbitration(
             plannedTurns,
             sceneActionCommitted: true,
             playerActionRequested: response.speechAct === 'action',
+            speechAct: response.speechAct,
+            playerNeedsOrientation: response.playerNeedsOrientation,
+            focusEventId,
+            contributionPotential: response.contributionPotential,
             responseNeed: response.responseNeed,
             sceneContinuation: response.sceneContinuation,
           },

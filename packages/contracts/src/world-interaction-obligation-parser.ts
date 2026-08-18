@@ -115,6 +115,9 @@ export function validateWorldInteractionReferences(
   if (activeInteraction !== null && !eventIds.has(activeInteraction.triggerEventId)) {
     throw new TypeError('WorldState active interaction trigger event is unknown');
   }
+  if (activeInteraction !== null && !eventIds.has(activeInteraction.focusEventId)) {
+    throw new TypeError('WorldState active interaction focus event is unknown');
+  }
   if (eventLog.some((event) => event.rootEventId !== null && !eventIds.has(event.rootEventId))) {
     throw new TypeError('WorldState event root is unknown');
   }

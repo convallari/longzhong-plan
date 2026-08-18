@@ -23,7 +23,7 @@ export interface CampaignGroundedInferenceDefinition {
  * player answers. A closed boundary prevents prose generation from inventing decisive observations;
  * later structured events may authorize additional facts without changing this contract.
  */
-export interface CampaignSceneGroundingDefinition {
+export interface CampaignSceneKnowledgeDefinition {
   readonly observationPolicy: 'closed_until_authorized';
   readonly establishedFacts: readonly CampaignGroundedFactDefinition[];
   readonly supportedInferences: readonly CampaignGroundedInferenceDefinition[];
@@ -47,8 +47,7 @@ export interface CampaignSceneOpportunityDefinition {
   readonly isRemediation: boolean;
   readonly participation?: 'ambient' | 'player_owned';
   readonly arc?: 'judgment' | 'action' | 'echo';
-  readonly scenePremise?: readonly string[];
-  readonly grounding?: CampaignSceneGroundingDefinition;
+  readonly sceneKnowledge?: CampaignSceneKnowledgeDefinition;
   readonly completionAttractorId?: string;
   readonly readerInterlude?: CampaignReaderInterludeDefinition;
   readonly scenePrerequisiteFactIds?: readonly string[];

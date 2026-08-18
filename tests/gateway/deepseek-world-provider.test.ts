@@ -61,8 +61,7 @@ const WORLD_PROMPT_EXPECTATIONS = [
   'screenplay每一项应承担清楚的现场功能，例如回答、附和、拒绝、情绪反应、命令、行动、观察或过渡，尽量给玩家增加新的可感知信息。',
   '一轮只承担一个主要现场功能',
   '简短回答可以只有一项',
-  'turnInstruction已经按本轮turnMode、responseExpectation与sceneContinuation合并了唯一节奏重点',
-  '笑声、语气词或含义不明的短句',
+  'turnInstruction已经按本轮结构化交互焦点与节奏合并了唯一重点',
   '刘备帐下没有留名的亲卫',
   'story_advance',
   'requiredOutcome',
@@ -79,9 +78,8 @@ const WORLD_PROMPT_EXPECTATIONS = [
   '涉及当前世界的具体事件、人物状态或秘密时',
   '符合人物authority与档案能力边界时，可以使用专业领域的一般知识',
   '只作为人物台词中的解释、判断或推断，不得因此写入knowledgeUpdates',
-  'constraints若声明“封闭观察边界”',
-  '可以用专业通识解释、质疑并提出待验证假设',
-  '不复述题面，也不为显得高明而补造决定性证据',
+  'sceneKnowledge若非null',
+  'supportedInferences',
   'presentCharacters',
   'presentation=dialogue时actor必须至少说一次',
   '把输出写成玩家可读的现场微场景',
@@ -112,6 +110,8 @@ describe('DeepSeek world provider', () => {
       void init;
       return response({
         speechAct: 'statement',
+        playerNeedsOrientation: false,
+        contributionPotential: true,
         responseNeed: 'optional',
         sceneContinuation: 'may',
         continuationEventId: null,
@@ -138,9 +138,10 @@ describe('DeepSeek world provider', () => {
     expect(body).toContain('不锁定screenplay中的开口顺序');
     expect(body).toContain('明确、可回答的问题');
     expect(body).toContain('不能用推进剧情代替回答');
-    expect(body).toContain('具体问题、请求或需要澄清的表达通常使用hold');
-    expect(body).toContain('不得仅因sceneObjective仍未完成选择may或continue');
+    expect(body).toContain('sceneContinuation与playerNeedsOrientation相互独立');
+    expect(body).toContain('不得只因sceneObjective未完成而推进');
     expect(body).toContain('speechAct');
+    expect(body).toContain('contributionPotential');
     expect(body).toContain('silenceReason');
     expect(body).not.toContain('trustToPlayer');
     expect(body).not.toContain('beliefs');

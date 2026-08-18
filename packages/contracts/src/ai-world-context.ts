@@ -19,6 +19,7 @@ import type {
   WorldArbitrationReason,
   WorldCommitmentStatus,
   WorldInteractionObligationKind,
+  WorldInteractionSpeechAct,
   WorldIntentionStatus,
   WorldIntentionUrgency,
   WorldKnowledgeSourceKind,
@@ -87,6 +88,101 @@ export const AI_WORLD_RESPONSE_EXPECTATIONS = ['required', 'optional', 'none'] a
 export const AI_WORLD_ATTRACTOR_STRENGTHS = ['hard', 'elastic'] as const;
 export type AiWorldResponseExpectation = (typeof AI_WORLD_RESPONSE_EXPECTATIONS)[number];
 export type AiWorldAttractorStrength = (typeof AI_WORLD_ATTRACTOR_STRENGTHS)[number];
+
+export interface AiWorldSceneKnowledgeFact {
+  readonly factId: string;
+  readonly summary: string;
+}
+
+export interface AiWorldSceneKnowledgeInference {
+  readonly inferenceId: string;
+  readonly summary: string;
+  readonly basisFactIds: readonly string[];
+}
+
+export interface AiWorldSceneKnowledge {
+  readonly observationPolicy: 'closed_until_authorized';
+  readonly establishedFacts: readonly AiWorldSceneKnowledgeFact[];
+  readonly supportedInferences: readonly AiWorldSceneKnowledgeInference[];
+  readonly unresolvedQuestions: readonly string[];
+}
+
+export function parseAiWorldSceneKnowledge(value: unknown): AiWorldSceneKnowledge | null {
+  if (value === null) return null;
+  const context = 'AiWorldEvolutionRequest.sceneKnowledge';
+  const object = readObject(value, context);
+  assertExactKeys(
+    object,
+    ['observationPolicy', 'establishedFacts', 'supportedInferences', 'unresolvedQuestions'],
+    context,
+  );
+  const establishedFacts = readArray(object.establishedFacts, `${context}.establishedFacts`, {
+    maxLength: 50,
+  }).map((value, index) => {
+    const factContext = `${context}.establishedFacts[${index}]`;
+    const fact = readObject(value, factContext);
+    assertExactKeys(fact, ['factId', 'summary'], factContext);
+    return {
+      factId: parseStableId<string>(fact.factId, `${factContext}.factId`),
+      summary: readString(fact.summary, `${factContext}.summary`, {
+        minLength: 1,
+        maxLength: 240,
+      }),
+    };
+  });
+  const factIds = new Set(establishedFacts.map((fact) => fact.factId));
+  if (factIds.size !== establishedFacts.length) {
+    throw new TypeError(`${context}.establishedFacts must be unique`);
+  }
+  const supportedInferences = readArray(
+    object.supportedInferences,
+    `${context}.supportedInferences`,
+    { maxLength: 50 },
+  ).map((value, index) => {
+    const inferenceContext = `${context}.supportedInferences[${index}]`;
+    const inference = readObject(value, inferenceContext);
+    assertExactKeys(inference, ['inferenceId', 'summary', 'basisFactIds'], inferenceContext);
+    const basisFactIds = readArray(inference.basisFactIds, `${inferenceContext}.basisFactIds`, {
+      minLength: 1,
+      maxLength: 50,
+    }).map((factId, factIndex) =>
+      parseStableId<string>(factId, `${inferenceContext}.basisFactIds[${factIndex}]`),
+    );
+    if (basisFactIds.some((factId) => !factIds.has(factId))) {
+      throw new TypeError(`${inferenceContext} has an unavailable basis fact`);
+    }
+    return {
+      inferenceId: parseStableId<string>(inference.inferenceId, `${inferenceContext}.inferenceId`),
+      summary: readString(inference.summary, `${inferenceContext}.summary`, {
+        minLength: 1,
+        maxLength: 240,
+      }),
+      basisFactIds,
+    };
+  });
+  if (
+    new Set(supportedInferences.map((item) => item.inferenceId)).size !== supportedInferences.length
+  ) {
+    throw new TypeError(`${context}.supportedInferences must be unique`);
+  }
+  return {
+    observationPolicy: readEnum(
+      object.observationPolicy,
+      ['closed_until_authorized'] as const,
+      `${context}.observationPolicy`,
+    ),
+    establishedFacts,
+    supportedInferences,
+    unresolvedQuestions: readArray(object.unresolvedQuestions, `${context}.unresolvedQuestions`, {
+      maxLength: 50,
+    }).map((question, index) =>
+      readString(question, `${context}.unresolvedQuestions[${index}]`, {
+        minLength: 1,
+        maxLength: 240,
+      }),
+    ),
+  };
+}
 
 export interface AiWorldCurrentAttractorContext {
   readonly attractorId: string;
@@ -211,6 +307,9 @@ export interface AiWorldInteractionContext {
   readonly reason: WorldArbitrationReason;
   readonly obligationId: string | null;
   readonly obligationKind: WorldInteractionObligationKind | null;
+  readonly speechAct: WorldInteractionSpeechAct | null;
+  readonly playerNeedsOrientation: boolean;
+  readonly focusEventId: string;
 }
 
 export interface AiWorldFollowupContext {

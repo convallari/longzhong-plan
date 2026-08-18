@@ -201,6 +201,10 @@ describe('third-act player-proposed travel', () => {
       completedActorIds: [],
       sceneActionCommitted: false,
       playerActionRequested: false,
+      speechAct: 'statement' as const,
+      playerNeedsOrientation: false,
+      focusEventId: triggerEventId,
+      contributionPotential: true,
       responseNeed: 'optional' as const,
       sceneContinuation: 'hold' as const,
     };

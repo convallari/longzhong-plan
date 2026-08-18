@@ -4,20 +4,42 @@ import type { AiWorldAllowedAction, AiWorldCurrentAttractorContext } from '@long
 export const CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG =
   'world-action.campaign.advance-current-opportunity';
 
-function openActions(canReply: boolean): readonly AiWorldAllowedAction[] {
+function responseAction(): AiWorldAllowedAction {
+  return {
+    actionTag: 'world-action.campaign.respond-to-player',
+    kind: 'speak',
+    presentation: 'dialogue',
+    completion: 'open',
+    description:
+      '处理亲卫当前表达；可以直接说明，也可以让紧接发生的可观察变化帮助理解，不替亲卫行动或宣告结算',
+    allowedLocationIds: [],
+  };
+}
+
+function orientationSceneAction(): AiWorldAllowedAction {
+  return {
+    actionTag: 'world-action.campaign.orient-through-current-scene',
+    kind: 'observe',
+    presentation: 'stage_direction',
+    completion: 'open',
+    description:
+      '让紧接发生的一项可观察变化澄清亲卫当前疑点；变化必须提供理解所需的新线索，不得只推进无关目标',
+    allowedLocationIds: [],
+  };
+}
+
+function openActions(
+  canReply: boolean,
+  focusedResponse: boolean,
+  orientationMayContinue: boolean,
+): readonly AiWorldAllowedAction[] {
+  if (focusedResponse) {
+    return orientationMayContinue
+      ? [responseAction(), orientationSceneAction()]
+      : [responseAction()];
+  }
   return [
-    ...(canReply
-      ? [
-          {
-            actionTag: 'world-action.campaign.respond-to-player',
-            kind: 'speak' as const,
-            presentation: 'dialogue' as const,
-            completion: 'open' as const,
-            description: '回应亲卫在当前现场的原话，不替亲卫行动，也不宣告数值或结算',
-            allowedLocationIds: [],
-          },
-        ]
-      : []),
+    ...(canReply ? [responseAction()] : []),
     {
       actionTag: 'world-action.campaign.act-in-current-scene',
       kind: 'act',
@@ -47,12 +69,16 @@ function openActions(canReply: boolean): readonly AiWorldAllowedAction[] {
 
 export function campaignActions(
   canReply: boolean,
+  focusedResponse: boolean,
+  orientationMayContinue: boolean,
   autonomous: boolean,
   canCompletePlayerOwned: boolean,
   opportunity: CampaignSceneOpportunityDefinition | null,
   current: AiWorldCurrentAttractorContext | null,
 ): readonly AiWorldAllowedAction[] {
-  if (opportunity === null) return openActions(canReply);
+  if (opportunity === null) {
+    return openActions(canReply, focusedResponse, orientationMayContinue);
+  }
   const mappedMilestone =
     current !== null && opportunity.completionAttractorId === current.attractorId ? current : null;
   const milestone =
@@ -68,8 +94,14 @@ export function campaignActions(
     allowedLocationIds: [],
   };
   if (opportunity.participation === 'player_owned') {
-    if (!canCompletePlayerOwned) return openActions(canReply);
-    return autonomous ? [advanceAction] : [...openActions(canReply), advanceAction];
+    if (!canCompletePlayerOwned) {
+      return openActions(canReply, focusedResponse, orientationMayContinue);
+    }
+    return autonomous
+      ? [advanceAction]
+      : [...openActions(canReply, focusedResponse, orientationMayContinue), advanceAction];
   }
-  return autonomous ? [advanceAction] : openActions(canReply);
+  return autonomous
+    ? [advanceAction]
+    : openActions(canReply, focusedResponse, orientationMayContinue);
 }

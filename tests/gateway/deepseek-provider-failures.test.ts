@@ -14,7 +14,7 @@ function providerWith(fetcher: typeof fetch, failureCaptureSink?: AiProviderFail
     apiKey: 'secret-key',
     model: 'world-model',
     fetcher,
-    failureCaptureSink,
+    ...(failureCaptureSink === undefined ? {} : { failureCaptureSink }),
   });
 }
 

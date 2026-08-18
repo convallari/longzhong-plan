@@ -6,6 +6,7 @@ import {
   AI_WORLD_RESPONSE_EXPECTATIONS,
   parseAiWorldCurrentAttractorContext,
   parseAiWorldFollowupContext,
+  parseAiWorldSceneKnowledge,
 } from './ai-world-context';
 import type {
   AiWorldActorContext,
@@ -18,6 +19,7 @@ import type {
   AiWorldVisibleEvent,
   AiWorldCurrentAttractorContext,
   AiWorldResponseExpectation,
+  AiWorldSceneKnowledge,
 } from './ai-world-context';
 import {
   AI_WORLD_BEAT_PHASES,
@@ -50,6 +52,7 @@ export type {
   AiWorldVisibleBeat,
   AiWorldCurrentAttractorContext,
   AiWorldResponseExpectation,
+  AiWorldSceneKnowledge,
 } from './ai-world-context';
 import {
   WORLD_INTERACTION_OBLIGATION_KINDS,
@@ -70,7 +73,7 @@ import {
   readString,
 } from './validation';
 
-export const AI_WORLD_EVOLUTION_CONTRACT_VERSION = 10 as const;
+export const AI_WORLD_EVOLUTION_CONTRACT_VERSION = 11 as const;
 export const AI_WORLD_ACTION_KINDS = ['speak', 'act', 'observe', 'move', 'wait'] as const;
 export const AI_WORLD_ACTION_COMPLETIONS = ['open', 'required'] as const;
 export const AI_WORLD_ACTION_PRESENTATIONS = ['dialogue', 'stage_direction'] as const;
@@ -125,6 +128,7 @@ export interface AiWorldEvolutionRequest {
   readonly visibleEvents: readonly AiWorldVisibleEvent[];
   readonly replyToEvent: AiWorldVisibleEvent | null;
   readonly responseExpectation: AiWorldResponseExpectation;
+  readonly sceneKnowledge: AiWorldSceneKnowledge | null;
   readonly currentAttractor: AiWorldCurrentAttractorContext | null;
   readonly mayAdvanceAttractor: boolean;
   readonly allowedActions: readonly AiWorldAllowedAction[];
@@ -257,6 +261,7 @@ const AI_WORLD_REQUEST_KEYS = [
   'visibleEvents',
   'replyToEvent',
   'responseExpectation',
+  'sceneKnowledge',
   'currentAttractor',
   'mayAdvanceAttractor',
   'allowedActions',
@@ -388,6 +393,7 @@ export function parseAiWorldEvolutionRequest(value: unknown): AiWorldEvolutionRe
       AI_WORLD_RESPONSE_EXPECTATIONS,
       `${context}.responseExpectation`,
     ),
+    sceneKnowledge: parseAiWorldSceneKnowledge(object.sceneKnowledge ?? null),
     currentAttractor: parseAiWorldCurrentAttractorContext(object.currentAttractor),
     mayAdvanceAttractor: readBoolean(object.mayAdvanceAttractor, `${context}.mayAdvanceAttractor`),
     allowedActions,

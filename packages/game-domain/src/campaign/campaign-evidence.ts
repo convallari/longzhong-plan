@@ -95,6 +95,11 @@ function completedSubjectEvents(state: WorldState, interactionId: string): reado
   if (!events.some((event) => event.actorId === 'player')) {
     throw new TypeError('Campaign evidence interaction has no player event');
   }
+  if (
+    events.some((event) => event.actorId === 'player' && event.campaignEvidenceCandidate === false)
+  ) {
+    throw new TypeError('Campaign evidence is not applicable to this player interaction');
+  }
   return events;
 }
 

@@ -296,6 +296,7 @@ function unresolvedEvidenceInteraction(state: WorldState) {
         (event) =>
           event.actorId === 'player' &&
           event.interactionId !== null &&
+          event.campaignEvidenceCandidate !== false &&
           !resolved.has(event.interactionId),
       )?.interactionId ?? null
   );

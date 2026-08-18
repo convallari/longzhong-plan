@@ -85,6 +85,16 @@ export const WORLD_ARBITRATION_REASONS = [
 ] as const;
 export const WORLD_SCENE_CONTINUATIONS = ['hold', 'may', 'continue'] as const;
 export const WORLD_RESPONSE_EXPECTATIONS = ['required', 'optional', 'none'] as const;
+export const WORLD_INTERACTION_SPEECH_ACTS = [
+  'question',
+  'request',
+  'proposal',
+  'action',
+  'statement',
+  'acknowledgement',
+  'emotion',
+  'unclear',
+] as const;
 export const WORLD_EVENT_TURN_ROLES = [
   'player_input',
   'primary_response',
@@ -116,6 +126,7 @@ export type WorldInteractionObligationStatus =
 export type WorldArbitrationReason = (typeof WORLD_ARBITRATION_REASONS)[number];
 export type WorldSceneContinuation = (typeof WORLD_SCENE_CONTINUATIONS)[number];
 export type WorldResponseExpectation = (typeof WORLD_RESPONSE_EXPECTATIONS)[number];
+export type WorldInteractionSpeechAct = (typeof WORLD_INTERACTION_SPEECH_ACTS)[number];
 export type WorldEventTurnRole = (typeof WORLD_EVENT_TURN_ROLES)[number];
 export type WorldEventBeatPhase = (typeof WORLD_EVENT_BEAT_PHASES)[number];
 export type WorldEventVisibility = (typeof WORLD_EVENT_VISIBILITIES)[number];
@@ -228,6 +239,8 @@ export interface WorldEvent {
   readonly interactionId: string | null;
   readonly rootEventId: DomainEventId | null;
   readonly turnRole: WorldEventTurnRole;
+  /** Set by semantic arbitration for player events; absent in saves written before this field. */
+  readonly campaignEvidenceCandidate?: boolean;
 }
 
 interface WorldEventTextBeat {
@@ -294,6 +307,14 @@ export interface WorldActiveInteraction {
   readonly sceneActionCommitted: boolean;
   /** Structured by arbitration; never inferred from player wording in the domain. */
   readonly playerActionRequested: boolean;
+  /** Null only before arbitration or while loading an older interrupted interaction. */
+  readonly speechAct: WorldInteractionSpeechAct | null;
+  /** A transient player need, independent from whether the scene may continue. */
+  readonly playerNeedsOrientation: boolean;
+  /** The public event this response should actually address, which may predate the trigger. */
+  readonly focusEventId: DomainEventId;
+  /** Null before arbitration; afterwards records whether evidence assessment is applicable. */
+  readonly contributionPotential: boolean | null;
   readonly responseNeed: WorldResponseExpectation;
   readonly sceneContinuation: WorldSceneContinuation;
 }

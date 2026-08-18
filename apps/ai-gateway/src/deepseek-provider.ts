@@ -52,12 +52,16 @@ function worldTurnInstruction(request: AiWorldEvolutionRequest): string {
     return `本轮是story_advance，没有新的玩家表达。从当前未决现场自然推进一个可感知节拍，不回头总结；到结果落定或玩家可再次介入处停止。${oneBeat}`;
   }
 
-  const response =
-    request.responseExpectation === 'required'
-      ? '先直接处理玩家这一次的表达，只回答或执行到其当前意图所需的深度。'
-      : request.responseExpectation === 'optional'
-        ? '可用一句话、一个动作或一次情绪反应自然承接玩家这一次的表达。'
-        : '玩家这一次的表达不要求专门回应，不要为了礼貌复述它。';
+  const interaction = request.interaction;
+  const response = interaction?.playerNeedsOrientation
+    ? '玩家当前没有理解所承接的现场。让这个疑点变得可理解：可以直接说明，也可以用紧接发生的可观察变化说明；依据仍不足时说清已知与未知。'
+    : interaction?.speechAct === 'question'
+      ? '直接回答replyToEvent中的问题；依据不足时明确当前不能确定什么，以及怎样才可能知道。'
+      : request.responseExpectation === 'required'
+        ? '先直接处理玩家这一次的表达，只回答或执行到其当前意图所需的深度。'
+        : request.responseExpectation === 'optional'
+          ? '可用一句话、一个动作或一次情绪反应自然承接玩家这一次的表达。'
+          : '玩家这一次的表达不要求专门回应，不要为了礼貌复述它。';
   const continuation =
     request.sceneContinuation === 'hold'
       ? '回应结束即可停下；不要为了场景目标另作总结或推进下一步。'
@@ -98,6 +102,7 @@ function worldUserPayload(
     latestPlayerEventId: request.playerInput === undefined ? null : latestPlayerEventId,
     continuationBoundaryEventId: visibleEvents.at(-1)?.eventId ?? null,
     responseExpectation: request.responseExpectation,
+    sceneKnowledge: request.sceneKnowledge,
     currentAttractor: request.currentAttractor,
     mayAdvanceAttractor: request.mayAdvanceAttractor,
     allowedActions: request.allowedActions,
@@ -159,11 +164,11 @@ function worldMessages(request: AiWorldEvolutionRequest) {
         '1.1.1. 人物档案是创作约束，不是本场已经发生的事件清单。档案中的概括、能力、缺陷和长期经验只能影响人物怎样判断与表达；除非同一事实同时出现在actor.knowledge或visibleEvents，不得把它写成本场前已经发生的具体经历、证据或他人行为。',
         '1.1.2. 人物可以表达偏好、怀疑、期待和推断；符合人物authority与档案能力边界时，可以使用专业领域的一般知识解释原理、常见做法与可能因果，不要求每条一般知识先作为具体世界事实写入actor.knowledge。把一般知识用于眼前特定现象时，要区分已经观察到的事实与尚待确认的解释；把某个人的能力、动机、经历或现场外行为说成确定事实时，依据必须存在于actor.knowledge、beliefs或visibleEvents。依据不足时保留不确定性，不得为了维护立场而补造证据。',
         '1.1.3. 以上专业通识只作为人物台词中的解释、判断或推断，不得因此写入knowledgeUpdates、evidence、commitmentUpdates、世界事实、数值或结算。只有请求已经给出的结构化来源与allowedEffects可以授权对应状态变化。',
-        '1.1.4. constraints若声明“封闭观察边界”，其中带稳定ID的已建立事实就是当前现场具体观察的边界。可以用专业通识解释、质疑并提出待验证假设，但不得把假设写成已经看到的新物体、方位、数量、人员、痕迹或行动结果；只有visibleEvents中已经记录的新观察、真实行动结果或事件可以扩展边界。',
+        '1.1.4. sceneKnowledge若非null，其中带稳定ID的事实是当前具体观察边界，supportedInferences是有依据但仍可质疑的推断，unresolvedQuestions尚无定论。可以用专业通识解释或提出验证办法，但不得把假设写成已经看到的新物体、方位、人员、痕迹或结果。',
         '1.2. presentCharacters是当前与actor同地点、可公开感知的人物完整名单，仅含公开身份。不得把名单中人物写成不在场，也不得生成建立在错误在场认知上的旁白、避听指示或私下交流；除非visibleEvents已明确建立离开、隔绝或私语条件。可以谈到名单外人物，但不得直接向其说话、转身面对、观察或等待其回答，也不得用临时身份把缺席者写成已在眼前。只有actor与supportingActors可使用characterDialogue发言，presentCharacters本身不授权台词，也不包含私有知识。',
         '1.3. encounterableCharacters不是已经在场的人物；只有所选allowedAction明确列入establishCharacterIds的人物，才可在本轮先建立相遇后被称呼或交棒。不得自行从附近人物中挑人出现。',
         '2. actionTag必须从allowedActions选择。destinationLocationId只能取所选动作allowedLocationIds中的值；列表为空时必须返回null；列表只有一个值时，该地点已由本地规则决定，返回这一个ID，不得另选地点。',
-        '3. turnInstruction已经按本轮turnMode、responseExpectation与sceneContinuation合并了唯一节奏重点。先完成它，不要同时承担回答、总结、教学、推进目标等多重职责。',
+        '3. turnInstruction已经按本轮结构化交互焦点与节奏合并了唯一重点。先完成它，不要同时承担回答、总结、教学、推进目标等多重职责。',
         '3.0.1. story_advance动作只有一个allowedLocationIds时，这是本地规则已经决定的唯一目的地；从action.description读取中文现场名，在phase=action_result的stageDirection中明确写出已经抵达，不能只写态度、打算、询问、等待，不能仍停在原地、折返或写成相反方向。',
         '3.1. requiredOutcome非空时，它是本轮必须在screenplay中真实、可见地完成的最低结果；不能只询问、叩门、等待、猜测、准备、打算或停在结果之前。若要求确认人物不在，必须写出可靠在场者的明确说明，或经过等待后无人回应/无人开门的可观察结果。',
         '3.1.1. requiredOutcome描述当前结构化现场机会时，本轮只收束这一项机会，不得退回前一机会，也不得提前跳到后一机会。visibleEvents中的玩家原话与行动，以及actor已经保存的信念、意图、承诺、未决事项和关系变化都是既成世界状态；必须让本轮结果承接这些影响，不能把过程还原成玩家从未介入的默认版本。',
@@ -172,9 +177,7 @@ function worldMessages(request: AiWorldEvolutionRequest) {
         '4.1. 不得提前排定“明日、后日再来”或第二次、第三次拜访；只有当前未遇已经发生后，人物才能基于该结果决定下一步。',
         '5. 以visibleEvents和结构化状态为准，不得把已经完成的行动再次宣称为本轮新结果。最近的visibleEvents已经展示给玩家：不得概括、改写或换一种说法复述其中的动作、结果、环境变化或台词，也不得用上一段结论开头再讲一遍。一轮只承担一个主要现场功能；screenplay每一项应承担清楚的现场功能，例如回答、附和、拒绝、情绪反应、命令、行动、观察或过渡，尽量给玩家增加新的可感知信息。必要的短确认、停顿或情绪回应本身也可以构成完整一轮。',
         '5.1. 同一现场节拍里已有其他人物先回应时，当前人物必须承接那句公开回应带来的新局面，形成自己的判断或行动；不得覆盖前一个人物已经形成的结果。',
-        '6. 玩家有新输入时按turnInstruction处理当下意图：问题只答到所问层次；现场请求应实际执行、明确拒绝或说明不能执行的原因；笑声、语气词或含义不明的短句可以简短承接，也可以把主动权自然交回现场。不得替玩家虚构理由、态度、承诺、职责或已经完成的行动，也不得因此产生evidence或beliefUpdates。',
         '7. 玩家角色是刘备帐下没有留名的亲卫。称谓必须结合baseRelationToPlayer、relationshipAttitude和已记录证据；任何称谓都不是禁词，但称谓本身不能建立关系。叙述只能称“你”或“亲卫”，绝不能出现“玩家”这个开发词。',
-        '7.1. 原因、原理或专业判断应直接给出所问层次需要的机制、条件或可核验办法；现场依据不足时区分已知与推断，不复述题面，也不为显得高明而补造决定性证据。',
         '7.4. playerResponseExpectation只能是none、requested、duty_required。只有批准人物在本轮最后一个screenplay项中用characterDialogue明确面对player，并且现场在此停下来等亲卫回答时才使用requested；职责明确要求立即答复或行动时才使用duty_required。声明等待后不能再写动作、旁白、他人台词或结果。普通称呼、修辞问句、可选邀请、已经能自行继续的安排或仅仅提到亲卫都用none。它不能与NPC跟进或required动作同时存在。',
         '8. 把输出写成玩家可读的现场微场景。screenplay按数组顺序就是玩家看到的顺序，只写完成自然下一拍所需的项数：简短回答可以只有一项；确有可见动作时再拆分，不为凑长度添加点头、指向、复述或总结。每一项必须且只能填写stageDirection、characterDialogue、ambientVoice三个语义槽位之一。',
         '8.1. stageDirection只有phase,text，可自由写可观察动作、神态、环境、时间变化与行动结果；不得把人物说出口的完整台词藏在旁白中。它是自由旁白，不按引号、冒号、关键词或句式做本地拦截。characterDialogue只有phase,speakerId,addressedCharacterIds,可选delivery,text；speakerId必须取actor.characterId或supportingActors中的actor.characterId，text只含该人物真正说出口的话，不写引号、说话人标签、括号动作或旁白。ambientVoice用于歌声、门内声音、远处呼喊等不归属于批准人物的声音，不能借此代替在场人物发言。',
@@ -258,15 +261,16 @@ function arbitrationMessages(request: AiSceneArbitrationRequest) {
       role: 'system',
       content: [
         '你是历史现场的发言次序仲裁器，不生成对白、动作或剧情结果。',
-        '先结合triggerEvent与visibleEvents判断这句话在当前上下文中的交际功能speechAct：question,request,proposal,action,statement,acknowledgement,emotion,unclear。不要按句子长短、是否点名或是否带问号机械分类；省略主语的短句也可能承接上一条公开事件。若承接前文，continuationEventId返回被承接的既有事件ID，否则为null。',
+        '结合triggerEvent与visibleEvents判断交际功能speechAct，并在确实承接前文时返回continuationEventId。playerNeedsOrientation只表示玩家在当前上下文中需要获得解释、澄清或可理解的现场线索；不要按字数、点名或问号机械判断。',
+        'contributionPotential表示玩家这次表达本身是否含有值得行动证据评估的具体观察、判断、方案、拒绝、承诺或行动；纯提问、附和或情绪表达为false，混合表达即使主要功能是提问也可以为true。它不决定评价结果。',
         'responseNeed只能是required,optional,none。question或request必须为required；required必须选择primary。只有玩家行动本身已经表达完毕、确实无人能答、社交上无需回应或有意义的现场沉默时才可无人回应。silenceReason只能是player_action_speaks_for_itself,no_available_actor_can_answer,no_social_response_warranted,deliberate_scene_silence；有人回应时必须为null。',
         '只能从candidates选择0至2人，最多一个primary和一个interjector。明确被叫到的人通常回应，但不是强制；承接前文时优先recentInterlocutor，否则考虑sceneLead。只有更紧迫的保护、权责、专长、情绪或连续性义务才选择interjector；它表示可自然参与的优先反应者，可以保持沉默，也不锁定screenplay中的开口顺序。',
         '玩家向在场人物提出明确、可回答的问题时，通常把该人物列为primary；不能因为场景目标可以继续推进就跳过回答，也不能用推进剧情代替回答。',
         '根据公开角色、质性态度、活动意图、reactionTraits及现场原话判断。不要假设候选人的秘密知识。',
         '同一句话不要求人人回应；只有responseNeed=none并且silenceReason成立时返回空turns。',
-        'sceneContinuation只控制本轮回应后的节奏，不表示剧情目标的重要性。具体问题、请求或需要澄清的表达通常使用hold；只有回应本身会自然触发即时行动或后果时使用may；玩家明确交回主动权或确实无需专门回应时才使用continue。不得仅因sceneObjective仍未完成选择may或continue。它不决定任何历史结果。',
+        'sceneContinuation与playerNeedsOrientation相互独立：解释可以留在原处，也可以由紧接发生的行动或可见后果完成。hold表示回应后停下，may表示回应可自然带出即时变化，continue表示处理必要回应后由现场主责继续；不得只因sceneObjective未完成而推进。',
         'reason只能是addressed,recent_exchange,protective_reaction,authority_duty,expertise,emotional_pressure,continuity_obligation。',
-        '只返回JSON字段speechAct,responseNeed,sceneContinuation,continuationEventId,silenceReason,turns；turns每项只有actorId,role,reason。有人回应时silenceReason为null；无人回应时必须给出silenceReason。',
+        '只返回JSON字段speechAct,playerNeedsOrientation,contributionPotential,responseNeed,sceneContinuation,continuationEventId,silenceReason,turns；turns每项只有actorId,role,reason。',
       ].join('\n'),
     },
     { role: 'user', content: JSON.stringify(request) },
@@ -288,6 +292,8 @@ function arbitrationResponse(request: AiSceneArbitrationRequest, content: Record
       requestId: request.requestId,
       basedOnRevision: request.worldRevision,
       speechAct: content.speechAct,
+      playerNeedsOrientation: content.playerNeedsOrientation,
+      contributionPotential: content.contributionPotential,
       responseNeed: content.responseNeed,
       sceneContinuation,
       continuationEventId: content.continuationEventId,
@@ -329,7 +335,7 @@ async function arbitrateScene(
         { role: 'assistant', content: JSON.stringify(content) },
         {
           role: 'user',
-          content: `上一个仲裁未通过本地契约校验：${safeContractIssue(error)}。重新阅读triggerEvent与visibleEvents，修正交际功能、回应必要性、现场继续意图、承接事件、沉默依据、候选人、数量、角色、次序或理由，重新返回完整JSON。`,
+          content: `上一个仲裁未通过本地契约校验：${safeContractIssue(error)}。重新阅读triggerEvent与visibleEvents，修正交际功能、理解需求、贡献可能性、回应必要性、现场继续意图、承接事件、沉默依据或回应者，重新返回完整JSON。`,
         },
       ],
       signal,

@@ -1,14 +1,7 @@
 import { sceneOpportunity, type CampaignActDefinition } from '../campaign-act-types';
 
 const location = 'location.act1.xinye-field';
-const formationPremise = [
-  '可见事实：曹仁阵中轻兵与小旗轮换了位置。',
-  '可见事实：中军大旗、粮车重辙与两处营门没有移动。',
-  '专业推断：主力未随换位移动；换位意在遮掩主力所在，并混淆各门虚实。',
-  '回答边界：人物应说明可见事实与推断依据，不把未发生的战果或后续原著节点当作已知事实。',
-] as const;
-
-const formationGrounding = {
+const formationSceneKnowledge = {
   observationPolicy: 'closed_until_authorized',
   establishedFacts: [
     {
@@ -56,6 +49,7 @@ const formationGrounding = {
     },
   ],
   unresolvedQuestions: [
+    '曹仁主力的精确位置，尚未由当前观察确定。',
     '哪一处具体阵门可供安全突入，尚未由当前观察确定。',
     '何处是否另有伏兵，尚未由当前观察确定。',
   ],
@@ -94,15 +88,14 @@ export const ACT1_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       sceneId: 'scene.act1.verify-formation',
       locationId: location,
       title: '换位疑阵',
-      objective: '判断轻兵与小旗为何换位，并追问或核验这项推断。',
+      objective: '弄清换位透露了什么、哪些仍不能确定，并选择是否继续核验。',
       duty: '分清亲眼所见、专业推断与仍待确认之处。',
       dutyBoundary: '可以观察、追问、质疑和提出判断，不得把未发生的战果说成事实。',
       ownerCharacterId: 'xu-shu',
       isRemediation: false,
       participation: 'player_owned',
       arc: 'judgment',
-      scenePremise: formationPremise,
-      grounding: formationGrounding,
+      sceneKnowledge: formationSceneKnowledge,
     }),
     sceneOpportunity({
       opportunityId: 'opportunity.act1.report-priority',
@@ -116,8 +109,7 @@ export const ACT1_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       isRemediation: false,
       participation: 'player_owned',
       arc: 'judgment',
-      scenePremise: formationPremise,
-      grounding: formationGrounding,
+      sceneKnowledge: formationSceneKnowledge,
       completionAttractorId: 'attractor.act1.xushu-recognizes-formation',
     }),
     sceneOpportunity({
