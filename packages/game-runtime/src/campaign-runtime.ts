@@ -187,7 +187,10 @@ export class CampaignWorldRuntime {
   async commitEvidence(request: CampaignEvidenceAssessmentRequest, response: unknown) {
     return this.enqueue(async () => {
       try {
-        await this.persist(commitCampaignEvidenceAssessment(this.state(), request, response));
+        const state = this.state();
+        const assessed = commitCampaignEvidenceAssessment(state, request, response);
+        const next = SIX_ACT_WORLD_ADAPTERS.get(state.actId).advanceAfterSceneAction(assessed);
+        await this.persist(resetCampaignPlayerWaitForSceneChange(state, next));
         return this.snapshot();
       } catch (error) {
         await this.persist(pauseWorld(this.state(), 'invalid_proposal'));

@@ -8,8 +8,10 @@ import {
 import type { WorldEvent, WorldState } from '@longzhong/contracts';
 import {
   CAMPAIGN_AUTONOMOUS_DELAY_MS,
+  CAMPAIGN_RESOLVED_OPPORTUNITY_DELAY_MS,
   SIX_ACT_WORLD_ADAPTERS,
   campaignActOpportunitiesComplete,
+  campaignOpportunityHasPlayerResolution,
 } from '@longzhong/game-domain';
 
 import type { CampaignWorldRuntimeView, CampaignWorldScenePresentation } from './world-types';
@@ -306,6 +308,8 @@ function actionView(
   const pendingEvidenceInteractionId = unresolvedEvidenceInteraction(state);
   const awaitingPlayerResponse = state.campaign.pendingPlayerResponse !== null;
   const playerOwned = opportunity?.participation === 'player_owned';
+  const playerResolutionAccepted =
+    opportunity === null ? false : campaignOpportunityHasPlayerResolution(state, opportunity);
   const latest = state.campaign.actionResolutions.at(-1);
   const definition = SIX_ACT_WORLD_ADAPTERS.get(state.actId).definition;
   const exit = definition.exitAttractorId;
@@ -340,9 +344,11 @@ function actionView(
         ? null
         : canSettle
           ? 0
-          : awaitingPlayerResponse || playerOwned
+          : awaitingPlayerResponse || (playerOwned && !playerResolutionAccepted)
             ? null
-            : CAMPAIGN_AUTONOMOUS_DELAY_MS,
+            : playerOwned
+              ? CAMPAIGN_RESOLVED_OPPORTUNITY_DELAY_MS
+              : CAMPAIGN_AUTONOMOUS_DELAY_MS,
     pendingEvidenceInteractionId,
   };
 }

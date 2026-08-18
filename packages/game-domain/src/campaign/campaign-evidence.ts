@@ -40,9 +40,12 @@ const CATEGORY_METRICS: Readonly<
   restraint: 'integrity',
 };
 
-function currentOpportunity(state: WorldState): CampaignSceneOpportunityDefinition {
+function currentOpportunity(
+  state: WorldState,
+  sceneId: string = state.sceneId,
+): CampaignSceneOpportunityDefinition {
   const definition = SIX_ACT_CAMPAIGN_DEFINITIONS.find((item) => item.actId === state.actId);
-  const exact = definition?.opportunities.find((item) => item.sceneId === state.sceneId);
+  const exact = definition?.opportunities.find((item) => item.sceneId === sceneId);
   const opportunity =
     definition?.sceneHookId === undefined && exact !== undefined
       ? exact
@@ -63,6 +66,23 @@ function currentOpportunity(state: WorldState): CampaignSceneOpportunityDefiniti
     throw new TypeError('Campaign evidence requires a current scene opportunity');
   }
   return opportunity;
+}
+
+function completedInteractionSceneId(
+  state: WorldState,
+  subjectEvents: readonly WorldEvent[],
+): string {
+  const sceneIds = [
+    ...new Set(
+      subjectEvents.flatMap((event) =>
+        event.sceneContext?.actId === state.actId ? [event.sceneContext.sceneId] : [],
+      ),
+    ),
+  ];
+  if (sceneIds.length > 1) {
+    throw new TypeError('Campaign evidence interaction crosses multiple scenes');
+  }
+  return sceneIds[0] ?? state.sceneId;
 }
 
 function completedSubjectEvents(state: WorldState, interactionId: string): readonly WorldEvent[] {
@@ -116,8 +136,9 @@ export function buildCampaignEvidenceAssessmentRequest(
   const repairOfRequestId =
     repairOfRequestIdInput === null ? null : stableId.request(repairOfRequestIdInput);
   validateRepairReference(state, repairOfRequestId);
-  const opportunity = currentOpportunity(state);
   const subjects = completedSubjectEvents(state, interactionId);
+  const sceneId = completedInteractionSceneId(state, subjects);
+  const opportunity = currentOpportunity(state, sceneId);
   const visible = visibleSources(state, subjects);
   return parseCampaignEvidenceAssessmentRequest({
     contractVersion: CAMPAIGN_EVIDENCE_ASSESSMENT_CONTRACT_VERSION,
@@ -125,7 +146,7 @@ export function buildCampaignEvidenceAssessmentRequest(
     worldRevision: state.revision,
     interactionId,
     actId: state.actId,
-    sceneId: state.sceneId,
+    sceneId,
     subjectEventIds: subjects.map((event) => event.eventId),
     dutyIds: state.playerState.dutyIds,
     objective: opportunity.objective,
@@ -305,7 +326,7 @@ function commitNoEffect(
         {
           resolutionId: `action-resolution.campaign.${result.state.revision}`,
           actId: state.actId,
-          opportunityId: currentOpportunity(state).opportunityId,
+          opportunityId: currentOpportunity(state, request.sceneId).opportunityId,
           interactionId: request.interactionId,
           requestId: request.requestId,
           status: 'no_effect',
@@ -326,6 +347,7 @@ function commitClaim(
   response: CampaignEvidenceAssessmentResponse,
 ): WorldState {
   const claim = response.claims[0]!;
+  const opportunity = currentOpportunity(state, request.sceneId);
   if (claim.category === 'remediation' && request.repairOfRequestId === null) {
     throw new TypeError('Campaign remediation must reference prior failure evidence');
   }
@@ -343,7 +365,7 @@ function commitClaim(
   const evidence: CampaignActionEvidence = {
     evidenceId,
     actId: state.actId,
-    opportunityId: currentOpportunity(state).opportunityId,
+    opportunityId: opportunity.opportunityId,
     interactionId: request.interactionId,
     category: claim.category,
     level: claim.level,
@@ -354,10 +376,17 @@ function commitClaim(
     rationale: claim.rationale,
     remediationNeeded: claim.remediationNeeded,
   };
+  const completesPlayerOwnedOpportunity =
+    opportunity.participation === 'player_owned' &&
+    opportunity.completionAttractorId === undefined &&
+    claim.dutyRelevance !== 'supporting';
   return parseWorldState({
     ...withMetric,
     campaign: {
       ...withMetric.campaign,
+      completedOpportunityIds: completesPlayerOwnedOpportunity
+        ? [...new Set([...withMetric.campaign.completedOpportunityIds, opportunity.opportunityId])]
+        : withMetric.campaign.completedOpportunityIds,
       actionEvidence: [...withMetric.campaign.actionEvidence, evidence],
       actionResolutions: [
         ...withMetric.campaign.actionResolutions,

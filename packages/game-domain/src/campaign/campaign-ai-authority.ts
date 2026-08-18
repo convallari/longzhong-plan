@@ -7,6 +7,7 @@ import type {
 
 import { CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG } from './campaign-ai-actions';
 import { campaignTransitionStatus, currentCampaignOpportunity } from './campaign-ai-context';
+import { campaignOpportunityHasPlayerResolution } from './campaign-opportunity-progress';
 
 const FREE_SCENE_TRUST_EVIDENCE = new Set(['considered_expression', 'overreach', 'deception']);
 const OPEN_CONTINUITY_STATUSES = new Set(['active', 'suspended', 'open']);
@@ -18,6 +19,19 @@ function isPlayerOwnedCompletion(
   return (
     actionTag === CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG &&
     opportunity?.participation === 'player_owned'
+  );
+}
+
+function playerOwnedCompletionAuthorized(
+  state: WorldState,
+  request: AiWorldEvolutionRequest,
+  opportunity: CampaignSceneOpportunityDefinition | null,
+): boolean {
+  const validTurn =
+    (request.turnMode === 'player_reply' && state.activeInteraction !== null) ||
+    (request.turnMode === 'story_advance' && state.activeInteraction === null);
+  return (
+    validTurn && opportunity !== null && campaignOpportunityHasPlayerResolution(state, opportunity)
   );
 }
 
@@ -44,9 +58,9 @@ export function validateCampaignAuthority(
   }
   if (
     isPlayerOwnedCompletion(action.actionTag, opportunity) &&
-    (state.activeInteraction === null || request.turnMode !== 'player_reply')
+    !playerOwnedCompletionAuthorized(state, request, opportunity)
   ) {
-    issues.push('player-owned opportunity requires a real player interaction');
+    issues.push('player-owned opportunity requires accepted player resolution evidence');
   }
   if (response.knowledgeUpdates.length > 0) issues.push('cannot create character knowledge');
   const playerOwnedCompletion = isPlayerOwnedCompletion(action.actionTag, opportunity);

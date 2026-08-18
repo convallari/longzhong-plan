@@ -35,6 +35,7 @@ import {
   currentCampaignOpportunity,
   nextCampaignMilestone,
 } from './campaign-ai-context';
+import { campaignOpportunityHasPlayerResolution } from './campaign-opportunity-progress';
 export { currentCampaignOpportunity, nextCampaignMilestone } from './campaign-ai-context';
 
 function turnMode(state: WorldState, actorId: CharacterId, playerInput?: string) {
@@ -107,6 +108,44 @@ function campaignConstraints(
   opportunity: CampaignSceneOpportunityDefinition | null,
   current: ReturnType<typeof currentAttractorContext>,
 ) {
+  const grounding = opportunity?.grounding;
+  const groundingConstraints = (() => {
+    if (grounding === undefined) return [];
+    const establishedIds = new Set(grounding.establishedFacts.map((fact) => fact.factId));
+    for (const fact of grounding.establishedFacts) {
+      if (state.facts[fact.factId] !== true) {
+        throw new TypeError(`Campaign grounding fact is not established: ${fact.factId}`);
+      }
+    }
+    for (const inference of grounding.supportedInferences) {
+      if (inference.basisFactIds.some((factId) => !establishedIds.has(factId))) {
+        throw new TypeError(
+          `Campaign grounding inference has an unavailable basis: ${inference.inferenceId}`,
+        );
+      }
+      if (
+        inference.supportedWhenFactId !== undefined &&
+        state.facts[inference.supportedWhenFactId] !== true
+      ) {
+        throw new TypeError(
+          `Campaign grounding inference is not supported: ${inference.inferenceId}`,
+        );
+      }
+    }
+    return [
+      '封闭观察边界：下列ID绑定事实是当前现场已经建立的具体观察。除非visibleEvents已经记录新的真实观察、行动结果或事件，不得新增具体观察事实；可以基于已建立事实与专业通识提出待验证的推断或验证办法。',
+      `已建立事实：${grounding.establishedFacts
+        .map((fact) => `[${fact.factId}] ${fact.summary}`)
+        .join(' ')}`,
+      `已支持推断（推断不是新增观察）：${grounding.supportedInferences
+        .map(
+          (inference) =>
+            `[${inference.inferenceId};依据=${inference.basisFactIds.join(',')}] ${inference.summary}`,
+        )
+        .join(' ')}`,
+      `仍未确定：${grounding.unresolvedQuestions.join(' ')}`,
+    ];
+  })();
   return [
     '玩家没有预设路线或标准答案；只回应其实际表达与现场可见行动。',
     '不得使用reader_interlude中的内容；visibleEvents未出现的私谈对当前人物未知。',
@@ -116,7 +155,7 @@ function campaignConstraints(
     '只有人物明确把现场停在等待亲卫回答时，才声明playerResponseExpectation=requested；若这是当前职责中必须立刻完成的答复或行动，才声明duty_required；其余一律声明none。',
     ...(opportunity?.participation === 'player_owned'
       ? [
-          '这是玩家所有现场：自主回合只能建立冲突、回应或把现场停在清楚的玩家介入点，不得替玩家完成、默认拒绝、默认沉默或收束该机会；只有真实玩家互动后的主回应可以申报收束。',
+          '这是玩家所有现场：在玩家贡献证据被接受前，自主回合只能建立冲突、回应或把现场停在清楚的玩家介入点，不得替玩家完成、默认拒绝、默认沉默或收束该机会；证据接受后可以用一个独立可见节拍收束映射的历史节点。',
         ]
       : []),
     ...(opportunity?.scenePremise?.length
@@ -124,6 +163,7 @@ function campaignConstraints(
           `现场背景（不是逐轮复述清单，只在本轮意图需要时取用）：${opportunity.scenePremise.join(' ')}`,
         ]
       : []),
+    ...groundingConstraints,
     ...(current === null
       ? []
       : [
@@ -199,7 +239,10 @@ export function buildCampaignWorldEvolutionRequest(
   const currentAttractor = currentAttractorContext(state);
   const mayAdvanceAttractor = actorMayAdvanceAttractor(state, actor, currentAttractor, opportunity);
   const canCompletePlayerOwned =
-    mode === 'player_reply' && state.activeInteraction?.sceneContinuation !== 'hold';
+    (mode === 'player_reply' || mode === 'story_advance') &&
+    state.activeInteraction?.sceneContinuation !== 'hold' &&
+    opportunity?.participation === 'player_owned' &&
+    campaignOpportunityHasPlayerResolution(state, opportunity);
   const actions = campaignActions(
     expectation !== 'none',
     mode === 'story_advance',

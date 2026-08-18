@@ -180,6 +180,9 @@ describe('campaign evidence commit', () => {
     });
     expect(committed.campaign.actionEvidence).toEqual([]);
     expect(committed.campaign.metricEvidence).toEqual([]);
+    expect(committed.campaign.completedOpportunityIds).not.toContain(
+      'opportunity.act1.verify-approach',
+    );
     expect(replayed).toEqual(committed);
   });
 
@@ -214,7 +217,82 @@ describe('campaign evidence commit', () => {
       opportunityId: 'opportunity.act1.verify-approach',
     });
     expect(committed.campaign.actionResolutions[0]?.status).toBe('accepted');
+    expect(committed.campaign.completedOpportunityIds).toContain(
+      'opportunity.act1.verify-approach',
+    );
     expect(committed.facts).toEqual(initial.facts);
+  });
+});
+
+describe('campaign player-owned opportunity resolution', () => {
+  it('records a supporting contribution without consuming the player-owned opportunity', () => {
+    const initial = completedInteraction();
+    const request = buildCampaignEvidenceAssessmentRequest(
+      initial,
+      'request.evidence.supporting',
+      'interaction.test.one',
+    );
+    const committed = commitCampaignEvidenceAssessment(
+      initial,
+      request,
+      response(request, {
+        category: 'observation',
+        level: 'limited_effective',
+        dutyRelevance: 'supporting',
+        sourceEventIds: ['event.test.player'],
+        rationale: '玩家指出一处可复查现象，但尚未回应当前职责的关键判断。',
+        remediationNeeded: false,
+      }),
+    );
+
+    expect(committed.campaign.actionEvidence[0]?.dutyRelevance).toBe('supporting');
+    expect(committed.campaign.completedOpportunityIds).not.toContain(
+      'opportunity.act1.verify-approach',
+    );
+  });
+});
+
+describe('campaign evidence scene attribution', () => {
+  it('attributes a completed interaction to its recorded scene after the world has moved', () => {
+    const completed = completedInteraction();
+    const moved = parseWorldState({
+      ...completed,
+      sceneId: 'scene.act1.report-priority',
+      eventLog: completed.eventLog.map((item) =>
+        item.interactionId === 'interaction.test.one'
+          ? {
+              ...item,
+              sceneContext: {
+                actId: completed.actId,
+                sceneId: 'scene.act1.verify-formation',
+                locationId: completed.playerState.locationId,
+              },
+            }
+          : item,
+      ),
+    });
+    const request = buildCampaignEvidenceAssessmentRequest(
+      moved,
+      'request.evidence.recorded-scene',
+      'interaction.test.one',
+    );
+    const committed = commitCampaignEvidenceAssessment(
+      moved,
+      request,
+      response(request, {
+        category: 'observation',
+        level: 'reliable',
+        dutyRelevance: 'direct',
+        sourceEventIds: ['event.test.player'],
+        rationale: '玩家在原现场完成了直接核验，结论应归入原现场机会。',
+        remediationNeeded: false,
+      }),
+    );
+
+    expect(request.sceneId).toBe('scene.act1.verify-formation');
+    expect(committed.campaign.actionEvidence.at(-1)?.opportunityId).toBe(
+      'opportunity.act1.verify-approach',
+    );
   });
 });
 

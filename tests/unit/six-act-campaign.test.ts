@@ -5,6 +5,7 @@ import {
   SIX_ACT_HISTORY_ATTRACTORS,
 } from '../../packages/chapter-content/src/index';
 import {
+  CAMPAIGN_EVIDENCE_ASSESSMENT_CONTRACT_VERSION,
   AI_SCENE_ARBITRATION_CONTRACT_VERSION,
   AI_WORLD_EVOLUTION_CONTRACT_VERSION,
   parseWorldState,
@@ -16,7 +17,9 @@ import {
   SIX_ACT_WORLD_ADAPTERS,
   applyCampaignWorldProposal,
   buildCampaignSceneArbitrationRequest,
+  buildCampaignEvidenceAssessmentRequest,
   buildCampaignWorldEvolutionRequest,
+  commitCampaignEvidenceAssessment,
   commitCampaignSceneArbitration,
   createCampaignWorldInitialState,
   nextCampaignInteractionTurn,
@@ -86,43 +89,86 @@ function opportunityResponse(
   };
 }
 
+function acceptPlayerContribution(state: WorldState, index: number) {
+  const opportunity = SIX_ACT_WORLD_ADAPTERS.get(state.actId).currentOpportunity(state)!;
+  const playerInput = '我依据眼前事实提出判断，并按职责采取行动。';
+  const recorded = recordPlayerWorldInput(
+    state,
+    `command.opportunity.player-owned.${index}`,
+    playerInput,
+  );
+  const arbitration = buildCampaignSceneArbitrationRequest(
+    recorded,
+    `request.opportunity.player-owned.${index}.arbitration`,
+  );
+  const working = commitCampaignSceneArbitration(recorded, arbitration, {
+    contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
+    requestId: arbitration.requestId,
+    basedOnRevision: arbitration.worldRevision,
+    speechAct: 'statement',
+    responseNeed: 'optional',
+    sceneContinuation: 'may',
+    continuationEventId: null,
+    silenceReason: null,
+    turns: [{ actorId: opportunity.ownerCharacterId, role: 'primary', reason: 'authority_duty' }],
+  });
+  const request = buildCampaignWorldEvolutionRequest(
+    working,
+    `request.opportunity.${index}.response`,
+    opportunity.ownerCharacterId,
+    playerInput,
+  );
+  expect(request.allowedActions.map((action) => action.actionTag)).not.toContain(
+    'world-action.campaign.advance-current-opportunity',
+  );
+  const openAction = request.allowedActions.find(
+    (action) => action.presentation === 'stage_direction',
+  )!;
+  const responded = applyCampaignWorldProposal(
+    working,
+    request,
+    opportunityResponse(request, null, openAction.actionTag),
+  );
+  const evidenceRequest = buildCampaignEvidenceAssessmentRequest(
+    responded,
+    `request.opportunity.${index}.evidence`,
+    working.activeInteraction!.interactionId,
+  );
+  return commitCampaignEvidenceAssessment(responded, evidenceRequest, {
+    contractVersion: CAMPAIGN_EVIDENCE_ASSESSMENT_CONTRACT_VERSION,
+    requestId: evidenceRequest.requestId,
+    basedOnRevision: evidenceRequest.worldRevision,
+    interactionId: evidenceRequest.interactionId,
+    claims: [
+      {
+        category: 'observation',
+        level: 'reliable',
+        dutyRelevance: 'direct',
+        sourceEventIds: evidenceRequest.subjectEventIds,
+        rationale: '玩家依据可见事实完成了与当前职责直接相关的判断和行动。',
+        remediationNeeded: false,
+      },
+    ],
+    noClaimReason: null,
+  });
+}
+
 function completeCurrentOpportunity(state: WorldState, index: number) {
   const adapter = SIX_ACT_WORLD_ADAPTERS.get(state.actId);
   const opportunity = adapter.currentOpportunity(state)!;
   let working = state;
-  let playerInput: string | undefined;
   if (opportunity.participation === 'player_owned') {
-    playerInput = '我依据眼前事实提出判断，并按职责采取行动。';
-    const recorded = recordPlayerWorldInput(
-      state,
-      `command.opportunity.player-owned.${index}`,
-      playerInput,
-    );
-    const arbitration = buildCampaignSceneArbitrationRequest(
-      recorded,
-      `request.opportunity.player-owned.${index}.arbitration`,
-    );
-    working = commitCampaignSceneArbitration(recorded, arbitration, {
-      contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
-      requestId: arbitration.requestId,
-      basedOnRevision: arbitration.worldRevision,
-      speechAct: 'statement',
-      responseNeed: 'optional',
-      sceneContinuation: 'may',
-      continuationEventId: null,
-      silenceReason: null,
-      turns: [{ actorId: opportunity.ownerCharacterId, role: 'primary', reason: 'authority_duty' }],
-    });
+    working = acceptPlayerContribution(state, index);
+    if (opportunity.completionAttractorId === undefined) {
+      expect(working.campaign.completedOpportunityIds).toContain(opportunity.opportunityId);
+      return adapter.advanceAfterSceneAction(working);
+    }
   }
-  const actorId =
-    opportunity.participation === 'player_owned'
-      ? opportunity.ownerCharacterId
-      : nextCampaignOpenSceneActor(working)!;
+  const actorId = nextCampaignOpenSceneActor(working)!;
   const request = buildCampaignWorldEvolutionRequest(
     working,
     `request.opportunity.${index}`,
     actorId,
-    playerInput,
   );
   expect(request.allowedActions).toEqual(
     expect.arrayContaining([
@@ -177,16 +223,18 @@ describe('six-act open campaign content', () => {
     }
   });
 
-  it('advances narrative context without inventing player completion evidence', () => {
+  it('requires accepted player evidence while leaving authored world facts unchanged', () => {
     const initial = createCampaignWorldInitialState();
     const adapter = SIX_ACT_WORLD_ADAPTERS.get(initial.actId);
     expect(adapter.advanceAfterSceneAction(initial)).toBe(initial);
     const advanced = completeCurrentOpportunity(initial, 1);
 
     expect(advanced.sceneId).not.toBe(initial.sceneId);
-    expect(advanced.campaign.metrics).toEqual(initial.campaign.metrics);
-    expect(advanced.campaign.actionEvidence).toEqual([]);
-    expect(advanced.campaign.actionResolutions).toEqual([]);
+    expect(advanced.campaign.metrics.insight).toBe(55);
+    expect(advanced.campaign.actionEvidence).toHaveLength(1);
+    expect(advanced.campaign.actionResolutions).toEqual([
+      expect.objectContaining({ status: 'accepted' }),
+    ]);
     expect(advanced.facts).toEqual(initial.facts);
   });
 
@@ -245,7 +293,13 @@ describe('six-act historical attractors', () => {
       const opportunityEvents = state.eventLog
         .slice(before)
         .filter((event) => event.actionTag === 'world-action.campaign.advance-current-opportunity');
-      expect(opportunityEvents).toHaveLength(definition.opportunities.length);
+      expect(opportunityEvents).toHaveLength(
+        definition.opportunities.filter(
+          (opportunity) =>
+            opportunity.participation !== 'player_owned' ||
+            opportunity.completionAttractorId !== undefined,
+        ).length,
+      );
       const witnessedEventIds = new Set<string>();
       for (const attractor of actAttractors) {
         const eventId = state.attractors.find(

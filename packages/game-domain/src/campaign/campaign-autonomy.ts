@@ -9,6 +9,7 @@ import { recordPlayerWorldInput } from '../world/world-state-control';
 import { currentCampaignOpportunity, nextCampaignMilestone } from './campaign-ai';
 
 export const CAMPAIGN_AUTONOMOUS_DELAY_MS = 45_000;
+export const CAMPAIGN_RESOLVED_OPPORTUNITY_DELAY_MS = 1;
 
 function clearPlayerWait(state: WorldState): WorldState {
   if (state.campaign.pendingPlayerResponse === null) return state;

@@ -8,6 +8,59 @@ const formationPremise = [
   '回答边界：人物应说明可见事实与推断依据，不把未发生的战果或后续原著节点当作已知事实。',
 ] as const;
 
+const formationGrounding = {
+  observationPolicy: 'closed_until_authorized',
+  establishedFacts: [
+    {
+      factId: 'fact.act1.light-troops-shifted',
+      summary: '曹仁阵中轻兵轮换了位置。',
+    },
+    {
+      factId: 'fact.act1.small-flags-shifted',
+      summary: '阵中小旗随轻兵轮换了位置。',
+    },
+    {
+      factId: 'fact.act1.central-banner-still',
+      summary: '中军大旗没有移动。',
+    },
+    {
+      factId: 'fact.act1.heavy-cart-tracks-still',
+      summary: '粮车重辙没有变化。',
+    },
+    {
+      factId: 'fact.act1.main-gates-still',
+      summary: '两处营门没有变化。',
+    },
+  ],
+  supportedInferences: [
+    {
+      inferenceId: 'inference.act1.main-force-did-not-shift',
+      summary: '主力没有随轻兵与小旗一同换位。',
+      basisFactIds: [
+        'fact.act1.central-banner-still',
+        'fact.act1.heavy-cart-tracks-still',
+        'fact.act1.main-gates-still',
+      ],
+      supportedWhenFactId: 'fact.act1.main-force-not-shifted',
+    },
+    {
+      inferenceId: 'inference.act1.rotation-conceals-disposition',
+      summary: '这次换位可能意在遮掩主力所在，并混淆各门虚实。',
+      basisFactIds: [
+        'fact.act1.light-troops-shifted',
+        'fact.act1.small-flags-shifted',
+        'fact.act1.central-banner-still',
+        'fact.act1.heavy-cart-tracks-still',
+        'fact.act1.main-gates-still',
+      ],
+    },
+  ],
+  unresolvedQuestions: [
+    '哪一处具体阵门可供安全突入，尚未由当前观察确定。',
+    '何处是否另有伏兵，尚未由当前观察确定。',
+  ],
+} as const;
+
 export const ACT1_CAMPAIGN_DEFINITION: CampaignActDefinition = {
   actId: 'act1.xinye-trial',
   ordinal: 1,
@@ -49,6 +102,7 @@ export const ACT1_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       participation: 'player_owned',
       arc: 'judgment',
       scenePremise: formationPremise,
+      grounding: formationGrounding,
     }),
     sceneOpportunity({
       opportunityId: 'opportunity.act1.report-priority',
@@ -63,6 +117,7 @@ export const ACT1_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       participation: 'player_owned',
       arc: 'judgment',
       scenePremise: formationPremise,
+      grounding: formationGrounding,
       completionAttractorId: 'attractor.act1.xushu-recognizes-formation',
     }),
     sceneOpportunity({

@@ -159,6 +159,7 @@ function worldMessages(request: AiWorldEvolutionRequest) {
         '1.1.1. 人物档案是创作约束，不是本场已经发生的事件清单。档案中的概括、能力、缺陷和长期经验只能影响人物怎样判断与表达；除非同一事实同时出现在actor.knowledge或visibleEvents，不得把它写成本场前已经发生的具体经历、证据或他人行为。',
         '1.1.2. 人物可以表达偏好、怀疑、期待和推断；符合人物authority与档案能力边界时，可以使用专业领域的一般知识解释原理、常见做法与可能因果，不要求每条一般知识先作为具体世界事实写入actor.knowledge。把一般知识用于眼前特定现象时，要区分已经观察到的事实与尚待确认的解释；把某个人的能力、动机、经历或现场外行为说成确定事实时，依据必须存在于actor.knowledge、beliefs或visibleEvents。依据不足时保留不确定性，不得为了维护立场而补造证据。',
         '1.1.3. 以上专业通识只作为人物台词中的解释、判断或推断，不得因此写入knowledgeUpdates、evidence、commitmentUpdates、世界事实、数值或结算。只有请求已经给出的结构化来源与allowedEffects可以授权对应状态变化。',
+        '1.1.4. constraints若声明“封闭观察边界”，其中带稳定ID的已建立事实就是当前现场具体观察的边界。可以用专业通识解释、质疑并提出待验证假设，但不得把假设写成已经看到的新物体、方位、数量、人员、痕迹或行动结果；只有visibleEvents中已经记录的新观察、真实行动结果或事件可以扩展边界。',
         '1.2. presentCharacters是当前与actor同地点、可公开感知的人物完整名单，仅含公开身份。不得把名单中人物写成不在场，也不得生成建立在错误在场认知上的旁白、避听指示或私下交流；除非visibleEvents已明确建立离开、隔绝或私语条件。可以谈到名单外人物，但不得直接向其说话、转身面对、观察或等待其回答，也不得用临时身份把缺席者写成已在眼前。只有actor与supportingActors可使用characterDialogue发言，presentCharacters本身不授权台词，也不包含私有知识。',
         '1.3. encounterableCharacters不是已经在场的人物；只有所选allowedAction明确列入establishCharacterIds的人物，才可在本轮先建立相遇后被称呼或交棒。不得自行从附近人物中挑人出现。',
         '2. actionTag必须从allowedActions选择。destinationLocationId只能取所选动作allowedLocationIds中的值；列表为空时必须返回null；列表只有一个值时，该地点已由本地规则决定，返回这一个ID，不得另选地点。',

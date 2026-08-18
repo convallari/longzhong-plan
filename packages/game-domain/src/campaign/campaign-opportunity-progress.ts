@@ -12,6 +12,17 @@ export function campaignOpportunityCompleted(
   return state.campaign.completedOpportunityIds.includes(opportunity.opportunityId);
 }
 
+export function campaignOpportunityHasPlayerResolution(
+  state: WorldState,
+  opportunity: CampaignSceneOpportunityDefinition,
+): boolean {
+  return state.campaign.actionEvidence.some(
+    (evidence) =>
+      evidence.opportunityId === opportunity.opportunityId &&
+      evidence.dutyRelevance !== 'supporting',
+  );
+}
+
 export function campaignActOpportunitiesComplete(
   definition: CampaignActDefinition,
   state: WorldState,

@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  AI_SCENE_ARBITRATION_CONTRACT_VERSION,
-  AI_WORLD_EVOLUTION_CONTRACT_VERSION,
-  parseAiWorldEvolutionResponse,
-} from '../../packages/contracts/src/index';
+import { AI_SCENE_ARBITRATION_CONTRACT_VERSION } from '../../packages/contracts/src/index';
 import {
   CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG,
-  applyCampaignWorldProposal,
   buildCampaignSceneArbitrationRequest,
   buildCampaignWorldEvolutionRequest,
   commitCampaignSceneArbitration,
@@ -36,12 +31,35 @@ describe('player-owned campaign opportunity', () => {
         expect.stringContaining('粮车重辙'),
       ]),
     );
+    expect(opportunity.grounding).toMatchObject({
+      observationPolicy: 'closed_until_authorized',
+      establishedFacts: expect.arrayContaining([
+        expect.objectContaining({ factId: 'fact.act1.light-troops-shifted' }),
+        expect.objectContaining({ factId: 'fact.act1.central-banner-still' }),
+      ]),
+      supportedInferences: expect.arrayContaining([
+        expect.objectContaining({
+          inferenceId: 'inference.act1.main-force-did-not-shift',
+          basisFactIds: expect.arrayContaining([
+            'fact.act1.central-banner-still',
+            'fact.act1.heavy-cart-tracks-still',
+          ]),
+        }),
+      ]),
+      unresolvedQuestions: expect.arrayContaining([
+        expect.stringContaining('具体阵门'),
+        expect.stringContaining('伏兵'),
+      ]),
+    });
     expect(autonomous.allowedActions.map((action) => action.actionTag)).not.toContain(
       CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG,
     );
     expect(autonomous.constraints.join('\n')).toContain('玩家直接提问时，只回答当前问题所需的层次');
     expect(autonomous.constraints.join('\n')).toContain('不是逐轮复述清单');
     expect(autonomous.constraints.join('\n')).toContain('主力未随换位移动');
+    expect(autonomous.constraints.join('\n')).toContain('fact.act1.central-banner-still');
+    expect(autonomous.constraints.join('\n')).toContain('封闭观察边界');
+    expect(autonomous.constraints.join('\n')).toContain('不得新增具体观察事实');
   });
 });
 
@@ -82,7 +100,7 @@ describe('player-owned held reply', () => {
 });
 
 describe('player-owned campaign completion', () => {
-  it('offers semantic completion only inside a real player interaction', () => {
+  it('does not treat a player question and the NPC answer as completion evidence', () => {
     const initial = createCampaignWorldInitialState();
     const recorded = recordPlayerWorldInput(
       initial,
@@ -110,51 +128,8 @@ describe('player-owned campaign completion', () => {
       'xu-shu',
       '这阵中兵马为什么换位？',
     );
-    expect(request.allowedActions.map((action) => action.actionTag)).toContain(
+    expect(request.allowedActions.map((action) => action.actionTag)).not.toContain(
       CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG,
-    );
-
-    const response = parseAiWorldEvolutionResponse({
-      contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
-      requestId: request.requestId,
-      basedOnRevision: request.worldRevision,
-      actionTag: CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG,
-      beats: [
-        {
-          kind: 'dialogue',
-          phase: 'current_scene',
-          speakerId: 'xu-shu',
-          addressedCharacterIds: ['player'],
-          text: '换的是轻兵与小旗；中军大旗、粮车重辙和营门都未动，正是要你误判主力与门势。',
-        },
-        {
-          kind: 'stage_direction',
-          phase: 'action_result',
-          text: '徐庶把小旗换位与没有移动的中军标识逐一指给亲卫。',
-        },
-      ],
-      responseRequiredFromCharacterIds: [],
-      interactionObligationKind: null,
-      interactionObligationResolution: null,
-      timeAdvanceMs: 1_000,
-      evidence: [],
-      beliefUpdates: [],
-      knowledgeUpdates: [],
-      intentionUpdates: [],
-      commitmentUpdates: [],
-      matterUpdates: [],
-      relationshipAttitudeUpdate: null,
-      emotionalState: '确认亲卫已抓住阵势关键',
-      destinationLocationId: null,
-      completedActionTag: CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG,
-      progressionAttractorId: null,
-      nextDecisionInMs: 45_000,
-      playerResponseExpectation: 'none',
-    });
-    const completed = applyCampaignWorldProposal(interactive, request, response);
-
-    expect(completed.campaign.completedOpportunityIds).toContain(
-      'opportunity.act1.verify-approach',
     );
   });
 });

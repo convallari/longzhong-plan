@@ -44,6 +44,7 @@ function campaignEvidenceMessages(request: CampaignEvidenceAssessmentRequest) {
         '逐项读取visibleSources中的eventId、actorId和text；只依据这些可见事件原文、subjectEventIds、objective与dutyBoundary，判断本次互动是否形成一项可验证的职责贡献或失误。visibleSourceEventIds只是与visibleSources同序绑定的来源索引，不能代替阅读text。不得补造现场事实。',
         '不得选择或建议任何路线、选项、策略，也不得输出推荐行动或预设结果。',
         '最多返回一个claim。证据不足、只有含糊表态或没有可验证行动时，claims返回空数组，并在noClaimReason中简要说明；有claim时noClaimReason必须为null。',
+        'NPC的回答不能反向把玩家的提问或附和变成职责贡献。只有玩家本人已经作出的观察、判断、行动，或对明确职责作出的拒绝、延期、转交等实际处置，才能支持claim；仅请求解释、表示听见、重复NPC结论或让NPC继续，均不足以单独形成claim。',
         'category只能是observation,communication,preparation,restraint,remediation。',
         'level只能是minor_failure,clear_failure,severe_failure,limited_effective,reliable,critical_contribution。',
         'dutyRelevance只能是direct,supporting,overreach。有效贡献不能标为overreach；失败必须remediationNeeded=true，其他情况必须为false。',

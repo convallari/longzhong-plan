@@ -295,7 +295,7 @@ describe('campaign player-owned wait', () => {
   it('keeps an explicit duty reply player-owned regardless of elapsed real time', async () => {
     const ai = new DutyWaitingWorldAi();
     const controller = controllerWith(
-      new DeterministicEvidencePort(),
+      new DeterministicEvidencePort('no_effect'),
       new DeterministicSummaryPort(),
       ai,
     );

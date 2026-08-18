@@ -68,9 +68,8 @@ export function campaignActions(
     allowedLocationIds: [],
   };
   if (opportunity.participation === 'player_owned') {
-    return canCompletePlayerOwned
-      ? [...openActions(canReply), advanceAction]
-      : openActions(canReply);
+    if (!canCompletePlayerOwned) return openActions(canReply);
+    return autonomous ? [advanceAction] : [...openActions(canReply), advanceAction];
   }
   return autonomous ? [advanceAction] : openActions(canReply);
 }

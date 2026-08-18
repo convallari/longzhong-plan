@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  CAMPAIGN_EVIDENCE_ASSESSMENT_CONTRACT_VERSION,
   AI_SCENE_ARBITRATION_CONTRACT_VERSION,
   AI_WORLD_EVOLUTION_CONTRACT_VERSION,
   parseAiWorldEvolutionResponse,
@@ -10,7 +11,9 @@ import {
   SIX_ACT_WORLD_ADAPTERS,
   applyCampaignWorldProposal,
   buildCampaignSceneArbitrationRequest,
+  buildCampaignEvidenceAssessmentRequest,
   buildCampaignWorldEvolutionRequest,
+  commitCampaignEvidenceAssessment,
   commitCampaignSceneArbitration,
   createCampaignWorldInitialState,
   nextCampaignOpenSceneActor,
@@ -147,6 +150,37 @@ function completionProposal(
   });
 }
 
+function acceptDirectEvidence(interaction: ReturnType<typeof interactionRequest>, suffix: string) {
+  const interactionId = interaction.state.activeInteraction!.interactionId;
+  const responded = applyCampaignWorldProposal(
+    interaction.state,
+    interaction.request,
+    proposal(interaction.request),
+  );
+  const request = buildCampaignEvidenceAssessmentRequest(
+    responded,
+    `request.campaign.ai.${suffix}.evidence`,
+    interactionId,
+  );
+  return commitCampaignEvidenceAssessment(responded, request, {
+    contractVersion: CAMPAIGN_EVIDENCE_ASSESSMENT_CONTRACT_VERSION,
+    requestId: request.requestId,
+    basedOnRevision: request.worldRevision,
+    interactionId: request.interactionId,
+    claims: [
+      {
+        category: 'observation',
+        level: 'reliable',
+        dutyRelevance: 'direct',
+        sourceEventIds: request.subjectEventIds,
+        rationale: '玩家依据现场可见事实作出与当前职责直接相关的核验。',
+        remediationNeeded: false,
+      },
+    ],
+    noClaimReason: null,
+  });
+}
+
 // The authority matrix intentionally keeps allowed and rejected structural effects together.
 // eslint-disable-next-line max-lines-per-function
 describe('campaign AI open-scene authority', () => {
@@ -160,35 +194,49 @@ describe('campaign AI open-scene authority', () => {
     expect(autonomous.allowedActions.map((action) => action.actionTag)).not.toContain(
       'world-action.campaign.advance-current-opportunity',
     );
-    const { state, request } = interactionRequest(initial, 'required-opportunity.first');
-    expect(request.currentAttractor).toMatchObject({ status: 'pending', pressure: 0 });
-    expect(request.mayAdvanceAttractor).toBe(false);
-    expect(request.allowedActions).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          actionTag: 'world-action.campaign.advance-current-opportunity',
-          completion: 'required',
-          description: expect.stringContaining('换位疑阵'),
-        }),
-      ]),
+    const firstInteraction = interactionRequest(initial, 'required-opportunity.first');
+    expect(firstInteraction.request.currentAttractor).toMatchObject({
+      status: 'pending',
+      pressure: 0,
+    });
+    expect(firstInteraction.request.mayAdvanceAttractor).toBe(false);
+    expect(firstInteraction.request.allowedActions.map((action) => action.actionTag)).not.toContain(
+      'world-action.campaign.advance-current-opportunity',
     );
-    const completedOpportunity = applyCampaignWorldProposal(
-      state,
-      request,
-      completionProposal(request, '徐庶把可复查的阵门、旗号与退路核验次序交代清楚。'),
+    const completedOpportunity = acceptDirectEvidence(
+      firstInteraction,
+      'required-opportunity.first',
     );
     expect(completedOpportunity.campaign.completedOpportunityIds).toContain(
       'opportunity.act1.verify-approach',
     );
-    const reportState = SIX_ACT_WORLD_ADAPTERS.get(state.actId).advanceAfterSceneAction(
-      completedOpportunity,
-    );
-    const reportInteraction = interactionRequest(
+    const reportState = SIX_ACT_WORLD_ADAPTERS.get(
+      completedOpportunity.actId,
+    ).advanceAfterSceneAction(completedOpportunity);
+    const reportEvidenceInteraction = interactionRequest(
       reportState,
-      'required-opportunity.report',
+      'required-opportunity.report-evidence',
       '我把旗号、车辙和营门没有移动的事实先报给军师。',
     );
-    const reportRequest = reportInteraction.request;
+    expect(
+      reportEvidenceInteraction.request.allowedActions.map((action) => action.actionTag),
+    ).not.toContain('world-action.campaign.advance-current-opportunity');
+    const evidencedReport = acceptDirectEvidence(
+      reportEvidenceInteraction,
+      'required-opportunity.report',
+    );
+    const reportRequest = buildCampaignWorldEvolutionRequest(
+      evidencedReport,
+      'request.campaign.ai.required-opportunity.report-completion',
+      nextCampaignOpenSceneActor(evidencedReport)!,
+    );
+    expect(reportRequest.turnMode).toBe('story_advance');
+    expect(reportRequest.allowedActions).toEqual([
+      expect.objectContaining({
+        actionTag: 'world-action.campaign.advance-current-opportunity',
+        completion: 'required',
+      }),
+    ]);
     const reportAction = reportRequest.allowedActions.find(
       (candidate) => candidate.actionTag === 'world-action.campaign.advance-current-opportunity',
     )!;
@@ -198,11 +246,11 @@ describe('campaign AI open-scene authority', () => {
       reportRequest,
       '徐庶把阵势判断与亲卫此前核验的事实相互印证。',
     );
-    expect(() =>
-      applyCampaignWorldProposal(reportInteraction.state, reportRequest, incomplete),
-    ).toThrow(/mapped historical attractor/i);
+    expect(() => applyCampaignWorldProposal(evidencedReport, reportRequest, incomplete)).toThrow(
+      /mapped historical attractor/i,
+    );
 
-    const completed = applyCampaignWorldProposal(reportInteraction.state, reportRequest, {
+    const completed = applyCampaignWorldProposal(evidencedReport, reportRequest, {
       ...incomplete,
       progressionAttractorId: reportRequest.currentAttractor!.attractorId,
     });
@@ -214,16 +262,15 @@ describe('campaign AI open-scene authority', () => {
       createCampaignWorldInitialState(),
       'required-opportunity.once',
     );
-    const completed = applyCampaignWorldProposal(
-      state,
-      request,
-      completionProposal(request, '徐庶完成核验。'),
+    const completed = acceptDirectEvidence({ state, request }, 'required-opportunity.once');
+    const repeatedRequest = buildCampaignWorldEvolutionRequest(
+      completed,
+      'request.campaign.ai.required-opportunity.repeated',
+      nextCampaignOpenSceneActor(completed)!,
     );
-    const repeatedInteraction = interactionRequest(completed, 'required-opportunity.repeated');
-    const repeatedRequest = repeatedInteraction.request;
     expect(() =>
       applyCampaignWorldProposal(
-        repeatedInteraction.state,
+        completed,
         repeatedRequest,
         completionProposal(repeatedRequest, '徐庶再次核验。'),
       ),
@@ -247,7 +294,6 @@ describe('campaign AI open-scene authority', () => {
 
   it('does not use repeated prose as a local acceptance gate', () => {
     const firstInteraction = interactionRequest(createCampaignWorldInitialState(), 'novelty.first');
-    const firstRequest = firstInteraction.request;
     const repeatedBeats = [
       {
         kind: 'stage_direction' as const,
@@ -255,16 +301,17 @@ describe('campaign AI open-scene authority', () => {
         text: '徐庶俯身在阵图生门旁添上旗影偏移的记号。',
       },
     ];
-    const first = applyCampaignWorldProposal(
-      firstInteraction.state,
-      firstRequest,
-      completionProposal(firstRequest, repeatedBeats[0]!.text),
-    );
+    const first = acceptDirectEvidence(firstInteraction, 'novelty.first');
     const reportState = SIX_ACT_WORLD_ADAPTERS.get(first.actId).advanceAfterSceneAction(first);
-    const secondInteraction = interactionRequest(reportState, 'novelty.second');
-    const secondRequest = secondInteraction.request;
+    const secondEvidenceInteraction = interactionRequest(reportState, 'novelty.second-evidence');
+    const evidencedReport = acceptDirectEvidence(secondEvidenceInteraction, 'novelty.second');
+    const secondRequest = buildCampaignWorldEvolutionRequest(
+      evidencedReport,
+      'request.campaign.ai.novelty.second-completion',
+      nextCampaignOpenSceneActor(evidencedReport)!,
+    );
     const next = applyCampaignWorldProposal(
-      secondInteraction.state,
+      evidencedReport,
       secondRequest,
       completionProposal(
         secondRequest,

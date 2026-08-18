@@ -171,6 +171,7 @@ describe('DeepSeek campaign action evidence provider', () => {
     expect(body).toContain('不得选择或建议任何路线、选项、策略');
     expect(body).toContain('不得输出指标ID、指标数值、数值变化、胜负');
     expect(body).toContain('只返回JSON字段claims,noClaimReason');
+    expect(body).toContain('NPC的回答不能反向把玩家的提问或附和变成职责贡献');
     expect(body).not.toContain('offeredPolicies');
     const providerRequest = JSON.parse(body) as {
       messages: readonly { readonly role: string; readonly content: string }[];

@@ -79,6 +79,8 @@ const WORLD_PROMPT_EXPECTATIONS = [
   '涉及当前世界的具体事件、人物状态或秘密时',
   '符合人物authority与档案能力边界时，可以使用专业领域的一般知识',
   '只作为人物台词中的解释、判断或推断，不得因此写入knowledgeUpdates',
+  'constraints若声明“封闭观察边界”',
+  '可以用专业通识解释、质疑并提出待验证假设',
   '不复述题面，也不为显得高明而补造决定性证据',
   'presentCharacters',
   'presentation=dialogue时actor必须至少说一次',
