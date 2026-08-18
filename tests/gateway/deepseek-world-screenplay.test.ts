@@ -340,7 +340,7 @@ describe('DeepSeek supporting actor update speaker alignment', () => {
 });
 
 describe('DeepSeek supporting actor update alignment safety', () => {
-  it('does not discard a silent supporting actor update with a real state change', async () => {
+  it('drops an unsupported state change for a silent approved actor', async () => {
     const { request, action } = worldCase('silent-supporting-state-change');
     const supporting = request.supportingActors?.[0];
     if (supporting === undefined) throw new Error('Expected one approved supporting actor');
@@ -359,10 +359,12 @@ describe('DeepSeek supporting actor update alignment safety', () => {
       }),
     );
 
-    await expect(
-      providerWith(fetcher).evolveWorld(request, new AbortController().signal),
-    ).rejects.toMatchObject({ kind: 'invalid_response' });
-    expect(fetcher).toHaveBeenCalledTimes(2);
+    const result = parseAiWorldEvolutionResponse(
+      await providerWith(fetcher).evolveWorld(request, new AbortController().signal),
+    );
+
+    expect(result.supportingActorUpdates).toEqual([]);
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
   it('does not invent an obligation resolution for a speaking supporting actor', async () => {

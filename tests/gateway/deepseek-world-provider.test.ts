@@ -133,7 +133,7 @@ describe('DeepSeek world provider', () => {
     const body = String(fetcher.mock.calls[0]![1]!.body);
     expect(body).toContain('发言次序仲裁器');
     expect(body).toContain('明确被叫到的人通常回应，但不是强制');
-    expect(body).toContain('插话者必须排在主要回应者之前');
+    expect(body).toContain('不锁定screenplay中的开口顺序');
     expect(body).toContain('明确、可回答的问题');
     expect(body).toContain('不能用推进剧情代替回答');
     expect(body).toContain('具体问题、请求或需要澄清的表达通常使用hold');

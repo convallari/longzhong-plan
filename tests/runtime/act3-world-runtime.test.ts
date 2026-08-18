@@ -424,7 +424,7 @@ describe('Act3WorldRuntime revision and pacing', () => {
     const first = runtime.nextInteractionStep('request.world.interrupted.zhang');
     expect(first.request).toMatchObject({
       actor: { characterId: 'liu-bei' },
-      requiredSceneSpeakerIds: ['zhang-fei', 'liu-bei'],
+      requiredSceneSpeakerIds: ['liu-bei'],
     });
     await runtime.pauseForAiFailure();
 
@@ -439,7 +439,7 @@ describe('Act3WorldRuntime revision and pacing', () => {
     expect(next.request).toMatchObject({
       turnMode: 'player_reply',
       actor: { characterId: 'liu-bei' },
-      requiredSceneSpeakerIds: ['zhang-fei', 'liu-bei'],
+      requiredSceneSpeakerIds: ['liu-bei'],
     });
     expect(
       restored.snapshot().events.filter((event) => event.actorId === 'zhang-fei'),

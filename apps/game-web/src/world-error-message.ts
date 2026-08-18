@@ -19,7 +19,7 @@ export function safeWorldErrorMessage(error: unknown): string {
     if (error.code === 'provider_access_denied')
       return '现场回应服务还没有正确连接；请检查服务配置后再试。';
     if (error.code === 'invalid_provider_response')
-      return '这次生成的回应不完整，系统没有把它写进剧情。';
+      return '这次人物回应没有通过现场一致性检查，剧情保持在上一刻。';
     if (error.code === 'provider_unavailable' || error.status >= 500)
       return '现场回应服务暂时不可用；请稍后重试，若持续出现再检查网络或服务。';
   }

@@ -5,6 +5,32 @@ import type {
 } from '@longzhong/contracts';
 import { stableId } from '@longzhong/contracts';
 
+function completedInteractionActorIds(
+  interaction: NonNullable<WorldState['activeInteraction']>,
+  request: AiWorldEvolutionRequest,
+  response: AiWorldEvolutionResponse,
+) {
+  const sceneSpeakerIds = response.beats.flatMap((beat) =>
+    beat.kind === 'dialogue' ? [beat.speakerId] : [],
+  );
+  const optionalInterjectorIds =
+    request.interaction?.role === 'primary'
+      ? interaction.plannedTurns
+          .filter((turn) => turn.role === 'interjector')
+          .map((turn) => turn.actorId)
+      : [];
+  return [
+    ...new Set([
+      ...interaction.completedActorIds,
+      request.actor.characterId,
+      ...optionalInterjectorIds,
+      ...sceneSpeakerIds.filter((speakerId) =>
+        interaction.plannedTurns.some((turn) => turn.actorId === speakerId),
+      ),
+    ]),
+  ];
+}
+
 export function interactionAfterProposal(
   state: WorldState,
   request: AiWorldEvolutionRequest,
@@ -57,18 +83,7 @@ export function interactionAfterProposal(
     };
   }
 
-  const sceneSpeakerIds = response.beats.flatMap((beat) =>
-    beat.kind === 'dialogue' ? [beat.speakerId] : [],
-  );
-  const completedActorIds = [
-    ...new Set([
-      ...interaction.completedActorIds,
-      request.actor.characterId,
-      ...sceneSpeakerIds.filter((speakerId) =>
-        interaction.plannedTurns.some((turn) => turn.actorId === speakerId),
-      ),
-    ]),
-  ];
+  const completedActorIds = completedInteractionActorIds(interaction, request, response);
   const plannedTurns = [
     ...interaction.plannedTurns,
     ...followupActorIds.map((actorId) => ({

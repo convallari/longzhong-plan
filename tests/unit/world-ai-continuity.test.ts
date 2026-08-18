@@ -229,6 +229,7 @@ describe('world scene observer request isolation', () => {
 
     expect(request.turnMode).toBe('observer_reaction');
     expect(request.actor.characterId).toBe('zhang-fei');
+    expect(request.requiredSceneSpeakerIds).toEqual([]);
     expect(request.actor.values).toContain('兄长尊严与安全');
     expect(request.actor.reactionTraits.join('\n')).toContain('部属');
     expect(request.actor.speechStyle.length).toBeGreaterThan(1);

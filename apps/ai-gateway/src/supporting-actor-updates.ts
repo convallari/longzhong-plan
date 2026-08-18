@@ -17,27 +17,6 @@ function normalizeProviderSupportingActorUpdate(item: unknown): unknown {
   };
 }
 
-function isNeutralSupportingActorUpdate(item: unknown, currentEmotionalState: string): boolean {
-  if (typeof item !== 'object' || item === null || Array.isArray(item)) return false;
-  const update = item as Record<string, unknown>;
-  const stateUpdateFields = [
-    'evidence',
-    'beliefUpdates',
-    'knowledgeUpdates',
-    'intentionUpdates',
-    'commitmentUpdates',
-    'matterUpdates',
-  ];
-  return (
-    update.interactionObligationResolution === null &&
-    stateUpdateFields.every(
-      (field) => Array.isArray(update[field]) && update[field].length === 0,
-    ) &&
-    update.relationshipAttitudeUpdate === null &&
-    update.emotionalState === currentEmotionalState
-  );
-}
-
 function supportingDialogueSpeakerIds(
   request: AiWorldEvolutionRequest,
   beats: readonly AiWorldPublicBeat[],
@@ -71,13 +50,10 @@ export function normalizeProviderSupportingActorUpdates(
   const aligned = normalized.filter((item) => {
     const actorId = itemActorId(item);
     if (actorId === null || speakerIds.has(actorId)) return true;
-    const supporting = (request.supportingActors ?? []).find(
+    const approvedSilentActor = (request.supportingActors ?? []).some(
       (candidate) => candidate.actor.characterId === actorId,
     );
-    return (
-      supporting === undefined ||
-      !isNeutralSupportingActorUpdate(item, supporting.actor.emotionalState)
-    );
+    return !approvedSilentActor;
   });
   const updatedActorIds = new Set(aligned.flatMap((item) => itemActorId(item) ?? []));
   for (const speakerId of supportingSpeakerIds) {

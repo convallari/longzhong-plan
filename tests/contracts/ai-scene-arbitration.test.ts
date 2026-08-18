@@ -67,7 +67,7 @@ describe('AI scene arbitration contract', () => {
     expect(assertAiSceneArbitrationMatchesRequest(request, response)).toEqual(response);
   });
 
-  it('rejects an interjector placed after the primary response', () => {
+  it('allows the primary and optional interjector to be selected in either order', () => {
     const response = parseAiSceneArbitrationResponse({
       contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
       requestId: request.requestId,
@@ -83,9 +83,7 @@ describe('AI scene arbitration contract', () => {
       ],
     });
 
-    expect(() => assertAiSceneArbitrationMatchesRequest(request, response)).toThrow(
-      /interjector.*before.*primary/i,
-    );
+    expect(assertAiSceneArbitrationMatchesRequest(request, response)).toEqual(response);
   });
 });
 

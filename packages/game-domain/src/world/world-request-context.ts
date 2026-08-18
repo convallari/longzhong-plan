@@ -128,11 +128,17 @@ export function requiredAiWorldSceneSpeakerIds(
   supportingActorIds: readonly CharacterId[],
 ): readonly CharacterId[] {
   if (state.activeInteraction === null) return [];
+  const actorTurn = state.activeInteraction.plannedTurns.find(
+    (turn) =>
+      turn.actorId === actorId && !state.activeInteraction?.completedActorIds.includes(actorId),
+  );
+  if (actorTurn === undefined || actorTurn.role === 'interjector') return [];
   const approved = new Set([actorId, ...supportingActorIds]);
   return state.activeInteraction.plannedTurns
     .filter(
       (turn) =>
         approved.has(turn.actorId) &&
+        turn.role !== 'interjector' &&
         !state.activeInteraction?.completedActorIds.includes(turn.actorId),
     )
     .map((turn) => turn.actorId);

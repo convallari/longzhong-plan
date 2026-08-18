@@ -323,11 +323,6 @@ export function assertAiSceneArbitrationMatchesRequest(
   ) {
     throw new TypeError('AI arbitration continuation event is unavailable');
   }
-  const primaryIndex = response.turns.findIndex((turn) => turn.role === 'primary');
-  const interjectorIndex = response.turns.findIndex((turn) => turn.role === 'interjector');
-  if (primaryIndex >= 0 && interjectorIndex > primaryIndex) {
-    throw new TypeError('AI arbitration interjector must appear before the primary response');
-  }
   for (const turn of response.turns) {
     const candidate = request.candidates.find((item) => item.characterId === turn.actorId);
     if (candidate === undefined || candidate.alreadyResponded) {

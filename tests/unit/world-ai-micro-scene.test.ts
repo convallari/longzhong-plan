@@ -89,12 +89,38 @@ describe('world scene responder context', () => {
       }),
     );
 
-    expect(request.requiredSceneSpeakerIds).toEqual(['zhang-fei', 'liu-bei']);
+    expect(request.requiredSceneSpeakerIds).toEqual(['liu-bei']);
     expect(result.activeInteraction).toBeNull();
     expect(
       result.eventLog
         .at(-1)
         ?.beats.flatMap((beat) => (beat.kind === 'dialogue' ? [beat.speakerId] : [])),
     ).toEqual(['zhang-fei', 'liu-bei']);
+  });
+
+  it('finishes the interaction when an optional interjector stays silent', () => {
+    const { planned, request } = responderScene();
+    const result = applyAct3WorldProposal(
+      planned,
+      request,
+      continuityResponse(request, {
+        beats: [
+          {
+            kind: 'dialogue',
+            phase: 'current_scene',
+            speakerId: request.actor.characterId,
+            addressedCharacterIds: ['player'],
+            text: '亲卫若有异议，可当面说清依据。',
+          },
+        ],
+      }),
+    );
+
+    expect(result.activeInteraction).toBeNull();
+    expect(
+      result.eventLog
+        .at(-1)
+        ?.beats.flatMap((beat) => (beat.kind === 'dialogue' ? [beat.speakerId] : [])),
+    ).toEqual(['liu-bei']);
   });
 });

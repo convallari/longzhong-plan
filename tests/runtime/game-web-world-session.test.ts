@@ -37,6 +37,42 @@ class InterjectingWorldAi extends AcceptingWorldAi {
       ],
     });
   }
+
+  override async evolveWorld(request: AiWorldEvolutionRequest): Promise<AiWorldEvolutionResponse> {
+    const response = await super.evolveWorld(request);
+    const zhangFei = request.supportingActors?.find(
+      (supporting) => supporting.actor.characterId === 'zhang-fei',
+    );
+    if (zhangFei === undefined) return response;
+    return {
+      ...response,
+      beats: [
+        {
+          kind: 'dialogue',
+          phase: 'current_scene',
+          speakerId: zhangFei.actor.characterId,
+          addressedCharacterIds: [request.actor.characterId],
+          text: '俺听不得这句话。',
+        },
+        ...response.beats,
+      ],
+      supportingActorUpdates: [
+        {
+          actorId: zhangFei.actor.characterId,
+          interactionObligationResolution: null,
+          evidence: [],
+          beliefUpdates: [],
+          knowledgeUpdates: [],
+          intentionUpdates: [],
+          commitmentUpdates: [],
+          matterUpdates: [],
+          relationshipAttitudeUpdate: null,
+          emotionalState: zhangFei.actor.emotionalState,
+        },
+        ...(response.supportingActorUpdates ?? []),
+      ],
+    };
+  }
 }
 
 class MovingPrimaryWorldAi extends AcceptingWorldAi {
@@ -301,7 +337,7 @@ describe('Act3WorldSessionModel narrative continuation', () => {
       },
     ]);
     expect(ai.requests.slice(-1).map((request) => request.turnMode)).toEqual(['player_reply']);
-    expect(ai.requests.at(-1)?.requiredSceneSpeakerIds).toEqual(['zhang-fei', 'liu-bei']);
+    expect(ai.requests.at(-1)?.requiredSceneSpeakerIds).toEqual(['liu-bei']);
   });
 
   it('counts an authorized primary movement as the single scene action', async () => {

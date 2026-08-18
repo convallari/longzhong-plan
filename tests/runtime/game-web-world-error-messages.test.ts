@@ -32,7 +32,7 @@ describe('Act3WorldSessionModel player-facing gateway errors', () => {
     ],
     [
       new AiGatewayRequestError(502, 'invalid_provider_response'),
-      '这次生成的回应不完整，系统没有把它写进剧情。',
+      '这次人物回应没有通过现场一致性检查，剧情保持在上一刻。',
     ],
   ])('gives a specific recovery reason for %s', async (gatewayError, expected) => {
     const { session } = testSession(new GatewayFailureWorldAi(gatewayError));

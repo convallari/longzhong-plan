@@ -221,12 +221,16 @@ describe('AI screenplay participant boundaries', () => {
     ).toHaveLength(2);
   });
 
-  it('allows approved supporting actors to speak in the same ordered micro-scene', () => {
+  it('allows required approved speakers to appear in either natural order', () => {
     const candidate = response();
+    const required = parseAiWorldEvolutionRequest({
+      ...request(),
+      requiredSceneSpeakerIds: ['liu-bei', 'guan-yu'],
+    });
     const supportingSpeech = parseAiWorldEvolutionResponse({
       ...candidate,
       beats: [
-        ...candidate.beats.slice(0, 3),
+        ...candidate.beats.slice(0, 2),
         {
           kind: 'dialogue',
           phase: 'current_scene',
@@ -234,7 +238,7 @@ describe('AI screenplay participant boundaries', () => {
           addressedCharacterIds: ['liu-bei'],
           text: '兄长放心，关某自会约束军士。',
         },
-        ...candidate.beats.slice(3),
+        ...candidate.beats.slice(2),
       ],
       supportingActorUpdates: [
         {
@@ -253,7 +257,7 @@ describe('AI screenplay participant boundaries', () => {
     });
 
     expect(
-      assertAiWorldEvolutionResponseMatchesRequest(request(), supportingSpeech).beats.filter(
+      assertAiWorldEvolutionResponseMatchesRequest(required, supportingSpeech).beats.filter(
         (beat) => beat.kind === 'dialogue',
       ),
     ).toHaveLength(2);

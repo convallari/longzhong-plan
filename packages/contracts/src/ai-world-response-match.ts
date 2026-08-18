@@ -178,15 +178,6 @@ function assertSceneSpeakers(
   if (requiredSpeakerIds.some((speakerId) => !actualSpeakerIds.has(speakerId))) {
     throw new TypeError('AI world response is missing a required scene speaker');
   }
-  const actualRequiredOrder = dialogues
-    .map((dialogue) => dialogue.speakerId)
-    .filter(
-      (speakerId, index, speakers) =>
-        requiredSpeakerIds.includes(speakerId) && speakers.indexOf(speakerId) === index,
-    );
-  if (requiredSpeakerIds.some((speakerId, index) => actualRequiredOrder[index] !== speakerId)) {
-    throw new TypeError('AI world response changed the required scene speaker order');
-  }
   const updates = response.supportingActorUpdates ?? [];
   if (new Set(updates.map((update) => update.actorId)).size !== updates.length) {
     throw new TypeError('AI world response contains duplicate supporting actor updates');
