@@ -57,9 +57,11 @@ function proposal(actionTag: string, emotionalState: string, presentation = 'sta
 const WORLD_PROMPT_EXPECTATIONS = [
   '同一人物可多次开口，多个人物也可自然承接',
   '不得把已经完成的行动再次宣称为本轮新结果',
-  '不得概括、改写或换一种说法复述最近的visibleEvents',
+  '不得概括、改写或换一种说法复述其中',
   'screenplay每一项应承担清楚的现场功能，例如回答、附和、拒绝、情绪反应、命令、行动、观察或过渡，尽量给玩家增加新的可感知信息。',
-  'sceneContinuation=hold时',
+  '一轮只承担一个主要现场功能',
+  '简短回答可以只有一项',
+  'turnInstruction已经按本轮turnMode、responseExpectation与sceneContinuation合并了唯一节奏重点',
   '笑声、语气词或含义不明的短句',
   '刘备帐下没有留名的亲卫',
   'story_advance',
@@ -77,7 +79,7 @@ const WORLD_PROMPT_EXPECTATIONS = [
   '涉及当前世界的具体事件、人物状态或秘密时',
   '符合人物authority与档案能力边界时，可以使用专业领域的一般知识',
   '只作为人物台词中的解释、判断或推断，不得因此写入knowledgeUpdates',
-  '不得只改写问题或复述玩家已经指出的现象',
+  '不复述题面，也不为显得高明而补造决定性证据',
   'presentCharacters',
   'presentation=dialogue时actor必须至少说一次',
   '把输出写成玩家可读的现场微场景',
@@ -134,6 +136,8 @@ describe('DeepSeek world provider', () => {
     expect(body).toContain('插话者必须排在主要回应者之前');
     expect(body).toContain('明确、可回答的问题');
     expect(body).toContain('不能用推进剧情代替回答');
+    expect(body).toContain('具体问题、请求或需要澄清的表达通常使用hold');
+    expect(body).toContain('不得仅因sceneObjective仍未完成选择may或continue');
     expect(body).toContain('speechAct');
     expect(body).toContain('silenceReason');
     expect(body).not.toContain('trustToPlayer');
@@ -182,7 +186,7 @@ describe('DeepSeek world evolution provider', () => {
     }
     expect(JSON.parse(sent.messages[1]!.content)).toMatchObject({ sceneContinuation: 'continue' });
     expect(JSON.parse(body)).toMatchObject({ temperature: 0.2, max_tokens: 2_048 });
-    expect(body).toContain('3至6项');
+    expect(body).not.toContain('通常返回3至6项');
     expect(body).toContain('对亲卫说话使用player');
     expect(body).not.toContain('nextDecisionInMs');
     expect(body).not.toContain('意图分类器');

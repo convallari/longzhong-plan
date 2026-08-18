@@ -39,8 +39,45 @@ describe('player-owned campaign opportunity', () => {
     expect(autonomous.allowedActions.map((action) => action.actionTag)).not.toContain(
       CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG,
     );
-    expect(autonomous.constraints.join('\n')).toContain('玩家直接提问时，先实质回答');
+    expect(autonomous.constraints.join('\n')).toContain('玩家直接提问时，只回答当前问题所需的层次');
+    expect(autonomous.constraints.join('\n')).toContain('不是逐轮复述清单');
     expect(autonomous.constraints.join('\n')).toContain('主力未随换位移动');
+  });
+});
+
+describe('player-owned held reply', () => {
+  it('does not offer opportunity completion while arbitration keeps the scene on the player question', () => {
+    const initial = createCampaignWorldInitialState();
+    const recorded = recordPlayerWorldInput(
+      initial,
+      'command.player-owned.background-question',
+      '八门是什么？',
+    );
+    const arbitration = buildCampaignSceneArbitrationRequest(
+      recorded,
+      'request.player-owned.background-question.arbitration',
+    );
+    const interactive = commitCampaignSceneArbitration(recorded, arbitration, {
+      contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
+      requestId: arbitration.requestId,
+      basedOnRevision: arbitration.worldRevision,
+      speechAct: 'question',
+      responseNeed: 'required',
+      sceneContinuation: 'hold',
+      continuationEventId: null,
+      silenceReason: null,
+      turns: [{ actorId: 'xu-shu', role: 'primary', reason: 'expertise' }],
+    });
+    const request = buildCampaignWorldEvolutionRequest(
+      interactive,
+      'request.player-owned.background-question.answer',
+      'xu-shu',
+      '八门是什么？',
+    );
+
+    expect(request.allowedActions.map((action) => action.actionTag)).not.toContain(
+      CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG,
+    );
   });
 });
 

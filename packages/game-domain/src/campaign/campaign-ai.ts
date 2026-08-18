@@ -111,7 +111,7 @@ function campaignConstraints(
     '玩家没有预设路线或标准答案；只回应其实际表达与现场可见行动。',
     '不得使用reader_interlude中的内容；visibleEvents未出现的私谈对当前人物未知。',
     `当前现场：${opportunity?.objective ?? '继续世界现场'}。职责边界：${opportunity?.dutyBoundary ?? '不得替玩家虚构行动'}。`,
-    '玩家直接提问时，先实质回答其问题；若人物确实不知道，明确说明未知部分与还需什么条件，不得用泛泛复述或转向他人总结代替回答。',
+    '玩家直接提问时，只回答当前问题所需的层次；若人物确实不知道，明确说明未知部分与还需什么条件，不得重述现场前提、转向他人总结或为继续讲解而补造线索。',
     '指标、职责评定与个人传记由独立证据验证和本地规则处理，当前响应不得写入这些状态。',
     '只有人物明确把现场停在等待亲卫回答时，才声明playerResponseExpectation=requested；若这是当前职责中必须立刻完成的答复或行动，才声明duty_required；其余一律声明none。',
     ...(opportunity?.participation === 'player_owned'
@@ -119,7 +119,11 @@ function campaignConstraints(
           '这是玩家所有现场：自主回合只能建立冲突、回应或把现场停在清楚的玩家介入点，不得替玩家完成、默认拒绝、默认沉默或收束该机会；只有真实玩家互动后的主回应可以申报收束。',
         ]
       : []),
-    ...(opportunity?.scenePremise ?? []),
+    ...(opportunity?.scenePremise?.length
+      ? [
+          `现场背景（不是逐轮复述清单，只在本轮意图需要时取用）：${opportunity.scenePremise.join(' ')}`,
+        ]
+      : []),
     ...(current === null
       ? []
       : [
@@ -194,10 +198,12 @@ export function buildCampaignWorldEvolutionRequest(
   const opportunity = currentCampaignOpportunity(state);
   const currentAttractor = currentAttractorContext(state);
   const mayAdvanceAttractor = actorMayAdvanceAttractor(state, actor, currentAttractor, opportunity);
+  const canCompletePlayerOwned =
+    mode === 'player_reply' && state.activeInteraction?.sceneContinuation !== 'hold';
   const actions = campaignActions(
     expectation !== 'none',
     mode === 'story_advance',
-    mode === 'player_reply',
+    canCompletePlayerOwned,
     opportunity,
     currentAttractor,
   );
