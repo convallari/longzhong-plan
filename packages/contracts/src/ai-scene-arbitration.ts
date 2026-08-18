@@ -2,7 +2,6 @@ import type { ActId, ChapterId, CharacterId, RequestId, SceneId } from './ids';
 import { parseStableId, stableId } from './ids';
 import {
   WORLD_ARBITRATION_REASONS,
-  WORLD_INTERACTION_SPEECH_ACTS,
   WORLD_RELATIONSHIP_ATTITUDES,
   type WorldArbitrationReason,
   type WorldRelationshipAttitude,
@@ -17,11 +16,20 @@ import {
   readString,
 } from './validation';
 
-export const AI_SCENE_ARBITRATION_CONTRACT_VERSION = 3 as const;
+export const AI_SCENE_ARBITRATION_CONTRACT_VERSION = 2 as const;
 export const AI_SCENE_ARBITRATION_TURN_ROLES = ['primary', 'interjector'] as const;
 export type AiSceneArbitrationTurnRole = (typeof AI_SCENE_ARBITRATION_TURN_ROLES)[number];
 
-export const AI_SCENE_SPEECH_ACTS = WORLD_INTERACTION_SPEECH_ACTS;
+export const AI_SCENE_SPEECH_ACTS = [
+  'question',
+  'request',
+  'proposal',
+  'action',
+  'statement',
+  'acknowledgement',
+  'emotion',
+  'unclear',
+] as const;
 export type AiSceneSpeechAct = (typeof AI_SCENE_SPEECH_ACTS)[number];
 
 export const AI_SCENE_RESPONSE_NEEDS = ['required', 'optional', 'none'] as const;
@@ -84,8 +92,6 @@ export interface AiSceneArbitrationResponse {
   readonly requestId: RequestId;
   readonly basedOnRevision: number;
   readonly speechAct: AiSceneSpeechAct;
-  readonly playerNeedsOrientation: boolean;
-  readonly contributionPotential: boolean;
   readonly responseNeed: AiSceneResponseNeed;
   readonly sceneContinuation: AiSceneContinuation;
   readonly continuationEventId: string | null;
@@ -226,8 +232,6 @@ export function parseAiSceneArbitrationResponse(value: unknown): AiSceneArbitrat
       'requestId',
       'basedOnRevision',
       'speechAct',
-      'playerNeedsOrientation',
-      'contributionPotential',
       'responseNeed',
       'sceneContinuation',
       'continuationEventId',
@@ -264,14 +268,6 @@ export function parseAiSceneArbitrationResponse(value: unknown): AiSceneArbitrat
     requestId: stableId.request(object.requestId),
     basedOnRevision: readInteger(object.basedOnRevision, `${context}.basedOnRevision`, { min: 0 }),
     speechAct: readEnum(object.speechAct, AI_SCENE_SPEECH_ACTS, `${context}.speechAct`),
-    playerNeedsOrientation: readBoolean(
-      object.playerNeedsOrientation,
-      `${context}.playerNeedsOrientation`,
-    ),
-    contributionPotential: readBoolean(
-      object.contributionPotential,
-      `${context}.contributionPotential`,
-    ),
     responseNeed: readEnum(object.responseNeed, AI_SCENE_RESPONSE_NEEDS, `${context}.responseNeed`),
     sceneContinuation: readEnum(
       object.sceneContinuation,
@@ -304,9 +300,6 @@ export function assertAiSceneArbitrationMatchesRequest(
     response.responseNeed !== 'required'
   ) {
     throw new TypeError('AI arbitration question or request must require a response');
-  }
-  if (response.playerNeedsOrientation && response.responseNeed !== 'required') {
-    throw new TypeError('AI arbitration player orientation must require a response');
   }
   if (
     response.responseNeed === 'required' &&

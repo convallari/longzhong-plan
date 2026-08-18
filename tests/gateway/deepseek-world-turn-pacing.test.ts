@@ -40,8 +40,6 @@ it('defaults an omitted continuation to hold when the player requires an answer'
     void _init;
     return response({
       speechAct: 'question',
-      playerNeedsOrientation: false,
-      contributionPotential: false,
       responseNeed: 'required',
       continuationEventId: null,
       silenceReason: null,
@@ -54,11 +52,11 @@ it('defaults an omitted continuation to hold when the player requires an answer'
   ).resolves.toMatchObject({ responseNeed: 'required', sceneContinuation: 'hold' });
 });
 
-it('lets an orientation response explain through an immediate visible continuation', async () => {
+it('gives a concrete player question one focused response beat', async () => {
   const recorded = recordPlayerWorldInput(
     createAct3WorldInitialState(),
     'command.deepseek.world.focused-question',
-    '？',
+    '这阵为什么变了？',
   );
   const arbitrationRequest = buildAct3SceneArbitrationRequest(
     recorded,
@@ -68,11 +66,9 @@ it('lets an orientation response explain through an immediate visible continuati
     contractVersion: arbitrationRequest.contractVersion,
     requestId: arbitrationRequest.requestId,
     basedOnRevision: arbitrationRequest.worldRevision,
-    speechAct: 'unclear',
-    playerNeedsOrientation: true,
-    contributionPotential: false,
+    speechAct: 'question',
     responseNeed: 'required',
-    sceneContinuation: 'may',
+    sceneContinuation: 'hold',
     continuationEventId: null,
     silenceReason: null,
     turns: [{ actorId: 'liu-bei', role: 'primary', reason: 'addressed' }],
@@ -81,7 +77,7 @@ it('lets an orientation response explain through an immediate visible continuati
     interactive,
     'request.deepseek.world.focused-question.answer',
     'liu-bei',
-    '？',
+    '这阵为什么变了？',
   );
   const action = request.allowedActions.find(
     (candidate) => candidate.actionTag === 'world-action.act3.respond-to-player',
@@ -124,9 +120,9 @@ it('lets an orientation response explain through an immediate visible continuati
   const userRequest = JSON.parse(
     body.messages.find((message) => message.role === 'user')!.content,
   ) as { turnInstruction: string };
-  expect(userRequest.turnInstruction).toContain('玩家当前没有理解所承接的现场');
-  expect(userRequest.turnInstruction).toContain('可观察变化');
-  expect(userRequest.turnInstruction).toContain('不必强行推进');
+  expect(userRequest.turnInstruction).toContain('先直接处理玩家这一次的表达');
+  expect(userRequest.turnInstruction).toContain('回应结束即可停下');
+  expect(userRequest.turnInstruction).toContain('不要为了场景目标另作总结或推进下一步');
   expect(systemPrompt).toContain('一轮只承担一个主要现场功能');
   expect(systemPrompt).toContain('简短回答可以只有一项');
   expect(systemPrompt).not.toContain('通常返回3至6项');

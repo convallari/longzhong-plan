@@ -198,10 +198,8 @@ export class CampaignWorldController {
   ): Promise<Act3WorldRuntimeView> {
     const afterArbitration = await this.arbitrateWithRepair(arbitrationRequest, signal);
     await onProgress?.(afterArbitration);
-    const completed = await this.continueInteraction(onProgress, signal);
-    return completed.action.pendingEvidenceInteractionId === arbitrationRequest.interactionId
-      ? this.assessInteraction(arbitrationRequest.interactionId, onProgress, signal)
-      : completed;
+    await this.continueInteraction(onProgress, signal);
+    return this.assessInteraction(arbitrationRequest.interactionId, onProgress, signal);
   }
 
   evolve(

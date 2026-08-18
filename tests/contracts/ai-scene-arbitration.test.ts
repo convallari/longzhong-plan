@@ -55,8 +55,6 @@ describe('AI scene arbitration contract', () => {
       requestId: request.requestId,
       basedOnRevision: request.worldRevision,
       speechAct: 'statement',
-      playerNeedsOrientation: false,
-      contributionPotential: true,
       responseNeed: 'optional',
       sceneContinuation: 'may',
       continuationEventId: null,
@@ -75,8 +73,6 @@ describe('AI scene arbitration contract', () => {
       requestId: request.requestId,
       basedOnRevision: request.worldRevision,
       speechAct: 'statement',
-      playerNeedsOrientation: false,
-      contributionPotential: true,
       responseNeed: 'optional',
       sceneContinuation: 'may',
       continuationEventId: null,
@@ -101,8 +97,6 @@ describe('AI scene arbitration silence and response semantics', () => {
           requestId: request.requestId,
           basedOnRevision: 1,
           speechAct: 'action',
-          playerNeedsOrientation: false,
-          contributionPotential: true,
           responseNeed: 'none',
           sceneContinuation: 'continue',
           continuationEventId: null,
@@ -117,8 +111,6 @@ describe('AI scene arbitration silence and response semantics', () => {
         requestId: request.requestId,
         basedOnRevision: 1,
         speechAct: 'statement',
-        playerNeedsOrientation: false,
-        contributionPotential: true,
         responseNeed: 'optional',
         sceneContinuation: 'may',
         continuationEventId: null,
@@ -137,8 +129,6 @@ describe('AI scene arbitration silence and response semantics', () => {
           requestId: request.requestId,
           basedOnRevision: 1,
           speechAct: 'statement',
-          playerNeedsOrientation: false,
-          contributionPotential: true,
           responseNeed: 'optional',
           sceneContinuation: 'may',
           continuationEventId: null,
@@ -148,17 +138,13 @@ describe('AI scene arbitration silence and response semantics', () => {
       ),
     ).toThrow(/unavailable/i);
   });
-});
 
-describe('AI scene arbitration understanding semantics', () => {
   it('rejects classifying a contextual question as not requiring an answer', () => {
     const silent = parseAiSceneArbitrationResponse({
       contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
       requestId: request.requestId,
       basedOnRevision: request.worldRevision,
       speechAct: 'question',
-      playerNeedsOrientation: false,
-      contributionPotential: false,
       responseNeed: 'none',
       sceneContinuation: 'hold',
       continuationEventId: null,
@@ -169,31 +155,5 @@ describe('AI scene arbitration understanding semantics', () => {
     expect(() => assertAiSceneArbitrationMatchesRequest(request, silent)).toThrow(
       /question or request must require/i,
     );
-  });
-
-  it('requires a responder when the player needs orientation without forcing scene hold', () => {
-    const oriented = parseAiSceneArbitrationResponse({
-      contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
-      requestId: request.requestId,
-      basedOnRevision: request.worldRevision,
-      speechAct: 'unclear',
-      playerNeedsOrientation: true,
-      contributionPotential: false,
-      responseNeed: 'required',
-      sceneContinuation: 'may',
-      continuationEventId: null,
-      silenceReason: null,
-      turns: [{ actorId: 'liu-bei', role: 'primary', reason: 'recent_exchange' }],
-    });
-
-    expect(assertAiSceneArbitrationMatchesRequest(request, oriented)).toEqual(oriented);
-    expect(() =>
-      assertAiSceneArbitrationMatchesRequest(request, {
-        ...oriented,
-        responseNeed: 'none',
-        turns: [],
-        silenceReason: 'no_social_response_warranted',
-      }),
-    ).toThrow(/orientation must require/i);
   });
 });

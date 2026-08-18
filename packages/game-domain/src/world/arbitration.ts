@@ -5,7 +5,6 @@ import {
   parseAiSceneArbitrationRequest,
   parseAiSceneArbitrationResponse,
   parseWorldState,
-  stableId,
   type AiSceneArbitrationRequest,
   type CharacterId,
   type WorldState,
@@ -45,11 +44,13 @@ function sceneLeadId(state: WorldState): CharacterId | null {
 }
 
 function recentInterlocutorId(state: WorldState): string | null {
-  for (const event of [...state.eventLog].slice(0, -1).reverse()) {
-    const dialogue = [...event.beats].reverse().find((beat) => beat.kind === 'dialogue');
-    if (dialogue?.kind === 'dialogue') return dialogue.speakerId;
-  }
-  return null;
+  return (
+    [...state.eventLog]
+      .slice(0, -1)
+      .reverse()
+      .find((event) => event.actorId !== 'player' && event.actorId !== 'environment')?.actorId ??
+    null
+  );
 }
 
 function objective(state: WorldState): string {
@@ -115,14 +116,11 @@ export function buildAct3SceneArbitrationRequest(
       actorId: trigger.actorId,
       text: trigger.beats.map((beat) => beat.text).join(' '),
     },
-    visibleEvents: state.eventLog
-      .slice(0, -1)
-      .slice(-12)
-      .map((event) => ({
-        eventId: event.eventId,
-        actorId: event.actorId,
-        text: event.beats.map((beat) => beat.text).join(' '),
-      })),
+    visibleEvents: state.eventLog.slice(-12).map((event) => ({
+      eventId: event.eventId,
+      actorId: event.actorId,
+      text: event.beats.map((beat) => beat.text).join(' '),
+    })),
     sceneObjective: objective(state),
     historyPressure: Math.max(0, ...state.attractors.map((attractor) => attractor.pressure)),
     candidates,
@@ -143,25 +141,13 @@ export function commitAct3SceneArbitration(
     request,
     parseAiSceneArbitrationResponse(responseInput),
   );
-  const focusEventId = stableId.domainEvent(
-    response.continuationEventId ?? interaction.triggerEventId,
-  );
   return parseWorldState({
     ...state,
-    eventLog: state.eventLog.map((event) =>
-      event.eventId === interaction.triggerEventId
-        ? { ...event, campaignEvidenceCandidate: response.contributionPotential }
-        : event,
-    ),
     activeInteraction: {
       ...interaction,
       stage: response.turns.length === 0 ? 'awaiting_scene_action' : 'awaiting_reactions',
       plannedTurns: response.turns,
       playerActionRequested: response.speechAct === 'action',
-      speechAct: response.speechAct,
-      playerNeedsOrientation: response.playerNeedsOrientation,
-      focusEventId,
-      contributionPotential: response.contributionPotential,
       responseNeed: response.responseNeed,
       sceneContinuation: response.sceneContinuation,
     },

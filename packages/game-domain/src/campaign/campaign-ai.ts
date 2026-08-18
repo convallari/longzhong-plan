@@ -103,81 +103,68 @@ function effects(mode: ReturnType<typeof turnMode>) {
   return [];
 }
 
-function focusedPlayerResponse(state: WorldState, mode: ReturnType<typeof turnMode>) {
-  const interaction = state.activeInteraction;
-  return (
-    mode === 'player_reply' &&
-    interaction !== null &&
-    (interaction.speechAct === 'question' || interaction.playerNeedsOrientation)
-  );
-}
-
-function mayOrientThroughScene(state: WorldState, focusedResponse: boolean) {
-  return (
-    focusedResponse &&
-    state.activeInteraction?.playerNeedsOrientation === true &&
-    state.activeInteraction.sceneContinuation !== 'hold'
-  );
-}
-
-function campaignSceneKnowledge(
+function campaignConstraints(
   state: WorldState,
   opportunity: CampaignSceneOpportunityDefinition | null,
-) {
-  const knowledge = opportunity?.sceneKnowledge;
-  if (knowledge === undefined) return null;
-  const establishedIds = new Set(knowledge.establishedFacts.map((fact) => fact.factId));
-  for (const fact of knowledge.establishedFacts) {
-    if (state.facts[fact.factId] !== true) {
-      throw new TypeError(`Campaign scene knowledge fact is not established: ${fact.factId}`);
-    }
-  }
-  for (const inference of knowledge.supportedInferences) {
-    if (inference.basisFactIds.some((factId) => !establishedIds.has(factId))) {
-      throw new TypeError(
-        `Campaign scene knowledge inference has an unavailable basis: ${inference.inferenceId}`,
-      );
-    }
-    if (
-      inference.supportedWhenFactId !== undefined &&
-      state.facts[inference.supportedWhenFactId] !== true
-    ) {
-      throw new TypeError(
-        `Campaign scene knowledge inference is not supported: ${inference.inferenceId}`,
-      );
-    }
-  }
-  return {
-    observationPolicy: knowledge.observationPolicy,
-    establishedFacts: knowledge.establishedFacts,
-    supportedInferences: knowledge.supportedInferences.map(
-      ({ inferenceId, summary, basisFactIds }) => ({ inferenceId, summary, basisFactIds }),
-    ),
-    unresolvedQuestions: knowledge.unresolvedQuestions,
-  };
-}
-
-function campaignConstraints(
-  opportunity: CampaignSceneOpportunityDefinition | null,
   current: ReturnType<typeof currentAttractorContext>,
-  focusedResponse: boolean,
 ) {
+  const grounding = opportunity?.grounding;
+  const groundingConstraints = (() => {
+    if (grounding === undefined) return [];
+    const establishedIds = new Set(grounding.establishedFacts.map((fact) => fact.factId));
+    for (const fact of grounding.establishedFacts) {
+      if (state.facts[fact.factId] !== true) {
+        throw new TypeError(`Campaign grounding fact is not established: ${fact.factId}`);
+      }
+    }
+    for (const inference of grounding.supportedInferences) {
+      if (inference.basisFactIds.some((factId) => !establishedIds.has(factId))) {
+        throw new TypeError(
+          `Campaign grounding inference has an unavailable basis: ${inference.inferenceId}`,
+        );
+      }
+      if (
+        inference.supportedWhenFactId !== undefined &&
+        state.facts[inference.supportedWhenFactId] !== true
+      ) {
+        throw new TypeError(
+          `Campaign grounding inference is not supported: ${inference.inferenceId}`,
+        );
+      }
+    }
+    return [
+      '封闭观察边界：下列ID绑定事实是当前现场已经建立的具体观察。除非visibleEvents已经记录新的真实观察、行动结果或事件，不得新增具体观察事实；可以基于已建立事实与专业通识提出待验证的推断或验证办法。',
+      `已建立事实：${grounding.establishedFacts
+        .map((fact) => `[${fact.factId}] ${fact.summary}`)
+        .join(' ')}`,
+      `已支持推断（推断不是新增观察）：${grounding.supportedInferences
+        .map(
+          (inference) =>
+            `[${inference.inferenceId};依据=${inference.basisFactIds.join(',')}] ${inference.summary}`,
+        )
+        .join(' ')}`,
+      `仍未确定：${grounding.unresolvedQuestions.join(' ')}`,
+    ];
+  })();
   return [
     '玩家没有预设路线或标准答案；只回应其实际表达与现场可见行动。',
     '不得使用reader_interlude中的内容；visibleEvents未出现的私谈对当前人物未知。',
+    `当前现场：${opportunity?.objective ?? '继续世界现场'}。职责边界：${opportunity?.dutyBoundary ?? '不得替玩家虚构行动'}。`,
+    '玩家直接提问时，只回答当前问题所需的层次；若人物确实不知道，明确说明未知部分与还需什么条件，不得重述现场前提、转向他人总结或为继续讲解而补造线索。',
     '指标、职责评定与个人传记由独立证据验证和本地规则处理，当前响应不得写入这些状态。',
     '只有人物明确把现场停在等待亲卫回答时，才声明playerResponseExpectation=requested；若这是当前职责中必须立刻完成的答复或行动，才声明duty_required；其余一律声明none。',
-    ...(!focusedResponse
-      ? [
-          `当前现场：${opportunity?.objective ?? '继续世界现场'}。职责边界：${opportunity?.dutyBoundary ?? '不得替玩家虚构行动'}。`,
-        ]
-      : []),
-    ...(!focusedResponse && opportunity?.participation === 'player_owned'
+    ...(opportunity?.participation === 'player_owned'
       ? [
           '这是玩家所有现场：在玩家贡献证据被接受前，自主回合只能建立冲突、回应或把现场停在清楚的玩家介入点，不得替玩家完成、默认拒绝、默认沉默或收束该机会；证据接受后可以用一个独立可见节拍收束映射的历史节点。',
         ]
       : []),
-    ...(focusedResponse || current === null
+    ...(opportunity?.scenePremise?.length
+      ? [
+          `现场背景（不是逐轮复述清单，只在本轮意图需要时取用）：${opportunity.scenePremise.join(' ')}`,
+        ]
+      : []),
+    ...groundingConstraints,
+    ...(current === null
       ? []
       : [
           `当前单链吸引子是“${current.label}”（${current.strength}/${current.status}）。它只提供历史牵引，不是固定台词或唯一动作；只有本轮可见结果确实完成它时才申报progressionAttractorId。`,
@@ -189,7 +176,7 @@ function campaignConstraints(
 function campaignReplyToEvent(state: WorldState) {
   if (state.activeInteraction === null) return null;
   const event = state.eventLog.find(
-    (item) => item.eventId === state.activeInteraction?.focusEventId,
+    (item) => item.eventId === state.activeInteraction?.triggerEventId,
   );
   return event === undefined
     ? null
@@ -206,9 +193,6 @@ function campaignInteractionContext(state: WorldState, actorId: CharacterId) {
     reason: turn?.reason ?? ('addressed' as const),
     obligationId: null,
     obligationKind: null,
-    speechAct: state.activeInteraction.speechAct,
-    playerNeedsOrientation: state.activeInteraction.playerNeedsOrientation,
-    focusEventId: state.activeInteraction.focusEventId,
   };
 }
 
@@ -232,7 +216,12 @@ function campaignSupportingActors(state: WorldState, actor: WorldCharacterState)
   };
 }
 
-function presentCampaignActor(state: WorldState, actorIdInput: CharacterId | string) {
+export function buildCampaignWorldEvolutionRequest(
+  state: WorldState,
+  requestId: string,
+  actorIdInput: CharacterId | string,
+  playerInput?: string,
+): AiWorldEvolutionRequest {
   const actorId = stableId.character(actorIdInput);
   const actor = state.characterStates.find(
     (item) =>
@@ -241,26 +230,13 @@ function presentCampaignActor(state: WorldState, actorIdInput: CharacterId | str
       item.locationId === state.playerState.locationId,
   );
   if (actor === undefined) throw new Error('World actor is not present');
-  return actor;
-}
-
-export function buildCampaignWorldEvolutionRequest(
-  state: WorldState,
-  requestId: string,
-  actorIdInput: CharacterId | string,
-  playerInput?: string,
-): AiWorldEvolutionRequest {
-  const actor = presentCampaignActor(state, actorIdInput);
-  const actorId = actor.characterId;
   const mode = turnMode(state, actorId, playerInput);
-  const focusedResponse = focusedPlayerResponse(state, mode);
-  const orientationMayContinue = mayOrientThroughScene(state, focusedResponse);
   const expectation = responseExpectation(state, actorId);
   const allowedEffects = effects(mode);
   const supporting = campaignSupportingActors(state, actor);
   const visibleEvents = relevantWorldEvents(state, actor);
   const opportunity = currentCampaignOpportunity(state);
-  const currentAttractor = focusedResponse ? null : currentAttractorContext(state);
+  const currentAttractor = currentAttractorContext(state);
   const mayAdvanceAttractor = actorMayAdvanceAttractor(state, actor, currentAttractor, opportunity);
   const canCompletePlayerOwned =
     (mode === 'player_reply' || mode === 'story_advance') &&
@@ -269,8 +245,6 @@ export function buildCampaignWorldEvolutionRequest(
     campaignOpportunityHasPlayerResolution(state, opportunity);
   const actions = campaignActions(
     expectation !== 'none',
-    focusedResponse,
-    orientationMayContinue,
     mode === 'story_advance',
     canCompletePlayerOwned,
     opportunity,
@@ -295,13 +269,11 @@ export function buildCampaignWorldEvolutionRequest(
     },
     actor: buildAiWorldActorContext(state, actor),
     supportingActors: supporting.contexts,
-    requiredSceneSpeakerIds: focusedResponse
-      ? [actor.characterId]
-      : requiredAiWorldSceneSpeakerIds(
-          state,
-          actor.characterId,
-          supporting.characters.map((character) => character.characterId),
-        ),
+    requiredSceneSpeakerIds: requiredAiWorldSceneSpeakerIds(
+      state,
+      actor.characterId,
+      supporting.characters.map((character) => character.characterId),
+    ),
     presentCharacters: buildAiWorldPresentCharacters(state, actor),
     encounterableCharacters: [],
     visibleEvents: visibleEvents.map((event) => ({
@@ -311,13 +283,12 @@ export function buildCampaignWorldEvolutionRequest(
     })),
     replyToEvent: campaignReplyToEvent(state),
     responseExpectation: expectation,
-    sceneKnowledge: campaignSceneKnowledge(state, opportunity),
     currentAttractor,
     mayAdvanceAttractor,
     allowedActions: actions,
     allowedEffects,
     continuityCreationIds: buildContinuityCreationIds(actor, state.revision + 1, allowedEffects),
-    constraints: campaignConstraints(opportunity, currentAttractor, focusedResponse),
+    constraints: campaignConstraints(state, opportunity, currentAttractor),
     ...(playerInput === undefined ? {} : { playerInput }),
     repairOfRequestId: null,
   });

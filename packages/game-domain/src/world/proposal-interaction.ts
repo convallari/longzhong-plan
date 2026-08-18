@@ -61,10 +61,6 @@ export function interactionAfterProposal(
       completedActorIds: [],
       sceneActionCommitted: true,
       playerActionRequested: false,
-      speechAct: null,
-      playerNeedsOrientation: false,
-      focusEventId: stableId.domainEvent(`event.world.${revision}`),
-      contributionPotential: null,
       responseNeed: 'none',
       sceneContinuation: 'may',
     };

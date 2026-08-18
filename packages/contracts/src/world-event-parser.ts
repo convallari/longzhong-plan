@@ -10,7 +10,6 @@ import {
 import {
   assertExactKeys,
   readArray,
-  readBoolean,
   readEnum,
   readInteger,
   readObject,
@@ -158,7 +157,6 @@ export function parseWorldEvent(value: unknown, index: number): WorldEvent {
       'interactionId',
       'rootEventId',
       'turnRole',
-      'campaignEvidenceCandidate',
     ],
     context,
   );
@@ -202,18 +200,7 @@ export function parseWorldEvent(value: unknown, index: number): WorldEvent {
       object.interactionId === null ? null : id(object.interactionId, `${context}.interactionId`),
     rootEventId: nullableEventId(object.rootEventId, `${context}.rootEventId`),
     turnRole: readEnum(object.turnRole, WORLD_EVENT_TURN_ROLES, `${context}.turnRole`),
-    ...(object.campaignEvidenceCandidate === undefined
-      ? {}
-      : {
-          campaignEvidenceCandidate: readBoolean(
-            object.campaignEvidenceCandidate,
-            `${context}.campaignEvidenceCandidate`,
-          ),
-        }),
   };
-  if (event.campaignEvidenceCandidate !== undefined && event.actorId !== 'player') {
-    throw new TypeError(`${context} evidence candidacy belongs only to player events`);
-  }
   validateEvent(event, context);
   return event;
 }

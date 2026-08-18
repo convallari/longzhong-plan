@@ -5,14 +5,12 @@ import {
   HISTORY_ATTRACTOR_STATUSES,
   WORLD_ARBITRATION_REASONS,
   WORLD_INTERACTION_STAGES,
-  WORLD_INTERACTION_SPEECH_ACTS,
   WORLD_INTERACTION_TURN_ROLES,
   WORLD_PAUSE_REASONS,
   WORLD_RESPONSE_EXPECTATIONS,
   WORLD_SCENE_CONTINUATIONS,
   WORLD_STATE_SCHEMA_VERSION,
   type HistoryAttractorProgress,
-  type WorldInteractionTurnRole,
   type WorldLocationState,
   type WorldState,
 } from './world';
@@ -184,34 +182,26 @@ function validateWorldReferences(
   return locationIds;
 }
 
-const ACTIVE_INTERACTION_KEYS = [
-  'interactionId',
-  'triggerEventId',
-  'stage',
-  'plannedTurns',
-  'completedActorIds',
-  'sceneActionCommitted',
-  'playerActionRequested',
-  'speechAct',
-  'playerNeedsOrientation',
-  'focusEventId',
-  'contributionPotential',
-  'responseNeed',
-  'sceneContinuation',
-] as const;
-
-function assertAtMostOneTurn(
-  turns: readonly { readonly role: WorldInteractionTurnRole }[],
-  role: WorldInteractionTurnRole,
-  context: string,
-) {
-  if (turns.filter((turn) => turn.role === role).length > 1) {
-    throw new TypeError(`${context} contains more than one ${role} turn`);
-  }
-}
-
-function parsePlannedTurns(object: Record<string, unknown>, context: string) {
-  const turns = readArray(object.plannedTurns, `${context}.plannedTurns`, {
+function parseActiveInteraction(value: unknown) {
+  if (value === null) return null;
+  const context = 'WorldState.activeInteraction';
+  const object = readObject(value, context);
+  assertExactKeys(
+    object,
+    [
+      'interactionId',
+      'triggerEventId',
+      'stage',
+      'plannedTurns',
+      'completedActorIds',
+      'sceneActionCommitted',
+      'playerActionRequested',
+      'responseNeed',
+      'sceneContinuation',
+    ],
+    context,
+  );
+  const plannedTurns = readArray(object.plannedTurns, `${context}.plannedTurns`, {
     maxLength: 3,
   }).map((item, index) => {
     const turnContext = `${context}.plannedTurns[${index}]`;
@@ -224,21 +214,18 @@ function parsePlannedTurns(object: Record<string, unknown>, context: string) {
     };
   });
   unique(
-    turns.map((turn) => turn.actorId),
+    plannedTurns.map((turn) => turn.actorId),
     `${context}.plannedTurns actorId`,
   );
-  assertAtMostOneTurn(turns, 'primary', context);
-  assertAtMostOneTurn(turns, 'interjector', context);
-  assertAtMostOneTurn(turns, 'scene_lead', context);
-  return turns;
-}
-
-function parseActiveInteraction(value: unknown) {
-  if (value === null) return null;
-  const context = 'WorldState.activeInteraction';
-  const object = readObject(value, context);
-  assertExactKeys(object, ACTIVE_INTERACTION_KEYS, context);
-  const plannedTurns = parsePlannedTurns(object, context);
+  if (plannedTurns.filter((turn) => turn.role === 'primary').length > 1) {
+    throw new TypeError(`${context} contains more than one primary turn`);
+  }
+  if (plannedTurns.filter((turn) => turn.role === 'interjector').length > 1) {
+    throw new TypeError(`${context} contains more than one interjector turn`);
+  }
+  if (plannedTurns.filter((turn) => turn.role === 'scene_lead').length > 1) {
+    throw new TypeError(`${context} contains more than one scene lead turn`);
+  }
   const completedActorIds = stringIds(
     object.completedActorIds,
     `${context}.completedActorIds`,
@@ -261,22 +248,6 @@ function parseActiveInteraction(value: unknown) {
       object.playerActionRequested === undefined
         ? false
         : readBoolean(object.playerActionRequested, `${context}.playerActionRequested`),
-    speechAct:
-      object.speechAct === undefined || object.speechAct === null
-        ? null
-        : readEnum(object.speechAct, WORLD_INTERACTION_SPEECH_ACTS, `${context}.speechAct`),
-    playerNeedsOrientation:
-      object.playerNeedsOrientation === undefined
-        ? false
-        : readBoolean(object.playerNeedsOrientation, `${context}.playerNeedsOrientation`),
-    focusEventId:
-      object.focusEventId === undefined
-        ? stableId.domainEvent(object.triggerEventId)
-        : stableId.domainEvent(object.focusEventId),
-    contributionPotential:
-      object.contributionPotential === undefined || object.contributionPotential === null
-        ? null
-        : readBoolean(object.contributionPotential, `${context}.contributionPotential`),
     responseNeed:
       object.responseNeed === undefined
         ? 'none'

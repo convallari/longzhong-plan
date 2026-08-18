@@ -26,8 +26,6 @@ function responderScene() {
     requestId: arbitration.requestId,
     basedOnRevision: arbitration.worldRevision,
     speechAct: 'statement',
-    playerNeedsOrientation: false,
-    contributionPotential: true,
     responseNeed: 'optional',
     sceneContinuation: 'may',
     continuationEventId: null,

@@ -135,7 +135,7 @@ describe('campaign evidence request', () => {
     expect(request).toMatchObject({
       actId: 'act1.xinye-trial',
       sceneId: 'scene.act1.verify-formation',
-      objective: '弄清换位透露了什么、哪些仍不能确定，并选择是否继续核验。',
+      objective: '判断轻兵与小旗为何换位，并追问或核验这项推断。',
     });
 
     const incomplete = parseWorldState({
@@ -157,24 +157,6 @@ describe('campaign evidence request', () => {
         'interaction.test.one',
       ),
     ).toThrow(/complete|active/i);
-  });
-
-  it('rejects a pure-dialogue interaction that arbitration marked as not applicable', () => {
-    const state = completedInteraction();
-    const pureDialogue = parseWorldState({
-      ...state,
-      eventLog: state.eventLog.map((item) =>
-        item.actorId === 'player' ? { ...item, campaignEvidenceCandidate: false } : item,
-      ),
-    });
-
-    expect(() =>
-      buildCampaignEvidenceAssessmentRequest(
-        pureDialogue,
-        'request.evidence.not-applicable',
-        'interaction.test.one',
-      ),
-    ).toThrow(/not applicable/i);
   });
 });
 

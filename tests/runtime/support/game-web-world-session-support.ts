@@ -181,8 +181,6 @@ export class AcceptingWorldAi implements WorldAiPort {
       requestId: request.requestId,
       basedOnRevision: request.worldRevision,
       speechAct: 'statement',
-      playerNeedsOrientation: false,
-      contributionPotential: true,
       responseNeed: 'optional',
       sceneContinuation: 'may',
       continuationEventId: null,

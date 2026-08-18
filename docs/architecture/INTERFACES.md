@@ -1,6 +1,6 @@
 ﻿# 公共接口契约 v0.5
 
-> 现行基线：六幕WorldState/Save v8、AiSceneArbitration v3、AiWorldEvolution v11、CampaignActionEvidence v1与NarrativeSummary v1。历史接口版本及其取代关系保留在ADR中，不在现行标题继续沿用旧版本号。
+> 现行基线：六幕WorldState/Save v8、AiSceneArbitration v2、AiWorldEvolution v10、CampaignActionEvidence v1与NarrativeSummary v1。历史接口版本及其取代关系保留在ADR中，不在现行标题继续沿用旧版本号。
 
 ## 原则
 
@@ -48,9 +48,9 @@
 
 ## AI现场仲裁端口
 
-`WorldAiPort.arbitrateScene()`接收`AiSceneArbitrationRequest v3`。请求只包含触发玩家事件、近期公开事件、场景目标、当前单链节点的历史压力，以及同地点在场候选人的公开角色、基础关系、质性态度、活动意图摘要、反应倾向和是否被叫到/最近交谈/现场主责/已经回应等标记。它不得包含候选人的私有信念、知识、承诺或记忆。
+`WorldAiPort.arbitrateScene()`接收`AiSceneArbitrationRequest v2`。请求只包含触发玩家事件、近期公开事件、场景目标、当前单链节点的历史压力，以及同地点在场候选人的公开角色、基础关系、质性态度、活动意图摘要、反应倾向和是否被叫到/最近交谈/现场主责/已经回应等标记。它不得包含候选人的私有信念、知识、承诺或记忆。
 
-响应先给出`speechAct / playerNeedsOrientation / contributionPotential / responseNeed / sceneContinuation / continuationEventId / silenceReason`，再给出有序的0—2个回应者。理解需求、现场是否继续与证据是否适用相互独立：剧情可以在解释中推进，纯对话不进入证据评估，混合表达仍可保留贡献可能性。`role`最多一个`primary`和一个`interjector`；明确被叫到的人通常回应但不是强制。仲裁器不生成对白、行动、事实或状态效果；本地只验证修订、承接事件、候选、在场、去重、数量和字段自洽，不使用中文关键词重新判断玩家意图，也不为正常空回应再调用一个内容复核AI。
+响应先给出`speechAct / responseNeed / sceneContinuation / continuationEventId / silenceReason`，再给出有序的0—2个回应者。`role`最多一个`primary`和一个`interjector`；明确被叫到的人通常回应但不是强制。`sceneContinuation`声明本轮应暂缓、可在回应中顺势发展，或即使无人回应也由现场主责继续。仲裁器不生成对白、行动、事实或状态效果；本地只验证修订、承接事件、候选、在场、去重、数量和字段自洽，不使用中文关键词重新判断玩家意图，也不为正常空回应再调用一个内容复核AI。
 
 ## 玩家行动质性证据评估端口
 
@@ -69,7 +69,7 @@
 
 ## 现场仲裁与单链吸引子
 
-`AiSceneArbitrationRequest / Response v3`不创作台词，只判断玩家这次表达的交际功能、理解需求、贡献可能性、是否需要人物回应、0—2名有序回应者，以及`sceneContinuation`：
+`AiSceneArbitrationRequest / Response v2`不创作台词，只判断玩家这次表达的交际功能、是否需要人物回应、0—2名有序回应者，以及`sceneContinuation`：
 
 - `hold`：处理必要回应后停在当前现场，不主动推进；
 - `may`：人物可以在回应玩家的同一份世界响应中自然地顺势推进，但不强求；

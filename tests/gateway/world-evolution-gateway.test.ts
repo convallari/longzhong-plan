@@ -89,8 +89,6 @@ function provider(response: unknown): AiGatewayProvider {
       requestId: 'request.unused',
       basedOnRevision: 0,
       speechAct: 'action',
-      playerNeedsOrientation: false,
-      contributionPotential: true,
       responseNeed: 'none',
       sceneContinuation: 'continue',
       continuationEventId: null,
@@ -99,25 +97,6 @@ function provider(response: unknown): AiGatewayProvider {
     }),
     evolveWorld: async () => response,
   };
-}
-
-function validSceneArbitrationResponse(requestId: string, basedOnRevision: number) {
-  return {
-    contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
-    requestId,
-    basedOnRevision,
-    speechAct: 'statement',
-    playerNeedsOrientation: false,
-    contributionPotential: true,
-    responseNeed: 'optional',
-    sceneContinuation: 'may',
-    continuationEventId: null,
-    silenceReason: null,
-    turns: [
-      { actorId: 'zhang-fei', role: 'interjector', reason: 'protective_reaction' },
-      { actorId: 'liu-bei', role: 'primary', reason: 'addressed' },
-    ],
-  } as const;
 }
 
 // The route suite keeps success, validation and provider failure privacy together.
@@ -323,6 +302,8 @@ describe('world evolution gateway', () => {
   });
 });
 
+// The route case keeps its complete public candidate boundary visible in one fixture.
+// eslint-disable-next-line max-lines-per-function
 describe('scene arbitration gateway', () => {
   it('validates the independent arbitration route without logging player text', async () => {
     const request = parseAiSceneArbitrationRequest({
@@ -369,8 +350,20 @@ describe('scene arbitration gateway', () => {
     const handler = createAiGatewayHandler({
       provider: {
         summarize: async () => ({}),
-        arbitrateScene: async () =>
-          validSceneArbitrationResponse(request.requestId, request.worldRevision),
+        arbitrateScene: async () => ({
+          contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
+          requestId: request.requestId,
+          basedOnRevision: request.worldRevision,
+          speechAct: 'statement',
+          responseNeed: 'optional',
+          sceneContinuation: 'may',
+          continuationEventId: null,
+          silenceReason: null,
+          turns: [
+            { actorId: 'zhang-fei', role: 'interjector', reason: 'protective_reaction' },
+            { actorId: 'liu-bei', role: 'primary', reason: 'addressed' },
+          ],
+        }),
         evolveWorld: async () => ({}),
       },
       clock: { nowMs: () => 100 },

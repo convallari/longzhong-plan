@@ -78,26 +78,6 @@ class NetworkUnavailableEvidencePort implements CampaignActionEvidencePort {
   }
 }
 
-class QuestionWorldAi extends AcceptingWorldAi {
-  override arbitrateScene(request: AiSceneArbitrationRequest): Promise<AiSceneArbitrationResponse> {
-    const responder =
-      request.candidates.find((candidate) => candidate.sceneLead) ?? request.candidates[0]!;
-    return Promise.resolve({
-      contractVersion: request.contractVersion,
-      requestId: request.requestId,
-      basedOnRevision: request.worldRevision,
-      speechAct: 'question',
-      playerNeedsOrientation: true,
-      contributionPotential: false,
-      responseNeed: 'required',
-      sceneContinuation: 'may',
-      continuationEventId: null,
-      silenceReason: null,
-      turns: [{ actorId: responder.characterId, role: 'primary', reason: 'expertise' }],
-    });
-  }
-}
-
 function exactProse(length: number): string {
   const sentence = '无名亲卫守其职分，据亲见复命，失误与补救皆照实记下，不夺谋臣名将之功。';
   return sentence.repeat(Math.ceil(length / sentence.length)).slice(0, length - 1) + '。';
@@ -396,26 +376,6 @@ describe('six-act open campaign controller', () => {
     expect(JSON.stringify(view)).not.toContain('routeId');
   });
 
-  it('answers a pure question without spending an action-evidence call', async () => {
-    const evidence = new NetworkUnavailableEvidencePort();
-    const controller = controllerWith(
-      evidence,
-      new DeterministicSummaryPort(),
-      new QuestionWorldAi(),
-    );
-    await controller.startNew(stableId.saveSlot('slot.controller.pure-question'));
-    const interaction = await controller.recordPlayerInput('这是什么意思？');
-    const view = await controller.runInteraction(interaction.arbitrationRequest);
-
-    expect(evidence.failedRequestCount).toBe(0);
-    expect(view.paused).toBe(false);
-    expect(view.action.pendingEvidenceInteractionId).toBeNull();
-    expect(view.metrics.map((item) => item.value)).toEqual([50, 50, 50, 50]);
-    expect(view.events.some((event) => event.beats.some((beat) => beat.kind === 'system'))).toBe(
-      false,
-    );
-  });
-
   it('records an explicit no-effect result without inventing a metric change', async () => {
     const controller = controllerWith(new DeterministicEvidencePort('no_effect'));
     await controller.startNew(stableId.saveSlot('slot.controller.no-effect'));
@@ -425,11 +385,6 @@ describe('six-act open campaign controller', () => {
     expect(view.metrics.map((item) => item.value)).toEqual([50, 50, 50, 50]);
     expect(view.recentMetricEvidence).toEqual([]);
     expect(view.action.latestFeedback).toContain('没有形成可复查');
-
-    const next = await controller.recordPlayerInput('眼下还需要看什么？');
-    expect(
-      next.arbitrationRequest.visibleEvents.map((event) => event.text).join('\n'),
-    ).not.toContain('没有形成可复查');
   });
 });
 

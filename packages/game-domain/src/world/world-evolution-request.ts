@@ -29,26 +29,12 @@ import {
   selectAiWorldSupportingCharacters,
 } from './world-request-context';
 
-function orientationSceneAction(): AiWorldAllowedAction {
-  return {
-    actionTag: 'world-action.act3.orient-through-current-scene',
-    kind: 'observe',
-    presentation: 'stage_direction',
-    completion: 'open',
-    description:
-      '让紧接发生的一项可观察变化澄清玩家当前疑点；变化必须提供理解所需的新线索，不得只推进无关目标',
-    allowedLocationIds: [],
-  };
-}
-
 function requestActions(
   state: WorldState,
   actor: WorldCharacterState,
   playerInput: string | undefined,
   hasPreviousActorEvent: boolean,
   turnMode: AiWorldTurnMode,
-  focusedResponse: boolean,
-  orientationMayContinue: boolean,
 ) {
   if (turnMode === 'npc_reply') {
     const requiredActions = act3HardActions(state, actor.characterId);
@@ -74,12 +60,6 @@ function requestActions(
   }
   if (turnMode === 'player_reply') {
     const actions = genericAct3Actions(actor, true);
-    if (focusedResponse) {
-      const response = actions.filter(
-        (action) => action.actionTag === 'world-action.act3.respond-to-player',
-      );
-      return orientationMayContinue ? [...response, orientationSceneAction()] : response;
-    }
     return state.activeInteraction?.playerActionRequested === true
       ? actions
       : actions.filter((action) => action.kind !== 'move');
@@ -108,23 +88,6 @@ function requestTurnMode(
   return 'story_advance';
 }
 
-function playerResponseFocus(
-  interaction: WorldState['activeInteraction'],
-  turnMode: AiWorldTurnMode,
-) {
-  const focusedResponse =
-    turnMode === 'player_reply' &&
-    interaction !== null &&
-    (interaction.speechAct === 'question' || interaction.playerNeedsOrientation);
-  return {
-    focusedResponse,
-    orientationMayContinue:
-      focusedResponse &&
-      interaction?.playerNeedsOrientation === true &&
-      interaction.sceneContinuation !== 'hold',
-  };
-}
-
 function requestReplyEvent(
   state: WorldState,
   characterId: CharacterId,
@@ -149,7 +112,7 @@ function requestReplyEvent(
     }
   }
   if (role !== 'followup') {
-    return state.eventLog.find((event) => event.eventId === interaction.focusEventId);
+    return state.eventLog.find((event) => event.eventId === interaction.triggerEventId);
   }
   return [...state.eventLog]
     .reverse()
@@ -234,9 +197,6 @@ function act3InteractionContext(
     reason: turn.reason,
     obligationId: obligation?.obligationId ?? null,
     obligationKind: obligation?.kind ?? null,
-    speechAct: interaction.speechAct,
-    playerNeedsOrientation: interaction.playerNeedsOrientation,
-    focusEventId: interaction.focusEventId,
   };
 }
 
@@ -277,18 +237,9 @@ export function buildAct3WorldEvolutionRequest(
     (turn) => turn.actorId === characterId && !interaction.completedActorIds.includes(turn.actorId),
   );
   const turnMode = requestTurnMode(interactionTurn?.role, playerInput);
-  const { focusedResponse, orientationMayContinue } = playerResponseFocus(interaction, turnMode);
   const actorEvents = relevantWorldEvents(state, actor);
   const hasPreviousActorEvent = actorEvents.some((event) => event.actorId === characterId);
-  const allowedActions = requestActions(
-    state,
-    actor,
-    playerInput,
-    hasPreviousActorEvent,
-    turnMode,
-    focusedResponse,
-    orientationMayContinue,
-  );
+  const allowedActions = requestActions(state, actor, playerInput, hasPreviousActorEvent, turnMode);
   const replyEvent = requestReplyEvent(state, characterId, interactionTurn?.role);
   const allowedEffects = requestEffects(turnMode, allowedActions);
   const supporting = act3SupportingActors(state, actor);
@@ -324,7 +275,6 @@ export function buildAct3WorldEvolutionRequest(
     })),
     replyToEvent: visibleReplyEvent(replyEvent),
     responseExpectation,
-    sceneKnowledge: null,
     currentAttractor: null,
     mayAdvanceAttractor: false,
     allowedActions,

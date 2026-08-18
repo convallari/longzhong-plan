@@ -9,19 +9,8 @@ import type {
   AiWorldVisibleEvent,
 } from './ai-world';
 import { parseStableId, stableId } from './ids';
-import {
-  WORLD_ARBITRATION_REASONS,
-  WORLD_INTERACTION_OBLIGATION_KINDS,
-  WORLD_INTERACTION_SPEECH_ACTS,
-} from './world';
-import {
-  assertExactKeys,
-  readArray,
-  readBoolean,
-  readEnum,
-  readObject,
-  readString,
-} from './validation';
+import { WORLD_ARBITRATION_REASONS, WORLD_INTERACTION_OBLIGATION_KINDS } from './world';
+import { assertExactKeys, readArray, readEnum, readObject, readString } from './validation';
 
 export const AI_WORLD_BEAT_PHASES = ['current_scene', 'action_result'] as const;
 export const AI_WORLD_VISIBLE_BEAT_KINDS = [
@@ -54,17 +43,7 @@ export function parseAiWorldInteraction(value: unknown): AiWorldInteractionConte
   const object = readObject(value, context);
   assertExactKeys(
     object,
-    [
-      'interactionId',
-      'rootEventId',
-      'role',
-      'reason',
-      'obligationId',
-      'obligationKind',
-      'speechAct',
-      'playerNeedsOrientation',
-      'focusEventId',
-    ],
+    ['interactionId', 'rootEventId', 'role', 'reason', 'obligationId', 'obligationKind'],
     context,
   );
   return {
@@ -84,18 +63,6 @@ export function parseAiWorldInteraction(value: unknown): AiWorldInteractionConte
             WORLD_INTERACTION_OBLIGATION_KINDS,
             `${context}.obligationKind`,
           ),
-    speechAct:
-      object.speechAct === undefined || object.speechAct === null
-        ? null
-        : readEnum(object.speechAct, WORLD_INTERACTION_SPEECH_ACTS, `${context}.speechAct`),
-    playerNeedsOrientation:
-      object.playerNeedsOrientation === undefined
-        ? false
-        : readBoolean(object.playerNeedsOrientation, `${context}.playerNeedsOrientation`),
-    focusEventId:
-      object.focusEventId === undefined
-        ? id(object.rootEventId, `${context}.rootEventId`)
-        : id(object.focusEventId, `${context}.focusEventId`),
   };
 }
 
