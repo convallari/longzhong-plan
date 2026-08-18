@@ -6,21 +6,35 @@ interface BookDrawerContentProps {
 
 export function OriginalTextDrawer({ view }: BookDrawerContentProps) {
   if (view === null || view.originalTextEntries.length === 0) {
-    return <p className="empty-state">亲历对应的历史节点后，相关原著片段才会在这里展开。</p>;
+    return <p className="empty-state">进入一幕之后，这里会显示包含本幕的完整原著回目。</p>;
   }
   return (
     <div className="original-text-list">
       {view.originalTextEntries.map((entry) => (
         <article className="original-text-entry" key={entry.originalTextId}>
-          <p className="eyebrow">{entry.sourceChapter}</p>
-          <h3>{entry.title}</h3>
-          <blockquote>{entry.excerpt}</blockquote>
-          <p className="original-text-entry__source">
-            {entry.sourceWork} · {entry.sourceChapterTitle}
-          </p>
-          <a href={entry.sourceUrl} target="_blank" rel="noreferrer">
-            查看校本来源
-          </a>
+          <header className="original-text-entry__heading">
+            <p className="eyebrow">{entry.title}</p>
+            <h3>{entry.sourceChapterTitle}</h3>
+            <p className="original-text-entry__scope">{entry.scopeNote}</p>
+          </header>
+          <div className="original-text-entry__body">
+            {entry.paragraphs.map((paragraph, index) => (
+              <p
+                className={paragraph.includes('\n') ? 'original-text-entry__verse' : undefined}
+                key={`${entry.originalTextId}.${index}`}
+              >
+                {paragraph}
+              </p>
+            ))}
+          </div>
+          <footer className="original-text-entry__source">
+            <p>
+              {entry.sourceWork} · {entry.sourceChapter} · {entry.sourceEdition}
+            </p>
+            <a href={entry.sourceUrl} target="_blank" rel="noreferrer">
+              查看固定校本来源
+            </a>
+          </footer>
         </article>
       ))}
     </div>

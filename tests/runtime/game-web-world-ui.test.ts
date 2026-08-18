@@ -20,6 +20,9 @@ describe('six-act world UI', () => {
     expect(tabs).not.toContain("label: '史页'");
     expect(drawers).toContain('function OriginalTextDrawer');
     expect(drawers).toContain('view.originalTextEntries');
+    expect(drawers).toContain('entry.paragraphs.map');
+    expect(drawers).toContain('entry.scopeNote');
+    expect(drawers).not.toContain('<blockquote>{entry.excerpt}</blockquote>');
     expect(drawers).toContain('function JournalDrawer');
     expect(drawers).toContain('人物志');
     expect(drawers).toContain('亲历与幕记');
@@ -136,6 +139,13 @@ describe('six-act world UI projection', () => {
     expect(components).not.toMatch(
       /@media \(max-width: 1800px\)[^{]*\{[^}]*\.development-evidence-inspector\s*\{[^}]*position:\s*fixed;/s,
     );
+    const drawerLayer = Number(
+      components.match(/\.overlay-backdrop\s*\{[^}]*z-index:\s*(\d+);/s)?.[1] ?? 0,
+    );
+    const inspectorLayer = Number(
+      components.match(/\.development-evidence-inspector\s*\{[^}]*z-index:\s*(\d+);/s)?.[1] ?? 0,
+    );
+    expect(drawerLayer).toBeGreaterThan(inspectorLayer);
   });
 
   it('consumes the final runtime presentation directly without UI label maps or bridge classes', () => {

@@ -107,7 +107,8 @@ export interface CampaignWorldOriginalTextView {
   readonly originalTextId: string;
   readonly actId: string;
   readonly title: string;
-  readonly excerpt: string;
+  readonly scopeNote: string;
+  readonly paragraphs: readonly string[];
   readonly sourceWork: string;
   readonly sourceChapter: string;
   readonly sourceChapterTitle: string;

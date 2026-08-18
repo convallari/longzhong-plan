@@ -259,16 +259,12 @@ function historyViews(state: WorldState) {
 }
 
 function originalTextViews(state: WorldState) {
-  const satisfiedAttractors = new Set(
-    state.attractors.filter((item) => item.status === 'satisfied').map((item) => item.attractorId),
-  );
-  return CAMPAIGN_ORIGINAL_TEXTS.filter((entry) =>
-    satisfiedAttractors.has(entry.unlockAttractorId),
-  ).map((entry) => ({
+  return CAMPAIGN_ORIGINAL_TEXTS.filter((entry) => entry.actId === state.actId).map((entry) => ({
     originalTextId: entry.originalTextId,
     actId: entry.actId,
     title: entry.title,
-    excerpt: entry.excerpt,
+    scopeNote: entry.scopeNote,
+    paragraphs: entry.paragraphs,
     sourceWork: entry.sourceWork,
     sourceChapter: entry.sourceChapter,
     sourceChapterTitle: entry.sourceChapterTitle,

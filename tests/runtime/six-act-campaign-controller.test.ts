@@ -145,6 +145,13 @@ async function advanceCurrentAct(controller: CampaignWorldController) {
 }
 
 function expectOpeningCampaign(view: CampaignWorldRuntimeView) {
+  expect(view.originalTextEntries).toEqual([
+    expect.objectContaining({
+      actId: 'act1.xinye-trial',
+      sourceChapter: '第三十六回',
+      paragraphs: expect.arrayContaining([expect.stringContaining('八门金锁阵')]),
+    }),
+  ]);
   expect(view.bookPages.map((page) => page.pageId)).toEqual([
     'media-page.act1.newye-establishing',
     expect.stringContaining('scene-page.act1.xinye-trial'),
@@ -191,6 +198,9 @@ async function enterAndExpectNextAct(
   const opening = await controller.openAct();
   expect(opening.evolved).toBe(true);
   const next = opening.view;
+  expect(next.originalTextEntries).toEqual([
+    expect.objectContaining({ actId: next.act.actId, paragraphs: expect.any(Array) }),
+  ]);
   expect(next.bookPages.slice(0, previousPageIds.length).map((page) => page.pageId)).toEqual(
     previousPageIds,
   );
