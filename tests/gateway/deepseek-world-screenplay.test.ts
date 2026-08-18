@@ -304,7 +304,9 @@ describe('DeepSeek supporting actor update speaker alignment', () => {
       }),
     );
 
-    const result = await providerWith(fetcher).evolveWorld(request, new AbortController().signal);
+    const result = parseAiWorldEvolutionResponse(
+      await providerWith(fetcher).evolveWorld(request, new AbortController().signal),
+    );
 
     expect(result.supportingActorUpdates).toEqual([]);
     expect(fetcher).toHaveBeenCalledTimes(1);
@@ -330,7 +332,9 @@ describe('DeepSeek supporting actor update speaker alignment', () => {
       }),
     );
 
-    const result = await providerWith(fetcher).evolveWorld(request, new AbortController().signal);
+    const result = parseAiWorldEvolutionResponse(
+      await providerWith(fetcher).evolveWorld(request, new AbortController().signal),
+    );
 
     expect(result.supportingActorUpdates).toEqual([
       neutralSupportingUpdate(supporting.actor.characterId, supporting.actor.emotionalState),
