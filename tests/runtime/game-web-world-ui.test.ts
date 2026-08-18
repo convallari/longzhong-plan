@@ -294,14 +294,20 @@ describe('third-act world UI style contract', () => {
     );
   });
 
-  it('uses handmade page seams and only one visible frame around nested illustrations', () => {
+  it('keeps stitching only in the center seam and gives cards layered paper edges', () => {
     const theme = source('apps/game-web/src/styles/v3-theme.css');
     expect(theme).toContain('--hand-rule-horizontal:');
-    expect(theme).toContain('--hand-stitch-horizontal:');
+    expect(theme).toContain('--hand-stitch-vertical:');
+    expect(theme).not.toContain('--hand-stitch-horizontal:');
+    expect(theme.match(/var\(--hand-stitch-vertical\)/g)).toHaveLength(1);
+    expect(theme).toMatch(/\.book-stitched-frame\s*\{[^}]*display:\s*none;/s);
+    expect(theme).toMatch(/\.book-spread::after\s*\{[^}]*var\(--hand-stitch-vertical\)/s);
     expect(theme).toMatch(
-      /\.book-stitched-frame\s*\{[^}]*border:\s*0;[^}]*var\(--hand-stitch-horizontal\)/s,
+      /\.slot-card,[^{]+\.completion-card\s*\{[^}]*border:\s*0;[^}]*box-shadow:[^}]*rgb\(174 115 62/s,
     );
-    expect(theme).not.toMatch(/\.book-stitched-frame\s*\{[^}]*border:\s*2px dashed/s);
+    expect(theme).toMatch(
+      /\.slot-card::before,[^{]+\.completion-card::before\s*\{[^}]*var\(--hand-rule-horizontal\)/s,
+    );
     expect(theme).toMatch(
       /\.scene-visual-region,[^{]+\.campaign-media-visual\s*\{[^}]*border:\s*1px solid/s,
     );

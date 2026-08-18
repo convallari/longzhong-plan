@@ -3,7 +3,6 @@
 body {
   --hand-rule-horizontal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 6'%3E%3Cpath d='M0 3.4 C20 1.1 38 5.2 58 3.1 S94 1.2 117 3.5 S157 5.1 180 2.4' fill='none' stroke='%23846548' stroke-opacity='.42' stroke-width='1.15' stroke-linecap='round'/%3E%3C/svg%3E");
   --hand-rule-vertical: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 180'%3E%3Cpath d='M3.3 0 C1.1 20 5.1 38 3 58 S1.3 94 3.5 117 S5 157 2.5 180' fill='none' stroke='%23846548' stroke-opacity='.38' stroke-width='1.15' stroke-linecap='round'/%3E%3C/svg%3E");
-  --hand-stitch-horizontal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 10'%3E%3Cpath d='M5 6 Q13 2 22 5 M35 5 Q44 8 54 4 M67 6 Q77 2 89 5' fill='none' stroke='%23ad7158' stroke-opacity='.72' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E");
   --hand-stitch-vertical: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 96'%3E%3Cpath d='M6 5 Q2 13 5 22 M5 35 Q8 44 4 54 M6 67 Q2 77 5 89' fill='none' stroke='%23ad7158' stroke-opacity='.72' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E");
 
   background:
@@ -154,17 +153,7 @@ body {
 }
 
 .book-stitched-frame {
-  position: absolute;
-  inset: 18px 20px 19px;
-  border: 0;
-  border-radius: 25px 18px 21px 28px;
-  background:
-    var(--hand-stitch-horizontal) 14px 0 / 96px 10px repeat-x,
-    var(--hand-stitch-horizontal) 31px 100% / 96px 10px repeat-x,
-    var(--hand-stitch-vertical) 0 17px / 10px 96px repeat-y,
-    var(--hand-stitch-vertical) 100% 35px / 10px 96px repeat-y;
-  filter: drop-shadow(1px 1px 0 rgb(255 250 235 / 76%));
-  transform: rotate(0.08deg);
+  display: none;
 }
 
 .book-decorations::after {
@@ -197,7 +186,7 @@ body {
   height: clamp(32px, 3vw, 48px);
   border: 0;
   background:
-    var(--hand-stitch-horizontal) 8px 5px / 96px 10px repeat-x,
+    var(--hand-rule-horizontal) 8px 5px / 180px 6px repeat-x,
     repeating-linear-gradient(0deg, transparent 0 5px, rgb(118 80 47 / 7%) 5px 6px),
     linear-gradient(145deg, #f3dfba, #fff9ec 70%);
   box-shadow:
@@ -349,9 +338,14 @@ h2,
   border: 0;
   border-radius: 9px 20px 12px 17px;
   background:
+    radial-gradient(circle at 18% 24%, rgb(121 84 48 / 6%) 0 0.8px, transparent 1.2px) 0 0 / 13px
+      11px,
     repeating-linear-gradient(0deg, transparent 0 28px, rgb(126 91 56 / 8%) 29px),
     rgb(255 244 203 / 78%);
-  box-shadow: 7px 8px 0 rgb(210 154 84 / 16%);
+  box-shadow:
+    3px 4px 0 #f1dcae,
+    7px 9px 0 rgb(210 154 84 / 18%),
+    10px 13px 18px rgb(91 57 31 / 10%);
 }
 
 .directory-saves::before {
@@ -374,10 +368,39 @@ h2,
 .objective-card,
 .character-card,
 .completion-card {
-  border: 1px solid var(--edge-paper);
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  border: 0;
   border-radius: 8px 18px 11px 15px;
-  background: rgb(255 246 210 / 88%);
-  box-shadow: 5px 6px 0 rgb(174 115 62 / 13%);
+  background:
+    radial-gradient(circle at 16% 19%, rgb(116 79 44 / 6%) 0 0.8px, transparent 1.2px) 0 0 / 14px
+      12px,
+    repeating-linear-gradient(1deg, transparent 0 10px, rgb(135 96 56 / 4%) 11px),
+    rgb(255 246 210 / 94%);
+  box-shadow:
+    3px 3px 0 #f3dfbd,
+    6px 7px 0 rgb(174 115 62 / 15%),
+    9px 11px 16px rgb(91 57 31 / 9%);
+}
+
+.slot-card::before,
+.drawer-card::before,
+.history-entry::before,
+.objective-card::before,
+.character-card::before,
+.completion-card::before {
+  position: absolute;
+  z-index: 2;
+  inset: -1px;
+  border-radius: inherit;
+  content: '';
+  pointer-events: none;
+  background:
+    var(--hand-rule-horizontal) 10px 0 / 180px 6px repeat-x,
+    var(--hand-rule-horizontal) 31px 100% / 180px 6px repeat-x,
+    var(--hand-rule-vertical) 0 12px / 6px 180px repeat-y,
+    var(--hand-rule-vertical) 100% 34px / 6px 180px repeat-y;
 }
 
 .empty-state {
@@ -385,8 +408,8 @@ h2,
   border-radius: 7px 16px 9px 13px;
   color: #6b5545;
   background:
-    var(--hand-stitch-horizontal) 8px 0 / 96px 10px repeat-x,
-    var(--hand-stitch-horizontal) 29px 100% / 96px 10px repeat-x,
+    var(--hand-rule-horizontal) 8px 0 / 180px 6px repeat-x,
+    var(--hand-rule-horizontal) 29px 100% / 180px 6px repeat-x,
     rgb(255 250 229 / 66%);
 }
 
@@ -756,7 +779,7 @@ h2,
 
 .scene-sidebar__section {
   border-top: 0;
-  background: var(--hand-stitch-horizontal) left top / 96px 10px repeat-x;
+  background: var(--hand-rule-horizontal) left top / 180px 6px repeat-x;
 }
 
 .scene-sidebar__section:first-of-type {
@@ -771,7 +794,15 @@ h2,
 .original-text-entry {
   position: relative;
   border: 0;
-  box-shadow: 5px 6px 0 rgb(174 115 62 / 11%);
+  background:
+    radial-gradient(circle at 17% 21%, rgb(116 79 44 / 5%) 0 0.8px, transparent 1.2px) 0 0 / 14px
+      12px,
+    repeating-linear-gradient(1deg, transparent 0 11px, rgb(135 96 56 / 3.5%) 12px),
+    rgb(255 246 221 / 92%);
+  box-shadow:
+    3px 3px 0 #f3dfbd,
+    6px 7px 0 rgb(174 115 62 / 13%),
+    9px 11px 16px rgb(91 57 31 / 8%);
 }
 
 .original-text-entry::before {
