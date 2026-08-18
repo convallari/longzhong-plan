@@ -293,6 +293,22 @@ describe('third-act world UI style contract', () => {
       /\.book-tab\s*\{[^}]*font-family:\s*var\(--font-bookmark\);[^}]*font-weight:\s*400;[^}]*-webkit-text-stroke:\s*0\.4px currentColor;/s,
     );
   });
+
+  it('uses handmade page seams and only one visible frame around nested illustrations', () => {
+    const theme = source('apps/game-web/src/styles/v3-theme.css');
+    expect(theme).toContain('--hand-rule-horizontal:');
+    expect(theme).toContain('--hand-stitch-horizontal:');
+    expect(theme).toMatch(
+      /\.book-stitched-frame\s*\{[^}]*border:\s*0;[^}]*var\(--hand-stitch-horizontal\)/s,
+    );
+    expect(theme).not.toMatch(/\.book-stitched-frame\s*\{[^}]*border:\s*2px dashed/s);
+    expect(theme).toMatch(
+      /\.scene-visual-region,[^{]+\.campaign-media-visual\s*\{[^}]*border:\s*1px solid/s,
+    );
+    expect(theme).toMatch(
+      /\.scene-visual-region\s*>\s*\.scene-visual-figure,[^{]+\.campaign-media-visual\s*>\s*\.scene-visual-figure\s*\{[^}]*border:\s*0;[^}]*box-shadow:\s*none;/s,
+    );
+  });
 });
 
 describe('third-act reading affordances', () => {

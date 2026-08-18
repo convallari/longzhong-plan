@@ -1,6 +1,11 @@
 /* V3 风格化手绘战记册：装帧强表达，正文保持安静可读。 */
 
 body {
+  --hand-rule-horizontal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 6'%3E%3Cpath d='M0 3.4 C20 1.1 38 5.2 58 3.1 S94 1.2 117 3.5 S157 5.1 180 2.4' fill='none' stroke='%23846548' stroke-opacity='.42' stroke-width='1.15' stroke-linecap='round'/%3E%3C/svg%3E");
+  --hand-rule-vertical: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 180'%3E%3Cpath d='M3.3 0 C1.1 20 5.1 38 3 58 S1.3 94 3.5 117 S5 157 2.5 180' fill='none' stroke='%23846548' stroke-opacity='.38' stroke-width='1.15' stroke-linecap='round'/%3E%3C/svg%3E");
+  --hand-stitch-horizontal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 10'%3E%3Cpath d='M5 6 Q13 2 22 5 M35 5 Q44 8 54 4 M67 6 Q77 2 89 5' fill='none' stroke='%23ad7158' stroke-opacity='.72' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E");
+  --hand-stitch-vertical: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 96'%3E%3Cpath d='M6 5 Q2 13 5 22 M5 35 Q8 44 4 54 M6 67 Q2 77 5 89' fill='none' stroke='%23ad7158' stroke-opacity='.72' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E");
+
   background:
     radial-gradient(circle at 14% 18%, rgb(255 225 126 / 62%) 0 5%, transparent 21%),
     radial-gradient(circle at 84% 15%, rgb(135 196 190 / 48%) 0 6%, transparent 22%),
@@ -45,10 +50,29 @@ body {
   bottom: 0;
   left: 1.2%;
   height: 13px;
-  border: 1px solid rgb(106 72 44 / 22%);
+  border: 0;
   border-radius: 5px 5px 24px 28px;
-  background: repeating-linear-gradient(0deg, #ead8bd 0 2px, #fff9ec 2px 4px, #d5ba92 4px 5px);
+  background:
+    var(--hand-rule-horizontal) 0 0 / 180px 6px repeat-x,
+    repeating-linear-gradient(0deg, #ead8bd 0 2px, #fff9ec 2px 4px, #d5ba92 4px 5px);
   box-shadow: 0 4px 5px rgb(75 48 29 / 14%);
+  clip-path: polygon(
+    0 25%,
+    4% 7%,
+    9% 22%,
+    16% 4%,
+    25% 17%,
+    35% 2%,
+    45% 19%,
+    56% 5%,
+    68% 21%,
+    79% 4%,
+    90% 16%,
+    100% 5%,
+    100% 100%,
+    0 100%
+  );
+  transform: rotate(-0.06deg);
 }
 
 .book-page-stack span:nth-child(2) {
@@ -56,6 +80,7 @@ body {
   bottom: 5px;
   left: 0.8%;
   opacity: 0.72;
+  transform: rotate(0.08deg);
 }
 
 .book-page-stack span:nth-child(3) {
@@ -63,28 +88,15 @@ body {
   bottom: 9px;
   left: 2%;
   opacity: 0.46;
+  transform: rotate(-0.12deg);
 }
 
 .book-spread {
   border: 1px solid var(--edge-paper);
   border-radius: 38px 25px 31px 43px;
   background:
-    repeating-linear-gradient(
-        90deg,
-        rgb(66 48 34 / 24%) 0 31px,
-        transparent 31px 43px,
-        rgb(66 48 34 / 10%) 43px 65px,
-        transparent 65px 78px
-      )
-      24px 18px / calc(100% - 48px) 2px no-repeat,
-    repeating-linear-gradient(
-        90deg,
-        rgb(66 48 34 / 16%) 0 24px,
-        transparent 24px 35px,
-        rgb(66 48 34 / 22%) 35px 76px,
-        transparent 76px 90px
-      )
-      24px calc(100% - 21px) / calc(100% - 48px) 2px no-repeat,
+    var(--hand-rule-horizontal) 26px 17px / 180px 6px repeat-x,
+    var(--hand-rule-horizontal) 39px calc(100% - 20px) / 180px 6px repeat-x,
     repeating-linear-gradient(0deg, rgb(73 55 39 / 2.6%) 0 1px, transparent 1px 8px),
     linear-gradient(90deg, #fffdf6 0 49.68%, #ddc7a8 49.88% 50.12%, #fff9eb 50.32% 100%);
   box-shadow:
@@ -102,13 +114,7 @@ body {
   left: calc(50% - 26px);
   width: 52px;
   background:
-    repeating-linear-gradient(
-        0deg,
-        transparent 0 23px,
-        rgb(122 83 49 / 22%) 23px 27px,
-        transparent 27px 51px
-      )
-      50% 0 / 1px 100% no-repeat,
+    var(--hand-stitch-vertical) 50% 7px / 10px 96px repeat-y,
     linear-gradient(
       90deg,
       transparent,
@@ -131,9 +137,14 @@ body {
 
 .book-decorations::before {
   position: absolute;
-  inset: 5px;
-  border: 1px solid rgb(119 86 55 / 13%);
+  inset: 7px;
+  border: 0;
   border-radius: 33px 21px 27px 38px;
+  background:
+    var(--hand-rule-horizontal) 24px 0 / 180px 6px repeat-x,
+    var(--hand-rule-horizontal) 41px 100% / 180px 6px repeat-x,
+    var(--hand-rule-vertical) 0 22px / 6px 180px repeat-y,
+    var(--hand-rule-vertical) 100% 39px / 6px 180px repeat-y;
   box-shadow:
     inset 4px 0 5px rgb(110 73 42 / 5%),
     inset -5px 0 7px rgb(110 73 42 / 8%),
@@ -145,11 +156,14 @@ body {
 .book-stitched-frame {
   position: absolute;
   inset: 18px 20px 19px;
-  border: 2px dashed rgb(74 117 143 / 52%);
+  border: 0;
   border-radius: 25px 18px 21px 28px;
-  box-shadow:
-    0 0 0 4px rgb(255 250 235 / 74%),
-    0 0 0 5px rgb(122 84 48 / 15%);
+  background:
+    var(--hand-stitch-horizontal) 14px 0 / 96px 10px repeat-x,
+    var(--hand-stitch-horizontal) 31px 100% / 96px 10px repeat-x,
+    var(--hand-stitch-vertical) 0 17px / 10px 96px repeat-y,
+    var(--hand-stitch-vertical) 100% 35px / 10px 96px repeat-y;
+  filter: drop-shadow(1px 1px 0 rgb(255 250 235 / 76%));
   transform: rotate(0.08deg);
 }
 
@@ -159,8 +173,7 @@ body {
   right: -7px;
   bottom: 5%;
   width: 13px;
-  border: 1px solid rgb(104 73 45 / 22%);
-  border-left: 0;
+  border: 0;
   border-radius: 0 9px 11px 0;
   content: '';
   background:
@@ -182,13 +195,15 @@ body {
   bottom: -5px;
   width: clamp(60px, 5.5vw, 86px);
   height: clamp(32px, 3vw, 48px);
-  border: 1px solid var(--edge-paper-soft);
+  border: 0;
   background:
+    var(--hand-stitch-horizontal) 8px 5px / 96px 10px repeat-x,
     repeating-linear-gradient(0deg, transparent 0 5px, rgb(118 80 47 / 7%) 5px 6px),
     linear-gradient(145deg, #f3dfba, #fff9ec 70%);
   box-shadow:
     inset 0 2px rgb(255 255 255 / 62%),
     0 5px 8px rgb(58 39 27 / 16%);
+  clip-path: polygon(0 12%, 14% 3%, 31% 10%, 47% 0, 65% 9%, 82% 2%, 100% 15%, 96% 100%, 3% 92%);
 }
 
 .book-paper-corner--left {
@@ -209,15 +224,22 @@ body {
 
 .scene-visual-region,
 .campaign-media-visual {
-  padding: 6px;
-  border: 2px solid rgb(80 120 145 / 45%);
+  padding: 4px;
+  border: 1px solid rgb(126 83 49 / 52%);
   border-radius: 26px 19px 28px 17px;
   background:
     repeating-linear-gradient(90deg, rgb(89 59 35 / 5%) 0 1px, transparent 1px 9px), #fff5db;
   box-shadow:
-    inset 0 0 0 3px rgb(255 255 255 / 62%),
-    0 4px 0 rgb(114 76 42 / 11%);
+    2px 3px 0 rgb(114 76 42 / 13%),
+    -1px -1px 0 rgb(255 255 255 / 72%);
   transform: rotate(-0.12deg);
+}
+
+.scene-visual-region > .scene-visual-figure,
+.campaign-media-visual > .scene-visual-figure {
+  border: 0;
+  border-radius: inherit;
+  box-shadow: none;
 }
 
 h1,
@@ -262,6 +284,11 @@ h2,
   letter-spacing: 0.08em;
 }
 
+.directory-toolbar::after {
+  height: 6px;
+  background: var(--hand-rule-horizontal) left bottom / 180px 6px repeat-x;
+}
+
 .directory-intro h1 {
   display: inline;
   padding: 0 0.18em 0.05em;
@@ -297,7 +324,7 @@ h2,
 }
 
 .media-slot {
-  border: 0;
+  border: 1px solid rgb(126 83 49 / 46%);
   border-radius: 24px 16px 29px 18px;
   box-shadow: none;
 }
@@ -319,12 +346,26 @@ h2,
 
 .directory-saves {
   position: relative;
-  border: 1px dashed rgb(77 56 39 / 34%);
+  border: 0;
   border-radius: 9px 20px 12px 17px;
   background:
     repeating-linear-gradient(0deg, transparent 0 28px, rgb(126 91 56 / 8%) 29px),
     rgb(255 244 203 / 78%);
   box-shadow: 7px 8px 0 rgb(210 154 84 / 16%);
+}
+
+.directory-saves::before {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border-radius: inherit;
+  content: '';
+  pointer-events: none;
+  background:
+    var(--hand-rule-horizontal) 12px 0 / 180px 6px repeat-x,
+    var(--hand-rule-horizontal) 34px 100% / 180px 6px repeat-x,
+    var(--hand-rule-vertical) 0 14px / 6px 180px repeat-y,
+    var(--hand-rule-vertical) 100% 38px / 6px 180px repeat-y;
 }
 
 .slot-card,
@@ -340,10 +381,13 @@ h2,
 }
 
 .empty-state {
-  border: 1px dashed #a17755;
+  border: 0;
   border-radius: 7px 16px 9px 13px;
   color: #6b5545;
-  background: rgb(255 250 229 / 66%);
+  background:
+    var(--hand-stitch-horizontal) 8px 0 / 96px 10px repeat-x,
+    var(--hand-stitch-horizontal) 29px 100% / 96px 10px repeat-x,
+    rgb(255 250 229 / 66%);
 }
 
 .primary-button,
@@ -703,6 +747,60 @@ h2,
   font-size: clamp(12px, 0.82vw, 15px);
 }
 
+.scene-sidebar {
+  border-right: 0;
+  background:
+    var(--hand-rule-vertical) right 7px / 6px 180px repeat-y,
+    linear-gradient(90deg, rgb(244 185 72 / 10%), transparent 76%);
+}
+
+.scene-sidebar__section {
+  border-top: 0;
+  background: var(--hand-stitch-horizontal) left top / 96px 10px repeat-x;
+}
+
+.scene-sidebar__section:first-of-type {
+  background: none;
+}
+
+.live-scene-turn {
+  border-top: 0;
+  background: var(--hand-rule-horizontal) left top / 180px 6px repeat-x;
+}
+
+.original-text-entry {
+  position: relative;
+  border: 0;
+  box-shadow: 5px 6px 0 rgb(174 115 62 / 11%);
+}
+
+.original-text-entry::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: '';
+  pointer-events: none;
+  background:
+    var(--hand-rule-horizontal) 11px 0 / 180px 6px repeat-x,
+    var(--hand-rule-horizontal) 33px 100% / 180px 6px repeat-x,
+    var(--hand-rule-vertical) 0 13px / 6px 180px repeat-y,
+    var(--hand-rule-vertical) 100% 37px / 6px 180px repeat-y;
+}
+
+.original-text-entry__scope {
+  border-left: 0;
+  background:
+    var(--hand-rule-vertical) left 5px / 6px 180px repeat-y,
+    rgb(255 237 196 / 68%);
+}
+
+.original-text-entry__body,
+.original-text-entry__source,
+.journal-section + .journal-section {
+  border-top: 0;
+  background: var(--hand-rule-horizontal) left top / 180px 6px repeat-x;
+}
+
 .overlay-backdrop {
   padding-right: max(
     64px,
@@ -734,7 +832,8 @@ h2,
 }
 
 .overlay-heading {
-  border-bottom: 1px dashed rgb(85 60 42 / 32%);
+  border-bottom: 0;
+  background: var(--hand-rule-horizontal) left bottom / 180px 6px repeat-x;
 }
 
 .overlay-heading h2 {
