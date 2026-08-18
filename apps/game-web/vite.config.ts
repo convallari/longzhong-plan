@@ -24,14 +24,29 @@ function appEnvironment(mode: string): 'development' | 'preview' | 'production' 
   return 'development';
 }
 
+function scriptLiteral(value: string | null): string {
+  return JSON.stringify(value).replaceAll('<', '\\u003c');
+}
+
+function browserBuildConfig(mode: string): Plugin {
+  const environment = appEnvironment(mode);
+  const gatewayUrl = readBuildEnvironmentValue('LONGZHONG_AI_GATEWAY_URL');
+  return {
+    name: 'longzhong-browser-build-config',
+    transformIndexHtml() {
+      return [
+        {
+          tag: 'script',
+          children: `globalThis.__LONGZHONG_APP_ENVIRONMENT__=${scriptLiteral(environment)};\nglobalThis.__LONGZHONG_AI_GATEWAY_URL__=${scriptLiteral(gatewayUrl)};`,
+          injectTo: 'head-prepend',
+        },
+      ];
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), playerBundleBoundary()],
-  define: {
-    'globalThis.__LONGZHONG_APP_ENVIRONMENT__': JSON.stringify(appEnvironment(mode)),
-    'globalThis.__LONGZHONG_AI_GATEWAY_URL__': JSON.stringify(
-      readBuildEnvironmentValue('LONGZHONG_AI_GATEWAY_URL'),
-    ),
-  },
+  plugins: [browserBuildConfig(mode), react(), playerBundleBoundary()],
   build: {
     outDir: mode === 'preview' ? '../../dist/game-web-preview' : '../../dist/game-web',
     emptyOutDir: true,

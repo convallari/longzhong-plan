@@ -1,7 +1,7 @@
 import { parseAppConfig, type AppConfig, type AppEnvironment } from '@longzhong/config';
 
 declare global {
-  // Assigned at build time by Vite; tests and non-player importers intentionally see no values.
+  // Assigned before player modules execute by Vite; tests and non-player importers see no values.
   var __LONGZHONG_APP_ENVIRONMENT__: AppEnvironment | undefined;
   var __LONGZHONG_AI_GATEWAY_URL__: string | null | undefined;
 }
