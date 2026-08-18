@@ -3,6 +3,8 @@ import type { AiWorldAllowedAction, AiWorldCurrentAttractorContext } from '@long
 
 export const CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG =
   'world-action.campaign.advance-current-opportunity';
+export const CAMPAIGN_INVESTIGATE_CURRENT_SCENE_ACTION_TAG =
+  'world-action.campaign.investigate-current-scene';
 
 function openActions(canReply: boolean): readonly AiWorldAllowedAction[] {
   return [
@@ -14,6 +16,15 @@ function openActions(canReply: boolean): readonly AiWorldAllowedAction[] {
             presentation: 'dialogue' as const,
             completion: 'open' as const,
             description: '回应亲卫在当前现场的原话，不替亲卫行动，也不宣告数值或结算',
+            allowedLocationIds: [],
+          },
+          {
+            actionTag: CAMPAIGN_INVESTIGATE_CURRENT_SCENE_ACTION_TAG,
+            kind: 'observe' as const,
+            presentation: 'stage_direction' as const,
+            completion: 'open' as const,
+            description:
+              '执行玩家请求且人物在当前地点、当前时刻和自身能力内可以立即完成的一次查证；本轮必须以phase=action_result给出一项直接可见结果，不能只准备、重复旧观察、完成历史结算或再追加一层待查线索',
             allowedLocationIds: [],
           },
         ]

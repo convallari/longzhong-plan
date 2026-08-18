@@ -292,6 +292,63 @@ describe('campaign AI open-scene authority', () => {
     ).toBe(state.simulationTimeMs + 1_000 + 45_000);
   });
 
+  it('requires an authorized investigation to produce its visible result in the same beat', () => {
+    const { state, request } = interactionRequest(
+      createCampaignWorldInitialState(),
+      'investigation-result',
+      '军师再观察一下，看看哪里可以进。',
+    );
+    const investigationAction = request.allowedActions.find(
+      (action) => action.actionTag === 'world-action.campaign.investigate-current-scene',
+    )!;
+    const unfinished = proposal(request, {
+      actionTag: investigationAction.actionTag,
+      beats: [
+        {
+          kind: 'dialogue',
+          phase: 'current_scene',
+          speakerId: request.actor.characterId,
+          addressedCharacterIds: ['player'],
+          text: '我再核一遍。',
+        },
+        {
+          kind: 'stage_direction',
+          phase: 'current_scene',
+          text: '徐庶沿阵前细看旗脚与车辙。',
+        },
+      ],
+    });
+
+    expect(() => applyCampaignWorldProposal(state, request, unfinished)).toThrow(
+      /investigation.*action-result/i,
+    );
+
+    const completed = proposal(request, {
+      actionTag: investigationAction.actionTag,
+      beats: [
+        {
+          kind: 'dialogue',
+          phase: 'current_scene',
+          speakerId: request.actor.characterId,
+          addressedCharacterIds: ['player'],
+          text: '我再核一遍。',
+        },
+        {
+          kind: 'stage_direction',
+          phase: 'current_scene',
+          text: '徐庶沿阵前细看旗脚与车辙。',
+        },
+        {
+          kind: 'stage_direction',
+          phase: 'action_result',
+          text: '一阵风过，西侧旗脚同时偏转，显出号令来自更深处。',
+        },
+      ],
+    });
+
+    expect(() => applyCampaignWorldProposal(state, request, completed)).not.toThrow();
+  });
+
   it('does not use repeated prose as a local acceptance gate', () => {
     const firstInteraction = interactionRequest(createCampaignWorldInitialState(), 'novelty.first');
     const repeatedBeats = [

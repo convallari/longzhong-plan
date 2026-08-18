@@ -13,7 +13,7 @@ import {
 } from '../../packages/game-domain/src/index';
 
 describe('player-owned campaign opportunity', () => {
-  it('keeps the first judgment open for the player and supplies the formation premise', () => {
+  it('keeps one actionable inquiry context instead of repeating the formation premise', () => {
     const state = createCampaignWorldInitialState();
     const opportunity = currentCampaignOpportunity(state)!;
     const autonomous = buildCampaignWorldEvolutionRequest(
@@ -24,15 +24,9 @@ describe('player-owned campaign opportunity', () => {
 
     expect(opportunity.participation).toBe('player_owned');
     expect(opportunity.arc).toBe('judgment');
-    expect(opportunity.scenePremise).toEqual(
-      expect.arrayContaining([
-        expect.stringContaining('轻兵'),
-        expect.stringContaining('中军大旗'),
-        expect.stringContaining('粮车重辙'),
-      ]),
-    );
+    expect(opportunity).not.toHaveProperty('scenePremise');
     expect(opportunity.grounding).toMatchObject({
-      observationPolicy: 'closed_until_authorized',
+      observationPolicy: 'feasible_action_result',
       establishedFacts: expect.arrayContaining([
         expect.objectContaining({ factId: 'fact.act1.light-troops-shifted' }),
         expect.objectContaining({ factId: 'fact.act1.central-banner-still' }),
@@ -54,12 +48,20 @@ describe('player-owned campaign opportunity', () => {
     expect(autonomous.allowedActions.map((action) => action.actionTag)).not.toContain(
       CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG,
     );
-    expect(autonomous.constraints.join('\n')).toContain('玩家直接提问时，只回答当前问题所需的层次');
-    expect(autonomous.constraints.join('\n')).toContain('不是逐轮复述清单');
-    expect(autonomous.constraints.join('\n')).toContain('主力未随换位移动');
-    expect(autonomous.constraints.join('\n')).toContain('fact.act1.central-banner-still');
-    expect(autonomous.constraints.join('\n')).toContain('封闭观察边界');
-    expect(autonomous.constraints.join('\n')).toContain('不得新增具体观察事实');
+    const inquiryConstraints = autonomous.constraints.filter((constraint) =>
+      constraint.startsWith('现场认知：'),
+    );
+    expect(inquiryConstraints).toHaveLength(1);
+    expect(inquiryConstraints[0]).toContain('主力没有随轻兵与小旗一同换位');
+    expect(inquiryConstraints[0]).toContain('中军大旗没有移动');
+    expect(inquiryConstraints[0]).toContain('具体阵门');
+    expect(autonomous.constraints.join('\n')).not.toContain('封闭观察边界');
+    expect(autonomous.constraints.join('\n')).not.toContain('不得新增具体观察事实');
+    expect(autonomous.allowedActions).not.toContainEqual(
+      expect.objectContaining({
+        actionTag: 'world-action.campaign.investigate-current-scene',
+      }),
+    );
   });
 });
 
@@ -95,6 +97,15 @@ describe('player-owned held reply', () => {
 
     expect(request.allowedActions.map((action) => action.actionTag)).not.toContain(
       CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG,
+    );
+    expect(request.allowedActions).toContainEqual(
+      expect.objectContaining({
+        actionTag: 'world-action.campaign.investigate-current-scene',
+        kind: 'observe',
+        presentation: 'stage_direction',
+        completion: 'open',
+        description: expect.stringContaining('action_result'),
+      }),
     );
   });
 });

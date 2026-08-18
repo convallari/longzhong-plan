@@ -1,15 +1,8 @@
 import { sceneOpportunity, type CampaignActDefinition } from '../campaign-act-types';
 
 const location = 'location.act1.xinye-field';
-const formationPremise = [
-  '可见事实：曹仁阵中轻兵与小旗轮换了位置。',
-  '可见事实：中军大旗、粮车重辙与两处营门没有移动。',
-  '专业推断：主力未随换位移动；换位意在遮掩主力所在，并混淆各门虚实。',
-  '回答边界：人物应说明可见事实与推断依据，不把未发生的战果或后续原著节点当作已知事实。',
-] as const;
-
 const formationGrounding = {
-  observationPolicy: 'closed_until_authorized',
+  observationPolicy: 'feasible_action_result',
   establishedFacts: [
     {
       factId: 'fact.act1.light-troops-shifted',
@@ -101,7 +94,6 @@ export const ACT1_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       isRemediation: false,
       participation: 'player_owned',
       arc: 'judgment',
-      scenePremise: formationPremise,
       grounding: formationGrounding,
     }),
     sceneOpportunity({
@@ -116,7 +108,6 @@ export const ACT1_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       isRemediation: false,
       participation: 'player_owned',
       arc: 'judgment',
-      scenePremise: formationPremise,
       grounding: formationGrounding,
       completionAttractorId: 'attractor.act1.xushu-recognizes-formation',
     }),
