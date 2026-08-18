@@ -285,9 +285,15 @@ export class CampaignWorldController {
     }
     let lastError: unknown;
     for (let attempt = 0; attempt < 2; attempt += 1) {
+      const request = this.runtime.evidenceRequest(this.requestId(), interactionId);
+      let response: Awaited<ReturnType<CampaignActionEvidencePort['assess']>>;
       try {
-        const request = this.runtime.evidenceRequest(this.requestId(), interactionId);
-        const response = await this.evidencePort.assess(request, signal);
+        response = await this.evidencePort.assess(request, signal);
+      } catch (error) {
+        if (!signal?.aborted) await this.runtime.pauseForAiFailure();
+        throw error;
+      }
+      try {
         const view = await this.runtime.commitEvidence(request, response);
         await onProgress?.(view);
         return view;
@@ -307,8 +313,14 @@ export class CampaignWorldController {
   ): Promise<Act3WorldRuntimeView> {
     let request = initialRequest;
     for (let attempt = 0; attempt < 2; attempt += 1) {
+      let response: Awaited<ReturnType<WorldAiPort['arbitrateScene']>>;
       try {
-        const response = await this.aiPort.arbitrateScene(request, signal);
+        response = await this.aiPort.arbitrateScene(request, signal);
+      } catch (error) {
+        if (!signal?.aborted) await this.runtime.pauseForAiFailure();
+        throw error;
+      }
+      try {
         return await this.runtime.commitArbitration(request, response);
       } catch (error) {
         if (signal?.aborted) throw error;
@@ -333,8 +345,14 @@ export class CampaignWorldController {
   ): Promise<Act3WorldRuntimeView> {
     let request = initialRequest;
     for (let attempt = 0; attempt < 2; attempt += 1) {
+      let response: Awaited<ReturnType<WorldAiPort['evolveWorld']>>;
       try {
-        const response = await this.aiPort.evolveWorld(request, signal);
+        response = await this.aiPort.evolveWorld(request, signal);
+      } catch (error) {
+        if (!signal?.aborted) await this.runtime.pauseForAiFailure();
+        throw error;
+      }
+      try {
         return await this.runtime.commitEvolution(request, response);
       } catch (error) {
         if (signal?.aborted) throw error;

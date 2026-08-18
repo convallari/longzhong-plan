@@ -158,8 +158,14 @@ export class Act3WorldController {
   private async arbitrateWithRepair(initial: AiSceneArbitrationRequest, signal?: AbortSignal) {
     let request = initial;
     for (let attempt = 0; attempt < 2; attempt += 1) {
+      let response: Awaited<ReturnType<WorldAiPort['arbitrateScene']>>;
       try {
-        const response = await this.aiPort.arbitrateScene(request, signal);
+        response = await this.aiPort.arbitrateScene(request, signal);
+      } catch (error) {
+        if (!signal?.aborted) await this.runtime.pauseForAiFailure();
+        throw error;
+      }
+      try {
         return await this.runtime.commitArbitration(request, response);
       } catch (error) {
         if (signal?.aborted) throw error;
@@ -183,8 +189,14 @@ export class Act3WorldController {
   ) {
     let request = initial;
     for (let attempt = 0; attempt < 2; attempt += 1) {
+      let response: Awaited<ReturnType<WorldAiPort['evolveWorld']>>;
       try {
-        const response = await this.aiPort.evolveWorld(request, signal);
+        response = await this.aiPort.evolveWorld(request, signal);
+      } catch (error) {
+        if (!signal?.aborted) await this.runtime.pauseForAiFailure();
+        throw error;
+      }
+      try {
         return await this.runtime.commitEvolution(request, response);
       } catch (error) {
         if (signal?.aborted) throw error;

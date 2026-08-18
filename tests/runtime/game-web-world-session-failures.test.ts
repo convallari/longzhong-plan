@@ -55,12 +55,14 @@ class AlwaysIllegalWorldAi implements WorldAiPort {
 
 class NetworkUnavailableWorldAi extends AcceptingWorldAi {
   private playerRequestSeen = false;
+  failedRequestCount = 0;
 
   override evolveWorld(request: AiWorldEvolutionRequest): Promise<AiWorldEvolutionResponse> {
     if (request.playerInput === undefined && !this.playerRequestSeen) {
       return super.evolveWorld(request);
     }
     this.playerRequestSeen = true;
+    this.failedRequestCount += 1;
     return Promise.reject(new TypeError('Failed to fetch'));
   }
 }
@@ -101,9 +103,11 @@ describe('Act3WorldSessionModel failure handling', () => {
       busy: false,
       view: { paused: true, pauseReason: 'ai_failure', events: [] },
     });
+    expect(ai.requests).toHaveLength(1);
 
     ai.available = true;
     expect(await session.retryEvolution()).toBe(true);
+    expect(ai.requests).toHaveLength(2);
     expect(session.getSnapshot().view?.events).toHaveLength(1);
   });
 
@@ -128,7 +132,8 @@ describe('Act3WorldSessionModel failure handling', () => {
   });
 
   it('tells the player a connection failed without blaming their input', async () => {
-    const { session } = testSession(new NetworkUnavailableWorldAi());
+    const ai = new NetworkUnavailableWorldAi();
+    const { session } = testSession(ai);
     await session.boot();
     await session.startNew();
 
@@ -141,6 +146,7 @@ describe('Act3WorldSessionModel failure handling', () => {
     expect(session.getSnapshot().message).toBe(
       '当前无法连接现场回应服务；请检查网络或服务是否仍在运行。',
     );
+    expect(ai.failedRequestCount).toBe(1);
   });
 
   it('does not misreport an unknown implementation failure as a story-rule judgment', async () => {

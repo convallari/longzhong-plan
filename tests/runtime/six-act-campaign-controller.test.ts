@@ -5,6 +5,8 @@ import {
   parseCampaignEvidenceAssessmentResponse,
   parseNarrativeSummaryResponse,
   stableId,
+  type AiSceneArbitrationRequest,
+  type AiSceneArbitrationResponse,
   type CampaignActionEvidencePort,
   type CampaignEvidenceAssessmentRequest,
   type AiWorldEvolutionRequest,
@@ -44,6 +46,35 @@ class DutyWaitingWorldAi extends AcceptingWorldAi {
       playerResponseExpectation: 'duty_required',
       progressionAttractorId: null,
     };
+  }
+}
+
+class NetworkUnavailableCampaignWorldAi extends AcceptingWorldAi {
+  failedRequests: AiWorldEvolutionRequest[] = [];
+
+  override evolveWorld(request: AiWorldEvolutionRequest): Promise<AiWorldEvolutionResponse> {
+    if (request.playerInput === undefined) return super.evolveWorld(request);
+    this.failedRequests.push(request);
+    return Promise.reject(new TypeError('Failed to fetch'));
+  }
+}
+
+class NetworkUnavailableArbitrationAi extends AcceptingWorldAi {
+  failedRequestCount = 0;
+
+  override arbitrateScene(request: AiSceneArbitrationRequest): Promise<AiSceneArbitrationResponse> {
+    void request;
+    this.failedRequestCount += 1;
+    return Promise.reject(new TypeError('Failed to fetch'));
+  }
+}
+
+class NetworkUnavailableEvidencePort implements CampaignActionEvidencePort {
+  failedRequestCount = 0;
+
+  assess(): ReturnType<CampaignActionEvidencePort['assess']> {
+    this.failedRequestCount += 1;
+    return Promise.reject(new TypeError('Failed to fetch'));
   }
 }
 
@@ -222,6 +253,72 @@ async function enterAndExpectNextAct(
   );
   return next;
 }
+
+describe('campaign provider failure boundaries', () => {
+  it('pauses after one provider failure instead of treating transport as a story repair', async () => {
+    const ai = new NetworkUnavailableCampaignWorldAi();
+    const controller = controllerWith(
+      new DeterministicEvidencePort(),
+      new DeterministicSummaryPort(),
+      ai,
+    );
+    await controller.startNew(stableId.saveSlot('slot.controller.network-failure'));
+    await controller.openAct();
+
+    const interaction = await controller.recordPlayerInput('主公，我听候吩咐。');
+    await expect(controller.runInteraction(interaction.arbitrationRequest)).rejects.toThrow(
+      'Failed to fetch',
+    );
+
+    expect(ai.failedRequests).toHaveLength(1);
+    expect(controller.snapshot()).toMatchObject({
+      paused: true,
+      pauseReason: 'ai_failure',
+      interactionStage: 'awaiting_reactions',
+    });
+  });
+
+  it('does not resend failed scene arbitration as contract repair', async () => {
+    const ai = new NetworkUnavailableArbitrationAi();
+    const controller = controllerWith(
+      new DeterministicEvidencePort(),
+      new DeterministicSummaryPort(),
+      ai,
+    );
+    await controller.startNew(stableId.saveSlot('slot.controller.arbitration-network-failure'));
+    await controller.openAct();
+
+    const interaction = await controller.recordPlayerInput('我先问清眼前之事。');
+    await expect(controller.runInteraction(interaction.arbitrationRequest)).rejects.toThrow(
+      'Failed to fetch',
+    );
+
+    expect(ai.failedRequestCount).toBe(1);
+    expect(controller.snapshot()).toMatchObject({
+      paused: true,
+      pauseReason: 'ai_failure',
+      interactionStage: 'awaiting_arbitration',
+    });
+  });
+
+  it('does not resend a failed evidence request as semantic repair', async () => {
+    const evidence = new NetworkUnavailableEvidencePort();
+    const controller = controllerWith(evidence);
+    await controller.startNew(stableId.saveSlot('slot.controller.evidence-network-failure'));
+    await controller.openAct();
+
+    const interaction = await controller.recordPlayerInput('我先核验旗号，再留下可复查标记。');
+    await expect(controller.runInteraction(interaction.arbitrationRequest)).rejects.toThrow(
+      'Failed to fetch',
+    );
+
+    expect(evidence.failedRequestCount).toBe(1);
+    expect(controller.snapshot()).toMatchObject({
+      paused: true,
+      pauseReason: 'ai_failure',
+    });
+  });
+});
 
 describe('six-act open campaign controller', () => {
   it('prepares one opening request without advancing world time or reopening accepted content', async () => {
