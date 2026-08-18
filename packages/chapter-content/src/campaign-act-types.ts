@@ -20,11 +20,11 @@ export interface CampaignGroundedInferenceDefinition {
 
 /**
  * Separates established observations from professional inference without enumerating possible
- * player answers. New local observations come from a feasible investigation action and its visible
- * result, so uncertainty can be resolved in play instead of becoming a closed prompt boundary.
+ * player answers. A closed boundary prevents prose generation from inventing decisive observations;
+ * later structured events may authorize additional facts without changing this contract.
  */
 export interface CampaignSceneGroundingDefinition {
-  readonly observationPolicy: 'feasible_action_result';
+  readonly observationPolicy: 'closed_until_authorized';
   readonly establishedFacts: readonly CampaignGroundedFactDefinition[];
   readonly supportedInferences: readonly CampaignGroundedInferenceDefinition[];
   readonly unresolvedQuestions: readonly string[];
@@ -47,6 +47,7 @@ export interface CampaignSceneOpportunityDefinition {
   readonly isRemediation: boolean;
   readonly participation?: 'ambient' | 'player_owned';
   readonly arc?: 'judgment' | 'action' | 'echo';
+  readonly scenePremise?: readonly string[];
   readonly grounding?: CampaignSceneGroundingDefinition;
   readonly completionAttractorId?: string;
   readonly readerInterlude?: CampaignReaderInterludeDefinition;

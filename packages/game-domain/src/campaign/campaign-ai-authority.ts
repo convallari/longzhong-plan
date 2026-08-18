@@ -5,10 +5,7 @@ import type {
   WorldState,
 } from '@longzhong/contracts';
 
-import {
-  CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG,
-  CAMPAIGN_INVESTIGATE_CURRENT_SCENE_ACTION_TAG,
-} from './campaign-ai-actions';
+import { CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG } from './campaign-ai-actions';
 import { campaignTransitionStatus, currentCampaignOpportunity } from './campaign-ai-context';
 import { campaignOpportunityHasPlayerResolution } from './campaign-opportunity-progress';
 
@@ -36,41 +33,6 @@ function playerOwnedCompletionAuthorized(
   return (
     validTurn && opportunity !== null && campaignOpportunityHasPlayerResolution(state, opportunity)
   );
-}
-
-function investigationHasNoResult(actionTag: string, response: AiWorldEvolutionResponse): boolean {
-  return (
-    actionTag === CAMPAIGN_INVESTIGATE_CURRENT_SCENE_ACTION_TAG &&
-    !response.beats.some((beat) => beat.phase === 'action_result')
-  );
-}
-
-function validateSupportingActorAuthorities(
-  state: WorldState,
-  request: AiWorldEvolutionRequest,
-  response: AiWorldEvolutionResponse,
-): void {
-  for (const update of response.supportingActorUpdates ?? []) {
-    const supporting = (request.supportingActors ?? []).find(
-      (candidate) => candidate.actor.characterId === update.actorId,
-    );
-    if (supporting === undefined) {
-      throw new TypeError('Campaign scene updates an unavailable supporting actor');
-    }
-    validateCampaignAuthority(
-      state,
-      {
-        ...request,
-        actor: supporting.actor,
-        supportingActors: [],
-        requiredSceneSpeakerIds: [],
-        interaction: supporting.interaction,
-        allowedEffects: supporting.allowedEffects,
-        continuityCreationIds: supporting.continuityCreationIds,
-      },
-      { ...response, ...update, supportingActorUpdates: [] },
-    );
-  }
 }
 
 export function validateCampaignAuthority(
@@ -101,9 +63,6 @@ export function validateCampaignAuthority(
     issues.push('player-owned opportunity requires accepted player resolution evidence');
   }
   if (response.knowledgeUpdates.length > 0) issues.push('cannot create character knowledge');
-  if (investigationHasNoResult(action.actionTag, response)) {
-    issues.push('investigation requires an action-result beat');
-  }
   const playerOwnedCompletion = isPlayerOwnedCompletion(action.actionTag, opportunity);
   if (action.completion === 'open' || playerOwnedCompletion) {
     if (response.evidence.some((item) => !FREE_SCENE_TRUST_EVIDENCE.has(item.kind))) {
@@ -132,5 +91,25 @@ export function validateCampaignAuthority(
   if (issues.length > 0) {
     throw new TypeError(`Campaign scene authority violation: ${issues.join('; ')}`);
   }
-  validateSupportingActorAuthorities(state, request, response);
+  for (const update of response.supportingActorUpdates ?? []) {
+    const supporting = (request.supportingActors ?? []).find(
+      (candidate) => candidate.actor.characterId === update.actorId,
+    );
+    if (supporting === undefined) {
+      throw new TypeError('Campaign scene updates an unavailable supporting actor');
+    }
+    validateCampaignAuthority(
+      state,
+      {
+        ...request,
+        actor: supporting.actor,
+        supportingActors: [],
+        requiredSceneSpeakerIds: [],
+        interaction: supporting.interaction,
+        allowedEffects: supporting.allowedEffects,
+        continuityCreationIds: supporting.continuityCreationIds,
+      },
+      { ...response, ...update, supportingActorUpdates: [] },
+    );
+  }
 }

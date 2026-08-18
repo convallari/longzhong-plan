@@ -133,24 +133,34 @@ function campaignConstraints(
       }
     }
     return [
-      `现场认知：已确认观察=${grounding.establishedFacts
-        .map((fact) => fact.summary)
-        .join(' ')} 可支持推断=${grounding.supportedInferences
-        .map((inference) => inference.summary)
-        .join(
-          ' ',
-        )} 尚未确定=${grounding.unresolvedQuestions.join(' ')} 只取本轮所需部分，不逐项复述。`,
+      '封闭观察边界：下列ID绑定事实是当前现场已经建立的具体观察。除非visibleEvents已经记录新的真实观察、行动结果或事件，不得新增具体观察事实；可以基于已建立事实与专业通识提出待验证的推断或验证办法。',
+      `已建立事实：${grounding.establishedFacts
+        .map((fact) => `[${fact.factId}] ${fact.summary}`)
+        .join(' ')}`,
+      `已支持推断（推断不是新增观察）：${grounding.supportedInferences
+        .map(
+          (inference) =>
+            `[${inference.inferenceId};依据=${inference.basisFactIds.join(',')}] ${inference.summary}`,
+        )
+        .join(' ')}`,
+      `仍未确定：${grounding.unresolvedQuestions.join(' ')}`,
     ];
   })();
   return [
     '玩家没有预设路线或标准答案；只回应其实际表达与现场可见行动。',
     '不得使用reader_interlude中的内容；visibleEvents未出现的私谈对当前人物未知。',
     `当前现场：${opportunity?.objective ?? '继续世界现场'}。职责边界：${opportunity?.dutyBoundary ?? '不得替玩家虚构行动'}。`,
+    '玩家直接提问时，只回答当前问题所需的层次；若人物确实不知道，明确说明未知部分与还需什么条件，不得重述现场前提、转向他人总结或为继续讲解而补造线索。',
     '指标、职责评定与个人传记由独立证据验证和本地规则处理，当前响应不得写入这些状态。',
     '只有人物明确把现场停在等待亲卫回答时，才声明playerResponseExpectation=requested；若这是当前职责中必须立刻完成的答复或行动，才声明duty_required；其余一律声明none。',
     ...(opportunity?.participation === 'player_owned'
       ? [
           '这是玩家所有现场：在玩家贡献证据被接受前，自主回合只能建立冲突、回应或把现场停在清楚的玩家介入点，不得替玩家完成、默认拒绝、默认沉默或收束该机会；证据接受后可以用一个独立可见节拍收束映射的历史节点。',
+        ]
+      : []),
+    ...(opportunity?.scenePremise?.length
+      ? [
+          `现场背景（不是逐轮复述清单，只在本轮意图需要时取用）：${opportunity.scenePremise.join(' ')}`,
         ]
       : []),
     ...groundingConstraints,
