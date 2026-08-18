@@ -994,8 +994,7 @@
   #root {
     display: block;
     box-sizing: border-box;
-    height: 100dvh;
-    padding: 8px var(--book-right-reserve) 32px 8px;
+    height: min(100dvh, 100svh);
     overflow: hidden;
   }
 

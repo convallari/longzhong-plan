@@ -270,10 +270,17 @@ describe('third-act world UI style contract', () => {
     const main = source('apps/game-web/src/main.tsx');
     const theme = source('apps/game-web/src/styles/v3-theme.css');
     const overlay = source('apps/game-web/src/components/overlay.tsx');
-    expect(tokens).toMatch(/#root\s*{[^}]*height:\s*100dvh;[^}]*overflow:\s*hidden;/s);
+    expect(tokens).toMatch(
+      /#root\s*{[^}]*height:\s*min\(100dvh,\s*100svh\);[^}]*overflow:\s*hidden;/s,
+    );
     expect(tokens).toContain('--book-right-reserve:');
     expect(tokens).toContain('--book-tab-active-inset: 10px;');
-    expect(tokens).toMatch(/#root\s*{[^}]*padding:[^}]*var\(--book-right-reserve\)/s);
+    expect(tokens).toContain('--book-screen-top-reserve: clamp(20px, 2.3svh, 28px);');
+    expect(tokens).toContain('--book-screen-bottom-reserve: clamp(54px, 6.5svh, 76px);');
+    expect(tokens).toContain('--book-screen-left-reserve: clamp(22px, 1.5vw, 30px);');
+    expect(tokens).toMatch(
+      /#root\s*{[^}]*padding:[^}]*var\(--book-screen-top-reserve\)[^}]*var\(--book-right-reserve\)[^}]*var\(--book-screen-bottom-reserve\)[^}]*env\(safe-area-inset-bottom,[^}]*var\(--book-screen-left-reserve\)/s,
+    );
     expect(layout).toMatch(
       /\.game-book-shell\s*{[^}]*width:\s*100%;[^}]*height:\s*100%;[^}]*aspect-ratio:\s*auto;/s,
     );
