@@ -2102,10 +2102,6 @@ button:disabled {
     font-size: 15px;
   }
 
-  .overlay-backdrop {
-    padding-right: 56px;
-  }
-
   .overlay-panel,
   .overlay-panel--modal {
     width: min(100%, 520px);
@@ -2132,12 +2128,12 @@ button:disabled {
 }
 
 .development-evidence-inspector {
-  position: absolute;
+  position: fixed;
   z-index: 10;
-  top: 0;
-  left: calc(100% + 12px);
-  width: 300px;
-  max-height: 100%;
+  top: var(--book-screen-gap);
+  right: calc(var(--book-right-reserve) + 4px);
+  width: min(300px, calc(100vw - var(--book-right-reserve) - var(--book-screen-gap) * 2 - 4px));
+  max-height: calc(100dvh - var(--book-screen-gap) * 2);
   overflow: auto;
   border: 1px solid rgb(124 188 199 / 45%);
   border-radius: 12px;
@@ -2149,11 +2145,6 @@ button:disabled {
     SFMono-Regular,
     Consolas,
     monospace;
-}
-
-.game-book-shell--debug {
-  width: min(1440px, calc(100vw - 412px), calc((100dvh - 24px) * 16 / 9));
-  justify-self: start;
 }
 
 .development-evidence-inspector summary {
@@ -2199,12 +2190,7 @@ button:disabled {
 }
 
 @media (max-width: 900px), (orientation: portrait) {
-  .game-book-shell--debug {
-    width: 100%;
-    justify-self: stretch;
-  }
-
   .development-evidence-inspector {
-    display: none;
+    width: min(280px, calc(100vw - var(--book-right-reserve) - 16px));
   }
 }

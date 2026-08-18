@@ -75,8 +75,7 @@ function DevelopmentEvidence({ session }: { readonly session: Session }) {
 }
 
 function bookShellClassName(session: Session): string {
-  const debug = session.debugEnabled && session.view !== null ? ' game-book-shell--debug' : '';
-  return `game-book-shell game-book-shell--${session.phase}${debug}`;
+  return `game-book-shell game-book-shell--${session.phase}`;
 }
 
 function BlockedBook({

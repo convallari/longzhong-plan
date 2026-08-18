@@ -126,19 +126,19 @@ describe('six-act world UI projection', () => {
     const projection = source('packages/game-runtime/src/campaign-projection.ts');
     const components = source('apps/game-web/src/styles/components.css');
     expect(app).toContain('session.debugEnabled && session.view !== null');
-    expect(app).toContain("' game-book-shell--debug'");
     expect(app).toContain('diagnostic={session.lastAiDiagnostic}');
     expect(inspector).toContain("beat.kind === 'system'");
     expect(inspector).toContain('开发检查 · 系统记录');
     expect(inspector).toContain('最近一次 AI 拒绝');
     expect(inspector).toContain('修复后仍未通过');
     expect(projection).toContain("event.actionTag.endsWith('.public-evaluation')");
+    expect(inspector).toContain('<details>');
+    expect(inspector).not.toContain('<details open>');
     expect(components).toMatch(
-      /\.game-book-shell--debug\s*\{[^}]*width:\s*min\([^}]*calc\(100vw - 412px\)[^}]*justify-self:\s*start;/s,
+      /\.development-evidence-inspector\s*\{[^}]*position:\s*fixed;[^}]*top:\s*var\(--book-screen-gap\);[^}]*right:\s*calc\(var\(--book-right-reserve\) \+ 4px\);/s,
     );
-    expect(components).not.toMatch(
-      /@media \(max-width: 1800px\)[^{]*\{[^}]*\.development-evidence-inspector\s*\{[^}]*position:\s*fixed;/s,
-    );
+    expect(app).not.toContain('game-book-shell--debug');
+    expect(components).not.toContain('.game-book-shell--debug');
     const drawerLayer = Number(
       components.match(/\.overlay-backdrop\s*\{[^}]*z-index:\s*(\d+);/s)?.[1] ?? 0,
     );
@@ -269,7 +269,16 @@ describe('third-act world UI style contract', () => {
     const tokens = source('apps/game-web/src/styles/tokens.css');
     const main = source('apps/game-web/src/main.tsx');
     const theme = source('apps/game-web/src/styles/v3-theme.css');
+    const overlay = source('apps/game-web/src/components/overlay.tsx');
     expect(tokens).toMatch(/#root\s*{[^}]*height:\s*100dvh;[^}]*overflow:\s*hidden;/s);
+    expect(tokens).toContain('--book-right-reserve:');
+    expect(tokens).toContain('--book-tab-active-inset: 10px;');
+    expect(tokens).toMatch(/#root\s*{[^}]*padding:[^}]*var\(--book-right-reserve\)/s);
+    expect(layout).toMatch(
+      /\.game-book-shell\s*{[^}]*width:\s*100%;[^}]*height:\s*100%;[^}]*aspect-ratio:\s*auto;/s,
+    );
+    expect(layout).not.toMatch(/\.game-book-shell\s*{[^}]*aspect-ratio:\s*16\s*\/\s*9;/s);
+    expect(layout).not.toMatch(/\.book-spread\s*{[^}]*aspect-ratio:\s*16\s*\/\s*9;/s);
     expect(layout).toMatch(/\.book-spread::after\s*{[^}]*top:\s*0;[^}]*bottom:\s*0;/s);
     expect(layout).toMatch(
       /\.scene-workbench,[^{]+\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\) minmax\(0,\s*1fr\);/s,
@@ -277,6 +286,11 @@ describe('third-act world UI style contract', () => {
     expect(layout).toContain('.page-turner');
     expect(layout).toContain('.page-folio--left');
     expect(layout).toMatch(/\.book-tab-rail\s*{[^}]*left:\s*calc\(100% - 4px\);/s);
+    expect(layout).toMatch(/\.book-tab-rail\s*{[^}]*width:\s*var\(--book-tab-width\);/s);
+    expect(overlay).toContain('overlay-backdrop--${kind}');
+    expect(theme).toMatch(
+      /\.overlay-backdrop--drawer\s*{[^}]*padding-right:\s*calc\([^}]*var\(--book-right-reserve\)[^}]*var\(--book-tab-active-inset\)[^}]*\+ 4px[^}]*\);/s,
+    );
     expect(tokens).toContain("font-family: 'LXGW Marker Gothic Bookmark';");
     expect(tokens).toContain("url('../assets/fonts/LXGWMarkerGothic-Bookmark.woff2')");
     expect(tokens).toContain('--font-bookmark:');

@@ -51,7 +51,11 @@ export function Overlay({ title, kind = 'drawer', children, onClose }: OverlayPr
   }, [kind, onClose]);
 
   return (
-    <div className="overlay-backdrop" role="presentation" onMouseDown={onClose}>
+    <div
+      className={`overlay-backdrop overlay-backdrop--${kind}`}
+      role="presentation"
+      onMouseDown={onClose}
+    >
       <div
         ref={panel}
         className={`overlay-panel overlay-panel--${kind}`}

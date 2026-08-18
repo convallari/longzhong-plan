@@ -846,12 +846,12 @@ h2,
 }
 
 .overlay-backdrop {
-  padding-right: max(
-    64px,
-    calc((100vw - min(1440px, calc(100vw - 132px), calc((100svh - 24px) * 16 / 9))) / 2 + 2px)
-  );
   background: rgb(45 35 29 / 54%);
   backdrop-filter: blur(2px);
+}
+
+.overlay-backdrop--drawer {
+  padding-right: calc(var(--book-right-reserve) + var(--book-tab-active-inset) + 4px);
 }
 
 .overlay-panel {

@@ -129,10 +129,6 @@
     border-radius: 22px 0 0 18px;
     transform: none;
   }
-
-  .overlay-backdrop {
-    padding-right: 56px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

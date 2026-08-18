@@ -64,6 +64,10 @@
   --type-meta: clamp(11px, 0.74vw, 13px);
   --leading-reading: 1.72;
   --leading-dialogue: 1.62;
+  --book-tab-width: clamp(58px, 5.1vw, 78px);
+  --book-tab-active-inset: 10px;
+  --book-screen-gap: clamp(8px, 0.8vw, 14px);
+  --book-right-reserve: calc(var(--book-tab-width) + var(--book-screen-gap));
 }
 
 * {
@@ -92,9 +96,9 @@ body,
 #root {
   display: grid;
   height: 100dvh;
-  padding: 12px 76px 12px 12px;
+  padding: 16px var(--book-right-reserve) 30px 18px;
   overflow: hidden;
-  place-items: center;
+  place-items: stretch;
 }
 
 body {
@@ -135,6 +139,11 @@ textarea:focus-visible,
 }
 
 @media (max-width: 900px), (orientation: portrait) {
+  :root {
+    --book-tab-width: 62px;
+    --book-screen-gap: 6px;
+  }
+
   body {
     overflow: hidden;
   }

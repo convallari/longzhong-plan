@@ -29,7 +29,7 @@ export function WorldDevelopmentInspector({
   const records = systemRecords(events).slice(-40);
   return (
     <aside className="development-evidence-inspector" aria-label="开发检查：系统记录">
-      <details open>
+      <details>
         <summary>
           <span>开发检查 · 系统记录</span>
           <strong>{records.length}</strong>
