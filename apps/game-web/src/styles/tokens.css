@@ -98,6 +98,7 @@ body,
 
 #root {
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   height: min(100dvh, 100svh);
   padding: var(--book-screen-top-reserve) var(--book-right-reserve)
     calc(var(--book-screen-bottom-reserve) + env(safe-area-inset-bottom, 0px))

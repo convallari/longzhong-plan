@@ -315,6 +315,21 @@ describe('third-act world UI style contract', () => {
     );
   });
 
+  it('keeps long scene records inside the fixed-height book instead of stretching it', () => {
+    const tokens = source('apps/game-web/src/styles/tokens.css');
+    const layout = source('apps/game-web/src/styles/layout.css');
+    const responsive = source('apps/game-web/src/styles/v3-responsive.css');
+    expect(tokens).toMatch(
+      /#root\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\);[^}]*height:\s*min\(100dvh,\s*100svh\);/s,
+    );
+    expect(layout).toMatch(/\.game-book-shell\s*\{[^}]*min-height:\s*0;/s);
+    expect(layout).toMatch(/\.book-stage\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\);/s);
+    expect(layout).toMatch(/\.book-spread\s*\{[^}]*min-height:\s*0;/s);
+    expect(responsive).toMatch(
+      /\.scene-workbench\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\) minmax\(0,\s*1fr\);/s,
+    );
+  });
+
   it('uses worn straight page edges without any stitched lines', () => {
     const theme = source('apps/game-web/src/styles/v3-theme.css');
     expect(theme).toContain('--hand-rule-horizontal:');
