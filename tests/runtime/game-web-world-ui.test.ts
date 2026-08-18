@@ -294,14 +294,16 @@ describe('third-act world UI style contract', () => {
     );
   });
 
-  it('keeps stitching only in the center seam and gives cards layered paper edges', () => {
+  it('uses worn straight page edges without any stitched lines', () => {
     const theme = source('apps/game-web/src/styles/v3-theme.css');
     expect(theme).toContain('--hand-rule-horizontal:');
-    expect(theme).toContain('--hand-stitch-vertical:');
-    expect(theme).not.toContain('--hand-stitch-horizontal:');
-    expect(theme.match(/var\(--hand-stitch-vertical\)/g)).toHaveLength(1);
+    expect(theme).toContain('--worn-page-edge-horizontal:');
+    expect(theme).toContain('--worn-page-edge-vertical:');
+    expect(theme).not.toContain('--hand-stitch');
     expect(theme).toMatch(/\.book-stitched-frame\s*\{[^}]*display:\s*none;/s);
-    expect(theme).toMatch(/\.book-spread::after\s*\{[^}]*var\(--hand-stitch-vertical\)/s);
+    expect(theme).toMatch(
+      /\.book-decorations::before\s*\{[^}]*var\(--worn-page-edge-horizontal\)[^}]*var\(--worn-page-edge-vertical\)/s,
+    );
     expect(theme).toMatch(
       /\.slot-card,[^{]+\.completion-card\s*\{[^}]*border:\s*0;[^}]*box-shadow:[^}]*rgb\(174 115 62/s,
     );
@@ -313,6 +315,20 @@ describe('third-act world UI style contract', () => {
     );
     expect(theme).toMatch(
       /\.scene-visual-region\s*>\s*\.scene-visual-figure,[^{]+\.campaign-media-visual\s*>\s*\.scene-visual-figure\s*\{[^}]*border:\s*0;[^}]*box-shadow:\s*none;/s,
+    );
+  });
+
+  it('uses one leather cover layer and a visibly thick player intervention card', () => {
+    const theme = source('apps/game-web/src/styles/v3-theme.css');
+    const spreadStyle = theme.match(/\.book-spread\s*\{([^}]*)\}/s)?.[1] ?? '';
+    expect(spreadStyle).not.toContain('var(--book-edge-lake)');
+    expect(spreadStyle).not.toContain('var(--book-edge-sunny)');
+    expect(spreadStyle).not.toContain('var(--book-edge-coral)');
+    expect(theme).toMatch(
+      /\.book-stage::before\s*\{[^}]*radial-gradient[^}]*linear-gradient[^}]*box-shadow:/s,
+    );
+    expect(theme).toMatch(
+      /\.intent-composer\s*\{[^}]*border:\s*2px solid[^}]*box-shadow:[^}]*3px 4px 0[^}]*7px 9px 0/s,
     );
   });
 });
