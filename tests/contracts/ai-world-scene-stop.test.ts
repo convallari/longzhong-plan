@@ -1,0 +1,195 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  assertAiWorldEvolutionResponseMatchesRequest,
+  parseAiWorldEvolutionRequest,
+  parseAiWorldEvolutionResponse,
+} from '../../packages/contracts/src/index';
+import {
+  buildAct3WorldEvolutionRequest,
+  createAct3WorldInitialState,
+} from '../../packages/game-domain/src/index';
+
+function sceneCase() {
+  const request = buildAct3WorldEvolutionRequest(
+    createAct3WorldInitialState(),
+    'request.world.scene-stop.1',
+    'liu-bei',
+  );
+  const action = request.allowedActions.find(
+    (candidate) =>
+      candidate.allowedLocationIds.length === 0 &&
+      candidate.presentation === 'stage_direction' &&
+      candidate.completion === 'open',
+  );
+  const supporting = request.supportingActors?.[0];
+  if (action === undefined || supporting === undefined) {
+    throw new Error('Expected one open action and one supporting actor');
+  }
+  return { request, action, supporting };
+}
+
+function dialogue(speakerId: string, addressedCharacterIds: readonly string[], text: string) {
+  return {
+    kind: 'dialogue',
+    phase: 'current_scene',
+    speakerId,
+    addressedCharacterIds,
+    text,
+  } as const;
+}
+
+function supportingUpdate(
+  actorId: string,
+  emotionalState: string,
+  interactionObligationResolution: 'answered' | null = null,
+) {
+  return {
+    actorId,
+    interactionObligationResolution,
+    evidence: [],
+    beliefUpdates: [],
+    knowledgeUpdates: [],
+    intentionUpdates: [],
+    commitmentUpdates: [],
+    matterUpdates: [],
+    relationshipAttitudeUpdate: null,
+    emotionalState,
+  } as const;
+}
+
+function responseFor(
+  beats: readonly unknown[],
+  updates: readonly unknown[],
+  playerResponseExpectation: 'none' | 'requested' = 'none',
+) {
+  const { request, action } = sceneCase();
+  return parseAiWorldEvolutionResponse({
+    contractVersion: request.contractVersion,
+    requestId: request.requestId,
+    basedOnRevision: request.worldRevision,
+    actionTag: action.actionTag,
+    beats,
+    establishedCharacterIds: [],
+    responseRequiredFromCharacterIds: [],
+    playerResponseExpectation,
+    interactionObligationKind: null,
+    interactionObligationResolution: null,
+    timeAdvanceMs: 1_000,
+    evidence: [],
+    beliefUpdates: [],
+    knowledgeUpdates: [],
+    intentionUpdates: [],
+    commitmentUpdates: [],
+    matterUpdates: [],
+    supportingActorUpdates: updates,
+    relationshipAttitudeUpdate: null,
+    emotionalState: request.actor.emotionalState,
+    destinationLocationId: null,
+    completedActionTag: null,
+    progressionAttractorId: null,
+  });
+}
+
+function openingBeat() {
+  return {
+    kind: 'stage_direction',
+    phase: 'current_scene',
+    text: '众人停在阵前查看旗号。',
+  } as const;
+}
+
+describe('AI screenplay stop ownership', () => {
+  it('rejects an optional supporting actor taking the final NPC turn from the primary actor', () => {
+    const { request, supporting } = sceneCase();
+    const interrupted = responseFor(
+      [
+        openingBeat(),
+        dialogue(request.actor.characterId, [supporting.actor.characterId], '轻兵虽动，中军未移。'),
+        dialogue(
+          supporting.actor.characterId,
+          [request.actor.characterId],
+          '依你判断，我们接下来如何处置？',
+        ),
+      ],
+      [supportingUpdate(supporting.actor.characterId, supporting.actor.emotionalState)],
+    );
+
+    expect(() => assertAiWorldEvolutionResponseMatchesRequest(request, interrupted)).toThrow(
+      /primary actor.*close|close.*primary actor/i,
+    );
+  });
+
+  it('accepts the same interjection when the primary actor supplies the final NPC turn', () => {
+    const { request, supporting } = sceneCase();
+    const closed = responseFor(
+      [
+        openingBeat(),
+        dialogue(request.actor.characterId, [supporting.actor.characterId], '轻兵虽动，中军未移。'),
+        dialogue(supporting.actor.characterId, [request.actor.characterId], '那该如何处置？'),
+        dialogue(
+          request.actor.characterId,
+          [supporting.actor.characterId],
+          '先守营门，再遣骑核验。',
+        ),
+      ],
+      [supportingUpdate(supporting.actor.characterId, supporting.actor.emotionalState)],
+    );
+
+    expect(
+      assertAiWorldEvolutionResponseMatchesRequest(request, closed).beats.at(-1),
+    ).toMatchObject({ speakerId: request.actor.characterId });
+  });
+});
+
+describe('AI screenplay stop ownership exceptions', () => {
+  it('allows a pre-scheduled supporting actor to close an existing NPC reply obligation', () => {
+    const { request, supporting } = sceneCase();
+    const scheduledRequest = parseAiWorldEvolutionRequest({
+      ...request,
+      supportingActors: [
+        {
+          ...supporting,
+          interaction: {
+            interactionId: 'interaction.world.scene-stop',
+            rootEventId: 'event.world.scene-stop.question',
+            role: 'followup',
+            reason: 'addressed',
+            obligationId: 'obligation.world.scene-stop.answer',
+            obligationKind: 'answer',
+          },
+        },
+      ],
+      requiredSceneSpeakerIds: [request.actor.characterId, supporting.actor.characterId],
+    });
+    const completedReply = responseFor(
+      [
+        openingBeat(),
+        dialogue(request.actor.characterId, [supporting.actor.characterId], '军士可已约束妥当？'),
+        dialogue(supporting.actor.characterId, [request.actor.characterId], '已经约束妥当。'),
+      ],
+      [supportingUpdate(supporting.actor.characterId, supporting.actor.emotionalState, 'answered')],
+    );
+
+    expect(
+      assertAiWorldEvolutionResponseMatchesRequest(scheduledRequest, completedReply).beats.at(-1),
+    ).toMatchObject({ speakerId: supporting.actor.characterId });
+  });
+
+  it('allows a supporting actor to own the stop when explicitly waiting for the player', () => {
+    const { request, supporting } = sceneCase();
+    const playerWait = responseFor(
+      [
+        openingBeat(),
+        dialogue(request.actor.characterId, [supporting.actor.characterId], '也听听亲卫判断。'),
+        dialogue(supporting.actor.characterId, ['player'], '亲卫，依你所见如何？'),
+      ],
+      [supportingUpdate(supporting.actor.characterId, supporting.actor.emotionalState)],
+      'requested',
+    );
+
+    expect(
+      assertAiWorldEvolutionResponseMatchesRequest(request, playerWait).playerResponseExpectation,
+    ).toBe('requested');
+  });
+});

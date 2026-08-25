@@ -153,68 +153,6 @@ describe('DeepSeek semantic screenplay slots', () => {
     });
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
-
-  it('keeps free narration while normalizing dialogue from multiple approved characters', async () => {
-    const { request, action } = worldCase('multi-character-screenplay');
-    const supportingId = request.supportingActors?.[0]?.actor.characterId;
-    if (supportingId === undefined) throw new Error('Expected one approved supporting actor');
-    const screenplay = [
-      {
-        stageDirection: {
-          phase: 'current_scene',
-          text: '赵云握枪的手紧了紧，目光从阵门移向军师。',
-        },
-      },
-      {
-        characterDialogue: {
-          phase: 'current_scene',
-          speakerId: request.actor.characterId,
-          addressedCharacterIds: [supportingId],
-          text: '阵门既明，末将请命。',
-        },
-      },
-      {
-        characterDialogue: {
-          phase: 'current_scene',
-          speakerId: supportingId,
-          addressedCharacterIds: [request.actor.characterId],
-          text: '好，我以旗号指引。',
-        },
-      },
-    ];
-    const fetcher = vi.fn(async () =>
-      response({
-        ...proposal(action.actionTag, request.actor.emotionalState, screenplay),
-        supportingActorUpdates: [
-          {
-            actorId: supportingId,
-            interactionObligationResolution: null,
-            evidence: [],
-            beliefUpdates: [],
-            knowledgeUpdates: [],
-            intentionUpdates: [],
-            commitmentUpdates: [],
-            matterUpdates: [],
-            relationshipAttitudeUpdate: null,
-            emotionalState: request.supportingActors?.[0]?.actor.emotionalState,
-          },
-        ],
-      }),
-    );
-
-    const result = parseAiWorldEvolutionResponse(
-      await providerWith(fetcher).evolveWorld(request, new AbortController().signal),
-    );
-
-    expect(result.beats.map((beat) => beat.kind)).toEqual([
-      'stage_direction',
-      'dialogue',
-      'dialogue',
-    ]);
-    expect(result.beats[0]?.text).toContain('目光从阵门移向军师');
-    expect(result.beats[2]).toMatchObject({ speakerId: supportingId });
-    expect(fetcher).toHaveBeenCalledTimes(1);
-  });
 });
 
 describe('DeepSeek supporting actor update normalization', () => {
@@ -243,6 +181,14 @@ describe('DeepSeek supporting actor update normalization', () => {
           speakerId: supporting.actor.characterId,
           addressedCharacterIds: [request.actor.characterId],
           text: '好，我以旗号指引。',
+        },
+      },
+      {
+        characterDialogue: {
+          phase: 'current_scene',
+          speakerId: request.actor.characterId,
+          addressedCharacterIds: [supporting.actor.characterId],
+          text: '那便照此接应。',
         },
       },
     ];
@@ -328,6 +274,14 @@ describe('DeepSeek supporting actor update speaker alignment', () => {
             },
           },
           ...validStageDirection(),
+          {
+            characterDialogue: {
+              phase: 'current_scene',
+              speakerId: request.actor.characterId,
+              addressedCharacterIds: [supporting.actor.characterId],
+              text: '好，依所见行事。',
+            },
+          },
         ]),
       }),
     );

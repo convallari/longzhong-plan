@@ -252,6 +252,35 @@ function assertOutcomeShape(
   return addressedCharacterIds;
 }
 
+function assertSceneStopOwnership(
+  request: AiWorldEvolutionRequest,
+  response: AiWorldEvolutionResponse,
+  dialogues: ReturnType<typeof assertSceneSpeakers>['dialogues'],
+): void {
+  const lastDialogue = dialogues.at(-1);
+  if (
+    lastDialogue === undefined ||
+    lastDialogue.speakerId === request.actor.characterId ||
+    (response.playerResponseExpectation ?? 'none') !== 'none'
+  ) {
+    return;
+  }
+  const supporting = (request.supportingActors ?? []).find(
+    (candidate) => candidate.actor.characterId === lastDialogue.speakerId,
+  );
+  const update = (response.supportingActorUpdates ?? []).find(
+    (candidate) => candidate.actorId === lastDialogue.speakerId,
+  );
+  const closesExistingReply =
+    supporting?.interaction?.obligationId != null &&
+    update?.interactionObligationResolution != null;
+  if (!closesExistingReply) {
+    throw new TypeError(
+      'AI world micro-scene must let the primary actor close after an optional supporting actor turn',
+    );
+  }
+}
+
 function assertPlayerActionResult(
   request: AiWorldEvolutionRequest,
   response: AiWorldEvolutionResponse,
@@ -361,6 +390,7 @@ export function assertAiWorldEvolutionResponseMatchesRequest(
   const visibleCharacterIds = visibleCharactersAfterEncounter(request, response, action);
   const scene = assertSceneSpeakers(request, response, action);
   const addressedCharacterIds = assertOutcomeShape(request, response, action, scene.dialogues);
+  assertSceneStopOwnership(request, response, scene.dialogues);
   assertPlayerActionResult(request, response, action);
   if (addressedCharacterIds.some((characterId) => !visibleCharacterIds.has(characterId))) {
     throw new TypeError('AI world addressed character is not present');
