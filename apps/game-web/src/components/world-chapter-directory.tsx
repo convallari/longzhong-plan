@@ -11,6 +11,7 @@ interface WorldChapterDirectoryProps {
   readonly focusSaveListVersion: number;
   readonly liveAiAvailable: boolean;
   readonly onStart: () => void;
+  readonly onStartFromAct3?: () => void;
   readonly onLoad: (slotId: SaveSlotId) => void;
   readonly onDelete: (target: Act3WorldDeleteTarget) => void;
 }
@@ -127,6 +128,39 @@ function SlotCard({
   );
 }
 
+function DirectoryActions({
+  preferredSlot,
+  busy,
+  liveAiAvailable,
+  onStart,
+  onStartFromAct3,
+}: Pick<WorldChapterDirectoryProps, 'busy' | 'liveAiAvailable' | 'onStart' | 'onStartFromAct3'> & {
+  readonly preferredSlot: SaveSlotId | undefined;
+}) {
+  return (
+    <div className="directory-actions">
+      <button
+        className={`${preferredSlot === undefined ? 'primary-button' : 'secondary-button'} start-button`}
+        type="button"
+        disabled={busy || !liveAiAvailable}
+        onClick={onStart}
+      >
+        {busy ? '正在进入…' : liveAiAvailable ? '从新野试锋开始' : '连接真实 AI 后开始'}
+      </button>
+      {onStartFromAct3 !== undefined && (
+        <button
+          className="secondary-button start-button"
+          type="button"
+          disabled={busy || !liveAiAvailable}
+          onClick={onStartFromAct3}
+        >
+          {busy ? '正在进入…' : '从第三幕（两顾）开始'}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function WorldChapterDirectory({
   slots,
   busy,
@@ -134,6 +168,7 @@ export function WorldChapterDirectory({
   focusSaveListVersion,
   liveAiAvailable,
   onStart,
+  onStartFromAct3,
   onLoad,
   onDelete,
 }: WorldChapterDirectoryProps) {
@@ -195,16 +230,13 @@ export function WorldChapterDirectory({
         </div>
       </section>
 
-      <div className="directory-actions">
-        <button
-          className={`${preferredSlot === undefined ? 'primary-button' : 'secondary-button'} start-button`}
-          type="button"
-          disabled={busy || !liveAiAvailable}
-          onClick={onStart}
-        >
-          {busy ? '正在进入…' : liveAiAvailable ? '从新野试锋开始' : '连接真实 AI 后开始'}
-        </button>
-      </div>
+      <DirectoryActions
+        preferredSlot={preferredSlot}
+        busy={busy}
+        liveAiAvailable={liveAiAvailable}
+        onStart={onStart}
+        {...(onStartFromAct3 === undefined ? {} : { onStartFromAct3 })}
+      />
     </BookFrame>
   );
 }

@@ -60,11 +60,8 @@ export interface CampaignWorldScenePresentation {
   readonly actOrdinal: number;
   readonly sceneId: string;
   readonly chapterLabel: string;
-  readonly title: string;
-  readonly progressLabel: string;
   readonly observation: string;
   readonly presentCharacterNames: readonly string[];
-  readonly objectiveLabel: string;
   readonly dutyLabel: string | null;
   readonly folio: {
     readonly left: number;
@@ -231,8 +228,6 @@ export interface CampaignWorldRuntimeView {
     readonly title: string;
     readonly ordinal: number;
     readonly total: number;
-    readonly sceneIndex: number;
-    readonly sceneTotal: number;
   };
   readonly media: CampaignWorldMediaView | null;
   readonly metrics: readonly CampaignWorldMetricView[];
@@ -244,9 +239,6 @@ export interface CampaignWorldRuntimeView {
       | 'scene_can_advance'
       | 'repair_available'
       | 'ready_for_recap';
-    readonly opportunityId: string | null;
-    readonly objective: string;
-    readonly dutyBoundary: string;
     readonly latestFeedback: string | null;
     readonly canSettle: boolean;
     readonly awaitingPlayerResponse: boolean;

@@ -257,6 +257,9 @@
   grid-column: 2;
   grid-row: 3;
   padding-bottom: 1%;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
 }
 
 .scene-spread {

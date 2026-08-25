@@ -302,6 +302,13 @@ describe('world evolution gateway', () => {
   });
 });
 
+const arbitrationTriggerEvent = {
+  eventId: 'event.world.1',
+  actorId: 'player',
+  kind: 'player_utterance',
+  text: '刘备不过如此。',
+} as const;
+
 // The route case keeps its complete public candidate boundary visible in one fixture.
 // eslint-disable-next-line max-lines-per-function
 describe('scene arbitration gateway', () => {
@@ -314,7 +321,7 @@ describe('scene arbitration gateway', () => {
       sceneId: 'scene.act3.prepare-first-visit',
       worldRevision: 1,
       interactionId: 'interaction.world.1',
-      triggerEvent: { eventId: 'event.world.1', actorId: 'player', text: '刘备不过如此。' },
+      triggerEvent: arbitrationTriggerEvent,
       visibleEvents: [],
       sceneObjective: '准备第一次求访',
       historyPressure: 20,

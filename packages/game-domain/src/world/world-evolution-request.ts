@@ -173,7 +173,7 @@ function act3ResponseExpectation(
 function visibleReplyEvent(event: WorldState['eventLog'][number] | undefined) {
   return event === undefined
     ? null
-    : { eventId: event.eventId, actorId: event.actorId, beats: event.beats };
+    : { eventId: event.eventId, actorId: event.actorId, kind: event.kind, beats: event.beats };
 }
 
 function act3InteractionContext(
@@ -271,6 +271,7 @@ export function buildAct3WorldEvolutionRequest(
     visibleEvents: actorEvents.map((event) => ({
       eventId: event.eventId,
       actorId: event.actorId,
+      kind: event.kind,
       beats: event.beats,
     })),
     replyToEvent: visibleReplyEvent(replyEvent),

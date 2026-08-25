@@ -171,7 +171,7 @@ async function advanceCurrentAct(controller: CampaignWorldController) {
   }
   const stopped = controller.snapshot();
   throw new Error(
-    `Campaign act ${stopped.act.actId} stopped at ${stopped.sceneId} revision ${stopped.revision}`,
+    `Campaign act ${stopped.act.actId} stopped at ${stopped.sceneId} revision ${stopped.revision}: ${JSON.stringify({ paused: stopped.paused, phase: stopped.action.phase, delay: stopped.action.automaticAdvanceDelayMs, interaction: stopped.interactionStage, history: stopped.historyEntries.map((entry) => entry.attractorId) })}`,
   );
 }
 

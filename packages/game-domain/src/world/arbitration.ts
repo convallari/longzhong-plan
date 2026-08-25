@@ -114,11 +114,13 @@ export function buildAct3SceneArbitrationRequest(
     triggerEvent: {
       eventId: trigger.eventId,
       actorId: trigger.actorId,
+      kind: trigger.kind,
       text: trigger.beats.map((beat) => beat.text).join(' '),
     },
     visibleEvents: state.eventLog.slice(-12).map((event) => ({
       eventId: event.eventId,
       actorId: event.actorId,
+      kind: event.kind,
       text: event.beats.map((beat) => beat.text).join(' '),
     })),
     sceneObjective: objective(state),

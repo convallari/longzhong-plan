@@ -1,10 +1,12 @@
 import {
   SIX_ACT_CAMPAIGN_DEFINITIONS,
   SIX_ACT_HISTORY_ATTRACTORS,
-  type CampaignSceneOpportunityDefinition,
+  type CampaignSceneHookDefinition,
   type HistoryAttractorDefinition,
 } from '@longzhong/chapter-content';
 import type { AiWorldEvolutionResponse, CharacterId, WorldState } from '@longzhong/contracts';
+
+import { selectCampaignHook } from './campaign-hook-progress';
 
 export function campaignDialogueAudience(
   beats: AiWorldEvolutionResponse['beats'],
@@ -26,29 +28,9 @@ function definitionFor(state: WorldState) {
   return SIX_ACT_CAMPAIGN_DEFINITIONS.find((item) => item.actId === state.actId)!;
 }
 
-export function currentCampaignOpportunity(
-  state: WorldState,
-): CampaignSceneOpportunityDefinition | null {
+export function currentCampaignHook(state: WorldState): CampaignSceneHookDefinition | null {
   const definition = definitionFor(state);
-  const exact = definition.opportunities.find((item) => item.sceneId === state.sceneId);
-  if (definition.sceneHookId === undefined && exact !== undefined) return exact;
-  return (
-    [...definition.opportunities]
-      .reverse()
-      .find(
-        (item) =>
-          (item.scenePrerequisiteFactIds?.every((factId) => state.facts[factId] === true) ??
-            true) &&
-          (item.scenePrerequisiteAttractorIds?.every(
-            (attractorId) =>
-              state.attractors.find((attractor) => attractor.attractorId === attractorId)
-                ?.status === 'satisfied',
-          ) ??
-            true),
-      ) ??
-    exact ??
-    null
-  );
+  return selectCampaignHook(definition, state, nextCampaignMilestone(state)?.attractorId ?? null);
 }
 
 function prerequisitesSatisfied(state: WorldState, definition: HistoryAttractorDefinition) {

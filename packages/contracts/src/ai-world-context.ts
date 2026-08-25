@@ -24,6 +24,7 @@ import type {
   WorldKnowledgeSourceKind,
   WorldMatterStatus,
   WorldRelationshipAttitude,
+  WorldEventKind,
   HistoryAttractorStatus,
 } from './world';
 
@@ -144,6 +145,7 @@ export interface AiWorldPresentCharacter {
 export interface AiWorldVisibleEvent {
   readonly eventId: string;
   readonly actorId: string;
+  readonly kind: WorldEventKind;
   readonly beats: readonly AiWorldVisibleBeat[];
 }
 

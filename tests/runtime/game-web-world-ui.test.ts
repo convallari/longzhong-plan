@@ -170,9 +170,11 @@ describe('third-act world UI style contract', () => {
     const layout = source('apps/game-web/src/styles/layout.css');
     const components = source('apps/game-web/src/styles/components.css');
     expect(scene).toContain('className="scene-sidebar"');
-    expect(scene).toContain('scene-sidebar__position');
+    expect(scene).not.toContain('scene-sidebar__position');
+    expect(scene).not.toContain('scene-sidebar__progress');
     expect(scene).toContain('此刻所见');
     expect(scene).toContain('职责边界');
+    expect(scene).not.toContain('眼下要紧');
     expect(scene).toContain('className="scene-workbench"');
     expect(scene).toContain('className="page-story-viewport page-story-viewport--left"');
     expect(scene).toContain('className="page-story-viewport page-story-viewport--right"');
@@ -232,9 +234,10 @@ describe('third-act world UI style contract', () => {
     expect(scene).not.toContain('真实 AI 推演连续失败');
     expect(scene).not.toContain('重试推演');
     expect(turner).toContain('className="page-turner"');
-    expect(scene).toContain('view.act.sceneIndex + 1');
-    expect(scene).toContain('view.act.sceneTotal');
-    expect(scene).toContain('presentation.objectiveLabel');
+    expect(scene).not.toContain('view.act.sceneIndex');
+    expect(scene).not.toContain('view.act.sceneTotal');
+    expect(scene).not.toContain('presentation.objectiveLabel');
+    expect(scene).not.toContain('presentation.title');
     expect(scene).toContain('presentation.dutyLabel');
     expect(scene).not.toContain('props.view.action.latestFeedback');
     expect(scene).not.toContain('继续现场');
@@ -249,6 +252,22 @@ describe('third-act world UI style contract', () => {
     expect(components).not.toContain('.intent-option');
     expect(components).not.toContain('.intent-options');
     expect(components).not.toContain('.scene-action-control');
+  });
+
+  it('puts explicit do and say modes to the left of the free-input field', () => {
+    const scene = source('apps/game-web/src/components/world-scene-page.tsx');
+    const components = source('apps/game-web/src/styles/components.css');
+    expect(scene).toContain('className="input-mode-switch"');
+    expect(scene).toContain("label: '做'");
+    expect(scene).toContain("label: '说'");
+    expect(scene).toContain('aria-pressed={props.inputMode === mode.value}');
+    expect(scene.indexOf('<div className="input-mode-switch"')).toBeLessThan(
+      scene.indexOf('<textarea'),
+    );
+    expect(components).toMatch(
+      /\.intent-composer__input-row\s*\{[^}]*grid-template-columns:\s*auto minmax\(0,\s*1fr\);/s,
+    );
+    expect(components).toContain(".input-mode-switch__button[aria-pressed='true']");
   });
 
   it('does not ship the deleted fixed-flow UI, styles, or mock adapter', () => {
@@ -389,13 +408,11 @@ describe('third-act reading affordances', () => {
     );
   });
 
-  it('uses the tilted highlighted V3 chapter label', () => {
+  it('uses the act heading as the only scene heading', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
-    const theme = source('apps/game-web/src/styles/v3-theme.css');
-    expect(scene).toContain('className="scene-chapter-label"');
-    expect(theme).toMatch(
-      /\.scene-heading \.scene-chapter-label\s*\{[^}]*background:[^}]*transform:\s*rotate\(/s,
-    );
+    expect(scene).not.toContain('className="scene-chapter-label"');
+    expect(scene).toContain('{presentation.chapterLabel}');
+    expect(scene).not.toContain('{presentation.title}');
   });
 
   it('wires previous and next page buttons to actual reading spreads', () => {

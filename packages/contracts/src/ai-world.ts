@@ -70,7 +70,7 @@ import {
   readString,
 } from './validation';
 
-export const AI_WORLD_EVOLUTION_CONTRACT_VERSION = 10 as const;
+export const AI_WORLD_EVOLUTION_CONTRACT_VERSION = 11 as const;
 export const AI_WORLD_ACTION_KINDS = ['speak', 'act', 'observe', 'move', 'wait'] as const;
 export const AI_WORLD_ACTION_COMPLETIONS = ['open', 'required'] as const;
 export const AI_WORLD_ACTION_PRESENTATIONS = ['dialogue', 'stage_direction'] as const;

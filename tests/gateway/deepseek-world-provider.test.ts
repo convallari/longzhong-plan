@@ -66,7 +66,7 @@ const WORLD_PROMPT_EXPECTATIONS = [
   '刘备帐下没有留名的亲卫',
   'story_advance',
   'requiredOutcome',
-  '当前结构化现场机会',
+  '当前互动钩子',
   '不能把过程还原成玩家从未介入的默认版本',
   '唯一目的地',
   '中文现场名',
@@ -134,6 +134,8 @@ describe('DeepSeek world provider', () => {
     ).resolves.toMatchObject({ turns: [{ actorId: 'zhang-fei' }, { actorId: 'liu-bei' }] });
     const body = String(fetcher.mock.calls[0]![1]!.body);
     expect(body).toContain('发言次序仲裁器');
+    expect(body).toContain('triggerEvent.kind是玩家已经明确选择的表达方式');
+    expect(body).toContain('player_utterance表示对当前所有在场人物公开说出');
     expect(body).toContain('明确被叫到的人通常回应，但不是强制');
     expect(body).toContain('不锁定screenplay中的开口顺序');
     expect(body).toContain('明确、可回答的问题');
@@ -182,6 +184,8 @@ describe('DeepSeek world evolution provider', () => {
     });
     expect(fetcher).toHaveBeenCalledTimes(1);
     const body = String(fetcher.mock.calls[0]![1]!.body);
+    expect(body).toContain('visibleEvents与replyToEvent中的kind是权威表达方式');
+    expect(body).toContain('不得把行动文字改写成亲卫说出的台词');
     const sent = JSON.parse(body) as { messages: { content: string }[] };
     for (const expected of WORLD_PROMPT_EXPECTATIONS) {
       expect(body).toContain(expected);

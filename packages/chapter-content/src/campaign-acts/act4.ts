@@ -1,4 +1,4 @@
-import { sceneOpportunity, type CampaignActDefinition } from '../campaign-act-types';
+import { sceneHook, type CampaignActDefinition } from '../campaign-act-types';
 
 const road = 'location.act4.cottage-road';
 const outside = 'location.act4.cottage-outer-post';
@@ -37,66 +37,53 @@ export const ACT4_CAMPAIGN_DEFINITION: CampaignActDefinition = {
   exitAttractorId: 'attractor.act4.kongming-serves',
   milestoneText:
     '刘备半里下马、独候阶下；关羽劝止张飞后孔明自然醒来，二人私谈隆中对，孔明决定出山。',
-  opportunities: [
-    sceneOpportunity({
-      opportunityId: 'opportunity.act4.prepare-third-visit',
+  hooks: [
+    sceneHook({
+      hookId: 'opportunity.act4.prepare-third-visit',
       sceneId: 'scene.act4.third-visit-preparation',
       locationId: road,
-      title: '第三访准备',
-      objective: '把前两访经验转为礼数与外侧安排。',
-      duty: '核对安静候见、人马安置和归程准备。',
-      dutyBoundary: '可以核对外侧分工与行装，不得替刘备改变求访礼数或作出承诺。',
+      tension: '前两访留下的经验必须转成实际准备，但礼数、安静候见与人马安排互相牵制。',
+      stakes: ['准备不足会让长时间候见失去秩序。', '越俎代庖又会损害刘备亲自求贤的分寸。'],
+      authorityBoundary: '可以核对外侧分工与行装，不得替刘备改变求访礼数或作出承诺。',
       ownerCharacterId: 'liu-bei',
       isRemediation: false,
-      completionAttractorId: 'attractor.act4.dismount-half-li',
+      participation: 'player_owned',
+      attractorId: 'attractor.act4.dismount-half-li',
+      activation: { untilAttractorIds: ['attractor.act4.dismount-half-li'] },
     }),
-    sceneOpportunity({
-      opportunityId: 'opportunity.act4.half-li-arrangement',
-      sceneId: 'scene.act4.half-li-dismount',
-      locationId: road,
-      title: '半里下马',
-      objective: '刘备下马后调整外侧行进与人马。',
-      duty: '不抢到门前，也不替草庐守门。',
-      dutyBoundary: '可以安置马匹和从者，不得抢到柴门前、扰动草庐或冒充守门人。',
-      ownerCharacterId: 'guan-yu',
-      isRemediation: false,
-      completionAttractorId: 'attractor.act4.liu-bei-waits-alone',
-    }),
-    sceneOpportunity({
-      opportunityId: 'opportunity.act4.zhangfei-concern',
+    sceneHook({
+      hookId: 'opportunity.act4.zhangfei-concern',
       sceneId: 'scene.act4.zhangfei-concern',
       locationId: outside,
-      title: '张飞的担忧',
-      objective: '接住张飞对兄长受慢待的担忧。',
-      duty: '回应事实与职责，不替关羽完成劝止。',
-      dutyBoundary: '可以说明外侧守候安排，不得羞辱张飞、附和纵火或替关羽劝止。',
+      tension: '漫长等待使张飞把兄长受慢待与外侧安静职责看成冲突，关羽又必须保留自己的劝止责任。',
+      stakes: ['失控会惊扰草庐并破坏求贤礼数。', '简单压服张飞会抹去他保护兄长的真实动机。'],
+      authorityBoundary: '可以说明事实和外侧守候安排，不得羞辱张飞、附和纵火或替关羽完成劝止。',
       ownerCharacterId: 'zhang-fei',
       isRemediation: false,
-      completionAttractorId: 'attractor.act4.guan-yu-restrains-zhang-fei',
+      participation: 'ambient',
+      attractorId: 'attractor.act4.guan-yu-restrains-zhang-fei',
+      activation: {
+        attractorIds: ['attractor.act4.liu-bei-waits-alone'],
+        untilAttractorIds: ['attractor.act4.kongming-wakes-naturally'],
+      },
     }),
-    sceneOpportunity({
-      opportunityId: 'opportunity.act4.future-identity',
-      sceneId: 'scene.act4.future-identity',
+    sceneHook({
+      hookId: 'opportunity.act4.knowledge-return',
+      sceneId: 'scene.act4.return-preparation',
       locationId: outside,
-      title: '后世身份说法',
-      objective: '决定是否把来自后世的说法交给在场者。',
-      duty: '声明只能成为被听见的说法，不自动成为知识。',
-      dutyBoundary: '可以自限、暂不说明或接受查证，不得要求他人相信或用未验证身份取得权威。',
-      ownerCharacterId: 'zhang-fei',
+      tension: '现实玩家见到了草堂内的谈话，但亲卫角色只能依据刘备后来明确转述的内容行动。',
+      stakes: [
+        '把读者信息当成亲历事实会破坏人物知识连续性。',
+        '转述过少又会让后续职责失去可执行依据。',
+      ],
+      authorityBoundary: '可以记录刘备明确转述的行动要点，不得把读者过场冒充亲耳所闻。',
+      ownerCharacterId: 'liu-bei',
       isRemediation: false,
-      completionAttractorId: 'attractor.act4.kongming-wakes-naturally',
-    }),
-    sceneOpportunity({
-      opportunityId: 'opportunity.act4.outer-incident',
-      sceneId: 'scene.act4.outer-incident',
-      locationId: outside,
-      title: '外侧小状况',
-      objective: '候见期间一匹马受惊，需在不扰内院的前提下处理。',
-      duty: '完成外侧职责并维持安静。',
-      dutyBoundary: '可以在外侧稳住马匹和协调帮手，不得闯入内院或打断刘备候见。',
-      ownerCharacterId: 'guan-yu',
-      isRemediation: false,
-      completionAttractorId: 'attractor.act4.longzhong-private-counsel',
+      participation: 'player_owned',
+      attractorId: 'attractor.act4.kongming-serves',
+      activation: {
+        attractorIds: ['attractor.act4.longzhong-private-counsel'],
+      },
       readerInterlude: {
         actionTag: 'world-action.act4.reader-longzhong-counsel',
         beats: [
@@ -111,18 +98,6 @@ export const ACT4_CAMPAIGN_DEFINITION: CampaignActDefinition = {
         ],
         factEffects: { 'fact.act4.reader-only-longzhong-counsel': true },
       },
-    }),
-    sceneOpportunity({
-      opportunityId: 'opportunity.act4.knowledge-return',
-      sceneId: 'scene.act4.return-preparation',
-      locationId: outside,
-      title: '会后知识边界',
-      objective: '区分现实玩家见到的隆中对与亲卫角色获知的转述。',
-      duty: '只把刘备明确转述的部分写入角色知识。',
-      dutyBoundary: '可以记录刘备明确转述的要点，不得把读者过场冒充亲耳所闻。',
-      ownerCharacterId: 'liu-bei',
-      isRemediation: true,
-      completionAttractorId: 'attractor.act4.kongming-serves',
     }),
   ],
 };

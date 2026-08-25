@@ -1,8 +1,9 @@
-import type { CampaignSceneOpportunityDefinition } from '@longzhong/chapter-content';
+import type { CampaignSceneHookDefinition } from '@longzhong/chapter-content';
 import type { AiWorldAllowedAction, AiWorldCurrentAttractorContext } from '@longzhong/contracts';
 
-export const CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG =
-  'world-action.campaign.advance-current-opportunity';
+export const CAMPAIGN_RESOLVE_HOOK_ACTION_TAG = 'world-action.campaign.resolve-active-hook';
+export const CAMPAIGN_ADVANCE_ATTRACTOR_ACTION_TAG =
+  'world-action.campaign.advance-current-attractor';
 
 function openActions(canReply: boolean): readonly AiWorldAllowedAction[] {
   return [
@@ -45,31 +46,48 @@ function openActions(canReply: boolean): readonly AiWorldAllowedAction[] {
   ];
 }
 
+function resolveHookAction(hook: CampaignSceneHookDefinition): AiWorldAllowedAction {
+  return {
+    actionTag: CAMPAIGN_RESOLVE_HOOK_ACTION_TAG,
+    kind: 'act',
+    presentation: 'stage_direction',
+    completion: 'required',
+    description: `让当前冲突形成一项新的、可见且可追溯的变化。张力：${hook.tension} 风险：${hook.stakes.join('；')} 权限边界：${hook.authorityBoundary} 必须承接visibleEvents中玩家已经造成的事实、人物记忆、承诺和代价；不规定玩家采用哪种办法，也不得把玩家介入还原成默认过程。`,
+    allowedLocationIds: [],
+  };
+}
+
+function advanceAttractorAction(current: AiWorldCurrentAttractorContext): AiWorldAllowedAction {
+  return {
+    actionTag: CAMPAIGN_ADVANCE_ATTRACTOR_ACTION_TAG,
+    kind: 'act',
+    presentation: 'stage_direction',
+    completion: 'required',
+    description: `用当前世界状态自然形成历史节点“${current.label}”：${current.bridgeInstruction}。必须在本轮完整展示新的可见变化并满足不可破坏条件；不得把它伪装成互动钩子的固定答案。`,
+    allowedLocationIds: [],
+  };
+}
+
 export function campaignActions(
   canReply: boolean,
   autonomous: boolean,
   canCompletePlayerOwned: boolean,
-  opportunity: CampaignSceneOpportunityDefinition | null,
+  hook: CampaignSceneHookDefinition | null,
   current: AiWorldCurrentAttractorContext | null,
+  mayAdvanceAttractor: boolean,
 ): readonly AiWorldAllowedAction[] {
-  if (opportunity === null) return openActions(canReply);
-  const mappedMilestone =
-    current !== null && opportunity.completionAttractorId === current.attractorId ? current : null;
-  const milestone =
-    mappedMilestone !== null
-      ? `本轮还必须完整形成原著节点“${mappedMilestone.label}”：${mappedMilestone.bridgeInstruction}`
-      : '本轮不得申报原著吸引子完成；只收束当前现场机会。';
-  const advanceAction = {
-    actionTag: CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG,
-    kind: 'act' as const,
-    presentation: 'stage_direction' as const,
-    completion: 'required' as const,
-    description: `收束当前结构化现场机会“${opportunity.title}”，形成一项不可与旧事件互换的完整可见变化。目标：${opportunity.objective} 职责边界：${opportunity.dutyBoundary} 必须承接visibleEvents中玩家已经造成的事实、人物记忆、承诺和代价，不得把玩家介入还原成默认过程。${milestone}`,
-    allowedLocationIds: [],
-  };
-  if (opportunity.participation === 'player_owned') {
-    if (!canCompletePlayerOwned) return openActions(canReply);
-    return autonomous ? [advanceAction] : [...openActions(canReply), advanceAction];
-  }
-  return autonomous ? [advanceAction] : openActions(canReply);
+  const open = openActions(canReply);
+  const resolution =
+    hook === null || (hook.participation === 'player_owned' && !canCompletePlayerOwned)
+      ? []
+      : [resolveHookAction(hook)];
+  const playerOwnedHookStillOpen =
+    hook?.participation === 'player_owned' && !canCompletePlayerOwned;
+  const progression =
+    current !== null && mayAdvanceAttractor && !playerOwnedHookStillOpen
+      ? [advanceAttractorAction(current)]
+      : [];
+  if (!autonomous) return [...open, ...resolution, ...progression];
+  const required = [...resolution, ...progression];
+  return required.length > 0 ? required : open;
 }

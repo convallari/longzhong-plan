@@ -11,7 +11,7 @@ import {
   type WorldState,
 } from '@longzhong/contracts';
 
-import { currentCampaignOpportunity, nextCampaignMilestone } from './campaign-ai';
+import { currentCampaignHook, nextCampaignMilestone } from './campaign-ai';
 
 function namedIn(text: string, characterId: CharacterId) {
   const displayName = characterContinuityProfile(characterId)?.displayName;
@@ -31,7 +31,7 @@ export function buildCampaignSceneArbitrationRequest(
     throw new Error('World trigger is invalid');
   }
   const text = trigger.beats.map((beat) => beat.text).join(' ');
-  const opportunity = currentCampaignOpportunity(state);
+  const hook = currentCampaignHook(state);
   const milestone = nextCampaignMilestone(state);
   const presentCharacters = state.characterStates.filter(
     (character) => character.present && character.locationId === state.playerState.locationId,
@@ -41,7 +41,7 @@ export function buildCampaignSceneArbitrationRequest(
   );
   const sceneLeadId = milestoneOwnerIsPresent
     ? milestone?.ownerCharacterId
-    : opportunity?.ownerCharacterId;
+    : hook?.ownerCharacterId;
   const milestonePressure =
     milestone === null
       ? 0
@@ -55,16 +55,17 @@ export function buildCampaignSceneArbitrationRequest(
     sceneId: state.sceneId,
     worldRevision: state.revision,
     interactionId: interaction.interactionId,
-    triggerEvent: { eventId: trigger.eventId, actorId: 'player', text },
+    triggerEvent: { eventId: trigger.eventId, actorId: 'player', kind: trigger.kind, text },
     visibleEvents: state.eventLog
       .filter((event) => event.visibility === 'character_experience')
       .slice(-12)
       .map((event) => ({
         eventId: event.eventId,
         actorId: event.actorId,
+        kind: event.kind,
         text: event.beats.map((beat) => beat.text).join(' '),
       })),
-    sceneObjective: opportunity?.objective ?? '继续当前世界现场',
+    sceneObjective: hook?.tension ?? '继续当前世界现场',
     historyPressure: milestonePressure,
     candidates: presentCharacters.map((character) => {
       const profile = characterContinuityProfile(character.characterId)!;

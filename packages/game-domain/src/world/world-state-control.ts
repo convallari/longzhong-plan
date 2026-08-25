@@ -2,6 +2,7 @@ import {
   parseWorldState,
   stableId,
   type WorldPauseReason,
+  type WorldPlayerInputKind,
   type WorldState,
 } from '@longzhong/contracts';
 
@@ -33,6 +34,7 @@ export function recordPlayerWorldInput(
   state: WorldState,
   commandId: string,
   playerText: string,
+  inputKind: WorldPlayerInputKind = 'player_utterance',
 ): WorldState {
   if (state.paused) throw new Error('The world is paused');
   if (state.activeInteraction !== null) throw new Error('The previous scene beat is incomplete');
@@ -40,6 +42,9 @@ export function recordPlayerWorldInput(
   const text = playerText.trim();
   if (text.length === 0 || text.length > 1_000) {
     throw new RangeError('Player world input must contain 1-1000 characters');
+  }
+  if (inputKind !== 'player_utterance' && inputKind !== 'player_action') {
+    throw new TypeError('Player world input kind is invalid');
   }
   const eventId = stableId.domainEvent(`event.world.${state.revision + 1}`);
   const revision = state.revision + 1;
@@ -58,7 +63,7 @@ export function recordPlayerWorldInput(
         eventId,
         revision,
         occurredAtMs: state.simulationTimeMs,
-        kind: 'player_utterance',
+        kind: inputKind,
         visibility: 'character_experience',
         actorId: 'player',
         audienceCharacterIds,

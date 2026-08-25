@@ -17,6 +17,7 @@ import {
 
 import type { CommandIdFactory, RequestIdFactory, WorldBeatProgress } from './controller';
 import { worldRepairFeedback } from './controller';
+import { worldInputKindFor, type PlayerInputMode } from './player-input-mode';
 
 /** Sealed third-act controller retained as a regression baseline; production Web uses CampaignWorldController. */
 export class Act3WorldController {
@@ -83,8 +84,16 @@ export class Act3WorldController {
     return Promise.reject(new Error('Act3 baseline has no biography'));
   }
 
-  recordPlayerInput(playerText: string): Promise<Act3WorldInteractionStep> {
-    return this.runtime.submitPlayerInput(this.commandId(), playerText, this.requestId());
+  recordPlayerInput(
+    playerText: string,
+    inputMode: PlayerInputMode = 'speech',
+  ): Promise<Act3WorldInteractionStep> {
+    return this.runtime.submitPlayerInput(
+      this.commandId(),
+      playerText,
+      this.requestId(),
+      worldInputKindFor(inputMode),
+    );
   }
 
   async runInteraction(

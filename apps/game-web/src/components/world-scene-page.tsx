@@ -15,6 +15,7 @@ import {
   splitPlayerWorldReadingEntries,
   type WorldReadingFragment,
 } from './world-reading-flow-policy';
+import type { PlayerInputMode } from '../player-input-mode';
 
 type SceneBookPage = Extract<CampaignBookPageView, { readonly kind: 'scene' }>;
 
@@ -53,30 +54,10 @@ function EventList({
   );
 }
 
-function SceneSidebar({
-  presentation,
-  view,
-}: {
-  readonly presentation: Act3WorldScenePresentation;
-  readonly view: Act3WorldRuntimeView;
-}) {
+function SceneSidebar({ presentation }: { readonly presentation: Act3WorldScenePresentation }) {
   const people = presentation.presentCharacterNames.join('、');
-  const sceneTotal = Math.max(1, view.act.sceneTotal);
-  const sceneProgress = view.action.canSettle
-    ? sceneTotal
-    : Math.min(sceneTotal, view.act.sceneIndex + 1);
-  const currentAct = presentation.actId === view.act.actId;
   return (
     <aside className="scene-sidebar" aria-label="当前现场摘要">
-      <p className="scene-sidebar__position">{presentation.progressLabel}</p>
-      {currentAct && (
-        <progress
-          className="scene-sidebar__progress"
-          aria-label="本幕现场进展"
-          value={sceneProgress}
-          max={sceneTotal}
-        />
-      )}
       <section className="scene-sidebar__section">
         <p className="eyebrow">此刻所见</p>
         <p>{presentation.observation}</p>
@@ -87,10 +68,6 @@ function SceneSidebar({
           <strong>{people}</strong>
         </section>
       )}
-      <section className="scene-sidebar__section">
-        <span>眼下要紧</span>
-        <strong>{presentation.objectiveLabel}</strong>
-      </section>
       {presentation.dutyLabel !== null && (
         <section className="scene-sidebar__section scene-sidebar__duty">
           <span>职责边界</span>
@@ -161,8 +138,31 @@ function SceneStatus({
 
 type InputDockProps = Pick<
   WorldScenePageProps,
-  'view' | 'busy' | 'draft' | 'onDraftChange' | 'onSubmit'
+  'view' | 'busy' | 'draft' | 'inputMode' | 'onDraftChange' | 'onInputModeChange' | 'onSubmit'
 >;
+
+const INPUT_MODE_OPTIONS: readonly {
+  readonly value: PlayerInputMode;
+  readonly label: string;
+  readonly hint: string;
+  readonly description: string;
+  readonly placeholder: string;
+}[] = [
+  {
+    value: 'action',
+    label: '做',
+    hint: '行动',
+    description: '与眼前环境互动；在场人物可以观察并回应结果',
+    placeholder: '描述你怎样与眼前环境互动。',
+  },
+  {
+    value: 'speech',
+    label: '说',
+    hint: '发言',
+    description: '把这句话说出口；当前在场的人都能听到',
+    placeholder: '说出你想让当前在场的人都听见的话。',
+  },
+];
 
 function InputDock(props: InputDockProps) {
   const canAct = !props.busy && !props.view.paused && !props.view.completed;
@@ -173,6 +173,7 @@ function InputDock(props: InputDockProps) {
     if (canSubmit) props.onSubmit();
   };
   const interaction = props.view.scenePresentation.interaction;
+  const selectedMode = INPUT_MODE_OPTIONS.find((mode) => mode.value === props.inputMode)!;
   return (
     <form
       className="intent-entry"
@@ -183,22 +184,41 @@ function InputDock(props: InputDockProps) {
     >
       <div className="intent-composer">
         <label className="sr-only" htmlFor="worldActionInput">
-          {interaction.label}
+          {interaction.label}，当前选择{selectedMode.hint}
         </label>
-        <textarea
-          id="worldActionInput"
-          value={props.draft}
-          maxLength={interaction.maxLength}
-          disabled={!canIntervene}
-          placeholder={interaction.placeholder}
-          onChange={(event) => props.onDraftChange(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              submit();
-            }
-          }}
-        />
+        <div className="intent-composer__input-row">
+          <div className="input-mode-switch" role="group" aria-label="输入方式">
+            {INPUT_MODE_OPTIONS.map((mode) => (
+              <button
+                className="input-mode-switch__button"
+                type="button"
+                key={mode.value}
+                aria-label={`${mode.label}：${mode.description}`}
+                aria-pressed={props.inputMode === mode.value}
+                disabled={!canIntervene}
+                title={mode.description}
+                onClick={() => props.onInputModeChange(mode.value)}
+              >
+                <strong>{mode.label}</strong>
+                <span>{mode.hint}</span>
+              </button>
+            ))}
+          </div>
+          <textarea
+            id="worldActionInput"
+            value={props.draft}
+            maxLength={interaction.maxLength}
+            disabled={!canIntervene}
+            placeholder={selectedMode.placeholder}
+            onChange={(event) => props.onDraftChange(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                submit();
+              }
+            }}
+          />
+        </div>
         <div className="intent-composer__action">
           <button className="secondary-button composer-action" type="submit" disabled={!canSubmit}>
             {interaction.submitLabel}
@@ -274,9 +294,8 @@ function SceneToolbar({
         </button>
       </div>
       <div className="scene-heading">
-        <span className="scene-chapter-label">{presentation.chapterLabel}</span>
         <h1 ref={title} className="scene-title" id="worldSceneTitle" tabIndex={-1}>
-          {presentation.title}
+          {presentation.chapterLabel}
         </h1>
       </div>
     </header>
@@ -300,7 +319,9 @@ interface WorldScenePageProps {
   readonly concealedBeats: { readonly eventId: string; readonly fromIndex: number } | null;
   readonly message: string | null;
   readonly draft: string;
+  readonly inputMode: PlayerInputMode;
   readonly onDraftChange: (value: string) => void;
+  readonly onInputModeChange: (value: PlayerInputMode) => void;
   readonly onSubmit: () => void;
   readonly onPause: () => void;
   readonly onResume: () => void;
@@ -331,7 +352,7 @@ function WorldSceneBook(props: WorldScenePageProps) {
     props.busy && props.page.interactive ? (pageEvents.at(-1)?.eventId ?? null) : null;
   return (
     <BookFrame
-      label={`当前位置：${props.page.presentation.title}`}
+      label={`当前篇章：${props.page.presentation.chapterLabel}`}
       className="scene-spread scene-spread--reading-left"
     >
       <SceneToolbar
@@ -348,7 +369,7 @@ function WorldSceneBook(props: WorldScenePageProps) {
             <CampaignSceneVisual visual={props.page.visual} />
           </div>
           <div className="scene-left-reading">
-            <SceneSidebar presentation={props.page.presentation} view={props.view} />
+            <SceneSidebar presentation={props.page.presentation} />
             <div className="page-story-viewport page-story-viewport--left">
               <div
                 ref={storyScroll.left}
@@ -391,7 +412,9 @@ function WorldSceneBook(props: WorldScenePageProps) {
                 view={props.view}
                 busy={props.busy}
                 draft={props.draft}
+                inputMode={props.inputMode}
                 onDraftChange={props.onDraftChange}
+                onInputModeChange={props.onInputModeChange}
                 onSubmit={props.onSubmit}
               />
             </div>

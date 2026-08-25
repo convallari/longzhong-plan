@@ -11,6 +11,7 @@ import {
   type Clock,
   type WorldSaveEnvelope,
   type WorldSavePort,
+  type WorldPlayerInputKind,
   type WorldState,
 } from '@longzhong/contracts';
 import {
@@ -129,9 +130,10 @@ export class Act3WorldRuntime {
     commandId: string,
     playerText: string,
     requestId: string,
+    inputKind: WorldPlayerInputKind = 'player_utterance',
   ): Promise<Act3WorldInteractionStep> {
     return this.enqueue(async () => {
-      const next = recordPlayerWorldInput(this.state(), commandId, playerText);
+      const next = recordPlayerWorldInput(this.state(), commandId, playerText, inputKind);
       await this.persist(next);
       return {
         view: this.snapshot(),

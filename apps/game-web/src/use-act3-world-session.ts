@@ -9,6 +9,7 @@ import { bootstrapGameWeb, type GameWebBootstrapResult, type GameWebResources } 
 import { createBrowserWorldSlotId } from './controller';
 import type { CampaignAudioCue } from './audio';
 import { AiGatewayRequestError } from './ai/http-world-ai-port';
+import type { PlayerInputMode } from './player-input-mode';
 import { safeWorldErrorMessage } from './world-error-message';
 
 type BootstrapGameWeb = (
@@ -316,7 +317,7 @@ export class Act3WorldSessionModel {
     });
   }
 
-  readonly startNew = async (): Promise<boolean> => {
+  readonly startNew = async (initialActId?: string): Promise<boolean> => {
     if (this.resources === null || this.snapshot.busy) return false;
     if (this.resources.config.ai.mode !== 'live') {
       this.update({ message: LIVE_AI_REQUIRED_MESSAGE });
@@ -324,7 +325,10 @@ export class Act3WorldSessionModel {
     }
     this.update({ busy: true, message: null, lastAiDiagnostic: null });
     try {
-      const view = await this.controller().startNew(createBrowserWorldSlotId(Date.now()));
+      const view = await this.controller().startNew(
+        createBrowserWorldSlotId(Date.now()),
+        initialActId,
+      );
       this.hasLoadedWorld = true;
       this.update({ phase: 'playing', view, busy: true, busyStage: 'advancing' });
       this.sound('bookOpen');
@@ -356,7 +360,11 @@ export class Act3WorldSessionModel {
     }
   };
 
-  readonly submit = async (playerText: string, onPlayerRecorded?: () => void): Promise<boolean> => {
+  readonly submit = async (
+    playerText: string,
+    inputMode: PlayerInputMode = 'speech',
+    onPlayerRecorded?: () => void,
+  ): Promise<boolean> => {
     if (this.resources === null || this.snapshot.busy || this.snapshot.view?.paused) return false;
     const text = playerText.trim();
     if (text.length === 0) return false;
@@ -364,7 +372,7 @@ export class Act3WorldSessionModel {
     const abort = new AbortController();
     this.aiAbort = abort;
     try {
-      const step = await this.controller().recordPlayerInput(text);
+      const step = await this.controller().recordPlayerInput(text, inputMode);
       this.update({ view: step.view, busy: true, busyStage: 'arbitrating' });
       onPlayerRecorded?.();
       const view = await this.controller().runInteraction(

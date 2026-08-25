@@ -140,12 +140,9 @@ describe('Act3WorldRuntime event persistence', () => {
       actOrdinal: 3,
       sceneId: 'scene.act3.prepare-first-visit',
       chapterLabel: '第三幕 · 两顾空山',
-      title: '新野住处',
-      progressLabel: '一顾 · 准备',
       observation: '徐庶荐举卧龙后不久，案上礼单与行装尚未收起，门外马匹待备。',
       presentCharacterNames: ['刘备', '关羽', '张飞'],
-      objectiveLabel: '确定第一次求访的行装与安排',
-      dutyLabel: '核对礼单、行装与马匹，照应刘备出行',
+      dutyLabel: '随行准备与亲卫照应',
       folio: { left: 2, right: 3 },
       interaction: {
         label: '直接介入',
@@ -274,14 +271,9 @@ describe('Act3WorldRuntime changing scene objectives', () => {
       speakerName: '草庐童子',
       speakerDelivery: '隔着柴门',
     });
-    expect(absenceView.scenePresentation).toMatchObject({
-      progressLabel: '一顾 · 未遇',
-      objectiveLabel: '踏上第一次求访的归途',
-    });
-    expect(absenceView.events.at(-1)?.scenePresentation).toMatchObject({
-      title: '草庐外',
-      progressLabel: '一顾 · 未遇',
-    });
+    expect(absenceView.scenePresentation).not.toHaveProperty('title');
+    expect(absenceView.scenePresentation).not.toHaveProperty('objectiveLabel');
+    expect(absenceView.events.at(-1)?.scenePresentation.observation).toContain('柴门');
 
     const returnTrip = buildAct3WorldEvolutionRequest(
       state,
@@ -307,22 +299,13 @@ describe('Act3WorldRuntime changing scene objectives', () => {
       }),
     );
     const returnView = projectAct3WorldView(state);
-    expect(returnView.scenePresentation).toMatchObject({
-      progressLabel: '两顾之间 · 归途',
-      objectiveLabel: '辨明迎面而来的布衣士人',
-    });
-    expect(returnView.events.at(-2)?.scenePresentation.title).toBe('草庐外');
-    expect(returnView.events.at(-1)?.scenePresentation).toMatchObject({
-      title: '草庐外',
-      progressLabel: '一顾 · 未遇',
-    });
-    expect(returnView.events.at(-1)?.destinationScenePresentation).toMatchObject({
-      title: '隆中归途',
-      progressLabel: '两顾之间 · 归途',
-    });
+    expect(returnView.scenePresentation.observation).toContain('返程');
+    expect(returnView.events.at(-2)?.scenePresentation.observation).toContain('柴门');
+    expect(returnView.events.at(-1)?.scenePresentation.observation).toContain('柴门');
+    expect(returnView.events.at(-1)?.destinationScenePresentation.observation).toContain('返程');
   });
 
-  it('shows the next player-meaningful objective after Liu Bei has written the letter', () => {
+  it('does not project a fixed local objective after Liu Bei has written the letter', () => {
     let state = createAct3WorldInitialState();
     state = parseWorldState({
       ...state,
@@ -336,7 +319,7 @@ describe('Act3WorldRuntime changing scene objectives', () => {
       ),
     });
 
-    expect(projectAct3WorldView(state).scenePresentation.objectiveLabel).toBe('请诸葛均转交书信');
+    expect(projectAct3WorldView(state).scenePresentation).not.toHaveProperty('objectiveLabel');
   });
 });
 
@@ -355,8 +338,9 @@ describe('Act3WorldRuntime event persistence and restoration', () => {
       'request.world.runtime.1',
     );
     expect(submitted.view.events.at(-1)).toMatchObject({
-      beats: [expect.objectContaining({ lineKind: 'thought', speakerName: '我' })],
+      beats: [expect.objectContaining({ lineKind: 'dialogue', speakerName: '我' })],
     });
+    expect(submitted.arbitrationRequest.triggerEvent.kind).toBe('player_utterance');
     expect(
       submitted.arbitrationRequest.candidates.map((candidate) => candidate.characterId),
     ).toEqual(['liu-bei', 'guan-yu', 'zhang-fei']);

@@ -12,8 +12,11 @@ import { CampaignRecapPage } from './components/campaign-recap-page';
 import { CampaignMediaPage } from './components/campaign-media-page';
 import { useAct3WorldSession } from './use-campaign-world-session';
 import type { Act3WorldDeleteTarget } from './act3-world-session-types';
+import type { PlayerInputMode } from './player-input-mode';
 
 type Session = ReturnType<typeof useAct3WorldSession>;
+
+const START_FROM_ACT3_ID = 'act3.two-visits';
 
 function useCampaignBookPosition(view: Act3WorldRuntimeView | null) {
   const pages = view?.bookPages ?? [];
@@ -122,6 +125,7 @@ function DirectoryView({
         focusSaveListVersion={focusSaveListVersion}
         liveAiAvailable={session.aiMode === 'live'}
         onStart={() => void session.startNew()}
+        onStartFromAct3={() => void session.startNew(START_FROM_ACT3_ID)}
         onLoad={(slotId) => void session.load(slotId)}
         onDelete={setDeleteTarget}
       />
@@ -250,27 +254,33 @@ function useBookTab(session: Session) {
   return { activeTab, setActiveTab, openTab };
 }
 
-function CampaignReadingView({
-  session,
-  page,
-  draft,
-  setDraft,
-  canPrevious,
-  canNext,
-  previous,
-  next,
-  onOpenGoals,
-}: {
+interface CampaignReadingViewProps {
   readonly session: Session;
   readonly page: CampaignBookPageView;
   readonly draft: string;
   readonly setDraft: (value: string) => void;
+  readonly inputMode: PlayerInputMode;
+  readonly setInputMode: (value: PlayerInputMode) => void;
   readonly canPrevious: boolean;
   readonly canNext: boolean;
   readonly previous: () => void;
   readonly next: () => void;
   readonly onOpenGoals: () => void;
-}) {
+}
+
+function CampaignReadingView({
+  session,
+  page,
+  draft,
+  setDraft,
+  inputMode,
+  setInputMode,
+  canPrevious,
+  canNext,
+  previous,
+  next,
+  onOpenGoals,
+}: CampaignReadingViewProps) {
   const view = session.view;
   if (view === null) return null;
   const turn = (action: () => void) => {
@@ -313,10 +323,12 @@ function CampaignReadingView({
       }
       message={session.message}
       draft={draft}
+      inputMode={inputMode}
       onDraftChange={setDraft}
+      onInputModeChange={setInputMode}
       onSubmit={() => {
         const submittedDraft = draft;
-        void session.submit(submittedDraft, () => setDraft(''));
+        void session.submit(submittedDraft, inputMode, () => setDraft(''));
       }}
       onPause={() => void session.pause()}
       onResume={() => void session.resume()}
@@ -332,11 +344,15 @@ export function App() {
   const book = useCampaignBookPosition(session.view);
   const { activeTab, setActiveTab, openTab } = useBookTab(session);
   const [draft, setDraft] = useState('');
+  const [inputMode, setInputMode] = useState<PlayerInputMode>('speech');
   const previousPhase = useRef(session.phase);
   const focusDirectory = previousPhase.current === 'playing' && session.phase === 'directory';
   useEffect(() => {
     previousPhase.current = session.phase;
-    if (session.phase !== 'playing') setDraft('');
+    if (session.phase !== 'playing') {
+      setDraft('');
+      setInputMode('speech');
+    }
   }, [session.phase]);
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
@@ -360,6 +376,8 @@ export function App() {
         page={book.page}
         draft={draft}
         setDraft={setDraft}
+        inputMode={inputMode}
+        setInputMode={setInputMode}
         canPrevious={book.canPrevious}
         canNext={book.canNext}
         previous={book.previous}

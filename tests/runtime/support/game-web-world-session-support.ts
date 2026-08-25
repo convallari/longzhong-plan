@@ -100,8 +100,10 @@ export function acceptingResponse(
   const progressesAttractor =
     request.mayAdvanceAttractor &&
     request.currentAttractor !== null &&
-    (request.playerInput === undefined ||
-      action.actionTag === 'world-action.campaign.advance-current-opportunity');
+    [
+      'world-action.campaign.resolve-active-hook',
+      'world-action.campaign.advance-current-attractor',
+    ].includes(action.actionTag);
   const progressionLabel = ['草庐外', '归途'].find((label) => action.description.includes(label));
   const progressionText =
     progressionLabel === '草庐外'
@@ -196,11 +198,13 @@ export class AcceptingWorldAi implements WorldAiPort {
         (candidate) => candidate.actionTag === 'world-action.act3.respond-to-player',
       ) ??
       (request.playerInput === undefined
-        ? undefined
-        : request.allowedActions.find(
-            (candidate) =>
-              candidate.actionTag === 'world-action.campaign.advance-current-opportunity',
-          )) ??
+        ? request.allowedActions.find((candidate) =>
+            [
+              'world-action.campaign.resolve-active-hook',
+              'world-action.campaign.advance-current-attractor',
+            ].includes(candidate.actionTag),
+          )
+        : undefined) ??
       (request.visibleEvents.length > 0
         ? request.allowedActions.find((candidate) => candidate.kind === 'move')
         : undefined) ??

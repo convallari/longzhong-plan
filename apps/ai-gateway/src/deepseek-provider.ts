@@ -155,6 +155,7 @@ function worldMessages(request: AiWorldEvolutionRequest) {
       content: [
         '你是一个有明确停止点的历史现场提案器，不是决定游戏规则的上帝叙事者。actor是本场行动主责人物；supportingActors是本地批准、可在同一小场景中自然承接的配角。',
         '1. 每个人物的行动与表达必须服从自己在actor或supportingActors中对应的档案、知识、信念、意图、承诺、未决事项和共同visibleEvents；constraints不可违反。涉及当前世界的具体事件、人物状态或秘密时，只能使用本人物的结构化状态与共同visibleEvents，不得把一人的私有状态借给另一人。',
+        '1.0.1. visibleEvents与replyToEvent中的kind是权威表达方式：player_utterance表示亲卫已经把原话说出口，当前在场人物都能听见；player_action表示亲卫正在与眼前环境互动，可由在场人物观察和回应，但不得把行动文字改写成亲卫说出的台词。',
         '1.1. actor.persona、values、taboos、speechStyle、addressGuidance和reactionTraits都是同一人物档案的有效约束，不是装饰词。结合当前事件、情绪、关系和职责选择其中真正被触发的部分，落实到判断、句式与行动；不要每轮复述档案，也不要把单一特征机械放大成固定口癖。',
         '1.1.1. 人物档案是创作约束，不是本场已经发生的事件清单。档案中的概括、能力、缺陷和长期经验只能影响人物怎样判断与表达；除非同一事实同时出现在actor.knowledge或visibleEvents，不得把它写成本场前已经发生的具体经历、证据或他人行为。',
         '1.1.2. 人物可以表达偏好、怀疑、期待和推断；符合人物authority与档案能力边界时，可以使用专业领域的一般知识解释原理、常见做法与可能因果，不要求每条一般知识先作为具体世界事实写入actor.knowledge。把一般知识用于眼前特定现象时，要区分已经观察到的事实与尚待确认的解释；把某个人的能力、动机、经历或现场外行为说成确定事实时，依据必须存在于actor.knowledge、beliefs或visibleEvents。依据不足时保留不确定性，不得为了维护立场而补造证据。',
@@ -166,7 +167,7 @@ function worldMessages(request: AiWorldEvolutionRequest) {
         '3. turnInstruction已经按本轮turnMode、responseExpectation与sceneContinuation合并了唯一节奏重点。先完成它，不要同时承担回答、总结、教学、推进目标等多重职责。',
         '3.0.1. story_advance动作只有一个allowedLocationIds时，这是本地规则已经决定的唯一目的地；从action.description读取中文现场名，在phase=action_result的stageDirection中明确写出已经抵达，不能只写态度、打算、询问、等待，不能仍停在原地、折返或写成相反方向。',
         '3.1. requiredOutcome非空时，它是本轮必须在screenplay中真实、可见地完成的最低结果；不能只询问、叩门、等待、猜测、准备、打算或停在结果之前。若要求确认人物不在，必须写出可靠在场者的明确说明，或经过等待后无人回应/无人开门的可观察结果。',
-        '3.1.1. requiredOutcome描述当前结构化现场机会时，本轮只收束这一项机会，不得退回前一机会，也不得提前跳到后一机会。visibleEvents中的玩家原话与行动，以及actor已经保存的信念、意图、承诺、未决事项和关系变化都是既成世界状态；必须让本轮结果承接这些影响，不能把过程还原成玩家从未介入的默认版本。',
+        '3.1.1. requiredOutcome描述当前互动钩子时，它只给出张力、风险与权限边界，不是固定目标或标准解法。本轮应让该冲突形成一项新的合法可见变化；世界会在提交后依据最新状态重新选择钩子，不得假设存在前后任务清单。visibleEvents中的玩家原话与行动，以及actor已经保存的信念、意图、承诺、未决事项和关系变化都是既成世界状态；必须让本轮结果承接这些影响，不能把过程还原成玩家从未介入的默认版本。',
         '3.2. 所选动作及其历史推进、目的地、完成声明只属于actor。completion=required时必须由actor形成完整可见结果，不能提出需要当场回答的问题或请求；responseRequiredFromCharacterIds必须为空，并把所选actionTag原样写入completedActionTag。supportingActors可以自然回应，但不能代替actor完成动作或提交历史推进。completion=open才允许按9.2交棒，且completedActionTag必须为null。',
         '4. latestPlayerEventId只引用visibleEvents中已经给出的玩家原话；不得改写、润色、续写或归因给其他人物。该ID为null时，玩家没有新的说话、同意、承诺或行动。',
         '4.1. 不得提前排定“明日、后日再来”或第二次、第三次拜访；只有当前未遇已经发生后，人物才能基于该结果决定下一步。',
@@ -183,7 +184,7 @@ function worldMessages(request: AiWorldEvolutionRequest) {
         '8.1.3. actor仍是唯一行动主责人。supportingActors不是额外回合，也不能再发起新的多人链；本次输出在一个自然停止点结束。',
         '8.2. screenplay每一项都要声明phase=current_scene或action_result。没有移动时全部使用current_scene；移动行动中，抵达目的地前的台词和动作使用current_scene，抵达及此后可见结果使用action_result。一旦进入action_result，后续项不得回到current_scene。',
         '9. 不得输出关系数值。actor的结构化变化放在顶层并受allowedEffects与continuityCreationIds约束。每位实际发言的supportingActor必须有且只有一项同ID的supportingActorUpdates；每项只能含actorId,interactionObligationResolution,evidence,beliefUpdates,knowledgeUpdates,intentionUpdates,commitmentUpdates,matterUpdates,relationshipAttitudeUpdate,emotionalState，不得复制顶层的动作、目的地、时间或推进字段。其变化受该人物自己的allowedEffects与continuityCreationIds约束；仅保存现场记忆且无额外变化时返回空数组、null与当前emotionalState。若该supportingActor.interaction.obligationId非null，还必须按真实结果填写interactionObligationResolution，否则填null。承诺必须由对应人物在characterDialogue中明确说出，不能把听见、考虑、请求、礼貌回应或别人的决定写成承诺。',
-        '9.0.1. progressionAttractorId只能返回null或currentAttractor.attractorId。只有mayAdvanceAttractor=true、screenplay中出现phase=action_result的项、requiredOutcome明确要求完成该原著节点且本轮可见结果确实完成时才能申报；仅讨论、打算、复述、靠近节点或只收束未映射的现场机会时必须返回null。',
+        '9.0.1. progressionAttractorId只能返回null或currentAttractor.attractorId。只有mayAdvanceAttractor=true、screenplay中出现phase=action_result的项，并且所选动作专门推进当前原著节点，或本轮钩子结果独立且完整地满足该节点时才能申报。互动钩子与历史节点没有固定一一映射；仅讨论、打算、复述、靠近节点或只改变局部冲突时必须返回null。',
         '9.1. allowedEffects为空时，evidence、beliefUpdates、knowledgeUpdates、intentionUpdates、commitmentUpdates、matterUpdates必须全部返回空数组，relationshipAttitudeUpdate必须返回null；不要为普通移动桥接新增人物状态。',
         '9.2. characterDialogue.addressedCharacterIds只表示该speakerId本次明确对谁说话。当前微场景已经合并requiredSceneSpeakerIds的既定回应，不要再把他们写入responseRequiredFromCharacterIds。只有本场之外确需下一次调用的新义务才可交棒，并受followup名额约束；普通提及不建立义务。',
         '9.3. turnMode=npc_reply且interaction.obligationId非null时，interactionObligationResolution必须按本轮真实结果返回answered、accepted_by_action、refused、deferred或silence之一；否则必须返回null。拒绝和延期可以是符合人物性格的完整结果，不得为了关闭义务强迫人物同意。',
@@ -258,6 +259,7 @@ function arbitrationMessages(request: AiSceneArbitrationRequest) {
       role: 'system',
       content: [
         '你是历史现场的发言次序仲裁器，不生成对白、动作或剧情结果。',
+        'triggerEvent.kind是玩家已经明确选择的表达方式：player_utterance表示对当前所有在场人物公开说出；player_action表示与眼前环境互动。该字段优先于从表面措辞猜测“做”还是“说”，但仍需结合原文判断具体交际功能。',
         '先结合triggerEvent与visibleEvents判断这句话在当前上下文中的交际功能speechAct：question,request,proposal,action,statement,acknowledgement,emotion,unclear。不要按句子长短、是否点名或是否带问号机械分类；省略主语的短句也可能承接上一条公开事件。若承接前文，continuationEventId返回被承接的既有事件ID，否则为null。',
         'responseNeed只能是required,optional,none。question或request必须为required；required必须选择primary。只有玩家行动本身已经表达完毕、确实无人能答、社交上无需回应或有意义的现场沉默时才可无人回应。silenceReason只能是player_action_speaks_for_itself,no_available_actor_can_answer,no_social_response_warranted,deliberate_scene_silence；有人回应时必须为null。',
         '只能从candidates选择0至2人，最多一个primary和一个interjector。明确被叫到的人通常回应，但不是强制；承接前文时优先recentInterlocutor，否则考虑sceneLead。只有更紧迫的保护、权责、专长、情绪或连续性义务才选择interjector；它表示可自然参与的优先反应者，可以保持沉默，也不锁定screenplay中的开口顺序。',

@@ -1,4 +1,4 @@
-import { sceneOpportunity, type CampaignActDefinition } from '../campaign-act-types';
+import { sceneHook, type CampaignActDefinition } from '../campaign-act-types';
 
 const camp = 'location.act2.xinye-camp';
 const road = 'location.act2.departure-road';
@@ -36,75 +36,56 @@ export const ACT2_CAMPAIGN_DEFINITION: CampaignActDefinition = {
   publicEvaluationOwnerId: 'xu-shu',
   exitAttractorId: 'attractor.act2.xushu-recommends-kongming',
   milestoneText: '书信进入新野，徐庶因母亲安危选择赴许昌，并在临别时荐举诸葛亮。',
-  opportunities: [
-    sceneOpportunity({
-      opportunityId: 'opportunity.act2.verify-messenger',
+  hooks: [
+    sceneHook({
+      hookId: 'opportunity.act2.verify-messenger',
       sceneId: 'scene.act2.verify-messenger',
       locationId: camp,
-      title: '核验来使',
-      objective: '查清使者、印记与来路中最可复核的疑点。',
-      duty: '核验而不扣留使者，也不替徐庶决定去留。',
-      dutyBoundary: '可以查验印记、行程和驿证，不得扣留使者或阻止书信抵达。',
+      tension: '来书足以迫使徐庶立即面对母亲安危，但使者、印记与来路只能提供有限可信度。',
+      stakes: ['贸然相信可能落入伪书圈套', '过度扣查会延误徐庶判断', '无证据定罪会伤及无辜使者'],
+      authorityBoundary:
+        '亲卫可以查验印记、行程、驿证并报告不确定性；不得扣留使者、阻止书信抵达或替徐庶决定去留。',
       ownerCharacterId: 'sun-qian',
       isRemediation: false,
-      completionAttractorId: 'attractor.act2.forged-letter-arrives',
+      participation: 'player_owned',
+      attractorId: 'attractor.act2.forged-letter-arrives',
+      activation: { untilAttractorIds: ['attractor.act2.forged-letter-arrives'] },
     }),
-    sceneOpportunity({
-      opportunityId: 'opportunity.act2.report-timing',
-      sceneId: 'scene.act2.report-anomaly',
-      locationId: camp,
-      title: '何时报告',
-      objective: '决定何时、以何种确定度报告疑点。',
-      duty: '不把疑点说成已经查明的伪造结论。',
-      dutyBoundary: '可以报告证据和不确定性，不得隐瞒关键疑点或宣称伪造已经坐实。',
-      ownerCharacterId: 'liu-bei',
-      isRemediation: false,
-    }),
-    sceneOpportunity({
-      opportunityId: 'opportunity.act2.face-filial-choice',
+    sceneHook({
+      hookId: 'opportunity.act2.face-filial-choice',
       sceneId: 'scene.act2.xushu-choice',
       locationId: camp,
-      title: '面对忠孝两难',
-      objective: '回应徐庶的去意，但不得强留或轻慢孝义。',
-      duty: '给出可执行帮助，并守住主从边界。',
-      dutyBoundary: '可以说明疑点、询问所需和提供协助，不得羞辱、强留或替徐庶决定。',
+      tension:
+        '书信真伪仍有疑点，徐庶却不能把母亲可能受难的风险当作不存在；忠义、孝义和军中现实同时施压。',
+      stakes: ['强留会伤害徐庶自主与孝义', '轻率放行可能暴露军务与人员', '含混承诺会留下后续失信'],
+      authorityBoundary:
+        '亲卫可以说明疑点、询问所需、安排职责内协助；不得羞辱、强留或替徐庶作出选择。',
       ownerCharacterId: 'xu-shu',
       isRemediation: false,
+      participation: 'ambient',
+      attractorId: 'attractor.act2.xushu-leaves',
+      activation: {
+        attractorIds: ['attractor.act2.forged-letter-arrives'],
+        untilAttractorIds: ['attractor.act2.xushu-leaves'],
+      },
     }),
-    sceneOpportunity({
-      opportunityId: 'opportunity.act2.departure-plan',
-      sceneId: 'scene.act2.prepare-departure',
-      locationId: camp,
-      title: '离营安排',
-      objective: '安排人马、文书和营门交接。',
-      duty: '让离营不暴露军务，也不制造仪式性拖延。',
-      dutyBoundary: '可以核对必要人马、文书和护送，不得公开离营时间、方向或军务。',
-      ownerCharacterId: 'sun-qian',
-      isRemediation: false,
-      completionAttractorId: 'attractor.act2.xushu-leaves',
-    }),
-    sceneOpportunity({
-      opportunityId: 'opportunity.act2.road-anomaly',
-      sceneId: 'scene.act2.escort-anomaly',
-      locationId: road,
-      title: '途中异常',
-      objective: '发现后方有人跟行时处理风险。',
-      duty: '保护徐庶行程，避免无证据扩大冲突。',
-      dutyBoundary: '可以复核尾随、调整路线和维持护送，不得擅离岗位追人或扩大冲突。',
-      ownerCharacterId: 'xu-shu',
-      isRemediation: false,
-    }),
-    sceneOpportunity({
-      opportunityId: 'opportunity.act2.farewell-repair',
+    sceneHook({
+      hookId: 'opportunity.act2.farewell-repair',
       sceneId: 'scene.act2.farewell',
       locationId: road,
-      title: '送别与守诺',
-      objective: '完成最后交接，并决定是否补救此前疏漏。',
-      duty: '只承诺自己能兑现的事。',
-      dutyBoundary: '可以复述托付、补齐记录和守诺，不得承诺超出亲卫能力的结果。',
+      tension: '徐庶已经离营，临别托付、护送风险与刘备此后的求贤道路仍需要有人据实承接。',
+      stakes: [
+        '承诺过多会在后续失信',
+        '交接含混会让疑点和军务断档',
+        '送别情绪可能掩盖尚未处理的风险',
+      ],
+      authorityBoundary:
+        '亲卫可以复述托付、补齐记录、协助护送或明确拒绝；不得承诺超出能力的结果或替徐庶完成荐贤。',
       ownerCharacterId: 'xu-shu',
-      isRemediation: true,
-      completionAttractorId: 'attractor.act2.xushu-recommends-kongming',
+      isRemediation: false,
+      participation: 'player_owned',
+      attractorId: 'attractor.act2.xushu-recommends-kongming',
+      activation: { attractorIds: ['attractor.act2.xushu-leaves'] },
     }),
   ],
 };

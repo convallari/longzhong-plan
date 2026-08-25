@@ -18,6 +18,8 @@ import {
   type Act3WorldStep,
 } from '@longzhong/game-runtime';
 
+import { worldInputKindFor, type PlayerInputMode } from './player-input-mode';
+
 export type CommandIdFactory = () => string;
 export type RequestIdFactory = () => string;
 export type WorldBeatProgress = (view: Act3WorldRuntimeView) => void | Promise<void>;
@@ -34,8 +36,11 @@ export function worldRepairFeedback(
   ) {
     return '上一个提案留下了需要在场人物当场回答的问题，却没有正确登记回答义务。若确实在提问，请从followup.eligibleCharacterIds中选择需要回答的人，按顺序写入responseRequiredFromCharacterIds且不超过maxNewResponses；若无需回答，请把本轮写成不等待他人回应也完整成立的陈述或行动。';
   }
-  if (message.includes('mapped historical attractor')) {
-    return '当前自动回合只收束allowedActions说明中的一个结构化现场机会。若该说明要求完成原著节点，必须在action_result中形成完整可见结果，并原样申报currentAttractor.attractorId；否则progressionAttractorId必须为null。';
+  if (
+    message.includes('history progression must complete') ||
+    message.includes('hook resolution may complete')
+  ) {
+    return '互动钩子与历史节点分别验证。只有所选动作专门推进当前原著节点，或本轮钩子结果独立且完整满足该节点时，才在action_result中形成可见结果并原样申报currentAttractor.attractorId；其余情况progressionAttractorId必须为null。';
   }
   if (message.includes('player response wait')) {
     return '只有dialogue明确面对player、并且现场确实停下来等亲卫回答时，才能声明playerResponseExpectation=requested或duty_required；否则声明none。该等待不能与NPC跟进或required动作并存。';
@@ -163,8 +168,8 @@ export class CampaignWorldController {
     return port.deleteIncompatible(slotId);
   }
 
-  startNew(slotId: SaveSlotId): Promise<Act3WorldRuntimeView> {
-    return this.runtime.startNew(slotId);
+  startNew(slotId: SaveSlotId, initialActId?: string): Promise<Act3WorldRuntimeView> {
+    return this.runtime.startNew(slotId, initialActId);
   }
 
   load(slotId: SaveSlotId): Promise<Act3WorldRuntimeView> {
@@ -187,8 +192,16 @@ export class CampaignWorldController {
     return this.runtime.resume();
   }
 
-  recordPlayerInput(playerText: string): Promise<Act3WorldInteractionStep> {
-    return this.runtime.submitPlayerInput(this.commandId(), playerText, this.requestId());
+  recordPlayerInput(
+    playerText: string,
+    inputMode: PlayerInputMode = 'speech',
+  ): Promise<Act3WorldInteractionStep> {
+    return this.runtime.submitPlayerInput(
+      this.commandId(),
+      playerText,
+      this.requestId(),
+      worldInputKindFor(inputMode),
+    );
   }
 
   async runInteraction(

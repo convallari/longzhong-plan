@@ -2,36 +2,38 @@ import { describe, expect, it } from 'vitest';
 
 import { AI_SCENE_ARBITRATION_CONTRACT_VERSION } from '../../packages/contracts/src/index';
 import {
-  CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG,
+  CAMPAIGN_ADVANCE_ATTRACTOR_ACTION_TAG,
+  CAMPAIGN_RESOLVE_HOOK_ACTION_TAG,
   buildCampaignSceneArbitrationRequest,
   buildCampaignWorldEvolutionRequest,
   commitCampaignSceneArbitration,
   createCampaignWorldInitialState,
-  currentCampaignOpportunity,
+  currentCampaignHook,
   nextCampaignOpenSceneActor,
   recordPlayerWorldInput,
 } from '../../packages/game-domain/src/index';
 
-describe('player-owned campaign opportunity', () => {
-  it('keeps the first judgment open for the player and supplies the formation premise', () => {
+describe('player-owned campaign hook', () => {
+  it('keeps the first judgment open and supplies evidence boundaries without a fixed task', () => {
     const state = createCampaignWorldInitialState();
-    const opportunity = currentCampaignOpportunity(state)!;
+    const hook = currentCampaignHook(state)!;
     const autonomous = buildCampaignWorldEvolutionRequest(
       state,
       'request.player-owned.autonomous',
       nextCampaignOpenSceneActor(state)!,
     );
 
-    expect(opportunity.participation).toBe('player_owned');
-    expect(opportunity.arc).toBe('judgment');
-    expect(opportunity.scenePremise).toEqual(
+    expect(hook.participation).toBe('player_owned');
+    expect(hook.premise).toEqual(
       expect.arrayContaining([
         expect.stringContaining('轻兵'),
         expect.stringContaining('中军大旗'),
         expect.stringContaining('粮车重辙'),
       ]),
     );
-    expect(opportunity.grounding).toMatchObject({
+    expect(hook).not.toHaveProperty('title');
+    expect(hook).not.toHaveProperty('objective');
+    expect(hook.grounding).toMatchObject({
       observationPolicy: 'closed_until_authorized',
       establishedFacts: expect.arrayContaining([
         expect.objectContaining({ factId: 'fact.act1.light-troops-shifted' }),
@@ -52,19 +54,21 @@ describe('player-owned campaign opportunity', () => {
       ]),
     });
     expect(autonomous.allowedActions.map((action) => action.actionTag)).not.toContain(
-      CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG,
+      CAMPAIGN_RESOLVE_HOOK_ACTION_TAG,
+    );
+    expect(autonomous.allowedActions.map((action) => action.actionTag)).not.toContain(
+      CAMPAIGN_ADVANCE_ATTRACTOR_ACTION_TAG,
     );
     expect(autonomous.constraints.join('\n')).toContain('玩家直接提问时，只回答当前问题所需的层次');
     expect(autonomous.constraints.join('\n')).toContain('不是逐轮复述清单');
     expect(autonomous.constraints.join('\n')).toContain('主力未随换位移动');
-    expect(autonomous.constraints.join('\n')).toContain('fact.act1.central-banner-still');
     expect(autonomous.constraints.join('\n')).toContain('封闭观察边界');
     expect(autonomous.constraints.join('\n')).toContain('不得新增具体观察事实');
   });
 });
 
 describe('player-owned held reply', () => {
-  it('does not offer opportunity completion while arbitration keeps the scene on the player question', () => {
+  it('does not offer hook resolution while arbitration keeps the scene on the question', () => {
     const initial = createCampaignWorldInitialState();
     const recorded = recordPlayerWorldInput(
       initial,
@@ -94,13 +98,11 @@ describe('player-owned held reply', () => {
     );
 
     expect(request.allowedActions.map((action) => action.actionTag)).not.toContain(
-      CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG,
+      CAMPAIGN_RESOLVE_HOOK_ACTION_TAG,
     );
   });
-});
 
-describe('player-owned campaign completion', () => {
-  it('does not treat a player question and the NPC answer as completion evidence', () => {
+  it('does not treat a player question and the NPC answer as accepted resolution evidence', () => {
     const initial = createCampaignWorldInitialState();
     const recorded = recordPlayerWorldInput(
       initial,
@@ -128,8 +130,9 @@ describe('player-owned campaign completion', () => {
       'xu-shu',
       '这阵中兵马为什么换位？',
     );
+
     expect(request.allowedActions.map((action) => action.actionTag)).not.toContain(
-      CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG,
+      CAMPAIGN_RESOLVE_HOOK_ACTION_TAG,
     );
   });
 });

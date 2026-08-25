@@ -14,8 +14,6 @@ import {
   type WorldState,
 } from '@longzhong/contracts';
 
-import { campaignActOpportunitiesComplete } from './campaign-opportunity-progress';
-
 import { assignBowangDuty, bowangLocalCost, settleBowangDuty } from './bowang-settlement';
 const METRIC_LABELS = {
   insight: '洞察',
@@ -281,12 +279,6 @@ export function completeCampaignAct(
     )
   ) {
     throw new Error('Campaign act still has pending historical milestones');
-  }
-  if (
-    definition.sceneHookId === undefined &&
-    !campaignActOpportunitiesComplete(definition, state)
-  ) {
-    throw new Error('Campaign act still has pending structured opportunities');
   }
   const exit = state.attractors.find((item) => item.attractorId === definition.exitAttractorId);
   if (exit?.status !== 'satisfied' || exit.satisfiedByEventId === null) {

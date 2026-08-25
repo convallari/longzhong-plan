@@ -2,14 +2,15 @@ import {
   parseWorldState,
   stableId,
   type AiWorldEvolutionResponse,
+  type WorldPlayerInputKind,
   type WorldState,
 } from '@longzhong/contracts';
 
 import { recordPlayerWorldInput } from '../world/world-state-control';
-import { currentCampaignOpportunity, nextCampaignMilestone } from './campaign-ai';
+import { currentCampaignHook, nextCampaignMilestone } from './campaign-ai';
 
 export const CAMPAIGN_AUTONOMOUS_DELAY_MS = 45_000;
-export const CAMPAIGN_RESOLVED_OPPORTUNITY_DELAY_MS = 1;
+export const CAMPAIGN_RESOLVED_HOOK_DELAY_MS = 1;
 
 function clearPlayerWait(state: WorldState): WorldState {
   if (state.campaign.pendingPlayerResponse === null) return state;
@@ -26,8 +27,9 @@ export function recordCampaignPlayerInput(
   state: WorldState,
   commandId: string,
   playerText: string,
+  inputKind: WorldPlayerInputKind = 'player_utterance',
 ): WorldState {
-  return clearPlayerWait(recordPlayerWorldInput(state, commandId, playerText));
+  return clearPlayerWait(recordPlayerWorldInput(state, commandId, playerText, inputKind));
 }
 
 export function clearCampaignPlayerWaitAfterInput(state: WorldState): WorldState {
@@ -51,9 +53,9 @@ export function applyCampaignPlayerResponseExpectation(
   if (previous.sceneId !== next.sceneId || response.progressionAttractorId !== null) {
     throw new TypeError('Campaign cannot wait for the player after leaving the current scene');
   }
-  const opportunity = currentCampaignOpportunity(previous);
-  if (opportunity === null) {
-    throw new TypeError('Campaign player response wait requires a current opportunity');
+  const hook = currentCampaignHook(previous);
+  if (hook === null) {
+    throw new TypeError('Campaign player response wait requires a current hook');
   }
   const dutyId = expectation === 'duty_required' ? (previous.playerState.dutyIds[0] ?? null) : null;
   if (expectation === 'duty_required' && dutyId === null) {
@@ -78,9 +80,9 @@ export function applyCampaignPlayerResponseExpectation(
         requestedByCharacterId: stableId.character(responseWaitBeat.speakerId),
         sourceEventId: source.eventId,
         expectation,
-        opportunityId: opportunity.opportunityId,
+        opportunityId: hook.hookId,
         dutyId,
-        ownership: opportunity.participation ?? 'ambient',
+        ownership: hook.participation ?? 'ambient',
       },
     },
   });

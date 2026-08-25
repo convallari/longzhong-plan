@@ -135,7 +135,8 @@ describe('campaign evidence request', () => {
     expect(request).toMatchObject({
       actId: 'act1.xinye-trial',
       sceneId: 'scene.act1.verify-formation',
-      objective: '判断轻兵与小旗为何换位，并追问或核验这项推断。',
+      objective:
+        '徐庶必须尽快判断曹仁阵势，但眼前证据只能证明轻重换位不同步，不能直接确定阵门与伏兵。',
     });
 
     const incomplete = parseWorldState({

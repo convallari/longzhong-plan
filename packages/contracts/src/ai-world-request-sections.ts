@@ -9,7 +9,11 @@ import type {
   AiWorldVisibleEvent,
 } from './ai-world';
 import { parseStableId, stableId } from './ids';
-import { WORLD_ARBITRATION_REASONS, WORLD_INTERACTION_OBLIGATION_KINDS } from './world';
+import {
+  WORLD_ARBITRATION_REASONS,
+  WORLD_EVENT_KINDS,
+  WORLD_INTERACTION_OBLIGATION_KINDS,
+} from './world';
 import { assertExactKeys, readArray, readEnum, readObject, readString } from './validation';
 
 export const AI_WORLD_BEAT_PHASES = ['current_scene', 'action_result'] as const;
@@ -231,13 +235,14 @@ export function parseAiWorldVisibleEvents(value: unknown): readonly AiWorldVisib
   return readArray(value, context, { maxLength: 30 }).map((item, index) => {
     const eventContext = `${context}[${index}]`;
     const event = readObject(item, eventContext);
-    assertExactKeys(event, ['eventId', 'actorId', 'beats'], eventContext);
+    assertExactKeys(event, ['eventId', 'actorId', 'kind', 'beats'], eventContext);
     return {
       eventId: id(event.eventId, `${eventContext}.eventId`),
       actorId: readString(event.actorId, `${eventContext}.actorId`, {
         minLength: 1,
         maxLength: 80,
       }),
+      kind: readEnum(event.kind, WORLD_EVENT_KINDS, `${eventContext}.kind`),
       beats: parseVisibleBeats(event.beats, `${eventContext}.beats`),
     };
   });

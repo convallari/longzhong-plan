@@ -15,7 +15,7 @@ import {
 
 import { createAct3WorldInitialState } from '../world/act3-state';
 
-export const CAMPAIGN_WORLD_CONTENT_VERSION = 'campaign-six-act-001';
+export const CAMPAIGN_WORLD_CONTENT_VERSION = 'campaign-six-act-002';
 
 const ACT3_INITIAL_CHARACTER_LOCATIONS = new Map<string, string>(
   createAct3WorldInitialState().characterStates.map((character) => [

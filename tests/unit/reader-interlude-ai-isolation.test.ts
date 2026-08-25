@@ -12,21 +12,20 @@ import {
 function enterAct4ReaderInterlude() {
   const act4 = SIX_ACT_WORLD_ADAPTERS.get('act4.third-visit');
   let state = act4.enter(createCampaignWorldInitialState());
-  for (let index = 0; index < 5; index += 1) {
-    const opportunity = act4.currentOpportunity(state)!;
-    state = parseWorldState({
-      ...state,
-      campaign: {
-        ...state.campaign,
-        completedOpportunityIds: [
-          ...state.campaign.completedOpportunityIds,
-          opportunity.opportunityId,
-        ],
-      },
-    });
-    state = act4.advanceAfterSceneAction(state);
-  }
-  return state;
+  const hook = act4.definition.hooks.find((item) => item.readerInterlude !== undefined)!;
+  state = parseWorldState({
+    ...state,
+    sceneId: stableId.scene(hook.sceneId),
+    playerState: { ...state.playerState, locationId: hook.locationId },
+    characterStates: state.characterStates.map((character) =>
+      character.present ? { ...character, locationId: hook.locationId } : character,
+    ),
+    campaign: {
+      ...state.campaign,
+      completedOpportunityIds: [hook.hookId],
+    },
+  });
+  return act4.advanceAfterSceneAction(state);
 }
 
 function completedInteractionEvents(stateRevision: number): readonly WorldEvent[] {

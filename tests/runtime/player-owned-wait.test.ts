@@ -9,7 +9,7 @@ import {
 } from '../../packages/contracts/src/index';
 import {
   createCampaignWorldInitialState,
-  currentCampaignOpportunity,
+  currentCampaignHook,
 } from '../../packages/game-domain/src/index';
 import {
   MemoryWorldSavePort,
@@ -126,7 +126,7 @@ describe('player-owned real-world wait', () => {
           requestedByCharacterId,
           sourceEventId,
           expectation: 'requested',
-          opportunityId: currentCampaignOpportunity(initial)!.opportunityId,
+          opportunityId: currentCampaignHook(initial)!.hookId,
           dutyId: null,
           ownership: 'player_owned',
         },
@@ -201,8 +201,8 @@ describe('player-owned evidence progression', () => {
     });
     const saved = await port.read(slotId);
 
-    expect(view.sceneId).toBe('scene.act1.report-priority');
-    expect(view.action.opportunityId).toBe('opportunity.act1.report-priority');
+    expect(view.sceneId).toBe('scene.act1.verify-formation');
+    expect(view.action).not.toHaveProperty('opportunityId');
     expect(saved?.state.campaign.completedOpportunityIds).toContain(
       'opportunity.act1.verify-approach',
     );

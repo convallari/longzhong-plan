@@ -11,11 +11,11 @@ import {
   type NarrativeSummaryRequest,
   type WorldSaveEnvelope,
   type WorldSavePort,
+  type WorldPlayerInputKind,
   type WorldState,
 } from '@longzhong/contracts';
 import {
   CAMPAIGN_WORLD_CONTENT_VERSION,
-  CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG,
   SIX_ACT_WORLD_ADAPTERS,
   applyCampaignWorldProposal,
   advanceCampaignWorldClock,
@@ -29,7 +29,6 @@ import {
   commitCampaignBiography,
   commitCampaignEvidenceAssessment,
   commitCampaignSceneArbitration,
-  clearCampaignPlayerWaitAfterInput,
   createCampaignWorldInitialState,
   enterNextCampaignAct,
   markActRecapFailed,
@@ -83,7 +82,23 @@ export class CampaignWorldRuntime {
     return this.envelope.state;
   }
 
-  async startNew(slotIdInput: unknown) {
+  private createStateForStartAct(initialActId: string | undefined) {
+    let state = createCampaignWorldInitialState();
+    const definitions = SIX_ACT_WORLD_ADAPTERS.list();
+    if (initialActId === undefined || initialActId === definitions[0]!.actId) {
+      return state;
+    }
+    const startIndex = definitions.findIndex((definition) => definition.actId === initialActId);
+    if (startIndex < 0) {
+      throw new TypeError(`Unknown campaign act id: ${initialActId}`);
+    }
+    for (let index = 1; index <= startIndex; index += 1) {
+      state = definitions[index]!.enter(state);
+    }
+    return state;
+  }
+
+  async startNew(slotIdInput: unknown, initialActId?: string) {
     const slotId = stableId.saveSlot(slotIdInput);
     return this.enqueue(async () => {
       if ((await this.dependencies.savePort.read(slotId)) !== null)
@@ -95,7 +110,7 @@ export class CampaignWorldRuntime {
         contentVersion: CAMPAIGN_WORLD_CONTENT_VERSION,
         createdAtMs: now,
         updatedAtMs: now,
-        state: createCampaignWorldInitialState(),
+        state: this.createStateForStartAct(initialActId),
       });
       await this.dependencies.savePort.write(this.envelope);
       return this.snapshot();
@@ -160,9 +175,9 @@ export class CampaignWorldRuntime {
 
   evidenceRequest(requestId: string, interactionId: string): CampaignEvidenceAssessmentRequest {
     const state = this.state();
-    const opportunity = SIX_ACT_WORLD_ADAPTERS.get(state.actId).currentOpportunity(state);
+    const hook = SIX_ACT_WORLD_ADAPTERS.get(state.actId).currentHook(state);
     const repairOfRequestId =
-      opportunity?.isRemediation === true
+      hook?.isRemediation === true
         ? [...state.campaign.actionEvidence].reverse().find((item) => item.remediationNeeded) ===
           undefined
           ? null
@@ -243,42 +258,28 @@ export class CampaignWorldRuntime {
   }
 
   requestFor(actorId: CharacterId | string, requestId: string, playerInput?: string) {
-    const state = this.state();
-    const hook = SIX_ACT_WORLD_ADAPTERS.get(state.actId).sceneHook;
-    return hook === null
-      ? buildCampaignWorldEvolutionRequest(state, requestId, actorId, playerInput)
-      : hook.buildEvolutionRequest(state, requestId, actorId, playerInput);
+    return buildCampaignWorldEvolutionRequest(this.state(), requestId, actorId, playerInput);
   }
 
   async submitPlayerInput(
     commandId: string,
     playerText: string,
     requestId: string,
+    inputKind: WorldPlayerInputKind = 'player_utterance',
   ): Promise<CampaignWorldInteractionStep> {
     return this.enqueue(async () => {
       const state = this.state();
-      const hook = SIX_ACT_WORLD_ADAPTERS.get(state.actId).sceneHook;
-      const next =
-        hook === null
-          ? recordCampaignPlayerInput(state, commandId, playerText)
-          : clearCampaignPlayerWaitAfterInput(hook.recordPlayerInput(state, commandId, playerText));
+      const next = recordCampaignPlayerInput(state, commandId, playerText, inputKind);
       await this.persist(next);
       return {
         view: this.snapshot(),
-        arbitrationRequest:
-          hook === null
-            ? buildCampaignSceneArbitrationRequest(next, requestId)
-            : hook.buildArbitrationRequest(next, requestId),
+        arbitrationRequest: buildCampaignSceneArbitrationRequest(next, requestId),
       };
     });
   }
 
   arbitrationFor(requestId: string) {
-    const state = this.state();
-    const hook = SIX_ACT_WORLD_ADAPTERS.get(state.actId).sceneHook;
-    return hook === null
-      ? buildCampaignSceneArbitrationRequest(state, requestId)
-      : hook.buildArbitrationRequest(state, requestId);
+    return buildCampaignSceneArbitrationRequest(this.state(), requestId);
   }
 
   async reconsiderSilentInteractionForRetry() {
@@ -307,23 +308,9 @@ export class CampaignWorldRuntime {
       throw new RangeError('Campaign tick elapsed time is invalid');
     return this.enqueue(async () => {
       const state = this.state();
-      const hook = SIX_ACT_WORLD_ADAPTERS.get(state.actId).sceneHook;
       const pendingPlayerResponse = state.campaign.pendingPlayerResponse;
       if (pendingPlayerResponse !== null) {
         return { view: this.snapshot(), request: null };
-      }
-      if (hook !== null) {
-        if (state.activeInteraction !== null) {
-          throw new Error('The active scene beat must finish before autonomous scheduling');
-        }
-        const next = hook.advanceForTick(state, elapsedMs);
-        if (next !== state) await this.persist(next);
-        const hookActorId = hook.nextOpportunityActor(next);
-        return {
-          view: this.snapshot(),
-          request:
-            hookActorId === null ? null : hook.buildEvolutionRequest(next, requestId, hookActorId),
-        };
       }
       const next = advanceCampaignWorldClock(state, elapsedMs);
       if (next !== state) await this.persist(next);
@@ -362,11 +349,7 @@ export class CampaignWorldRuntime {
     return this.enqueue(async () => {
       try {
         const state = this.state();
-        const hook = SIX_ACT_WORLD_ADAPTERS.get(state.actId).sceneHook;
-        const next =
-          hook === null
-            ? commitCampaignSceneArbitration(state, request, response)
-            : hook.commitArbitration(state, request, response);
+        const next = commitCampaignSceneArbitration(state, request, response);
         await this.persist(next);
         return this.snapshot();
       } catch (error) {
@@ -378,15 +361,10 @@ export class CampaignWorldRuntime {
 
   nextInteractionStep(requestId: string): CampaignWorldStep {
     const state = this.state();
-    const hook = SIX_ACT_WORLD_ADAPTERS.get(state.actId).sceneHook;
     if (state.activeInteraction?.stage === 'awaiting_arbitration') {
       throw new Error('World interaction still requires arbitration');
     }
-    const actorId =
-      hook === null
-        ? (nextCampaignInteractionTurn(state)?.actorId ?? null)
-        : hook.nextInteractionActor(state);
-    const sceneActorId = actorId ?? hook?.nextSceneActionActor(state) ?? null;
+    const sceneActorId = nextCampaignInteractionTurn(state)?.actorId ?? null;
     if (sceneActorId === null) return { view: this.snapshot(), request: null };
     const turn = state.activeInteraction?.plannedTurns.find(
       (item) => item.actorId === sceneActorId,
@@ -416,15 +394,9 @@ export class CampaignWorldRuntime {
     return this.enqueue(async () => {
       try {
         const state = this.state();
-        const hook = SIX_ACT_WORLD_ADAPTERS.get(state.actId).sceneHook;
-        let next =
-          hook === null
-            ? applyCampaignWorldProposal(state, request, response)
-            : hook.applyEvolution(state, request, response);
+        let next = applyCampaignWorldProposal(state, request, response);
         next = applyCampaignPlayerResponseExpectation(state, next, response);
-        if (hook === null && response.actionTag === CAMPAIGN_ADVANCE_OPPORTUNITY_ACTION_TAG) {
-          next = SIX_ACT_WORLD_ADAPTERS.get(state.actId).advanceAfterSceneAction(next);
-        }
+        next = SIX_ACT_WORLD_ADAPTERS.get(state.actId).advanceAfterSceneAction(next);
         next = resetCampaignPlayerWaitForSceneChange(state, next);
         await this.persist(next);
         return this.snapshot();

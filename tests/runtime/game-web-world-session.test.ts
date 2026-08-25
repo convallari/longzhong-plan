@@ -18,6 +18,10 @@ import {
   testSession,
 } from './support/game-web-world-session-support';
 
+function lastPlayerEvent<T extends { readonly actorId: string }>(events: readonly T[]) {
+  return [...events].reverse().find((event) => event.actorId === 'player');
+}
+
 class InterjectingWorldAi extends AcceptingWorldAi {
   override arbitrateScene(request: AiSceneArbitrationRequest): Promise<AiSceneArbitrationResponse> {
     const zhangFei = request.candidates.find((candidate) => candidate.characterId === 'zhang-fei')!;
@@ -312,6 +316,22 @@ describe('Act3WorldSessionModel world play', () => {
     ai.resolve();
     await expect(submission).resolves.toBe(true);
     expect(ai.request).toBeNull();
+  });
+
+  it('keeps an explicit action as an observable action through save, projection, and AI context', async () => {
+    const ai = new AcceptingWorldAi();
+    const { session, worldSavePort } = testSession(ai);
+    await session.boot();
+    await session.startNew();
+
+    const playerText = '我俯身摸一摸车辙里的湿泥。';
+    expect(await session.submit(playerText, 'action')).toBe(true);
+    expect(ai.requests.at(-1)?.visibleEvents.at(-1)?.kind).toBe('player_action');
+    const playerEvent = lastPlayerEvent(session.getSnapshot().view?.events ?? []);
+    expect(playerEvent?.beats[0]).toMatchObject({ lineKind: 'narration', speakerName: null });
+    const slotId = (await worldSavePort.listSlots())[0]!;
+    const savedEvents = (await worldSavePort.read(slotId))?.state.eventLog ?? [];
+    expect(lastPlayerEvent(savedEvents)?.kind).toBe('player_action');
   });
 });
 

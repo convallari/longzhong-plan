@@ -469,6 +469,7 @@ describe('AI screenplay dialogue delivery', () => {
         {
           eventId: 'event.world.dialogue-delivery',
           actorId: 'liu-bei',
+          kind: 'npc_utterance',
           beats: [
             {
               kind: 'dialogue',

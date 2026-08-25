@@ -2,8 +2,10 @@ import type { ActId, ChapterId, CharacterId, RequestId, SceneId } from './ids';
 import { parseStableId, stableId } from './ids';
 import {
   WORLD_ARBITRATION_REASONS,
+  WORLD_EVENT_KINDS,
   WORLD_RELATIONSHIP_ATTITUDES,
   type WorldArbitrationReason,
+  type WorldEventKind,
   type WorldRelationshipAttitude,
 } from './world';
 import {
@@ -16,7 +18,7 @@ import {
   readString,
 } from './validation';
 
-export const AI_SCENE_ARBITRATION_CONTRACT_VERSION = 2 as const;
+export const AI_SCENE_ARBITRATION_CONTRACT_VERSION = 3 as const;
 export const AI_SCENE_ARBITRATION_TURN_ROLES = ['primary', 'interjector'] as const;
 export type AiSceneArbitrationTurnRole = (typeof AI_SCENE_ARBITRATION_TURN_ROLES)[number];
 
@@ -62,6 +64,7 @@ export interface AiSceneArbitrationCandidate {
 export interface AiSceneArbitrationVisibleEvent {
   readonly eventId: string;
   readonly actorId: string;
+  readonly kind: WorldEventKind;
   readonly text: string;
 }
 
@@ -111,10 +114,11 @@ function strings(value: unknown, context: string) {
 
 function parseVisibleEvent(value: unknown, context: string): AiSceneArbitrationVisibleEvent {
   const object = readObject(value, context);
-  assertExactKeys(object, ['eventId', 'actorId', 'text'], context);
+  assertExactKeys(object, ['eventId', 'actorId', 'kind', 'text'], context);
   return {
     eventId: id(object.eventId, `${context}.eventId`),
     actorId: readString(object.actorId, `${context}.actorId`, { minLength: 1, maxLength: 80 }),
+    kind: readEnum(object.kind, WORLD_EVENT_KINDS, `${context}.kind`),
     text: readString(object.text, `${context}.text`, { minLength: 1, maxLength: 1_200 }),
   };
 }

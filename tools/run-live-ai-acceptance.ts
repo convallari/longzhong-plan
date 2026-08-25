@@ -18,7 +18,7 @@ function controller(label: string, aiPort: WorldAiPort): Act3WorldController {
 
 function printVisibleEvents(label: string, view: Act3WorldRuntimeView): void {
   process.stdout.write(
-    `\n[${label}] ${view.scenePresentation.title}｜${view.scenePresentation.objectiveLabel}\n`,
+    `\n[${label}] ${view.scenePresentation.chapterLabel}｜${view.location.label}\n`,
   );
   for (const event of view.events) {
     process.stdout.write(

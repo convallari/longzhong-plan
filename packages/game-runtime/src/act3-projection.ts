@@ -6,7 +6,6 @@ import {
   replayAct3PresentationTimeline,
 } from '@longzhong/game-domain';
 
-import { dutyLabel, objectiveLabel } from './act3-scene-objectives';
 import {
   projectAct3Metrics,
   projectAct3Relationships as projectRelationships,
@@ -86,8 +85,12 @@ function actorName(actorId: string): string {
   return CHARACTER_NAMES[actorId] ?? '在场人物';
 }
 
-function beatPresentation(beat: WorldEvent['beats'][number]) {
-  if (beat.kind === 'player_input') return { lineKind: 'thought' as const, speakerName: '我' };
+function beatPresentation(event: WorldEvent, beat: WorldEvent['beats'][number]) {
+  if (beat.kind === 'player_input') {
+    return event.kind === 'player_utterance'
+      ? { lineKind: 'dialogue' as const, speakerName: '我' }
+      : { lineKind: 'narration' as const, speakerName: null };
+  }
   if (beat.kind === 'dialogue') {
     return { lineKind: 'dialogue' as const, speakerName: actorName(beat.speakerId) };
   }
@@ -96,20 +99,6 @@ function beatPresentation(beat: WorldEvent['beats'][number]) {
   }
   if (beat.kind === 'system') return { lineKind: 'system' as const, speakerName: null };
   return { lineKind: 'narration' as const, speakerName: null };
-}
-
-function progressLabel(state: WorldState): string {
-  const firstComplete = state.attractors[0]?.status === 'satisfied';
-  const secondComplete = state.attractors[1]?.status === 'satisfied';
-  if (secondComplete) return '二顾 · 归途';
-  if (firstComplete) {
-    if (state.facts['fact.act3.second-visit-arrived'] === true) return '二顾 · 隆中';
-    if (state.facts['fact.act3.returned-after-first-visit'] === true) return '两顾之间 · 归途';
-    return '一顾 · 未遇';
-  }
-  return state.playerState.locationId === 'location.act3.xinye-residence'
-    ? '一顾 · 准备'
-    : '一顾 · 隆中';
 }
 
 function scenePresentation(
@@ -125,12 +114,9 @@ function scenePresentation(
     actOrdinal: 3,
     sceneId: state.sceneId,
     chapterLabel: '第三幕 · 两顾空山',
-    title: location.label,
-    progressLabel: progressLabel(state),
     observation: location.description,
     presentCharacterNames,
-    objectiveLabel: objectiveLabel(state),
-    dutyLabel: dutyId === undefined ? null : dutyLabel(state),
+    dutyLabel: dutyId === undefined ? null : (DUTY_NAMES[dutyId] ?? '随行亲卫职责'),
     folio: { left: 2, right: 3 },
     interaction: {
       label: '直接介入',
@@ -183,7 +169,7 @@ function projectWorldEvents(
         beatIndex,
         kind: beat.kind,
         phase: beat.phase,
-        ...beatPresentation(beat),
+        ...beatPresentation(event, beat),
         ...(beat.kind === 'ambient_voice' ? { speakerName: beat.sourceLabel } : {}),
         speakerDelivery: beat.kind === 'dialogue' ? (beat.delivery ?? null) : null,
         text: beat.text,
@@ -198,26 +184,10 @@ function projectWorldEvents(
   });
 }
 
-function currentSceneIndex(
-  state: WorldState,
-  act: (typeof SIX_ACT_CAMPAIGN_DEFINITIONS)[number],
-): number {
-  return Math.max(
-    0,
-    act.opportunities.findIndex((opportunity) => opportunity.sceneId === state.sceneId),
-  );
-}
-
-function act3ActionView(
-  state: WorldState,
-  activeOpportunity: (typeof SIX_ACT_CAMPAIGN_DEFINITIONS)[number]['opportunities'][number] | null,
-): Act3WorldRuntimeView['action'] {
+function act3ActionView(state: WorldState): Act3WorldRuntimeView['action'] {
   const awaitingPlayerResponse = state.campaign.pendingPlayerResponse !== null;
   return {
     phase: state.activeInteraction === null ? 'awaiting_player' : 'awaiting_ai',
-    opportunityId: activeOpportunity?.opportunityId ?? null,
-    objective: activeOpportunity?.objective ?? objectiveLabel(state),
-    dutyBoundary: activeOpportunity?.dutyBoundary ?? '遵守随行亲卫职责。',
     latestFeedback: null,
     canSettle: state.facts['fact.act3.third-visit-decided'] === true,
     awaitingPlayerResponse,
@@ -236,8 +206,6 @@ export function projectAct3WorldView(state: WorldState): Act3WorldRuntimeView {
   if (location === undefined) throw new Error('World player location cannot be projected');
   const act = SIX_ACT_CAMPAIGN_DEFINITIONS.find((item) => item.actId === state.actId);
   if (act === undefined) throw new Error('World campaign act definition is missing');
-  const sceneIndex = currentSceneIndex(state, act);
-  const activeOpportunity = act.opportunities[sceneIndex] ?? null;
   const scene = scenePresentation(state, location);
   const events = projectWorldEvents(state, replayAct3PresentationTimeline(state));
   return {
@@ -287,12 +255,10 @@ export function projectAct3WorldView(state: WorldState): Act3WorldRuntimeView {
       title: act.title,
       ordinal: act.ordinal,
       total: SIX_ACT_CAMPAIGN_DEFINITIONS.length,
-      sceneIndex,
-      sceneTotal: act.opportunities.length,
     },
     media: null,
     ...projectAct3Metrics(state),
-    action: act3ActionView(state, activeOpportunity),
+    action: act3ActionView(state),
     recap: null,
     actRecaps: [],
     biography: state.campaign.biography,

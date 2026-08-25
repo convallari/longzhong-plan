@@ -1,6 +1,6 @@
 import {
   SIX_ACT_CAMPAIGN_DEFINITIONS,
-  type CampaignSceneOpportunityDefinition,
+  type CampaignSceneHookDefinition,
 } from '@longzhong/chapter-content';
 import {
   CAMPAIGN_EVIDENCE_ASSESSMENT_CONTRACT_VERSION,
@@ -21,6 +21,7 @@ import {
 } from '@longzhong/contracts';
 
 import { applyCampaignMetricChanges } from './campaign-metrics';
+import { campaignHookForScene } from './campaign-hook-progress';
 
 const LEVEL_DELTAS: Readonly<Record<CampaignEvidenceLevel, CampaignMetricDelta>> = {
   minor_failure: -3,
@@ -40,32 +41,16 @@ const CATEGORY_METRICS: Readonly<
   restraint: 'integrity',
 };
 
-function currentOpportunity(
+function currentHook(
   state: WorldState,
   sceneId: string = state.sceneId,
-): CampaignSceneOpportunityDefinition {
+): CampaignSceneHookDefinition {
   const definition = SIX_ACT_CAMPAIGN_DEFINITIONS.find((item) => item.actId === state.actId);
-  const exact = definition?.opportunities.find((item) => item.sceneId === sceneId);
-  const opportunity =
-    definition?.sceneHookId === undefined && exact !== undefined
-      ? exact
-      : ([...(definition?.opportunities ?? [])]
-          .reverse()
-          .find(
-            (item) =>
-              (item.scenePrerequisiteFactIds?.every((factId) => state.facts[factId] === true) ??
-                true) &&
-              (item.scenePrerequisiteAttractorIds?.every(
-                (attractorId) =>
-                  state.attractors.find((attractor) => attractor.attractorId === attractorId)
-                    ?.status === 'satisfied',
-              ) ??
-                true),
-          ) ?? exact);
-  if (opportunity === undefined) {
-    throw new TypeError('Campaign evidence requires a current scene opportunity');
+  const hook = definition === undefined ? null : campaignHookForScene(definition, sceneId);
+  if (hook === null) {
+    throw new TypeError('Campaign evidence requires a current scene hook');
   }
-  return opportunity;
+  return hook;
 }
 
 function completedInteractionSceneId(
@@ -138,7 +123,7 @@ export function buildCampaignEvidenceAssessmentRequest(
   validateRepairReference(state, repairOfRequestId);
   const subjects = completedSubjectEvents(state, interactionId);
   const sceneId = completedInteractionSceneId(state, subjects);
-  const opportunity = currentOpportunity(state, sceneId);
+  const hook = currentHook(state, sceneId);
   const visible = visibleSources(state, subjects);
   return parseCampaignEvidenceAssessmentRequest({
     contractVersion: CAMPAIGN_EVIDENCE_ASSESSMENT_CONTRACT_VERSION,
@@ -149,8 +134,8 @@ export function buildCampaignEvidenceAssessmentRequest(
     sceneId,
     subjectEventIds: subjects.map((event) => event.eventId),
     dutyIds: state.playerState.dutyIds,
-    objective: opportunity.objective,
-    dutyBoundary: opportunity.dutyBoundary,
+    objective: hook.tension,
+    dutyBoundary: hook.authorityBoundary,
     visibleSourceEventIds: visible.map((event) => event.eventId),
     visibleSources: visible.map((event) => ({
       eventId: event.eventId,
@@ -326,7 +311,7 @@ function commitNoEffect(
         {
           resolutionId: `action-resolution.campaign.${result.state.revision}`,
           actId: state.actId,
-          opportunityId: currentOpportunity(state, request.sceneId).opportunityId,
+          opportunityId: currentHook(state, request.sceneId).hookId,
           interactionId: request.interactionId,
           requestId: request.requestId,
           status: 'no_effect',
@@ -347,7 +332,7 @@ function commitClaim(
   response: CampaignEvidenceAssessmentResponse,
 ): WorldState {
   const claim = response.claims[0]!;
-  const opportunity = currentOpportunity(state, request.sceneId);
+  const hook = currentHook(state, request.sceneId);
   if (claim.category === 'remediation' && request.repairOfRequestId === null) {
     throw new TypeError('Campaign remediation must reference prior failure evidence');
   }
@@ -365,7 +350,7 @@ function commitClaim(
   const evidence: CampaignActionEvidence = {
     evidenceId,
     actId: state.actId,
-    opportunityId: opportunity.opportunityId,
+    opportunityId: hook.hookId,
     interactionId: request.interactionId,
     category: claim.category,
     level: claim.level,
@@ -376,16 +361,14 @@ function commitClaim(
     rationale: claim.rationale,
     remediationNeeded: claim.remediationNeeded,
   };
-  const completesPlayerOwnedOpportunity =
-    opportunity.participation === 'player_owned' &&
-    opportunity.completionAttractorId === undefined &&
-    claim.dutyRelevance !== 'supporting';
+  const completesPlayerOwnedHook =
+    hook.participation === 'player_owned' && claim.dutyRelevance !== 'supporting';
   return parseWorldState({
     ...withMetric,
     campaign: {
       ...withMetric.campaign,
-      completedOpportunityIds: completesPlayerOwnedOpportunity
-        ? [...new Set([...withMetric.campaign.completedOpportunityIds, opportunity.opportunityId])]
+      completedOpportunityIds: completesPlayerOwnedHook
+        ? [...new Set([...withMetric.campaign.completedOpportunityIds, hook.hookId])]
         : withMetric.campaign.completedOpportunityIds,
       actionEvidence: [...withMetric.campaign.actionEvidence, evidence],
       actionResolutions: [

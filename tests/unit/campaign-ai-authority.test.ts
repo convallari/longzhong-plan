@@ -115,9 +115,7 @@ function completionProposal(
   stageText: string,
   progressionAttractorId: string | null = null,
 ) {
-  const action = request.allowedActions.find(
-    (candidate) => candidate.actionTag === 'world-action.campaign.advance-current-opportunity',
-  )!;
+  const action = request.allowedActions.find((candidate) => candidate.completion === 'required')!;
   const speakerIds = request.requiredSceneSpeakerIds ?? [];
   return proposal(request, {
     actionTag: action.actionTag,
@@ -184,7 +182,7 @@ function acceptDirectEvidence(interaction: ReturnType<typeof interactionRequest>
 // The authority matrix intentionally keeps allowed and rejected structural effects together.
 // eslint-disable-next-line max-lines-per-function
 describe('campaign AI open-scene authority', () => {
-  it('binds completion to a player interaction and only its mapped attractor', () => {
+  it('binds player-owned hook resolution to evidence and validates history independently', () => {
     const initial = createCampaignWorldInitialState();
     const autonomous = buildCampaignWorldEvolutionRequest(
       initial,
@@ -192,16 +190,16 @@ describe('campaign AI open-scene authority', () => {
       nextCampaignOpenSceneActor(initial)!,
     );
     expect(autonomous.allowedActions.map((action) => action.actionTag)).not.toContain(
-      'world-action.campaign.advance-current-opportunity',
+      'world-action.campaign.resolve-active-hook',
     );
     const firstInteraction = interactionRequest(initial, 'required-opportunity.first');
     expect(firstInteraction.request.currentAttractor).toMatchObject({
       status: 'pending',
       pressure: 0,
     });
-    expect(firstInteraction.request.mayAdvanceAttractor).toBe(false);
+    expect(firstInteraction.request.mayAdvanceAttractor).toBe(true);
     expect(firstInteraction.request.allowedActions.map((action) => action.actionTag)).not.toContain(
-      'world-action.campaign.advance-current-opportunity',
+      'world-action.campaign.advance-current-attractor',
     );
     const completedOpportunity = acceptDirectEvidence(
       firstInteraction,
@@ -210,35 +208,23 @@ describe('campaign AI open-scene authority', () => {
     expect(completedOpportunity.campaign.completedOpportunityIds).toContain(
       'opportunity.act1.verify-approach',
     );
-    const reportState = SIX_ACT_WORLD_ADAPTERS.get(
+    const afterHook = SIX_ACT_WORLD_ADAPTERS.get(
       completedOpportunity.actId,
     ).advanceAfterSceneAction(completedOpportunity);
-    const reportEvidenceInteraction = interactionRequest(
-      reportState,
-      'required-opportunity.report-evidence',
-      '我把旗号、车辙和营门没有移动的事实先报给军师。',
-    );
-    expect(
-      reportEvidenceInteraction.request.allowedActions.map((action) => action.actionTag),
-    ).not.toContain('world-action.campaign.advance-current-opportunity');
-    const evidencedReport = acceptDirectEvidence(
-      reportEvidenceInteraction,
-      'required-opportunity.report',
-    );
     const reportRequest = buildCampaignWorldEvolutionRequest(
-      evidencedReport,
+      afterHook,
       'request.campaign.ai.required-opportunity.report-completion',
-      nextCampaignOpenSceneActor(evidencedReport)!,
+      nextCampaignOpenSceneActor(afterHook)!,
     );
     expect(reportRequest.turnMode).toBe('story_advance');
     expect(reportRequest.allowedActions).toEqual([
       expect.objectContaining({
-        actionTag: 'world-action.campaign.advance-current-opportunity',
+        actionTag: 'world-action.campaign.advance-current-attractor',
         completion: 'required',
       }),
     ]);
     const reportAction = reportRequest.allowedActions.find(
-      (candidate) => candidate.actionTag === 'world-action.campaign.advance-current-opportunity',
+      (candidate) => candidate.actionTag === 'world-action.campaign.advance-current-attractor',
     )!;
     expect(reportRequest.mayAdvanceAttractor).toBe(true);
     expect(reportAction.description).toContain('徐庶识破八门金锁阵');
@@ -246,18 +232,18 @@ describe('campaign AI open-scene authority', () => {
       reportRequest,
       '徐庶把阵势判断与亲卫此前核验的事实相互印证。',
     );
-    expect(() => applyCampaignWorldProposal(evidencedReport, reportRequest, incomplete)).toThrow(
-      /mapped historical attractor/i,
+    expect(() => applyCampaignWorldProposal(afterHook, reportRequest, incomplete)).toThrow(
+      /history progression must complete/i,
     );
 
-    const completed = applyCampaignWorldProposal(evidencedReport, reportRequest, {
+    const completed = applyCampaignWorldProposal(afterHook, reportRequest, {
       ...incomplete,
       progressionAttractorId: reportRequest.currentAttractor!.attractorId,
     });
     expect(completed.attractors[0]).toMatchObject({ status: 'satisfied' });
   });
 
-  it('rejects a second event for an already consumed opportunity', () => {
+  it('does not offer a second resolution for an already resolved hook', () => {
     const { state, request } = interactionRequest(
       createCampaignWorldInitialState(),
       'required-opportunity.once',
@@ -268,13 +254,12 @@ describe('campaign AI open-scene authority', () => {
       'request.campaign.ai.required-opportunity.repeated',
       nextCampaignOpenSceneActor(completed)!,
     );
-    expect(() =>
-      applyCampaignWorldProposal(
-        completed,
-        repeatedRequest,
-        completionProposal(repeatedRequest, '徐庶再次核验。'),
-      ),
-    ).toThrow(/already completed/i);
+    expect(repeatedRequest.allowedActions.map((action) => action.actionTag)).not.toContain(
+      'world-action.campaign.resolve-active-hook',
+    );
+    expect(repeatedRequest.allowedActions.map((action) => action.actionTag)).toContain(
+      'world-action.campaign.advance-current-attractor',
+    );
   });
 
   it('persists repeated speeches by the current actor and their combined audience', () => {
@@ -302,9 +287,7 @@ describe('campaign AI open-scene authority', () => {
       },
     ];
     const first = acceptDirectEvidence(firstInteraction, 'novelty.first');
-    const reportState = SIX_ACT_WORLD_ADAPTERS.get(first.actId).advanceAfterSceneAction(first);
-    const secondEvidenceInteraction = interactionRequest(reportState, 'novelty.second-evidence');
-    const evidencedReport = acceptDirectEvidence(secondEvidenceInteraction, 'novelty.second');
+    const evidencedReport = SIX_ACT_WORLD_ADAPTERS.get(first.actId).advanceAfterSceneAction(first);
     const secondRequest = buildCampaignWorldEvolutionRequest(
       evidencedReport,
       'request.campaign.ai.novelty.second-completion',

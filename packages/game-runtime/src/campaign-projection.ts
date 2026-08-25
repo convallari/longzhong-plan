@@ -8,10 +8,9 @@ import {
 import type { WorldEvent, WorldState } from '@longzhong/contracts';
 import {
   CAMPAIGN_AUTONOMOUS_DELAY_MS,
-  CAMPAIGN_RESOLVED_OPPORTUNITY_DELAY_MS,
+  CAMPAIGN_RESOLVED_HOOK_DELAY_MS,
   SIX_ACT_WORLD_ADAPTERS,
-  campaignActOpportunitiesComplete,
-  campaignOpportunityHasPlayerResolution,
+  campaignHookHasPlayerResolution,
 } from '@longzhong/game-domain';
 
 import type { CampaignWorldRuntimeView, CampaignWorldScenePresentation } from './world-types';
@@ -56,9 +55,7 @@ function scenePresentation(
   definition: CampaignActDefinition,
   sceneId: string,
   locationId: string,
-  restored = false,
 ): CampaignWorldScenePresentation {
-  const opportunity = definition.opportunities.find((item) => item.sceneId === sceneId) ?? null;
   const location = state.locations.find((item) => item.locationId === locationId);
   if (location === undefined) throw new Error('Campaign scene location is missing');
   const current = state.actId === definition.actId && state.sceneId === sceneId;
@@ -73,12 +70,9 @@ function scenePresentation(
     actOrdinal: definition.ordinal,
     sceneId,
     chapterLabel: `${definition.label} · ${definition.title}`,
-    title: restored ? `${definition.title}旧页` : (opportunity?.title ?? '本幕收束'),
-    progressLabel: restored ? '此前保存的现场记录' : opportunity === null ? '等待幕记' : '开放现场',
     observation: location.description,
     presentCharacterNames,
-    objectiveLabel: opportunity?.objective ?? '阅读本幕幕记并确认下一步',
-    dutyLabel: opportunity?.duty ?? '本幕职责已经结算',
+    dutyLabel: state.playerState.dutyIds.length > 0 ? '当前职责仍然有效' : null,
     folio: { left: definition.ordinal * 2, right: definition.ordinal * 2 + 1 },
     interaction: {
       label: awaitingPlayerResponse ? '回应现场' : '直接介入',
@@ -150,13 +144,7 @@ function eventView(
   event: WorldEvent,
 ): CampaignWorldRuntimeView['events'][number] {
   const context = eventSceneContext(state, event);
-  const scene = scenePresentation(
-    state,
-    context.definition,
-    context.sceneId,
-    context.locationId,
-    context.restored,
-  );
+  const scene = scenePresentation(state, context.definition, context.sceneId, context.locationId);
   const boundary = `${context.definition.actId}:${context.sceneId}:${context.locationId}:${context.restored ? 'restored' : 'live'}`;
   return {
     eventId: event.eventId,
@@ -182,7 +170,9 @@ function eventView(
           kind === 'dialogue'
             ? 'dialogue'
             : kind === 'player_input'
-              ? 'thought'
+              ? event.kind === 'player_utterance'
+                ? 'dialogue'
+                : 'narration'
               : kind === 'ambient_voice'
                 ? 'ambient_voice'
                 : kind === 'system'
@@ -192,7 +182,9 @@ function eventView(
           beat.kind === 'dialogue'
             ? actorName(beat.speakerId)
             : beat.kind === 'player_input'
-              ? '亲卫'
+              ? event.kind === 'player_utterance'
+                ? '亲卫'
+                : null
               : beat.kind === 'ambient_voice'
                 ? beat.sourceLabel
                 : null,
@@ -275,15 +267,15 @@ function originalTextViews(state: WorldState) {
   }));
 }
 
-function dutyViews(state: WorldState, duty: string | undefined) {
+function dutyViews(state: WorldState) {
   const assignmentReason = state.facts['fact.act6.assignment-reason'];
   return state.playerState.dutyIds.map((dutyId) => ({
     dutyId,
     label:
       DUTY_LABELS[dutyId] ??
       (typeof assignmentReason === 'string'
-        ? `${duty ?? '当前职责'}；委派依据：${assignmentReason}`
-        : (duty ?? '跨幕职责')),
+        ? `当前职责；委派依据：${assignmentReason}`
+        : '当前职责'),
   }));
 }
 
@@ -303,23 +295,20 @@ function unresolvedEvidenceInteraction(state: WorldState) {
 
 function actionView(
   state: WorldState,
-  opportunity: ReturnType<ReturnType<typeof SIX_ACT_WORLD_ADAPTERS.get>['currentOpportunity']>,
+  hook: ReturnType<ReturnType<typeof SIX_ACT_WORLD_ADAPTERS.get>['currentHook']>,
 ) {
   const pendingEvidenceInteractionId = unresolvedEvidenceInteraction(state);
   const awaitingPlayerResponse = state.campaign.pendingPlayerResponse !== null;
-  const playerOwned = opportunity?.participation === 'player_owned';
+  const playerOwned = hook?.participation === 'player_owned';
   const playerResolutionAccepted =
-    opportunity === null ? false : campaignOpportunityHasPlayerResolution(state, opportunity);
+    hook === null ? false : campaignHookHasPlayerResolution(state, hook);
   const latest = state.campaign.actionResolutions.at(-1);
   const definition = SIX_ACT_WORLD_ADAPTERS.get(state.actId).definition;
   const exit = definition.exitAttractorId;
-  const structuredOpportunitiesComplete =
-    definition.sceneHookId !== undefined || campaignActOpportunitiesComplete(definition, state);
   const canSettle =
     state.activeInteraction === null &&
     !awaitingPlayerResponse &&
     pendingEvidenceInteractionId === null &&
-    structuredOpportunitiesComplete &&
     state.attractors.find((item) => item.attractorId === exit)?.status === 'satisfied';
   const recapExists = state.campaign.actSummaries.some((item) => item.actId === state.actId);
   const awaitingAi = state.activeInteraction !== null || pendingEvidenceInteractionId !== null;
@@ -328,14 +317,11 @@ function actionView(
       ? ('ready_for_recap' as const)
       : awaitingAi
         ? ('awaiting_ai' as const)
-        : opportunity?.isRemediation === true
+        : hook?.isRemediation === true
           ? ('repair_available' as const)
           : canSettle
             ? ('scene_can_advance' as const)
             : ('awaiting_player' as const),
-    opportunityId: opportunity?.opportunityId ?? null,
-    objective: opportunity?.objective ?? '本幕现场已经收束',
-    dutyBoundary: opportunity?.dutyBoundary ?? '等待幕记，不再追加行动。',
     latestFeedback: latest?.reason ?? null,
     canSettle: !state.paused && !recapExists && canSettle,
     awaitingPlayerResponse,
@@ -347,7 +333,7 @@ function actionView(
           : awaitingPlayerResponse || (playerOwned && !playerResolutionAccepted)
             ? null
             : playerOwned
-              ? CAMPAIGN_RESOLVED_OPPORTUNITY_DELAY_MS
+              ? CAMPAIGN_RESOLVED_HOOK_DELAY_MS
               : CAMPAIGN_AUTONOMOUS_DELAY_MS,
     pendingEvidenceInteractionId,
   };
@@ -356,13 +342,12 @@ function actionView(
 export function projectCampaignWorldView(state: WorldState): CampaignWorldRuntimeView {
   const adapter = SIX_ACT_WORLD_ADAPTERS.get(state.actId);
   const definition = adapter.definition;
-  const opportunity = adapter.currentOpportunity(state);
+  const hook = adapter.currentHook(state);
   const scene = presentation(state);
   const location = state.locations.find(
     (item) => item.locationId === state.playerState.locationId,
   )!;
   const recap = state.campaign.actSummaries.find((item) => item.actId === state.actId);
-  const sceneIndex = opportunity === null ? 0 : definition.opportunities.indexOf(opportunity);
   const events = state.eventLog.map((event) => eventView(state, event));
   const recaps = recapViews(state);
   const pages = buildCampaignBookPages(state, events, recaps, scenePresentation);
@@ -385,7 +370,7 @@ export function projectCampaignWorldView(state: WorldState): CampaignWorldRuntim
     relationships: relationshipViews(state, location.locationId),
     historyEntries: historyViews(state),
     originalTextEntries: originalTextViews(state),
-    duties: dutyViews(state, opportunity?.duty),
+    duties: dutyViews(state),
     scenePresentation: scene,
     bookPages: pages,
     act: {
@@ -394,8 +379,6 @@ export function projectCampaignWorldView(state: WorldState): CampaignWorldRuntim
       title: definition.title,
       ordinal: definition.ordinal,
       total: SIX_ACT_CAMPAIGN_DEFINITIONS.length,
-      sceneIndex,
-      sceneTotal: definition.opportunities.length,
     },
     media: currentMedia?.kind === 'media' ? currentMedia.media : null,
     metrics: Object.entries(state.campaign.metrics).map(([metricId, value]) => ({
@@ -413,7 +396,7 @@ export function projectCampaignWorldView(state: WorldState): CampaignWorldRuntim
       priorValue: evidence.resultingValue - evidence.delta,
       resultingValue: evidence.resultingValue,
     })),
-    action: actionView(state, opportunity),
+    action: actionView(state, hook),
     recap:
       recap === undefined
         ? null

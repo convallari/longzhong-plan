@@ -99,6 +99,7 @@ export type WorldPauseReason = (typeof WORLD_PAUSE_REASONS)[number];
 export type WorldCharacterMemoryDepth = (typeof WORLD_CHARACTER_MEMORY_DEPTHS)[number];
 export type WorldTrustEvidenceKind = (typeof WORLD_TRUST_EVIDENCE_KINDS)[number];
 export type WorldEventKind = (typeof WORLD_EVENT_KINDS)[number];
+export type WorldPlayerInputKind = Extract<WorldEventKind, 'player_utterance' | 'player_action'>;
 export type HistoryAttractorStatus = (typeof HISTORY_ATTRACTOR_STATUSES)[number];
 export type WorldRelationshipAttitude = (typeof WORLD_RELATIONSHIP_ATTITUDES)[number];
 export type WorldKnowledgeSourceKind = (typeof WORLD_KNOWLEDGE_SOURCE_KINDS)[number];

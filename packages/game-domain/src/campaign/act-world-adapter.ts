@@ -1,29 +1,29 @@
 import {
   SIX_ACT_CAMPAIGN_DEFINITIONS,
   type CampaignActDefinition,
-  type CampaignSceneOpportunityDefinition,
+  type CampaignSceneHookDefinition,
 } from '@longzhong/chapter-content';
 import { parseWorldState, stableId, type WorldState } from '@longzhong/contracts';
 
 import { completeCampaignAct, enterCampaignAct } from './campaign-act-settlement';
-import { sceneHookFor, type ActSceneHook } from './act-scene-hooks';
-import { campaignOpportunityCompleted } from './campaign-opportunity-progress';
+import { nextCampaignMilestone } from './campaign-ai-context';
+import {
+  campaignHookCompleted,
+  campaignHookForScene,
+  selectCampaignHook,
+} from './campaign-hook-progress';
 
 export interface ActWorldAdapter {
   readonly actId: string;
   readonly definition: CampaignActDefinition;
-  readonly sceneHook: ActSceneHook | null;
   enter(state: WorldState): WorldState;
-  currentOpportunity(state: WorldState): CampaignSceneOpportunityDefinition | null;
+  currentHook(state: WorldState): CampaignSceneHookDefinition | null;
   advanceAfterSceneAction(state: WorldState): WorldState;
   complete(state: WorldState): WorldState;
 }
 
-function appendReaderInterlude(
-  state: WorldState,
-  opportunity: CampaignSceneOpportunityDefinition,
-): WorldState {
-  const interlude = opportunity.readerInterlude;
+function appendReaderInterlude(state: WorldState, hook: CampaignSceneHookDefinition): WorldState {
+  const interlude = hook.readerInterlude;
   if (interlude === undefined) return state;
   if (state.eventLog.some((event) => event.actionTag === interlude.actionTag)) return state;
   const revision = state.revision + 1;
@@ -63,79 +63,49 @@ function appendReaderInterlude(
   });
 }
 
-function opportunityReady(
-  state: WorldState,
-  opportunity: CampaignSceneOpportunityDefinition,
-): boolean {
-  return (
-    (opportunity.scenePrerequisiteFactIds?.every((factId) => state.facts[factId] === true) ??
-      true) &&
-    (opportunity.scenePrerequisiteAttractorIds?.every(
-      (attractorId) =>
-        state.attractors.find((attractor) => attractor.attractorId === attractorId)?.status ===
-        'satisfied',
-    ) ??
-      true)
-  );
-}
-
-function currentOpportunity(
+function currentHook(
   definition: CampaignActDefinition,
   state: WorldState,
-): CampaignSceneOpportunityDefinition | null {
-  if (state.actId !== definition.actId) return null;
-  const exact = definition.opportunities.find((item) => item.sceneId === state.sceneId);
-  if (definition.sceneHookId === undefined && exact !== undefined) return exact;
-  return (
-    [...definition.opportunities].reverse().find((item) => opportunityReady(state, item)) ??
-    exact ??
-    null
-  );
+): CampaignSceneHookDefinition | null {
+  return selectCampaignHook(definition, state, nextCampaignMilestone(state)?.attractorId ?? null);
 }
 
-function movePresentGroup(
-  state: WorldState,
-  opportunity: CampaignSceneOpportunityDefinition,
-): WorldState {
+function movePresentGroup(state: WorldState, hook: CampaignSceneHookDefinition): WorldState {
   return parseWorldState({
     ...state,
-    sceneId: stableId.scene(opportunity.sceneId),
-    playerState: { ...state.playerState, locationId: opportunity.locationId },
+    sceneId: stableId.scene(hook.sceneId),
+    playerState: { ...state.playerState, locationId: hook.locationId },
     characterStates: state.characterStates.map((character) =>
-      character.present ? { ...character, locationId: opportunity.locationId } : character,
+      character.present ? { ...character, locationId: hook.locationId } : character,
     ),
   });
 }
 
 class CampaignActWorldAdapter implements ActWorldAdapter {
   readonly actId: string;
-  readonly sceneHook: ActSceneHook | null;
 
   constructor(readonly definition: CampaignActDefinition) {
     this.actId = definition.actId;
-    this.sceneHook = sceneHookFor(definition);
   }
 
   enter(state: WorldState): WorldState {
     return enterCampaignAct(this.definition, state);
   }
 
-  currentOpportunity(state: WorldState) {
-    return currentOpportunity(this.definition, state);
+  currentHook(state: WorldState) {
+    return currentHook(this.definition, state);
   }
 
   advanceAfterSceneAction(state: WorldState): WorldState {
     if (state.actId !== this.actId) throw new TypeError('Act adapter does not own this state');
-    if (this.sceneHook !== null) return state;
-    const current = this.currentOpportunity(state);
-    if (current === null) return state;
-    if (!campaignOpportunityCompleted(state, current)) return state;
-    const withInterlude = appendReaderInterlude(state, current);
-    const index = this.definition.opportunities.indexOf(current);
-    const next = this.definition.opportunities
-      .slice(index + 1)
-      .find((item) => opportunityReady(withInterlude, item));
-    return next === undefined ? withInterlude : movePresentGroup(withInterlude, next);
+    const sceneHook = campaignHookForScene(this.definition, state.sceneId);
+    const withInterlude =
+      sceneHook !== null && campaignHookCompleted(state, sceneHook)
+        ? appendReaderInterlude(state, sceneHook)
+        : state;
+    const next = this.currentHook(withInterlude);
+    if (next === null || next.sceneId === withInterlude.sceneId) return withInterlude;
+    return movePresentGroup(withInterlude, next);
   }
 
   complete(state: WorldState) {

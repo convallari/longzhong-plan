@@ -121,20 +121,36 @@ describe('world simulation clock and player events', () => {
     expect(nextAct3WorldOpportunity(state)).toBeNull();
   });
 
-  it('records the player exact text and opens arbitration without deciding a responder locally', () => {
-    const state = recordPlayerWorldInput(
+  it('records explicit speech and action modes without guessing from the player wording', () => {
+    const speech = recordPlayerWorldInput(
       createAct3WorldInitialState(),
       'command.world.player.1',
       '张将军，你为何不愿兄长再去？',
+      'player_utterance',
     );
-    expect(state.eventLog.at(-1)).toMatchObject({
+    expect(speech.eventLog.at(-1)).toMatchObject({
       actorId: 'player',
+      kind: 'player_utterance',
       beats: [
         { kind: 'player_input', phase: 'current_scene', text: '张将军，你为何不愿兄长再去？' },
       ],
       turnRole: 'player_input',
     });
-    expect(state.activeInteraction?.stage).toBe('awaiting_arbitration');
+    expect(speech.activeInteraction?.stage).toBe('awaiting_arbitration');
+
+    const action = recordPlayerWorldInput(
+      createAct3WorldInitialState(),
+      'command.world.player.2',
+      '我俯身摸一摸车辙里的湿泥。',
+      'player_action',
+    );
+    expect(action.eventLog.at(-1)).toMatchObject({
+      actorId: 'player',
+      kind: 'player_action',
+      beats: [{ kind: 'player_input', phase: 'current_scene', text: '我俯身摸一摸车辙里的湿泥。' }],
+      turnRole: 'player_input',
+    });
+    expect(action.activeInteraction?.stage).toBe('awaiting_arbitration');
   });
 });
 

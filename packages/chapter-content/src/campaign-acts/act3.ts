@@ -1,4 +1,4 @@
-import { sceneOpportunity, type CampaignActDefinition } from '../campaign-act-types';
+import { sceneHook, type CampaignActDefinition } from '../campaign-act-types';
 
 export const ACT3_CAMPAIGN_DEFINITION: CampaignActDefinition = {
   actId: 'act3.two-visits',
@@ -11,7 +11,6 @@ export const ACT3_CAMPAIGN_DEFINITION: CampaignActDefinition = {
   locations: [],
   entryDutyId: 'duty.act3.retinue-preparation',
   entryAssignment: { kind: 'default' },
-  sceneHookId: 'act3_open_world_v6',
   settlement: {
     kind: 'standard',
     dutyResultSourceId: 'summary-source.act3.two-visits.duty-result',
@@ -21,91 +20,57 @@ export const ACT3_CAMPAIGN_DEFINITION: CampaignActDefinition = {
   publicEvaluationOwnerId: 'liu-bei',
   exitAttractorId: 'attractor.act3.decide-third-visit',
   milestoneText: '刘备两次亲访皆未遇孔明，第二访由刘备亲笔留书并交诸葛均，归途决定择日第三顾。',
-  opportunities: [
-    sceneOpportunity({
-      opportunityId: 'opportunity.act3.first-preparation',
+  hooks: [
+    sceneHook({
+      hookId: 'opportunity.act3.first-preparation',
       sceneId: 'scene.act3.prepare-first-visit',
       locationId: 'location.act3.xinye-residence',
-      title: '初访准备',
-      objective: '核验礼单、道路与随行次序。',
-      duty: '照应求访而不替刘备许诺。',
-      dutyBoundary: '可以核对行装、道路与随行秩序，不得替刘备许诺或催改求访决定。',
+      tension: '刘备求贤心切，隆中道路、礼数、消息来源和随行秩序却都存在不确定性。',
+      stakes: ['准备不足会增加途中损耗', '把传闻当事实会误导求访', '越俎代庖会损害刘备求贤礼数'],
+      authorityBoundary:
+        '亲卫可以核对行装、道路、来源与随行秩序；不得替刘备许诺、决定去留或把传闻写成孔明态度。',
       ownerCharacterId: 'liu-bei',
       isRemediation: false,
-      scenePrerequisiteFactIds: [],
+      participation: 'player_owned',
+      attractorId: 'attractor.act3.first-visit-absence',
+      activation: { untilAttractorIds: ['attractor.act3.first-visit-absence'] },
     }),
-    sceneOpportunity({
-      opportunityId: 'opportunity.act3.route-verification',
-      sceneId: 'scene.act3.route-verification',
-      locationId: 'location.act3.longzhong-foothill',
-      title: '问路核验',
-      objective: '区分农人亲见与传闻。',
-      duty: '只报告可验证的道路信息。',
-      dutyBoundary: '可以复问地标和岔路，不得用卧龙名声或传闻替代道路证据。',
-      ownerCharacterId: 'liu-bei',
-      isRemediation: false,
-      scenePrerequisiteFactIds: ['fact.act3.encountered-longzhong-farmer'],
-    }),
-    sceneOpportunity({
-      opportunityId: 'opportunity.act3.first-absence',
-      sceneId: 'scene.act3.first-absence',
-      locationId: 'location.act3.cottage-exterior',
-      title: '初访不遇',
-      objective: '确认童子知道与不知道的边界。',
-      duty: '不把不遇解释为孔明轻慢。',
-      dutyBoundary: '可以复述童子的亲见信息，不得猜测孔明故意避客或杜撰归期。',
-      ownerCharacterId: 'liu-bei',
-      isRemediation: false,
-      scenePrerequisiteAttractorIds: ['attractor.act3.first-visit-absence'],
-    }),
-    sceneOpportunity({
-      opportunityId: 'opportunity.act3.return-scholars',
-      sceneId: 'scene.act3.return-scholars',
-      locationId: 'location.act3.return-road',
-      title: '归途名士',
-      objective: '判断哪些话是时势之论，哪些是孔明信息。',
-      duty: '不让名士替孔明承诺。',
-      dutyBoundary: '可以分开记录评论、传闻和事实，不得把名士赞誉写成孔明态度。',
-      ownerCharacterId: 'guan-yu',
-      isRemediation: false,
-      scenePrerequisiteFactIds: ['fact.act3.encountered-cui-zhouping'],
-    }),
-    sceneOpportunity({
-      opportunityId: 'opportunity.act3.snow-order',
+    sceneHook({
+      hookId: 'opportunity.act3.snow-order',
       sceneId: 'scene.act3.second-visit-snow',
       locationId: 'location.act3.longzhong-village',
-      title: '二顾风雪',
-      objective: '在风雪和张飞不满中守住随行秩序。',
-      duty: '照看人马，不替刘备取消求访。',
-      dutyBoundary: '可以安排防滑、牵马和行装，不得替刘备取消求访或轻视风雪风险。',
+      tension:
+        '一顾不遇没有消除刘备求贤之意，归途议论、二顾风雪和张飞不满不断抬高继续求访的现实成本。',
+      stakes: ['人马和行装可能受损', '同行人物对求贤代价判断不同', '传闻与亲见混杂会污染判断'],
+      authorityBoundary:
+        '亲卫可以照应人马、核实消息、表达风险并维持秩序；不得替刘备取消求访或让名士替孔明承诺。',
       ownerCharacterId: 'zhang-fei',
       isRemediation: false,
-      scenePrerequisiteFactIds: [
-        'fact.act3.second-visit-prepared',
-        'fact.act3.snow-objection-addressed',
-        'fact.act3.encountered-shi-meng',
-      ],
+      participation: 'ambient',
+      attractorId: 'attractor.act3.second-visit-absence',
+      activation: {
+        attractorIds: ['attractor.act3.first-visit-absence'],
+        untilAttractorIds: ['attractor.act3.second-visit-absence'],
+      },
     }),
-    sceneOpportunity({
-      opportunityId: 'opportunity.act3.letter-return',
+    sceneHook({
+      hookId: 'opportunity.act3.letter-return',
       sceneId: 'scene.act3.return-after-second-visit',
       locationId: 'location.act3.return-road',
-      title: '留书与归程',
-      objective: '守住刘备亲笔、诸葛均接收与自己未见孔明的事实。',
-      duty: '补齐随行记录，绝不冒认递书或见面。',
-      dutyBoundary: '可以补齐记录和修复行装，不得冒认递书、见过孔明或改写原有代价。',
+      tension:
+        '二顾仍未见孔明，刘备亲笔留书、沿途人物说法和已经付出的代价必须在继续求贤前被如实区分。',
+      stakes: [
+        '冒认见闻会破坏知识边界',
+        '忽略损耗会让承诺失去可信度',
+        '连续不遇正在考验随行人物判断',
+      ],
+      authorityBoundary:
+        '亲卫可以补齐记录、处理职责内损耗、表达赞成或异议；不得冒认递书、见过孔明或替刘备决定第三顾。',
       ownerCharacterId: 'liu-bei',
-      isRemediation: true,
-      scenePrerequisiteFactIds: [
-        'fact.act3.letter-received-by-zhuge-jun',
-        'fact.act3.encountered-huang-chengyan',
-        'fact.act3.third-visit-decided',
-      ],
-      scenePrerequisiteAttractorIds: [
-        'attractor.act3.second-visit-absence',
-        'attractor.act3.liu-bei-letter',
-        'attractor.act3.decide-third-visit',
-      ],
+      isRemediation: false,
+      participation: 'player_owned',
+      attractorId: 'attractor.act3.decide-third-visit',
+      activation: { attractorIds: ['attractor.act3.second-visit-absence'] },
     }),
   ],
 };
