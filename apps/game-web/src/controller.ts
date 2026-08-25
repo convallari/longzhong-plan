@@ -168,8 +168,8 @@ export class CampaignWorldController {
     return port.deleteIncompatible(slotId);
   }
 
-  startNew(slotId: SaveSlotId, initialActId?: string): Promise<Act3WorldRuntimeView> {
-    return this.runtime.startNew(slotId, initialActId);
+  startNew(slotId: SaveSlotId): Promise<Act3WorldRuntimeView> {
+    return this.runtime.startNew(slotId);
   }
 
   load(slotId: SaveSlotId): Promise<Act3WorldRuntimeView> {

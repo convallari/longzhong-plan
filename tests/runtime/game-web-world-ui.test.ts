@@ -59,6 +59,21 @@ describe('six-act world UI', () => {
     expect(session).toContain("target.kind === 'old-world'");
     expect(session).toContain('deleteIncompatibleSlot(target.slotId)');
   });
+
+  it('starts every new player record from the first act without a chapter shortcut', () => {
+    const directory = source('apps/game-web/src/components/world-chapter-directory.tsx');
+    const app = source('apps/game-web/src/app.tsx');
+    const session = source('apps/game-web/src/use-act3-world-session.ts');
+    const controller = source('apps/game-web/src/controller.ts');
+    const runtime = source('packages/game-runtime/src/campaign-runtime.ts');
+    expect(directory).not.toContain('从第三幕（两顾）开始');
+    expect(directory).not.toContain('onStartFromAct3');
+    expect(app).not.toContain('START_FROM_ACT3_ID');
+    expect(session).not.toContain('initialActId');
+    expect(controller).not.toContain('initialActId');
+    expect(runtime).not.toContain('initialActId');
+    expect(runtime).toContain('state: createCampaignWorldInitialState()');
+  });
 });
 
 describe('six-act metric toolbar', () => {

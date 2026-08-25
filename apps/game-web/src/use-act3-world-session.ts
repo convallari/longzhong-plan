@@ -317,7 +317,7 @@ export class Act3WorldSessionModel {
     });
   }
 
-  readonly startNew = async (initialActId?: string): Promise<boolean> => {
+  readonly startNew = async (): Promise<boolean> => {
     if (this.resources === null || this.snapshot.busy) return false;
     if (this.resources.config.ai.mode !== 'live') {
       this.update({ message: LIVE_AI_REQUIRED_MESSAGE });
@@ -325,10 +325,7 @@ export class Act3WorldSessionModel {
     }
     this.update({ busy: true, message: null, lastAiDiagnostic: null });
     try {
-      const view = await this.controller().startNew(
-        createBrowserWorldSlotId(Date.now()),
-        initialActId,
-      );
+      const view = await this.controller().startNew(createBrowserWorldSlotId(Date.now()));
       this.hasLoadedWorld = true;
       this.update({ phase: 'playing', view, busy: true, busyStage: 'advancing' });
       this.sound('bookOpen');

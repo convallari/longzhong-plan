@@ -11,7 +11,6 @@ interface WorldChapterDirectoryProps {
   readonly focusSaveListVersion: number;
   readonly liveAiAvailable: boolean;
   readonly onStart: () => void;
-  readonly onStartFromAct3?: () => void;
   readonly onLoad: (slotId: SaveSlotId) => void;
   readonly onDelete: (target: Act3WorldDeleteTarget) => void;
 }
@@ -133,8 +132,7 @@ function DirectoryActions({
   busy,
   liveAiAvailable,
   onStart,
-  onStartFromAct3,
-}: Pick<WorldChapterDirectoryProps, 'busy' | 'liveAiAvailable' | 'onStart' | 'onStartFromAct3'> & {
+}: Pick<WorldChapterDirectoryProps, 'busy' | 'liveAiAvailable' | 'onStart'> & {
   readonly preferredSlot: SaveSlotId | undefined;
 }) {
   return (
@@ -147,16 +145,6 @@ function DirectoryActions({
       >
         {busy ? '正在进入…' : liveAiAvailable ? '从新野试锋开始' : '连接真实 AI 后开始'}
       </button>
-      {onStartFromAct3 !== undefined && (
-        <button
-          className="secondary-button start-button"
-          type="button"
-          disabled={busy || !liveAiAvailable}
-          onClick={onStartFromAct3}
-        >
-          {busy ? '正在进入…' : '从第三幕（两顾）开始'}
-        </button>
-      )}
     </div>
   );
 }
@@ -168,7 +156,6 @@ export function WorldChapterDirectory({
   focusSaveListVersion,
   liveAiAvailable,
   onStart,
-  onStartFromAct3,
   onLoad,
   onDelete,
 }: WorldChapterDirectoryProps) {
@@ -235,7 +222,6 @@ export function WorldChapterDirectory({
         busy={busy}
         liveAiAvailable={liveAiAvailable}
         onStart={onStart}
-        {...(onStartFromAct3 === undefined ? {} : { onStartFromAct3 })}
       />
     </BookFrame>
   );

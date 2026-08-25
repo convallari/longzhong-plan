@@ -16,8 +16,6 @@ import type { PlayerInputMode } from './player-input-mode';
 
 type Session = ReturnType<typeof useAct3WorldSession>;
 
-const START_FROM_ACT3_ID = 'act3.two-visits';
-
 function useCampaignBookPosition(view: Act3WorldRuntimeView | null) {
   const pages = view?.bookPages ?? [];
   const latestPageId = pages.at(-1)?.pageId ?? null;
@@ -125,7 +123,6 @@ function DirectoryView({
         focusSaveListVersion={focusSaveListVersion}
         liveAiAvailable={session.aiMode === 'live'}
         onStart={() => void session.startNew()}
-        onStartFromAct3={() => void session.startNew(START_FROM_ACT3_ID)}
         onLoad={(slotId) => void session.load(slotId)}
         onDelete={setDeleteTarget}
       />

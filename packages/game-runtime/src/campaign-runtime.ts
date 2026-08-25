@@ -82,23 +82,7 @@ export class CampaignWorldRuntime {
     return this.envelope.state;
   }
 
-  private createStateForStartAct(initialActId: string | undefined) {
-    let state = createCampaignWorldInitialState();
-    const definitions = SIX_ACT_WORLD_ADAPTERS.list();
-    if (initialActId === undefined || initialActId === definitions[0]!.actId) {
-      return state;
-    }
-    const startIndex = definitions.findIndex((definition) => definition.actId === initialActId);
-    if (startIndex < 0) {
-      throw new TypeError(`Unknown campaign act id: ${initialActId}`);
-    }
-    for (let index = 1; index <= startIndex; index += 1) {
-      state = definitions[index]!.enter(state);
-    }
-    return state;
-  }
-
-  async startNew(slotIdInput: unknown, initialActId?: string) {
+  async startNew(slotIdInput: unknown) {
     const slotId = stableId.saveSlot(slotIdInput);
     return this.enqueue(async () => {
       if ((await this.dependencies.savePort.read(slotId)) !== null)
@@ -110,7 +94,7 @@ export class CampaignWorldRuntime {
         contentVersion: CAMPAIGN_WORLD_CONTENT_VERSION,
         createdAtMs: now,
         updatedAtMs: now,
-        state: this.createStateForStartAct(initialActId),
+        state: createCampaignWorldInitialState(),
       });
       await this.dependencies.savePort.write(this.envelope);
       return this.snapshot();
