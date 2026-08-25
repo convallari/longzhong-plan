@@ -70,8 +70,15 @@ import {
   readString,
 } from './validation';
 
-export const AI_WORLD_EVOLUTION_CONTRACT_VERSION = 11 as const;
-export const AI_WORLD_ACTION_KINDS = ['speak', 'act', 'observe', 'move', 'wait'] as const;
+export const AI_WORLD_EVOLUTION_CONTRACT_VERSION = 12 as const;
+export const AI_WORLD_ACTION_KINDS = [
+  'speak',
+  'act',
+  'observe',
+  'move',
+  'wait',
+  'player_action_result',
+] as const;
 export const AI_WORLD_ACTION_COMPLETIONS = ['open', 'required'] as const;
 export const AI_WORLD_ACTION_PRESENTATIONS = ['dialogue', 'stage_direction'] as const;
 export const AI_WORLD_BEAT_KINDS = ['dialogue', 'stage_direction', 'ambient_voice'] as const;

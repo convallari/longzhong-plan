@@ -1,0 +1,120 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { createDeepSeekProvider } from '../../apps/ai-gateway/src/deepseek-provider';
+import { AI_SCENE_ARBITRATION_CONTRACT_VERSION } from '../../packages/contracts/src/index';
+import {
+  buildCampaignSceneArbitrationRequest,
+  buildCampaignWorldEvolutionRequest,
+  commitCampaignSceneArbitration,
+  createCampaignWorldInitialState,
+  recordCampaignPlayerInput,
+} from '../../packages/game-domain/src/index';
+
+function providerResponse(content: Record<string, unknown>): Response {
+  return new Response(
+    JSON.stringify({ choices: [{ message: { content: JSON.stringify(content) } }] }),
+    { status: 200, headers: { 'content-type': 'application/json' } },
+  );
+}
+
+function actionRequest() {
+  const recorded = recordCampaignPlayerInput(
+    createCampaignWorldInitialState(),
+    'command.deepseek.player-action-result',
+    '核验',
+    'player_action',
+  );
+  const arbitration = buildCampaignSceneArbitrationRequest(
+    recorded,
+    'request.deepseek.player-action-result.arbitration',
+  );
+  const arbitrated = commitCampaignSceneArbitration(recorded, arbitration, {
+    contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
+    requestId: arbitration.requestId,
+    basedOnRevision: arbitration.worldRevision,
+    speechAct: 'action',
+    responseNeed: 'optional',
+    sceneContinuation: 'may',
+    continuationEventId: null,
+    silenceReason: null,
+    turns: [{ actorId: 'xu-shu', role: 'primary', reason: 'recent_exchange' }],
+  });
+  return buildCampaignWorldEvolutionRequest(
+    arbitrated,
+    'request.deepseek.player-action-result.world',
+    'xu-shu',
+    '核验',
+  );
+}
+
+function actionProposal(actionTag: string, emotionalState: string) {
+  return {
+    actionTag,
+    screenplay: [
+      {
+        stageDirection: {
+          phase: 'action_result',
+          text: '你从阵前当前可见的位置开始逐项核对旗号、营门与车辙。',
+        },
+      },
+      {
+        characterDialogue: {
+          phase: 'action_result',
+          speakerId: 'xu-shu',
+          addressedCharacterIds: ['player'],
+          text: '先记下亲眼所见，不必急着下结论。',
+        },
+      },
+    ],
+    responseRequiredFromCharacterIds: [],
+    playerResponseExpectation: 'none',
+    interactionObligationKind: null,
+    interactionObligationResolution: null,
+    timeAdvanceMs: 1_000,
+    evidence: [],
+    beliefUpdates: [],
+    knowledgeUpdates: [],
+    intentionUpdates: [],
+    commitmentUpdates: [],
+    matterUpdates: [],
+    supportingActorUpdates: [],
+    relationshipAttitudeUpdate: null,
+    emotionalState,
+    destinationLocationId: null,
+    completedActionTag: actionTag,
+    progressionAttractorId: null,
+  };
+}
+
+describe('DeepSeek explicit player action result', () => {
+  it('renders the action result before any character reaction', async () => {
+    const request = actionRequest();
+    const action = request.allowedActions[0]!;
+    const fetcher = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      void input;
+      void init;
+      return providerResponse(actionProposal(action.actionTag, request.actor.emotionalState));
+    });
+    const provider = createDeepSeekProvider({
+      baseUrl: 'https://api.example.test/v1',
+      apiKey: 'secret-key',
+      model: 'world-model',
+      fetcher,
+    });
+
+    await expect(
+      provider.evolveWorld(request, new AbortController().signal),
+    ).resolves.toMatchObject({
+      actionTag: action.actionTag,
+      beats: [
+        expect.objectContaining({ kind: 'stage_direction', phase: 'action_result' }),
+        expect.objectContaining({ kind: 'dialogue', speakerId: 'xu-shu' }),
+      ],
+    });
+    const body = String(fetcher.mock.calls[0]![1]!.body);
+    expect(body).toContain('本轮不是回答一句话');
+    expect(body).toContain('screenplay第一项必须是phase=action_result的stageDirection');
+    expect(body).toContain('player_action_result虽不移动，但全部使用action_result');
+    expect(body).toContain('不得让人物反问亲卫');
+  });
+});

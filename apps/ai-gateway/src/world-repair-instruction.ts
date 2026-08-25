@@ -16,7 +16,9 @@ export function worldRepairInstruction(
         : '';
   const completionInstruction =
     selectedAction?.completion === 'required'
-      ? `该动作必须在本轮自行完成“${selectedAction.description}”，不得提问、等待或把回答交给别人，responseRequiredFromCharacterIds必须为空，并把${selectedAction.actionTag}原样写入completedActionTag。`
+      ? selectedAction.kind === 'player_action_result'
+        ? `本轮必须完整呈现“${selectedAction.description}”。screenplay第一项必须是phase=action_result的stageDirection，先写亲卫行动已经形成的可感知结果，人物只能在其后反应；不得反问亲卫在做什么。responseRequiredFromCharacterIds必须为空，并把${selectedAction.actionTag}原样写入completedActionTag。`
+        : `该动作必须在本轮自行完成“${selectedAction.description}”，不得提问、等待或把回答交给别人，responseRequiredFromCharacterIds必须为空，并把${selectedAction.actionTag}原样写入completedActionTag。`
       : '';
   const obligationInstruction =
     request.interaction?.obligationId != null

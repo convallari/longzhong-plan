@@ -57,8 +57,11 @@ function acceptingScene(
       : action.presentation === 'dialogue'
         ? [request.actor.characterId]
         : [];
+  const playerActionResult = action.kind === 'player_action_result';
   const phase: 'action_result' | 'current_scene' =
-    destination === null && !progressesAttractor ? 'current_scene' : 'action_result';
+    destination === null && !progressesAttractor && !playerActionResult
+      ? 'current_scene'
+      : 'action_result';
   const dialogues = speakerIds.map((speakerId) => ({
     kind: 'dialogue' as const,
     phase,
@@ -67,9 +70,11 @@ function acceptingScene(
       speakerId === request.actor.characterId ? (action.requiredFollowupCharacterIds ?? []) : [],
     text:
       speakerId === request.actor.characterId
-        ? request.playerInput === undefined
-          ? (progressionText ?? '我会继续处理眼前现场。')
-          : `我听见了：${request.playerInput}`
+        ? playerActionResult
+          ? '我看见了你的行动结果，会据此继续判断。'
+          : request.playerInput === undefined
+            ? (progressionText ?? '我会继续处理眼前现场。')
+            : `我听见了：${request.playerInput}`
         : '我也在场，先把自己的判断说清。',
   }));
   const actionBeat =
@@ -79,8 +84,9 @@ function acceptingScene(
           {
             kind: 'stage_direction' as const,
             phase,
-            text:
-              request.playerInput === undefined
+            text: playerActionResult
+              ? '你依照刚才的行动意图开始与眼前环境互动，并得到当前条件允许的直接反馈。'
+              : request.playerInput === undefined
                 ? destination === null
                   ? (progressionText ?? '人物继续观察眼前现场。')
                   : `人物带队前往${DESTINATION_TEXT[destination] ?? destination}。`
@@ -182,7 +188,7 @@ export class AcceptingWorldAi implements WorldAiPort {
       contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
       requestId: request.requestId,
       basedOnRevision: request.worldRevision,
-      speechAct: 'statement',
+      speechAct: request.triggerEvent.kind === 'player_action' ? 'action' : 'statement',
       responseNeed: 'optional',
       sceneContinuation: 'may',
       continuationEventId: null,

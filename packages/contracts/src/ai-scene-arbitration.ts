@@ -299,6 +299,16 @@ export function assertAiSceneArbitrationMatchesRequest(
   if (response.basedOnRevision !== request.worldRevision) {
     throw new TypeError('AI arbitration response revision is stale');
   }
+  const explicitPlayerAction = request.triggerEvent.kind === 'player_action';
+  if (explicitPlayerAction && response.speechAct !== 'action') {
+    throw new TypeError('AI arbitration cannot demote an explicit player action');
+  }
+  if (request.triggerEvent.kind === 'player_utterance' && response.speechAct === 'action') {
+    throw new TypeError('AI arbitration cannot execute explicit player speech as an action');
+  }
+  if (explicitPlayerAction && response.turns.length === 0) {
+    throw new TypeError('AI arbitration explicit player action requires a visible result turn');
+  }
   if (
     (response.speechAct === 'question' || response.speechAct === 'request') &&
     response.responseNeed !== 'required'

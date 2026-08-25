@@ -366,7 +366,7 @@ describe('Act3WorldSessionModel narrative continuation', () => {
     await session.boot();
     await session.startNew();
 
-    expect(await session.submit('主公，我们先沿路查看泥泞，再决定如何赶往隆中。')).toBe(true);
+    expect(await session.submit('我先沿路查看泥泞，再赶往隆中。', 'action')).toBe(true);
 
     expect(session.getSnapshot().view).toMatchObject({
       interactionStage: null,

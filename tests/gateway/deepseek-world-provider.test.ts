@@ -8,6 +8,7 @@ import {
   createAct3WorldInitialState,
   recordPlayerWorldInput,
 } from '../../packages/game-domain/src/index';
+import { WORLD_PROMPT_EXPECTATIONS } from './support/deepseek-world-prompt-expectations';
 
 function response(content: Record<string, unknown>): Response {
   return new Response(
@@ -54,51 +55,6 @@ function proposal(actionTag: string, emotionalState: string, presentation = 'sta
   };
 }
 
-const WORLD_PROMPT_EXPECTATIONS = [
-  '同一人物可多次开口，多个人物也可自然承接',
-  '不得把已经完成的行动再次宣称为本轮新结果',
-  '不得概括、改写或换一种说法复述其中',
-  'screenplay每一项应承担清楚的现场功能，例如回答、附和、拒绝、情绪反应、命令、行动、观察或过渡，尽量给玩家增加新的可感知信息。',
-  '一轮只承担一个主要现场功能',
-  '简短回答可以只有一项',
-  'turnInstruction已经按本轮turnMode、responseExpectation与sceneContinuation合并了唯一节奏重点',
-  '笑声、语气词或含义不明的短句',
-  '刘备帐下没有留名的亲卫',
-  'story_advance',
-  'requiredOutcome',
-  '当前互动钩子',
-  '不能把过程还原成玩家从未介入的默认版本',
-  '唯一目的地',
-  '中文现场名',
-  '无人回应/无人开门',
-  '同一现场节拍里已有其他人物先回应',
-  '明日、后日再来',
-  'values、taboos、speechStyle、addressGuidance和reactionTraits',
-  '人物档案是创作约束，不是本场已经发生的事件清单',
-  '不得为了维护立场而补造证据',
-  '涉及当前世界的具体事件、人物状态或秘密时',
-  '符合人物authority与档案能力边界时，可以使用专业领域的一般知识',
-  '只作为人物台词中的解释、判断或推断，不得因此写入knowledgeUpdates',
-  'constraints若声明“封闭观察边界”',
-  '可以用专业通识解释、质疑并提出待验证假设',
-  '不复述题面，也不为显得高明而补造决定性证据',
-  'presentCharacters',
-  'presentation=dialogue时actor必须至少说一次',
-  '把输出写成玩家可读的现场微场景',
-  '不得把人物说出口的完整台词藏在旁白中',
-  '尽量不超过16字',
-  '没有必要时省略',
-  '只含该人物真正说出口的话',
-  'ambientVoice',
-  'screenplay按数组顺序',
-  '每一项必须且只能填写',
-  'speakerId必须取actor.characterId',
-  'responseRequiredFromCharacterIds',
-  'playerResponseExpectation',
-  'duty_required',
-  'continuityCreationIds',
-];
-
 describe('DeepSeek world provider', () => {
   it('uses a separate public-only scene arbitration prompt', async () => {
     const state = recordPlayerWorldInput(
@@ -133,9 +89,11 @@ describe('DeepSeek world provider', () => {
       provider.arbitrateScene(request, new AbortController().signal),
     ).resolves.toMatchObject({ turns: [{ actorId: 'zhang-fei' }, { actorId: 'liu-bei' }] });
     const body = String(fetcher.mock.calls[0]![1]!.body);
-    expect(body).toContain('发言次序仲裁器');
+    expect(body).toContain('现场的节拍仲裁器');
     expect(body).toContain('triggerEvent.kind是玩家已经明确选择的表达方式');
     expect(body).toContain('player_utterance表示对当前所有在场人物公开说出');
+    expect(body).toContain('输入方式是权威边界');
+    expect(body).toContain('至少选择一个primary来承载后续可见行动结果');
     expect(body).toContain('明确被叫到的人通常回应，但不是强制');
     expect(body).toContain('不锁定screenplay中的开口顺序');
     expect(body).toContain('明确、可回答的问题');

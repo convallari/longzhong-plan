@@ -123,7 +123,7 @@ export function commitCampaignSceneArbitration(
             stage: 'awaiting_reactions',
             plannedTurns,
             sceneActionCommitted: true,
-            playerActionRequested: response.speechAct === 'action',
+            playerActionRequested: request.triggerEvent.kind === 'player_action',
             responseNeed: response.responseNeed,
             sceneContinuation: response.sceneContinuation,
           },

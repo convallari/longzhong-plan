@@ -149,7 +149,7 @@ export function commitAct3SceneArbitration(
       ...interaction,
       stage: response.turns.length === 0 ? 'awaiting_scene_action' : 'awaiting_reactions',
       plannedTurns: response.turns,
-      playerActionRequested: response.speechAct === 'action',
+      playerActionRequested: request.triggerEvent.kind === 'player_action',
       responseNeed: response.responseNeed,
       sceneContinuation: response.sceneContinuation,
     },

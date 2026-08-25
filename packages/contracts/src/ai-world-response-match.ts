@@ -252,6 +252,30 @@ function assertOutcomeShape(
   return addressedCharacterIds;
 }
 
+function assertPlayerActionResult(
+  request: AiWorldEvolutionRequest,
+  response: AiWorldEvolutionResponse,
+  action: AiWorldAllowedAction,
+): void {
+  if (action.kind !== 'player_action_result') return;
+  if (request.replyToEvent?.kind !== 'player_action') {
+    throw new TypeError('AI world player action result requires an explicit player action');
+  }
+  if (action.completion !== 'required') {
+    throw new TypeError('AI world player action result must be completed in the current turn');
+  }
+  const firstBeat = response.beats[0];
+  if (firstBeat?.kind !== 'stage_direction' || firstBeat.phase !== 'action_result') {
+    throw new TypeError('AI world player action result must begin with an action-result narration');
+  }
+  if ((response.playerResponseExpectation ?? 'none') !== 'none') {
+    throw new TypeError('AI world player action result cannot immediately ask the player again');
+  }
+  if (response.destinationLocationId !== null || response.progressionAttractorId !== null) {
+    throw new TypeError('AI world player action result cannot move or settle history implicitly');
+  }
+}
+
 function assertContinuityProposalMatchesCapabilities(
   allowedEffects: readonly string[],
   continuityCreationIds: AiWorldEvolutionRequest['continuityCreationIds'],
@@ -337,6 +361,7 @@ export function assertAiWorldEvolutionResponseMatchesRequest(
   const visibleCharacterIds = visibleCharactersAfterEncounter(request, response, action);
   const scene = assertSceneSpeakers(request, response, action);
   const addressedCharacterIds = assertOutcomeShape(request, response, action, scene.dialogues);
+  assertPlayerActionResult(request, response, action);
   if (addressedCharacterIds.some((characterId) => !visibleCharacterIds.has(characterId))) {
     throw new TypeError('AI world addressed character is not present');
   }

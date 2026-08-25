@@ -24,6 +24,8 @@
 6. `WorldState / Save v8`已经允许`player_utterance / player_action`，因此不改变存档形状和版本。旧档继续原样读取，既有自由输入仍保持当时保存的事件类型。
 7. `AiSceneArbitration`升级为v3，`triggerEvent / visibleEvents`显式携带规范事件`kind`；`AiWorldEvolution`升级为v11，`visibleEvents / replyToEvent`同样携带`kind`。旧v2/v10请求按既有严格版本策略拒绝，不在网关静默猜测或升级。
 
+后续ADR-0022在本决定之上把`AiWorldEvolution`升级为v12，并为显式“做”补充先呈现玩家行动结果、再允许NPC反应的执行通道；本决定对输入模式所有权的约束继续有效。
+
 ## 结果与风险
 
 - 玩家提交前能预判“这是公开说出，还是实际去做”，在场受众和书页反馈更清楚。

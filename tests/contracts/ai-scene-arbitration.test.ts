@@ -53,6 +53,17 @@ const request = parseAiSceneArbitrationRequest({
   repairOfRequestId: null,
 });
 
+const actionRequest = parseAiSceneArbitrationRequest({
+  ...request,
+  requestId: 'request.arbitration.action.1',
+  triggerEvent: {
+    eventId: 'event.world.action.1',
+    actorId: 'player',
+    kind: 'player_action',
+    text: '核验',
+  },
+});
+
 describe('AI scene arbitration contract', () => {
   it('allows Zhang Fei to interject before the addressed Liu Bei', () => {
     const response = parseAiSceneArbitrationResponse({
@@ -101,11 +112,11 @@ describe('AI scene arbitration silence and response semantics', () => {
           contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
           requestId: request.requestId,
           basedOnRevision: 1,
-          speechAct: 'action',
+          speechAct: 'statement',
           responseNeed: 'none',
           sceneContinuation: 'continue',
           continuationEventId: null,
-          silenceReason: 'player_action_speaks_for_itself',
+          silenceReason: 'no_social_response_warranted',
           turns: [],
         }),
       ).turns,
@@ -160,5 +171,62 @@ describe('AI scene arbitration silence and response semantics', () => {
     expect(() => assertAiSceneArbitrationMatchesRequest(request, silent)).toThrow(
       /question or request must require/i,
     );
+  });
+});
+
+describe('AI scene arbitration explicit input modes', () => {
+  it('treats the explicit input mode as authoritative and schedules a visible action result', () => {
+    const demotedAction = parseAiSceneArbitrationResponse({
+      contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
+      requestId: actionRequest.requestId,
+      basedOnRevision: actionRequest.worldRevision,
+      speechAct: 'request',
+      responseNeed: 'required',
+      sceneContinuation: 'hold',
+      continuationEventId: null,
+      silenceReason: null,
+      turns: [{ actorId: 'liu-bei', role: 'primary', reason: 'recent_exchange' }],
+    });
+    expect(() => assertAiSceneArbitrationMatchesRequest(actionRequest, demotedAction)).toThrow(
+      /explicit player action/i,
+    );
+
+    const silentAction = parseAiSceneArbitrationResponse({
+      contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
+      requestId: actionRequest.requestId,
+      basedOnRevision: actionRequest.worldRevision,
+      speechAct: 'action',
+      responseNeed: 'none',
+      sceneContinuation: 'continue',
+      continuationEventId: null,
+      silenceReason: 'player_action_speaks_for_itself',
+      turns: [],
+    });
+    expect(() => assertAiSceneArbitrationMatchesRequest(actionRequest, silentAction)).toThrow(
+      /visible result/i,
+    );
+
+    const visibleAction = parseAiSceneArbitrationResponse({
+      contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
+      requestId: actionRequest.requestId,
+      basedOnRevision: actionRequest.worldRevision,
+      speechAct: 'action',
+      responseNeed: 'optional',
+      sceneContinuation: 'may',
+      continuationEventId: null,
+      silenceReason: null,
+      turns: [{ actorId: 'liu-bei', role: 'primary', reason: 'recent_exchange' }],
+    });
+    expect(assertAiSceneArbitrationMatchesRequest(actionRequest, visibleAction)).toBe(
+      visibleAction,
+    );
+
+    expect(() =>
+      assertAiSceneArbitrationMatchesRequest(request, {
+        ...visibleAction,
+        requestId: request.requestId,
+        basedOnRevision: request.worldRevision,
+      }),
+    ).toThrow(/explicit player speech/i);
   });
 });

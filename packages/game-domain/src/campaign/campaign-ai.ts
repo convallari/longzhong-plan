@@ -106,6 +106,7 @@ function campaignConstraints(
   state: WorldState,
   hook: CampaignSceneHookDefinition | null,
   current: ReturnType<typeof currentAttractorContext>,
+  presentingPlayerAction: boolean,
 ) {
   const grounding = hook?.grounding;
   const groundingConstraints = (() => {
@@ -152,6 +153,13 @@ function campaignConstraints(
     '玩家直接提问时，只回答当前问题所需的层次；若人物确实不知道，明确说明未知部分与还需什么条件，不得重述现场前提、转向他人总结或为继续讲解而补造线索。',
     '指标、职责评定与个人传记由独立证据验证和本地规则处理，当前响应不得写入这些状态。',
     '只有人物明确把现场停在等待亲卫回答时，才声明playerResponseExpectation=requested；若这是当前职责中必须立刻完成的答复或行动，才声明duty_required；其余一律声明none。',
+    ...(presentingPlayerAction
+      ? [
+          '本轮专门呈现亲卫已经选择的player_action。screenplay第一项必须是phase=action_result的stageDirection，写出动作已经开始并形成的具体可感知结果、受阻原因或当前能完成的部分；这项旁白属于亲卫行动结果，不属于actor的行动。',
+          '不得把player_action改写成亲卫说出口的话，也不得让任何人物先问“你在做什么、看什么、核验什么”。若输入较宽，承接最近公开委托和当前地点，只执行无需擅自补定方向、对象或结论的安全可见部分；人物台词只能出现在行动结果之后，并且只能回应已经展示的结果。',
+          '本轮只完成玩家行动反馈，不得同时移动场景、解决历史吸引子、替亲卫下结论或把互动钩子直接标为完成。',
+        ]
+      : []),
     ...(hook?.participation === 'player_owned'
       ? [
           '这是玩家所有现场：在玩家贡献证据被接受前，自主回合只能建立冲突、回应或把现场停在清楚的玩家介入点，不得替玩家完成、默认拒绝、默认沉默或收束该钩子；证据接受后可以用一个独立可见节拍呈现后果。',
@@ -193,12 +201,18 @@ function campaignInteractionContext(state: WorldState, actorId: CharacterId) {
   };
 }
 
-function campaignSupportingActors(state: WorldState, actor: WorldCharacterState) {
+function campaignSupportingActors(
+  state: WorldState,
+  actor: WorldCharacterState,
+  presentingPlayerAction: boolean,
+) {
   const characters = selectAiWorldSupportingCharacters(state, actor);
   return {
     characters,
     contexts: characters.map((supportingActor) => {
-      const allowedEffects = effects(turnMode(state, supportingActor.characterId));
+      const allowedEffects = presentingPlayerAction
+        ? []
+        : effects(turnMode(state, supportingActor.characterId));
       return {
         actor: buildAiWorldActorContext(state, supportingActor),
         interaction: campaignInteractionContext(state, supportingActor.characterId),
@@ -213,13 +227,14 @@ function campaignSupportingActors(state: WorldState, actor: WorldCharacterState)
   };
 }
 
-export function buildCampaignWorldEvolutionRequest(
-  state: WorldState,
-  requestId: string,
-  actorIdInput: CharacterId | string,
-  playerInput?: string,
-): AiWorldEvolutionRequest {
-  const actorId = stableId.character(actorIdInput);
+function pendingPlayerAction(state: WorldState): boolean {
+  return (
+    state.activeInteraction?.playerActionRequested === true &&
+    state.activeInteraction.completedActorIds.length === 0
+  );
+}
+
+function presentCampaignActor(state: WorldState, actorId: CharacterId): WorldCharacterState {
   const actor = state.characterStates.find(
     (item) =>
       item.characterId === actorId &&
@@ -227,10 +242,22 @@ export function buildCampaignWorldEvolutionRequest(
       item.locationId === state.playerState.locationId,
   );
   if (actor === undefined) throw new Error('World actor is not present');
+  return actor;
+}
+
+export function buildCampaignWorldEvolutionRequest(
+  state: WorldState,
+  requestId: string,
+  actorIdInput: CharacterId | string,
+  playerInput?: string,
+): AiWorldEvolutionRequest {
+  const actorId = stableId.character(actorIdInput);
+  const actor = presentCampaignActor(state, actorId);
+  const playerActionRequested = pendingPlayerAction(state);
   const mode = turnMode(state, actorId, playerInput);
   const expectation = responseExpectation(state, actorId);
-  const allowedEffects = effects(mode);
-  const supporting = campaignSupportingActors(state, actor);
+  const allowedEffects = playerActionRequested ? [] : effects(mode);
+  const supporting = campaignSupportingActors(state, actor, playerActionRequested);
   const visibleEvents = relevantWorldEvents(state, actor);
   const hook = currentCampaignHook(state);
   const currentAttractor = currentAttractorContext(state);
@@ -247,6 +274,7 @@ export function buildCampaignWorldEvolutionRequest(
     hook,
     currentAttractor,
     mayAdvanceAttractor,
+    playerActionRequested,
   );
   return parseAiWorldEvolutionRequest({
     contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
@@ -287,7 +315,7 @@ export function buildCampaignWorldEvolutionRequest(
     allowedActions: actions,
     allowedEffects,
     continuityCreationIds: buildContinuityCreationIds(actor, state.revision + 1, allowedEffects),
-    constraints: campaignConstraints(state, hook, currentAttractor),
+    constraints: campaignConstraints(state, hook, currentAttractor, playerActionRequested),
     ...(playerInput === undefined ? {} : { playerInput }),
     repairOfRequestId: null,
   });

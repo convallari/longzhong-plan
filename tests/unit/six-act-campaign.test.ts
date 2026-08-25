@@ -5,7 +5,9 @@ import {
   SIX_ACT_HISTORY_ATTRACTORS,
 } from '../../packages/chapter-content/src/index';
 import {
+  AI_SCENE_ARBITRATION_CONTRACT_VERSION,
   AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+  assertAiWorldEvolutionResponseMatchesRequest,
   parseWorldState,
   stableId,
   type AiWorldEvolutionRequest,
@@ -15,11 +17,14 @@ import {
   CAMPAIGN_ADVANCE_ATTRACTOR_ACTION_TAG,
   SIX_ACT_WORLD_ADAPTERS,
   applyCampaignWorldProposal,
+  buildCampaignSceneArbitrationRequest,
   buildCampaignWorldEvolutionRequest,
   campaignActions,
+  commitCampaignSceneArbitration,
   createCampaignWorldInitialState,
   nextCampaignMilestone,
   normalizeLegacyCampaignOpportunityProgress,
+  recordCampaignPlayerInput,
   selectCampaignHook,
 } from '../../packages/game-domain/src/index';
 
@@ -112,6 +117,82 @@ function actReadyForSettlement() {
   });
 }
 
+function buildPlayerActionResultRequest(playerText: string, index: number) {
+  const recorded = recordCampaignPlayerInput(
+    createCampaignWorldInitialState(),
+    `command.player-action-result.${index}`,
+    playerText,
+    'player_action',
+  );
+  const arbitration = buildCampaignSceneArbitrationRequest(
+    recorded,
+    `request.player-action-result.${index}.arbitration`,
+  );
+  const arbitrated = commitCampaignSceneArbitration(recorded, arbitration, {
+    contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
+    requestId: arbitration.requestId,
+    basedOnRevision: arbitration.worldRevision,
+    speechAct: 'action',
+    responseNeed: 'optional',
+    sceneContinuation: 'may',
+    continuationEventId: null,
+    silenceReason: null,
+    turns: [{ actorId: 'xu-shu', role: 'primary', reason: 'recent_exchange' }],
+  });
+  return {
+    arbitrated,
+    request: buildCampaignWorldEvolutionRequest(
+      arbitrated,
+      `request.player-action-result.${index}.world`,
+      'xu-shu',
+      playerText,
+    ),
+  };
+}
+
+function playerActionResultResponse(request: AiWorldEvolutionRequest): AiWorldEvolutionResponse {
+  const action = request.allowedActions[0]!;
+  return {
+    contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+    requestId: request.requestId,
+    basedOnRevision: request.worldRevision,
+    actionTag: action.actionTag,
+    beats: [
+      {
+        kind: 'stage_direction',
+        phase: 'action_result',
+        text: '你伏低身形，从当前阵前位置开始核对营门、旗号与车辙的对应变化。',
+      },
+      {
+        kind: 'dialogue',
+        phase: 'action_result',
+        speakerId: request.actor.characterId,
+        addressedCharacterIds: ['player'],
+        text: '先把亲眼所见逐项记下，不必急着替阵势下定论。',
+      },
+    ],
+    establishedCharacterIds: [],
+    responseRequiredFromCharacterIds: [],
+    playerResponseExpectation: 'none',
+    interactionObligationKind: null,
+    interactionObligationResolution: null,
+    timeAdvanceMs: 1_000,
+    evidence: [],
+    beliefUpdates: [],
+    knowledgeUpdates: [],
+    intentionUpdates: [],
+    commitmentUpdates: [],
+    matterUpdates: [],
+    supportingActorUpdates: [],
+    relationshipAttitudeUpdate: null,
+    emotionalState: request.actor.emotionalState,
+    destinationLocationId: null,
+    completedActionTag: action.actionTag,
+    progressionAttractorId: null,
+    nextDecisionInMs: 45_000,
+  };
+}
+
 describe('state-driven campaign hooks', () => {
   it('keeps stable conflict hooks without authored task titles, goals, choices or results', () => {
     expect(SIX_ACT_WORLD_ADAPTERS.list()).toHaveLength(6);
@@ -167,6 +248,83 @@ describe('state-driven campaign hooks', () => {
     const normalized = normalizeLegacyCampaignOpportunityProgress(legacy);
     expect(normalized).toBe(legacy);
     expect(normalized.campaign.completedOpportunityIds).toEqual([]);
+  });
+});
+
+describe('explicit player action execution', () => {
+  it.each([
+    ['核验', 0],
+    ['看看', 1],
+    ['沿着营门外围仔细观察', 2],
+  ])('turns “%s” into a visible result before any NPC reaction', (playerText, index) => {
+    const { arbitrated, request } = buildPlayerActionResultRequest(playerText, index);
+    expect(request.replyToEvent?.kind).toBe('player_action');
+    expect(request.allowedActions).toEqual([
+      expect.objectContaining({
+        kind: 'player_action_result',
+        completion: 'required',
+        presentation: 'stage_direction',
+      }),
+    ]);
+    expect(request.allowedEffects).toEqual([]);
+    expect(
+      (request.supportingActors ?? []).every((actor) => actor.allowedEffects.length === 0),
+    ).toBe(true);
+    const response = playerActionResultResponse(request);
+    expect(assertAiWorldEvolutionResponseMatchesRequest(request, response)).toBe(response);
+    const next = applyCampaignWorldProposal(arbitrated, request, response);
+    expect(next.eventLog.at(-1)?.beats.map((beat) => beat.kind)).toEqual([
+      'stage_direction',
+      'dialogue',
+    ]);
+    expect(next.playerState.locationId).toBe(arbitrated.playerState.locationId);
+    expect(next.campaign.completedOpportunityIds).toEqual(
+      arbitrated.campaign.completedOpportunityIds,
+    );
+    expect(next.attractors).toEqual(arbitrated.attractors);
+
+    expect(() =>
+      assertAiWorldEvolutionResponseMatchesRequest(request, {
+        ...response,
+        beats: [response.beats[1]!, response.beats[0]!],
+      }),
+    ).toThrow(/player action result must begin/i);
+  });
+});
+
+describe('explicit player speech counterexample', () => {
+  it('does not execute an action merely because spoken words describe one', () => {
+    const recorded = recordCampaignPlayerInput(
+      createCampaignWorldInitialState(),
+      'command.spoken-action-counterexample',
+      '我去看看。',
+      'player_utterance',
+    );
+    const arbitration = buildCampaignSceneArbitrationRequest(
+      recorded,
+      'request.spoken-action-counterexample.arbitration',
+    );
+    const arbitrated = commitCampaignSceneArbitration(recorded, arbitration, {
+      contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
+      requestId: arbitration.requestId,
+      basedOnRevision: arbitration.worldRevision,
+      speechAct: 'statement',
+      responseNeed: 'optional',
+      sceneContinuation: 'may',
+      continuationEventId: null,
+      silenceReason: null,
+      turns: [{ actorId: 'xu-shu', role: 'primary', reason: 'recent_exchange' }],
+    });
+    const request = buildCampaignWorldEvolutionRequest(
+      arbitrated,
+      'request.spoken-action-counterexample.world',
+      'xu-shu',
+      '我去看看。',
+    );
+    expect(request.replyToEvent?.kind).toBe('player_utterance');
+    expect(request.allowedActions.some((action) => action.kind === 'player_action_result')).toBe(
+      false,
+    );
   });
 });
 
