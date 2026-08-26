@@ -2,6 +2,8 @@ import type { CampaignSceneHookDefinition } from '@longzhong/chapter-content';
 import type { AiWorldAllowedAction, AiWorldCurrentAttractorContext } from '@longzhong/contracts';
 
 export const CAMPAIGN_RESOLVE_HOOK_ACTION_TAG = 'world-action.campaign.resolve-active-hook';
+export const CAMPAIGN_REQUEST_PLAYER_RESPONSE_ACTION_TAG =
+  'world-action.campaign.request-player-response';
 export const CAMPAIGN_ADVANCE_ATTRACTOR_ACTION_TAG =
   'world-action.campaign.advance-current-attractor';
 export const CAMPAIGN_PLAYER_ACTION_RESULT_TAG =
@@ -15,6 +17,18 @@ function playerActionResult(): AiWorldAllowedAction {
     completion: 'required',
     description:
       '让visibleEvents中亲卫刚刚选择的player_action真实发生到当前世界能够支持的自然停止点，并先给出具体可感知的环境反馈。输入较宽时承接最近的公开委托与当前地点，执行不越权的可见部分；不得把行动改写成亲卫说出口的话，不得让人物反问亲卫“在做什么”，不得擅自补定未表达的方向、对象、成功、发现或历史结果。若关键条件确实缺失，先呈现已经开始、受阻或能完成的部分及其可见原因，再由在场人物作出反应。',
+    allowedLocationIds: [],
+  };
+}
+
+function requestPlayerResponse(): AiWorldAllowedAction {
+  return {
+    actionTag: CAMPAIGN_REQUEST_PLAYER_RESPONSE_ACTION_TAG,
+    kind: 'speak',
+    presentation: 'dialogue',
+    completion: 'open',
+    description:
+      '由当前人物把眼前冲突变成一个面向亲卫的具体问题、委托或介入机会，不预设答案，不替亲卫行动。使用sceneResponse，并让最后一项characterDialogue明确面对player；现场确实停下来等待时声明playerResponseExpectation=requested，职责要求立即回应时才声明duty_required。',
     allowedLocationIds: [],
   };
 }
@@ -90,8 +104,17 @@ export function campaignActions(
   current: AiWorldCurrentAttractorContext | null,
   mayAdvanceAttractor: boolean,
   playerActionRequested = false,
+  openScene = false,
 ): readonly AiWorldAllowedAction[] {
   if (playerActionRequested) return [playerActionResult()];
+  if (
+    autonomous &&
+    openScene &&
+    hook?.participation === 'player_owned' &&
+    !canCompletePlayerOwned
+  ) {
+    return [requestPlayerResponse()];
+  }
   const open = openActions(canReply);
   const resolution =
     hook === null || (hook.participation === 'player_owned' && !canCompletePlayerOwned)

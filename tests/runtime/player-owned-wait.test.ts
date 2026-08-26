@@ -8,7 +8,9 @@ import {
   stableId,
 } from '../../packages/contracts/src/index';
 import {
+  CAMPAIGN_REQUEST_PLAYER_RESPONSE_ACTION_TAG,
   CAMPAIGN_RESOLVE_HOOK_ACTION_TAG,
+  campaignPlayerInactivityActionTag,
   createCampaignWorldInitialState,
   currentCampaignHook,
 } from '../../packages/game-domain/src/index';
@@ -17,6 +19,106 @@ import {
   createCampaignWorldRuntime,
 } from '../../packages/game-runtime/src/index';
 import { acceptingResponse } from './support/game-web-world-session-support';
+
+function legacyUnpromptedState() {
+  const initial = createCampaignWorldInitialState();
+  const hook = currentCampaignHook(initial)!;
+  return parseWorldState({
+    ...initial,
+    revision: 1,
+    simulationTimeMs: 25_000,
+    eventLog: [
+      {
+        eventId: stableId.domainEvent('event.player-owned.legacy-unprompted'),
+        revision: 1,
+        occurredAtMs: 25_000,
+        kind: 'environment',
+        visibility: 'character_experience',
+        actorId: 'environment',
+        audienceCharacterIds: [],
+        actionTag: campaignPlayerInactivityActionTag(hook.hookId),
+        beats: [
+          {
+            kind: 'stage_direction',
+            phase: 'current_scene',
+            text: '片刻过去，亲卫没有介入眼前之事。',
+          },
+        ],
+        sceneContext: {
+          actId: initial.actId,
+          sceneId: initial.sceneId,
+          locationId: initial.playerState.locationId,
+        },
+        destinationLocationId: null,
+        establishedCharacterIds: [],
+        interactionId: null,
+        rootEventId: null,
+        turnRole: 'autonomous',
+      },
+    ],
+  });
+}
+
+describe('player-owned proactive invitation', () => {
+  it('requires the NPC to establish a real wait before inactivity can take over', async () => {
+    const slotId = stableId.saveSlot('slot.player-owned.proactive-invitation');
+    const port = new MemoryWorldSavePort();
+    const runtime = createCampaignWorldRuntime({ savePort: port, clock: { nowMs: () => 1 } });
+    await runtime.startNew(slotId);
+
+    const opening = await runtime.openAct('request.player-owned.proactive-invitation');
+    const action = opening.request!.allowedActions[0]!;
+    expect(action).toMatchObject({
+      actionTag: CAMPAIGN_REQUEST_PLAYER_RESPONSE_ACTION_TAG,
+      kind: 'speak',
+      completion: 'open',
+    });
+
+    const response = acceptingResponse(opening.request!, action);
+    await expect(
+      runtime.commitEvolution(opening.request!, {
+        ...response,
+        playerResponseExpectation: 'none',
+      }),
+    ).rejects.toThrow(/player response wait invitation must declare/i);
+
+    await runtime.resume();
+    const waiting = await runtime.commitEvolution(opening.request!, response);
+    expect(waiting.action).toMatchObject({
+      awaitingPlayerResponse: true,
+      automaticAdvanceDelayMs: 25_000,
+    });
+    expect((await port.read(slotId))!.state.campaign.pendingPlayerResponse).toMatchObject({
+      requestedByCharacterId: opening.request!.actor.characterId,
+      expectation: 'requested',
+    });
+  });
+
+  it('removes legacy unprompted inactivity before resuming an existing save', async () => {
+    const legacy = legacyUnpromptedState();
+    const slotId = stableId.saveSlot('slot.player-owned.legacy-unprompted');
+    const port = new MemoryWorldSavePort();
+    await port.write(
+      parseWorldSaveEnvelope({
+        contractVersion: WORLD_SAVE_CONTRACT_VERSION,
+        slotId,
+        contentVersion: legacy.contentVersion,
+        createdAtMs: 1,
+        updatedAtMs: 1,
+        state: legacy,
+      }),
+    );
+    const runtime = createCampaignWorldRuntime({ savePort: port, clock: { nowMs: () => 2 } });
+
+    await runtime.load(slotId);
+    const resumed = await runtime.tick(0, 'request.player-owned.legacy-unprompted');
+
+    expect((await port.read(slotId))!.state.eventLog).toEqual([]);
+    expect(resumed.request?.allowedActions).toEqual([
+      expect.objectContaining({ actionTag: CAMPAIGN_REQUEST_PLAYER_RESPONSE_ACTION_TAG }),
+    ]);
+  });
+});
 
 const ACCEPTED_INTERACTION_ID = 'interaction.player-owned.accepted';
 const ACCEPTED_PLAYER_EVENT_ID = stableId.domainEvent('event.player-owned.accepted.player');

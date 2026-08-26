@@ -30,6 +30,16 @@ export function worldRepairFeedback(
 ): string {
   const message = error instanceof Error ? error.message : '';
   if (
+    message.includes('not an approved scene actor') ||
+    message.includes('dialogue speaker is not an approved scene actor')
+  ) {
+    const approvedSpeakerIds = [
+      request.actor.characterId,
+      ...(request.supportingActors ?? []).map((supporting) => supporting.actor.characterId),
+    ];
+    return `上一个提案让未获批准的人物直接开口。characterDialogue.speakerId只能使用本轮批准的在场人物：${approvedSpeakerIds.join('、')}。名单外人物可以被谈及，但不能在本轮直接发言；请保留原有现场行动，只修正说话人或改为无需虚构台词的可见旁白。`;
+  }
+  if (
     message.includes('without a followup') ||
     message.includes('followup capacity') ||
     message.includes('cannot request this followup')

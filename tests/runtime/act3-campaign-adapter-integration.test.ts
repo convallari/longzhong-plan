@@ -8,6 +8,7 @@ import {
   stableId,
 } from '../../packages/contracts/src/index';
 import {
+  CAMPAIGN_REQUEST_PLAYER_RESPONSE_ACTION_TAG,
   SIX_ACT_WORLD_ADAPTERS,
   buildActRecapRequest,
   commitActRecap,
@@ -104,9 +105,9 @@ describe('third act inside the six-act campaign', () => {
     const step = await runtime.tick(25_000, 'request.act3.state-driven');
 
     expect(step.request?.allowedActions.map((action) => action.actionTag)).toEqual([
-      'world-action.campaign.resolve-active-hook',
+      CAMPAIGN_REQUEST_PLAYER_RESPONSE_ACTION_TAG,
     ]);
-    expect(step.request?.constraints.join('\n')).toContain('同一次响应中接管并推进');
+    expect(step.request?.constraints.join('\n')).toContain('清楚的玩家介入点');
     expect(step.request?.allowedActions.map((action) => action.actionTag)).not.toContain(
       'world-action.act3.advance-story',
     );

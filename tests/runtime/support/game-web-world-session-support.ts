@@ -17,6 +17,7 @@ import {
   type AiWorldEvolutionResponse,
   type WorldAiPort,
 } from '../../../packages/contracts/src/index';
+import { CAMPAIGN_REQUEST_PLAYER_RESPONSE_ACTION_TAG } from '../../../packages/game-domain/src/index';
 import { MemoryWorldSavePort } from '../../../packages/game-runtime/src/index';
 
 const DESTINATION_TEXT: Readonly<Record<string, string>> = {
@@ -51,6 +52,7 @@ function acceptingScene(
   resolutionKind: AiWorldEvolutionResponse['resolution']['kind'],
   progressionText: string | null,
 ) {
+  const requestsPlayer = action.actionTag === CAMPAIGN_REQUEST_PLAYER_RESPONSE_ACTION_TAG;
   const speakerIds =
     (request.requiredSceneSpeakerIds?.length ?? 0) > 0
       ? request.requiredSceneSpeakerIds!
@@ -65,14 +67,20 @@ function acceptingScene(
     phase,
     speakerId,
     addressedCharacterIds:
-      speakerId === request.actor.characterId ? (action.requiredFollowupCharacterIds ?? []) : [],
+      speakerId === request.actor.characterId
+        ? requestsPlayer
+          ? (['player'] as const)
+          : (action.requiredFollowupCharacterIds ?? [])
+        : [],
     text:
       speakerId === request.actor.characterId
         ? playerActionResult
           ? '我看见了你的行动结果，会据此继续判断。'
-          : request.playerInput === undefined
-            ? (progressionText ?? '我会继续处理眼前现场。')
-            : `我听见了：${request.playerInput}`
+          : requestsPlayer
+            ? '亲卫，你如何看眼前这场冲突？'
+            : request.playerInput === undefined
+              ? (progressionText ?? '我会继续处理眼前现场。')
+              : `我听见了：${request.playerInput}`
         : '我也在场，先把自己的判断说清。',
   }));
   const actionBeat =
@@ -94,10 +102,32 @@ function acceptingScene(
   return { speakerIds, beats: [...actionBeat, ...dialogues] };
 }
 
+function acceptingConclusion(
+  resolutionKind: AiWorldEvolutionResponse['resolution']['kind'],
+  destination: string | null,
+  requestsPlayer: boolean,
+) {
+  if (requestsPlayer) return [];
+  return [
+    {
+      kind: 'stage_direction' as const,
+      phase:
+        resolutionKind === 'scene_response'
+          ? ('current_scene' as const)
+          : ('action_result' as const),
+      text:
+        destination === null
+          ? '人物只依据自己知道的事作出可观察回应。'
+          : '这次行动在抵达后形成了可见结果。',
+    },
+  ];
+}
+
 export function acceptingResponse(
   request: AiWorldEvolutionRequest,
   action: AiWorldAllowedAction,
 ): AiWorldEvolutionResponse {
+  const requestsPlayer = action.actionTag === CAMPAIGN_REQUEST_PLAYER_RESPONSE_ACTION_TAG;
   const establishedCharacterIds = action.establishCharacterIds ?? [];
   const responseRequiredFromCharacterIds = action.requiredFollowupCharacterIds ?? [];
   const destination = action.allowedLocationIds[0] ?? null;
@@ -121,20 +151,10 @@ export function acceptingResponse(
     basedOnRevision: request.worldRevision,
     actionTag: action.actionTag,
     resolution: { kind: resolutionKind, status: 'success' },
-    beats: [
-      ...scene.beats,
-      {
-        kind: 'stage_direction',
-        phase: resolutionKind === 'scene_response' ? 'current_scene' : 'action_result',
-        text:
-          destination === null
-            ? '人物只依据自己知道的事作出可观察回应。'
-            : '这次行动在抵达后形成了可见结果。',
-      },
-    ],
+    beats: [...scene.beats, ...acceptingConclusion(resolutionKind, destination, requestsPlayer)],
     establishedCharacterIds,
     responseRequiredFromCharacterIds,
-    playerResponseExpectation: 'none',
+    playerResponseExpectation: requestsPlayer ? 'requested' : 'none',
     interactionObligationKind: action.interactionObligationKind ?? null,
     interactionObligationResolution:
       request.interaction?.obligationId === null || request.interaction?.obligationId === undefined

@@ -221,10 +221,7 @@ function campaignSupportingActors(
   actor: WorldCharacterState,
   presentingPlayerAction: boolean,
 ) {
-  const selectedCharacters = selectAiWorldSupportingCharacters(state, actor);
-  const compactAutonomy =
-    state.activeInteraction === null && campaignPlayerInactivityCount(state) > 0;
-  const characters = compactAutonomy ? selectedCharacters.slice(0, 1) : selectedCharacters;
+  const characters = selectAiWorldSupportingCharacters(state, actor);
   return {
     characters,
     contexts: characters.map((supportingActor) => {
@@ -294,6 +291,7 @@ export function buildCampaignWorldEvolutionRequest(
     currentAttractor,
     mayAdvanceAttractor,
     playerActionRequested,
+    state.activeInteraction === null,
   );
   return parseAiWorldEvolutionRequest({
     contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,

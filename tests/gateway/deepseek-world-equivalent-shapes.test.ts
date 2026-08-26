@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createDeepSeekProvider } from '../../apps/ai-gateway/src/deepseek-provider';
+import { parseAiWorldEvolutionRequest } from '../../packages/contracts/src/index';
 import {
   buildCampaignWorldEvolutionRequest,
   createCampaignWorldInitialState,
@@ -56,14 +57,25 @@ function bareBeforeWorldProposal(actionTag: string) {
 
 describe('DeepSeek provider equivalent screenplay shapes', () => {
   it('accepts the complete real-response shape with a bare-text before scene in one call', async () => {
-    const request = buildCampaignWorldEvolutionRequest(
+    const baseRequest = buildCampaignWorldEvolutionRequest(
       createCampaignWorldInitialState(),
       'request.deepseek.world.bare-before',
       'xu-shu',
     );
-    const action = request.allowedActions.find(
-      (candidate) => candidate.actionTag === 'world-action.campaign.observe-current-scene',
-    )!;
+    const request = parseAiWorldEvolutionRequest({
+      ...baseRequest,
+      allowedActions: [
+        {
+          actionTag: 'world-action.test.observe-current-scene',
+          kind: 'observe',
+          presentation: 'stage_direction',
+          completion: 'open',
+          description: '形成一个可见的现场观察结果。',
+          allowedLocationIds: [],
+        },
+      ],
+    });
+    const action = request.allowedActions[0]!;
     const fetcher = vi.fn(async () => response(bareBeforeWorldProposal(action.actionTag)));
     const provider = createDeepSeekProvider({
       baseUrl: 'https://api.example.test/v1',

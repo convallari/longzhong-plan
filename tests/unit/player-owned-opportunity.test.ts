@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { AI_SCENE_ARBITRATION_CONTRACT_VERSION } from '../../packages/contracts/src/index';
+import {
+  AI_SCENE_ARBITRATION_CONTRACT_VERSION,
+  parseWorldState,
+  stableId,
+} from '../../packages/contracts/src/index';
 import {
   CAMPAIGN_ADVANCE_ATTRACTOR_ACTION_TAG,
+  CAMPAIGN_REQUEST_PLAYER_RESPONSE_ACTION_TAG,
   CAMPAIGN_RESOLVE_HOOK_ACTION_TAG,
   buildCampaignSceneArbitrationRequest,
   buildCampaignWorldEvolutionRequest,
@@ -15,6 +20,58 @@ import {
   recordCampaignPlayerInput,
   recordPlayerWorldInput,
 } from '../../packages/game-domain/src/index';
+
+function waitingForPlayerState() {
+  const initial = createCampaignWorldInitialState();
+  const requestedByCharacterId = stableId.character('xu-shu');
+  const sourceEventId = stableId.domainEvent('event.player-owned.waiting');
+  return parseWorldState({
+    ...initial,
+    revision: 1,
+    eventLog: [
+      {
+        eventId: sourceEventId,
+        revision: 1,
+        occurredAtMs: 1_000,
+        kind: 'npc_utterance',
+        visibility: 'character_experience',
+        actorId: requestedByCharacterId,
+        audienceCharacterIds: ['player'],
+        actionTag: 'world-action.campaign.request-player-response',
+        beats: [
+          {
+            kind: 'dialogue',
+            phase: 'current_scene',
+            speakerId: requestedByCharacterId,
+            addressedCharacterIds: ['player'],
+            text: '你如何看这番换位？',
+          },
+        ],
+        sceneContext: {
+          actId: initial.actId,
+          sceneId: initial.sceneId,
+          locationId: initial.playerState.locationId,
+        },
+        destinationLocationId: null,
+        establishedCharacterIds: [],
+        interactionId: null,
+        rootEventId: null,
+        turnRole: 'autonomous',
+      },
+    ],
+    campaign: {
+      ...initial.campaign,
+      pendingPlayerResponse: {
+        requestedByCharacterId,
+        sourceEventId,
+        expectation: 'requested',
+        opportunityId: currentCampaignHook(initial)!.hookId,
+        dutyId: null,
+        ownership: 'player_owned',
+      },
+    },
+  });
+}
 
 describe('player-owned campaign hook', () => {
   it('keeps the first judgment open and supplies evidence boundaries without a fixed task', () => {
@@ -62,6 +119,13 @@ describe('player-owned campaign hook', () => {
     expect(autonomous.allowedActions.map((action) => action.actionTag)).not.toContain(
       CAMPAIGN_ADVANCE_ATTRACTOR_ACTION_TAG,
     );
+    expect(autonomous.allowedActions).toEqual([
+      expect.objectContaining({
+        actionTag: CAMPAIGN_REQUEST_PLAYER_RESPONSE_ACTION_TAG,
+        kind: 'speak',
+        presentation: 'dialogue',
+      }),
+    ]);
     expect(autonomous.constraints.join('\n')).toContain('玩家直接提问时，只回答当前问题所需的层次');
     expect(autonomous.constraints.join('\n')).toContain('不是逐轮复述清单');
     expect(autonomous.constraints.join('\n')).toContain('主力未随换位移动');
@@ -71,8 +135,17 @@ describe('player-owned campaign hook', () => {
 });
 
 describe('player-owned inactivity handoff', () => {
-  it('requires one compact NPC takeover after the first inactivity event', () => {
+  it('does not call ordinary player absence an unanswered NPC request', () => {
     const initial = createCampaignWorldInitialState();
+    const hook = currentCampaignHook(initial)!;
+    const afterDelay = recordCampaignPlayerInactivity(initial);
+
+    expect(afterDelay).toBe(initial);
+    expect(campaignPlayerInactivityCount(afterDelay, hook)).toBe(0);
+  });
+
+  it('requires one compact NPC takeover after the first inactivity event', () => {
+    const initial = waitingForPlayerState();
     const hook = currentCampaignHook(initial)!;
     const firstInactive = recordCampaignPlayerInactivity(initial);
     const firstRequest = buildCampaignWorldEvolutionRequest(
@@ -85,7 +158,13 @@ describe('player-owned inactivity handoff', () => {
     expect(firstRequest.allowedActions).toEqual([
       expect.objectContaining({ actionTag: CAMPAIGN_RESOLVE_HOOK_ACTION_TAG }),
     ]);
-    expect(firstRequest.supportingActors).toHaveLength(1);
+    const approvedSpeakerIds = [
+      firstRequest.actor.characterId,
+      ...(firstRequest.supportingActors ?? []).map((item) => item.actor.characterId),
+    ];
+    const presentCharacterIds = firstRequest.presentCharacters.map((item) => item.characterId);
+    expect(approvedSpeakerIds).toHaveLength(presentCharacterIds.length);
+    expect(approvedSpeakerIds).toEqual(expect.arrayContaining(presentCharacterIds));
     expect(firstRequest.constraints.join('\n')).toContain('同一次响应中接管并推进');
     expect(firstRequest.constraints.join('\n')).toContain('三至五项公共节拍');
     expect(firstInactive.campaign.actionEvidence).toEqual(initial.campaign.actionEvidence);
@@ -93,7 +172,7 @@ describe('player-owned inactivity handoff', () => {
   });
 
   it('starts a fresh inactivity sequence after any new player input', () => {
-    const initial = createCampaignWorldInitialState();
+    const initial = waitingForPlayerState();
     const hook = currentCampaignHook(initial)!;
     const firstInactive = recordCampaignPlayerInactivity(initial);
     const playerReturned = recordCampaignPlayerInput(

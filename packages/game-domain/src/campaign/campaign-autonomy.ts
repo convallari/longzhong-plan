@@ -7,8 +7,8 @@ import {
 } from '@longzhong/contracts';
 
 import { recordPlayerWorldInput } from '../world/world-state-control';
+import { CAMPAIGN_REQUEST_PLAYER_RESPONSE_ACTION_TAG } from './campaign-ai-actions';
 import { currentCampaignHook, nextCampaignMilestone } from './campaign-ai-context';
-import { campaignHookHasPlayerResolution } from './campaign-hook-progress';
 
 export const CAMPAIGN_AUTONOMOUS_DELAY_MS = 25_000;
 export const CAMPAIGN_RESOLVED_HOOK_DELAY_MS = 1;
@@ -32,6 +32,20 @@ export function campaignPlayerInactivityCount(
   const tag = campaignPlayerInactivityActionTag(hook.hookId);
   return state.eventLog.slice(latestPlayerIndex + 1).filter((event) => event.actionTag === tag)
     .length;
+}
+
+export function normalizeLegacyCampaignAutonomy(state: WorldState): WorldState {
+  const eventLog = state.eventLog.filter(
+    (event) =>
+      !(
+        event.actorId === 'environment' &&
+        event.rootEventId === null &&
+        event.actionTag.startsWith(`${CAMPAIGN_PLAYER_INACTIVITY_ACTION_PREFIX}.`)
+      ),
+  );
+  return eventLog.length === state.eventLog.length
+    ? state
+    : parseWorldState({ ...state, eventLog });
 }
 
 function clearPlayerWait(state: WorldState): WorldState {
@@ -63,12 +77,9 @@ export function recordCampaignPlayerInactivity(state: WorldState): WorldState {
   const hook = currentCampaignHook(state);
   if (hook === null) return clearPlayerWait(state);
   const pending = state.campaign.pendingPlayerResponse;
-  const unresolvedPlayerOwned =
-    hook.participation === 'player_owned' && !campaignHookHasPlayerResolution(state, hook);
-  if (pending === null && !unresolvedPlayerOwned) return state;
+  if (pending === null) return state;
   const revision = state.revision + 1;
-  const text =
-    pending === null ? '片刻过去，亲卫没有介入眼前之事。' : '片刻过去，亲卫没有回应方才的话。';
+  const text = '片刻过去，亲卫没有回应方才的话。';
   return parseWorldState({
     ...state,
     revision,
@@ -92,7 +103,7 @@ export function recordCampaignPlayerInactivity(state: WorldState): WorldState {
         destinationLocationId: null,
         establishedCharacterIds: [],
         interactionId: null,
-        rootEventId: pending?.sourceEventId ?? null,
+        rootEventId: pending.sourceEventId,
         turnRole: 'autonomous',
       },
     ],
@@ -116,6 +127,12 @@ export function applyCampaignPlayerResponseExpectation(
   response: AiWorldEvolutionResponse,
 ): WorldState {
   const expectation = response.playerResponseExpectation ?? 'none';
+  if (
+    response.actionTag === CAMPAIGN_REQUEST_PLAYER_RESPONSE_ACTION_TAG &&
+    expectation === 'none'
+  ) {
+    throw new TypeError('Campaign player response wait invitation must declare an expectation');
+  }
   if (expectation === 'none') return next;
   if (previous.sceneId !== next.sceneId || next.eventLog.at(-1)?.kind === 'history_anchor') {
     throw new TypeError('Campaign cannot wait for the player after leaving the current scene');

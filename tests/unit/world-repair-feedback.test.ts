@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { worldRepairFeedback } from '../../apps/game-web/src/controller';
 import {
   buildAct3WorldEvolutionRequest,
+  buildCampaignWorldEvolutionRequest,
+  createCampaignWorldInitialState,
   createAct3WorldInitialState,
+  nextCampaignOpenSceneActor,
 } from '../../packages/game-domain/src/index';
 
 describe('world repair feedback', () => {
@@ -53,5 +56,27 @@ describe('world repair feedback', () => {
         new TypeError('AI world response did not use the reserved intention creation ID'),
       ),
     ).toContain('continuityCreationIds');
+  });
+
+  it('names every approved speaker when a screenplay used an unapproved actor', () => {
+    const state = createCampaignWorldInitialState();
+    const request = buildCampaignWorldEvolutionRequest(
+      state,
+      'request.world-session.speaker-feedback',
+      nextCampaignOpenSceneActor(state)!,
+    );
+    const feedback = worldRepairFeedback(
+      request,
+      new TypeError(
+        'ProviderWorldScreenplay[3].characterDialogue.speakerId is not an approved scene actor',
+      ),
+    );
+
+    for (const speakerId of [
+      request.actor.characterId,
+      ...(request.supportingActors ?? []).map((item) => item.actor.characterId),
+    ]) {
+      expect(feedback).toContain(speakerId);
+    }
   });
 });
