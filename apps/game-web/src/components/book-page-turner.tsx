@@ -1,8 +1,10 @@
 import type { CampaignBookPageView } from '@longzhong/game-runtime';
+import type { WorldReadingSide } from './world-reading-flow-policy';
 
 interface BookPageTurnerProps {
   readonly folio: CampaignBookPageView['folio'];
   readonly singlePage: boolean;
+  readonly singleSide: WorldReadingSide;
   readonly canPrevious: boolean;
   readonly canNext: boolean;
   readonly onPrevious: () => void;
@@ -12,6 +14,7 @@ interface BookPageTurnerProps {
 export function BookPageTurner({
   folio,
   singlePage,
+  singleSide,
   canPrevious,
   canNext,
   onPrevious,
@@ -28,8 +31,11 @@ export function BookPageTurner({
         <span aria-hidden="true">←</span> 上一页
       </button>
       {singlePage ? (
-        <span className="page-folio page-folio--single" aria-label={`第 ${folio.left} 页`}>
-          {folio.left}
+        <span
+          className="page-folio page-folio--single"
+          aria-label={`第 ${singleSide === 'left' ? folio.left : folio.right} 页`}
+        >
+          {singleSide === 'left' ? folio.left : folio.right}
         </span>
       ) : (
         <>

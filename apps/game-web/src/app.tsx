@@ -10,16 +10,22 @@ import { WorldDevelopmentInspector } from './components/world-development-inspec
 import { WorldScenePage } from './components/world-scene-page';
 import { CampaignRecapPage } from './components/campaign-recap-page';
 import { CampaignMediaPage } from './components/campaign-media-page';
+import { useSinglePageMode } from './components/world-reading-position';
+import {
+  moveWorldReadingPosition,
+  type WorldReadingSide,
+} from './components/world-reading-flow-policy';
 import { useAct3WorldSession } from './use-campaign-world-session';
 import type { Act3WorldDeleteTarget } from './act3-world-session-types';
 import type { PlayerInputMode } from './player-input-mode';
 
 type Session = ReturnType<typeof useAct3WorldSession>;
 
-function useCampaignBookPosition(view: Act3WorldRuntimeView | null) {
+function useCampaignBookPosition(view: Act3WorldRuntimeView | null, singlePage: boolean) {
   const pages = view?.bookPages ?? [];
   const latestPageId = pages.at(-1)?.pageId ?? null;
   const [selectedPageId, setSelectedPageId] = useState<string | null>(latestPageId);
+  const [side, setSide] = useState<WorldReadingSide>('left');
   const previousLatestPageId = useRef(latestPageId);
   const previousPageIds = useRef(new Set(pages.map((page) => page.pageId)));
   useEffect(() => {
@@ -36,10 +42,13 @@ function useCampaignBookPosition(view: Act3WorldRuntimeView | null) {
       initialActIntro !== undefined
     ) {
       setSelectedPageId(initialActIntro.pageId);
+      setSide('left');
     } else if (previousPageIds.current.size > 0 && addedMedia !== undefined) {
       setSelectedPageId(addedMedia.pageId);
+      setSide('left');
     } else if (latestPageId !== previousLatestPageId.current) {
       setSelectedPageId(latestPageId);
+      setSide('left');
     }
     previousLatestPageId.current = latestPageId;
     previousPageIds.current = new Set(pages.map((page) => page.pageId));
@@ -47,16 +56,26 @@ function useCampaignBookPosition(view: Act3WorldRuntimeView | null) {
   const foundIndex = pages.findIndex((page) => page.pageId === selectedPageId);
   const selectedIndex = foundIndex < 0 ? Math.max(0, pages.length - 1) : foundIndex;
   const page = pages[selectedIndex] ?? pages.at(-1) ?? null;
-  const move = (offset: -1 | 1) => {
-    const nextIndex = Math.min(pages.length - 1, Math.max(0, selectedIndex + offset));
-    setSelectedPageId(pages[nextIndex]?.pageId ?? null);
+  const move = (direction: 'previous' | 'next') => {
+    const next = moveWorldReadingPosition(
+      { spreadIndex: selectedIndex, side },
+      direction,
+      pages.length,
+      singlePage,
+    );
+    setSelectedPageId(pages[next.spreadIndex]?.pageId ?? null);
+    setSide(next.side);
   };
   return {
     page,
-    canPrevious: selectedIndex > 0,
-    canNext: selectedIndex >= 0 && selectedIndex < pages.length - 1,
-    previous: () => move(-1),
-    next: () => move(1),
+    side,
+    singlePage,
+    canPrevious: singlePage ? side === 'right' || selectedIndex > 0 : selectedIndex > 0,
+    canNext: singlePage
+      ? side === 'left' || (selectedIndex >= 0 && selectedIndex < pages.length - 1)
+      : selectedIndex >= 0 && selectedIndex < pages.length - 1,
+    previous: () => move('previous'),
+    next: () => move('next'),
   };
 }
 
@@ -258,6 +277,8 @@ interface CampaignReadingViewProps {
   readonly setDraft: (value: string) => void;
   readonly inputMode: PlayerInputMode;
   readonly setInputMode: (value: PlayerInputMode) => void;
+  readonly side: WorldReadingSide;
+  readonly singlePage: boolean;
   readonly canPrevious: boolean;
   readonly canNext: boolean;
   readonly previous: () => void;
@@ -272,6 +293,8 @@ function CampaignReadingView({
   setDraft,
   inputMode,
   setInputMode,
+  side,
+  singlePage,
   canPrevious,
   canNext,
   previous,
@@ -285,6 +308,8 @@ function CampaignReadingView({
     action();
   };
   const navigation = {
+    side,
+    singlePage,
     canPrevious,
     canNext,
     onPrevious: () => turn(previous),
@@ -339,7 +364,8 @@ function CampaignReadingView({
 
 export function App() {
   const session = useAct3WorldSession(window);
-  const book = useCampaignBookPosition(session.view);
+  const singlePage = useSinglePageMode();
+  const book = useCampaignBookPosition(session.view, singlePage);
   const { activeTab, setActiveTab, openTab } = useBookTab(session);
   const [draft, setDraft] = useState('');
   const [inputMode, setInputMode] = useState<PlayerInputMode>('speech');
@@ -376,6 +402,8 @@ export function App() {
         setDraft={setDraft}
         inputMode={inputMode}
         setInputMode={setInputMode}
+        side={book.side}
+        singlePage={book.singlePage}
         canPrevious={book.canPrevious}
         canNext={book.canNext}
         previous={book.previous}

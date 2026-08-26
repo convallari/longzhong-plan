@@ -117,8 +117,11 @@ describe('six-act world UI projection', () => {
     expect(scene).toContain('splitPlayerWorldReadingEntries(');
     expect(scene).toContain('props.page.eventIds');
     expect(scene).not.toContain('paginateWorldEvents(readingEntries)');
-    expect(scene).toContain('左页现场记录');
-    expect(scene).toContain('右页续写的现场记录');
+    expect(scene).not.toContain('左页现场记录');
+    expect(scene).toContain('右页连续的现场记录');
+    expect(scene).toContain('events={readingEntries}');
+    expect(scene).not.toContain('events={[]}');
+    expect(scene).toContain('className="eyebrow scene-record-heading"');
     expect(scene).not.toContain('环境 ·');
     expect(scene).toContain('useLatestStoryAutoScroll(');
     expect(autoScroll).toContain('useLayoutEffect');
@@ -134,7 +137,9 @@ describe('six-act world UI projection', () => {
     expect(scene).toContain('event.speakerDelivery');
     expect(scene).toContain('scene-line__delivery');
   });
+});
 
+describe('six-act world UI evidence boundaries', () => {
   it('keeps system evidence outside the book and only exposes it in development', () => {
     const app = source('apps/game-web/src/app.tsx');
     const inspector = source('apps/game-web/src/components/world-development-inspector.tsx');
@@ -191,29 +196,28 @@ describe('third-act world UI style contract', () => {
     expect(scene).toContain('职责边界');
     expect(scene).not.toContain('眼下要紧');
     expect(scene).toContain('className="scene-workbench"');
-    expect(scene).toContain('className="page-story-viewport page-story-viewport--left"');
+    expect(scene).not.toContain('className="page-story-viewport page-story-viewport--left"');
     expect(scene).toContain('className="page-story-viewport page-story-viewport--right"');
-    expect(scene).toContain('page-story page-story--left story-scroll');
+    expect(scene).not.toContain('page-story page-story--left story-scroll');
     expect(scene).toContain('page-story page-story--right story-scroll');
     expect(layout).toMatch(
       /\.page-story-viewport\s*\{[^}]*min-height:\s*0;[^}]*overflow:\s*hidden;[^}]*padding-block:\s*clamp\(/s,
     );
     expect(layout).toMatch(/\.page-story\s*\{[^}]*height:\s*100%;/s);
     expect(layout).toMatch(/\.scene-sidebar\s*\{[^}]*overflow-y:\s*auto;/s);
-    expect(layout).toMatch(/\.page-story--left\s*\{[^}]*overflow-y:\s*auto;/s);
     expect(layout).toMatch(/\.page-story--right\s*\{[^}]*overflow-y:\s*auto;/s);
     expect(layout).toMatch(
-      /\.right-page--workbench\s*\{[^}]*grid-template-rows:\s*minmax\(72px,\s*1fr\) auto;/s,
+      /\.right-page--workbench\s*\{[^}]*grid-template-rows:\s*auto minmax\(72px,\s*1fr\) auto;/s,
     );
     expect(layout).toMatch(
       /\.right-page--workbench > \.action-dock\s*\{[^}]*max-height:\s*none;[^}]*overflow:\s*visible;/s,
     );
     expect(layout).not.toMatch(/\.scene-workbench \.story-scroll\s*\{[^}]*overflow-y:\s*hidden;/s);
     expect(layout).toMatch(
-      /\.left-page--workbench\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);[^}]*grid-template-rows:\s*minmax\(108px,\s*34%\) minmax\(0,\s*1fr\);/s,
+      /\.left-page--workbench\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);[^}]*grid-template-rows:\s*minmax\(170px,\s*52%\) minmax\(0,\s*1fr\);/s,
     );
     expect(layout).toMatch(
-      /\.scene-left-reading\s*\{[^}]*grid-template-columns:\s*minmax\(132px,\s*38%\) minmax\(0,\s*1fr\);/s,
+      /\.scene-left-reading\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/s,
     );
     expect(components).toContain('.scene-sidebar__section');
     expect(components).toContain('.scene-line');
@@ -360,7 +364,16 @@ describe('third-act world UI style contract', () => {
     expect(layout).toMatch(/\.book-stage\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\);/s);
     expect(layout).toMatch(/\.book-spread\s*\{[^}]*min-height:\s*0;/s);
     expect(responsive).toMatch(
-      /\.scene-workbench\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\) minmax\(0,\s*1fr\);/s,
+      /\.scene-workbench\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\);/s,
+    );
+    expect(responsive).toContain(
+      '.scene-spread--reading-left .scene-workbench .right-page--workbench',
+    );
+    expect(responsive).toContain('.campaign-media-spread--reading-left .campaign-media-reading');
+    expect(responsive).toContain('.recap-spread--reading-left .recap-page--right');
+    expect(source('apps/game-web/src/app.tsx')).toContain('moveWorldReadingPosition(');
+    expect(source('apps/game-web/src/components/book-page-turner.tsx')).toContain(
+      "singleSide === 'left' ? folio.left : folio.right",
     );
   });
 
@@ -433,7 +446,8 @@ describe('third-act reading affordances', () => {
   it('wires previous and next page buttons to actual reading spreads', () => {
     const app = source('apps/game-web/src/app.tsx');
     const turner = source('apps/game-web/src/components/book-page-turner.tsx');
-    expect(app).toContain('useCampaignBookPosition(session.view)');
+    expect(app).toContain('useCampaignBookPosition(session.view, singlePage)');
+    expect(app).toContain('const next = moveWorldReadingPosition(');
     expect(app).toContain('pages.findIndex((page) => page.pageId === selectedPageId)');
     expect(turner).toContain('disabled={!canPrevious}');
     expect(turner).toContain('disabled={!canNext}');

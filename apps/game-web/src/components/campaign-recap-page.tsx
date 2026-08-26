@@ -7,13 +7,15 @@ import type {
 
 import { BookFrame } from './book-frame';
 import { BookPageTurner } from './book-page-turner';
-import { useSinglePageMode } from './world-reading-position';
+import type { WorldReadingSide } from './world-reading-flow-policy';
 
 type RecapBookPage = Extract<CampaignBookPageView, { readonly kind: 'recap' }>;
 
 interface CampaignRecapPageProps {
   readonly view: CampaignWorldRuntimeView;
   readonly page: RecapBookPage;
+  readonly side: WorldReadingSide;
+  readonly singlePage: boolean;
   readonly busy: boolean;
   readonly message: string | null;
   readonly onRetryRecap: () => void;
@@ -142,12 +144,12 @@ function RecapLeftPage({
 
 export function CampaignRecapPage(props: CampaignRecapPageProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const singlePage = useSinglePageMode();
   useEffect(() => {
     headingRef.current?.focus();
   }, [props.page.pageId, props.view.biography.status]);
   const finalAct = props.page.actOrdinal === props.view.act.total;
   const recapFailed = props.page.recap.status === 'failed';
+  const spreadClassName = `recap-spread recap-spread--reading-${props.side}`;
   const rightPage = !props.page.current ? (
     <section className="recap-history-note">
       <p className="eyebrow">已经收入史页</p>
@@ -195,7 +197,7 @@ export function CampaignRecapPage(props: CampaignRecapPageProps) {
     </>
   );
   return (
-    <BookFrame label={`${props.page.actLabel}幕记`} className="recap-spread">
+    <BookFrame label={`${props.page.actLabel}幕记`} className={spreadClassName}>
       <h1 className="sr-only" ref={headingRef} tabIndex={-1}>
         {finalAct ? '博望战后评定与无名亲卫小传' : `${props.page.actLabel}幕记`}
       </h1>
@@ -210,7 +212,8 @@ export function CampaignRecapPage(props: CampaignRecapPageProps) {
       </section>
       <BookPageTurner
         folio={props.page.folio}
-        singlePage={singlePage}
+        singlePage={props.singlePage}
+        singleSide={props.side}
         canPrevious={props.canPrevious}
         canNext={props.canNext}
         onPrevious={props.onPrevious}

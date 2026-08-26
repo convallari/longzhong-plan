@@ -10,10 +10,10 @@ import { BookFrame } from './book-frame';
 import { BookPageTurner } from './book-page-turner';
 import { CampaignSceneVisual } from './campaign-scene-visual';
 import { useLatestStoryAutoScroll } from './world-reading-auto-scroll';
-import { useSinglePageMode } from './world-reading-position';
 import {
   splitPlayerWorldReadingEntries,
   type WorldReadingFragment,
+  type WorldReadingSide,
 } from './world-reading-flow-policy';
 import type { PlayerInputMode } from '../player-input-mode';
 
@@ -329,6 +329,8 @@ interface WorldScenePageProps {
   readonly message: string | null;
   readonly draft: string;
   readonly inputMode: PlayerInputMode;
+  readonly side: WorldReadingSide;
+  readonly singlePage: boolean;
   readonly onDraftChange: (value: string) => void;
   readonly onInputModeChange: (value: PlayerInputMode) => void;
   readonly onSubmit: () => void;
@@ -347,22 +349,21 @@ interface WorldScenePageProps {
 function WorldSceneBook(props: WorldScenePageProps) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), [props.page.pageId]);
-  const singlePage = useSinglePageMode();
   const eventIds = new Set(props.page.eventIds);
   const pageEvents = props.view.events.filter((event) => eventIds.has(event.eventId));
   const readingEntries = splitPlayerWorldReadingEntries(pageEvents, props.concealedBeats);
   const storyScroll = useLatestStoryAutoScroll(
     readingEntries.length,
     props.page.interactive,
-    false,
-    'left',
+    props.singlePage,
+    props.side,
   );
   const revealingEventId =
     props.busy && props.page.interactive ? (pageEvents.at(-1)?.eventId ?? null) : null;
   return (
     <BookFrame
       label={`当前篇章：${props.page.presentation.chapterLabel}`}
-      className="scene-spread scene-spread--reading-left"
+      className={`scene-spread scene-spread--reading-${props.side}`}
     >
       <SceneToolbar
         view={props.view}
@@ -379,23 +380,10 @@ function WorldSceneBook(props: WorldScenePageProps) {
           </div>
           <div className="scene-left-reading">
             <SceneSidebar presentation={props.page.presentation} />
-            <div className="page-story-viewport page-story-viewport--left">
-              <div
-                ref={storyScroll.left}
-                className="page-story page-story--left story-scroll"
-                aria-live="polite"
-              >
-                <EventList
-                  events={readingEntries}
-                  label="左页现场记录"
-                  revealingEventId={revealingEventId}
-                />
-                {props.busy && props.page.interactive && <ProgressLine label={props.busyLabel} />}
-              </div>
-            </div>
           </div>
         </section>
         <section className="right-page right-page--workbench">
+          <p className="eyebrow scene-record-heading">现场记录</p>
           <div className="page-story-viewport page-story-viewport--right">
             <div
               ref={storyScroll.right}
@@ -403,10 +391,11 @@ function WorldSceneBook(props: WorldScenePageProps) {
               aria-live="polite"
             >
               <EventList
-                events={[]}
-                label="右页续写的现场记录"
+                events={readingEntries}
+                label="右页连续的现场记录"
                 revealingEventId={revealingEventId}
               />
+              {props.busy && props.page.interactive && <ProgressLine label={props.busyLabel} />}
             </div>
           </div>
           {props.page.interactive && (
@@ -433,7 +422,8 @@ function WorldSceneBook(props: WorldScenePageProps) {
       </div>
       <BookPageTurner
         folio={props.page.folio}
-        singlePage={singlePage}
+        singlePage={props.singlePage}
+        singleSide={props.side}
         canPrevious={props.canPrevious}
         canNext={props.canNext}
         onPrevious={props.onPrevious}

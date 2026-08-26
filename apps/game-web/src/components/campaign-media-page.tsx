@@ -4,12 +4,14 @@ import type { CampaignBookPageView } from '@longzhong/game-runtime';
 import { BookFrame } from './book-frame';
 import { BookPageTurner } from './book-page-turner';
 import { CampaignSceneVisual } from './campaign-scene-visual';
-import { useSinglePageMode } from './world-reading-position';
+import type { WorldReadingSide } from './world-reading-flow-policy';
 
 type MediaPage = Extract<CampaignBookPageView, { readonly kind: 'media' }>;
 
 interface CampaignMediaPageProps {
   readonly page: MediaPage;
+  readonly side: WorldReadingSide;
+  readonly singlePage: boolean;
   readonly canPrevious: boolean;
   readonly canNext: boolean;
   readonly onPrevious: () => void;
@@ -51,13 +53,12 @@ function MediaNarrative({ page }: { readonly page: MediaPage }) {
 
 export function CampaignMediaPage(props: CampaignMediaPageProps) {
   const heading = useRef<HTMLHeadingElement>(null);
-  const singlePage = useSinglePageMode();
   const isActIntro = props.page.role === 'act_intro';
   useEffect(() => heading.current?.focus(), [props.page.pageId]);
   return (
     <BookFrame
       label={isActIntro ? `${props.page.actLabel}引入页` : `${props.page.actLabel}图文页`}
-      className={`campaign-media-spread campaign-media-spread--${props.page.media.layout} ${isActIntro ? 'campaign-media-spread--intro' : 'campaign-media-spread--story'}`}
+      className={`campaign-media-spread campaign-media-spread--${props.page.media.layout} campaign-media-spread--reading-${props.side} ${isActIntro ? 'campaign-media-spread--intro' : 'campaign-media-spread--story'}`}
     >
       <header className="book-toolbar">
         <div className="scene-heading">
@@ -90,7 +91,8 @@ export function CampaignMediaPage(props: CampaignMediaPageProps) {
       </div>
       <BookPageTurner
         folio={props.page.folio}
-        singlePage={singlePage}
+        singlePage={props.singlePage}
+        singleSide={props.side}
         canPrevious={props.canPrevious}
         canNext={props.canNext}
         onPrevious={props.onPrevious}
