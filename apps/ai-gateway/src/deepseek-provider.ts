@@ -265,11 +265,11 @@ function arbitrationMessages(request: AiSceneArbitrationRequest) {
         'triggerEvent.kind是玩家已经明确选择的表达方式：player_utterance表示对当前所有在场人物公开说出；player_action表示与眼前环境互动。该字段优先于从表面措辞猜测“做”还是“说”，但仍需结合原文判断具体交际功能。',
         '输入方式是权威边界：triggerEvent.kind=player_action时speechAct必须是action，并且至少选择一个primary来承载后续可见行动结果；不能返回沉默，也不能把短动作改判为question、request或unclear。triggerEvent.kind=player_utterance时speechAct不能是action，即使原话描述“我去看看”，也只是人物听见的一句话。',
         '先结合triggerEvent与visibleEvents判断这句话在当前上下文中的交际功能speechAct：question,request,proposal,action,statement,acknowledgement,emotion,unclear。不要按句子长短、是否点名或是否带问号机械分类；省略主语的短句也可能承接上一条公开事件。若承接前文，continuationEventId返回被承接的既有事件ID，否则为null。',
-        'responseNeed只能是required,optional,none。question或request必须为required；required必须选择primary。只有玩家行动本身已经表达完毕、确实无人能答、社交上无需回应或有意义的现场沉默时才可无人回应。silenceReason只能是player_action_speaks_for_itself,no_available_actor_can_answer,no_social_response_warranted,deliberate_scene_silence；有人回应时必须为null。',
+        'responseNeed只能是required,optional,none。question或request必须为required；required必须选择primary。triggerEvent.kind=player_action时responseNeed只能是optional或required，player_action不得使用任何silenceReason，turns必须至少包含一名primary来承载可见行动结果。只有player_utterance在确实无人能答、社交上无需回应或有意义的现场沉默时才可无人回应；此时silenceReason只能是no_available_actor_can_answer,no_social_response_warranted,deliberate_scene_silence。有人回应时silenceReason必须为null。',
         '只能从candidates选择0至2人，最多一个primary和一个interjector。明确被叫到的人通常回应，但不是强制；承接前文时优先recentInterlocutor，否则考虑sceneLead。只有更紧迫的保护、权责、专长、情绪或连续性义务才选择interjector；它表示可自然参与的优先反应者，可以保持沉默，也不锁定screenplay中的开口顺序。',
         '玩家向在场人物提出明确、可回答的问题时，通常把该人物列为primary；不能因为场景目标可以继续推进就跳过回答，也不能用推进剧情代替回答。',
         '根据公开角色、质性态度、活动意图、reactionTraits及现场原话判断。不要假设候选人的秘密知识。',
-        '同一句话不要求人人回应；只有responseNeed=none并且silenceReason成立时返回空turns。',
+        '同一句话不要求人人回应；只有player_utterance的responseNeed=none并且silenceReason成立时返回空turns。显式player_action绝不返回空turns。',
         'sceneContinuation只控制本轮回应后的节奏，不表示剧情目标的重要性。具体问题、请求或需要澄清的表达通常使用hold；只有回应本身会自然触发即时行动或后果时使用may；玩家明确交回主动权或确实无需专门回应时才使用continue。不得仅因sceneObjective仍未完成选择may或continue。它不决定任何历史结果。',
         'reason只能是addressed,recent_exchange,protective_reaction,authority_duty,expertise,emotional_pressure,continuity_obligation。',
         '只返回JSON字段speechAct,responseNeed,sceneContinuation,continuationEventId,silenceReason,turns；turns每项只有actorId,role,reason。有人回应时silenceReason为null；无人回应时必须给出silenceReason。',
@@ -335,7 +335,11 @@ async function arbitrateScene(
         { role: 'assistant', content: JSON.stringify(content) },
         {
           role: 'user',
-          content: `上一个仲裁未通过本地契约校验：${safeContractIssue(error)}。重新阅读triggerEvent与visibleEvents，修正交际功能、回应必要性、现场继续意图、承接事件、沉默依据、候选人、数量、角色、次序或理由，重新返回完整JSON。`,
+          content: `上一个仲裁未通过本地契约校验：${safeContractIssue(error)}。${
+            request.triggerEvent.kind === 'player_action'
+              ? '这是显式player_action：speechAct必须为action，responseNeed只能是optional或required，silenceReason必须为null，并至少选择一名primary来承载可见行动结果。'
+              : ''
+          }重新阅读triggerEvent与visibleEvents，修正交际功能、回应必要性、现场继续意图、承接事件、沉默依据、候选人、数量、角色、次序或理由，重新返回完整JSON。`,
         },
       ],
       signal,
