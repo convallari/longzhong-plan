@@ -99,27 +99,27 @@ function openingBeat() {
 }
 
 describe('AI screenplay stop ownership', () => {
-  it('rejects an optional supporting actor taking the final NPC turn from the primary actor', () => {
+  it('accepts an approved supporting actor naturally closing the visible result', () => {
     const { request, supporting } = sceneCase();
-    const interrupted = responseFor(
+    const closedBySupportingActor = responseFor(
       [
         openingBeat(),
         dialogue(request.actor.characterId, [supporting.actor.characterId], '轻兵虽动，中军未移。'),
         dialogue(
           supporting.actor.characterId,
           [request.actor.characterId],
-          '依你判断，我们接下来如何处置？',
+          '我已验过营门，先遣轻骑核验主力去向。',
         ),
       ],
       [supportingUpdate(supporting.actor.characterId, supporting.actor.emotionalState)],
     );
 
-    expect(() => assertAiWorldEvolutionResponseMatchesRequest(request, interrupted)).toThrow(
-      /primary actor.*close|close.*primary actor/i,
-    );
+    expect(
+      assertAiWorldEvolutionResponseMatchesRequest(request, closedBySupportingActor).beats.at(-1),
+    ).toMatchObject({ speakerId: supporting.actor.characterId });
   });
 
-  it('accepts the same interjection when the primary actor supplies the final NPC turn', () => {
+  it('also accepts the primary actor closing after a supporting actor', () => {
     const { request, supporting } = sceneCase();
     const closed = responseFor(
       [
@@ -141,7 +141,7 @@ describe('AI screenplay stop ownership', () => {
   });
 });
 
-describe('AI screenplay stop ownership exceptions', () => {
+describe('AI screenplay supporting actor stop shapes', () => {
   it('accepts a supporting actor dialogue followed by a visible stage-direction close', () => {
     const { request, supporting } = sceneCase();
     const closedByOutcome = responseFor(

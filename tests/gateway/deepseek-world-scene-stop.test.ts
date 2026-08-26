@@ -52,8 +52,8 @@ function characterDialogue(
   };
 }
 
-describe('DeepSeek micro-scene stop repair', () => {
-  it('returns an optional supporting actor stop to the primary actor in the existing repair call', async () => {
+describe('DeepSeek multi-character stop', () => {
+  it('accepts an approved supporting actor close without a repair call', async () => {
     const request = buildAct3WorldEvolutionRequest(
       createAct3WorldInitialState(),
       'request.deepseek.world.scene-stop',
@@ -67,7 +67,7 @@ describe('DeepSeek micro-scene stop repair', () => {
       throw new Error('Expected one action and one supporting actor');
     }
     const opening = { stageDirection: { text: '众人查看阵前旗号。' } };
-    const interrupted = [
+    const closedBySupportingActor = [
       opening,
       characterDialogue(
         request.actor.characterId,
@@ -77,15 +77,7 @@ describe('DeepSeek micro-scene stop repair', () => {
       characterDialogue(
         supporting.actor.characterId,
         [request.actor.characterId],
-        '依你判断，我们接下来如何处置？',
-      ),
-    ];
-    const closed = [
-      ...interrupted,
-      characterDialogue(
-        request.actor.characterId,
-        [supporting.actor.characterId],
-        '先守住营门，再遣轻骑核验主力去向。',
+        '我已验过营门，先遣轻骑核验主力去向。',
       ),
     ];
     const supportingActorUpdates = [
@@ -102,20 +94,14 @@ describe('DeepSeek micro-scene stop repair', () => {
         emotionalState: supporting.actor.emotionalState,
       },
     ];
-    const fetcher = vi
-      .fn()
-      .mockResolvedValueOnce(
-        upstreamResponse({
-          ...proposal(action.actionTag, request.actor.emotionalState, interrupted),
-          supportingActorUpdates,
-        }),
-      )
-      .mockResolvedValueOnce(
-        upstreamResponse({
-          ...proposal(action.actionTag, request.actor.emotionalState, closed),
-          supportingActorUpdates,
-        }),
-      );
+    const fetcher = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      void input;
+      void init;
+      return upstreamResponse({
+        ...proposal(action.actionTag, request.actor.emotionalState, closedBySupportingActor),
+        supportingActorUpdates,
+      });
+    });
     const provider = createDeepSeekProvider({
       baseUrl: 'https://api.example.test/v1',
       apiKey: 'secret-key',
@@ -127,11 +113,9 @@ describe('DeepSeek micro-scene stop repair', () => {
       await provider.evolveWorld(request, new AbortController().signal),
     );
 
-    expect(result.beats.at(-1)).toMatchObject({ speakerId: request.actor.characterId });
-    expect(fetcher).toHaveBeenCalledTimes(2);
-    expect(String(fetcher.mock.calls[1]![1]!.body)).toContain(
-      '必须让actor在其后再用一项characterDialogue承接并收束当前微场景',
-    );
+    expect(result.beats.at(-1)).toMatchObject({ speakerId: supporting.actor.characterId });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(String(fetcher.mock.calls[0]![1]!.body)).not.toContain('主责人物负责收束');
   });
 });
 
