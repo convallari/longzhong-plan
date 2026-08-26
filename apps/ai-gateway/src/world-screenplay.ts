@@ -125,6 +125,13 @@ function resolutionStatus(value: unknown, context: string) {
   return readEnum(value, AI_WORLD_OUTCOME_STATUSES, `${context}.status`);
 }
 
+function sceneResponseStatus(value: unknown, context: string) {
+  // Providers sometimes copy an open allowed action's completion into the private scene status.
+  // A rendered scene response has happened successfully while its surrounding hook remains open.
+  if (value === 'open') return 'success' as const;
+  return resolutionStatus(value, context);
+}
+
 export function normalizeProviderWorldScene(
   value: unknown,
   approvedSpeakerIds: readonly CharacterId[],
@@ -144,7 +151,7 @@ export function normalizeProviderWorldScene(
   if (selected === 'sceneResponse') {
     assertExactKeys(slot, ['status', 'screenplay'], slotContext);
     return {
-      resolution: { kind: 'scene_response', status: resolutionStatus(slot.status, slotContext) },
+      resolution: { kind: 'scene_response', status: sceneResponseStatus(slot.status, slotContext) },
       beats: normalizeProviderWorldScreenplay(slot.screenplay, approvedSpeakerIds, 'current_scene'),
     };
   }

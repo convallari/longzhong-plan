@@ -20,10 +20,15 @@ export function worldRepairInstruction(
       : selectedAction?.completion === 'required'
         ? `该动作必须在本轮自行完成“${selectedAction.description}”，scene只能使用worldActionResult且status必须为success，result至少包含一项真实可见结果；不得只提问、等待、打算或把回答交给别人，responseRequiredFromCharacterIds必须为空。`
         : selectedAction?.kind === 'speak'
-          ? '所选开放发言必须使用scene.sceneResponse；可以按人物与世界选择success、partial、failed、refused、blocked或needs_clarification，不得虚构行动结果。'
+          ? '所选开放发言必须使用scene.sceneResponse；completion=open只表示现场钩子可以继续，不是结果状态，status不得写open。可以按人物与世界选择success、partial、failed、refused、blocked或needs_clarification，不得虚构行动结果。'
           : selectedAction === undefined
             ? ''
             : '所选开放行动必须使用scene.worldActionResult，result至少一项，并以status如实说明成功、部分完成、失败、拒绝、受阻或需要澄清。';
+  const playerWaitInstruction =
+    selectedAction?.requiredFollowupCharacterIds?.length === 0 &&
+    selectedAction.interactionObligationKind === null
+      ? '该动作明确不创建NPC跟进：responseRequiredFromCharacterIds必须为空，interactionObligationKind必须为null；等待亲卫只用playerResponseExpectation，player绝不能写入NPC跟进字段。'
+      : '';
   const obligationInstruction =
     request.interaction?.obligationId != null
       ? `当前人物正在处理${request.interaction.obligationKind ?? 'respond'}义务，interactionObligationResolution必须按实际结果返回允许枚举之一。`
@@ -32,5 +37,5 @@ export function worldRepairInstruction(
     (content.playerResponseExpectation ?? 'none') === 'none'
       ? '若自然加入的supportingActor已经发言且不是在关闭进入本场前已有的interaction义务，必须让actor在其后再用一项characterDialogue承接并收束当前微场景，不能停在配角的新问题、请求或未处理判断上。'
       : '';
-  return `上一个提案未通过本地契约校验：${feedback}。${destinationInstruction}${completionInstruction}${obligationInstruction}${stopInstruction}scene必须且只能填写sceneResponse、worldActionResult、playerActionResult中的一个；剧本项不得返回phase。批准人物的发言必须留在对应speakerId的characterDialogue.text，必要的短状态只放characterDialogue.delivery，stageDirection不得承载人物台词；每项只能填写一个语义槽位。不得返回completedActionTag或progressionAttractorId。supportingActorUpdates每项只能含actorId,interactionObligationResolution,evidence,beliefUpdates,knowledgeUpdates,intentionUpdates,commitmentUpdates,matterUpdates,relationshipAttitudeUpdate,emotionalState。只修正非法字段，保持人物、玩家原话和现场连续性，重新返回完整JSON。`;
+  return `上一个提案未通过本地契约校验：${feedback}。${destinationInstruction}${completionInstruction}${playerWaitInstruction}${obligationInstruction}${stopInstruction}scene必须且只能填写sceneResponse、worldActionResult、playerActionResult中的一个；剧本项不得返回phase。批准人物的发言必须留在对应speakerId的characterDialogue.text，必要的短状态只放characterDialogue.delivery，stageDirection不得承载人物台词；每项只能填写一个语义槽位。不得返回completedActionTag或progressionAttractorId。supportingActorUpdates每项只能含actorId,interactionObligationResolution,evidence,beliefUpdates,knowledgeUpdates,intentionUpdates,commitmentUpdates,matterUpdates,relationshipAttitudeUpdate,emotionalState。只修正非法字段，保持人物、玩家原话和现场连续性，重新返回完整JSON。`;
 }

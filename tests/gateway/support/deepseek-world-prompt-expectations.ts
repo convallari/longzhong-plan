@@ -43,6 +43,8 @@ export const WORLD_PROMPT_EXPECTATIONS = [
   'speakerId必须取actor.characterId',
   'responseRequiredFromCharacterIds',
   'playerResponseExpectation',
+  '绝不能返回status=open',
+  '等待亲卫只用playerResponseExpectation',
   'duty_required',
   'continuityCreationIds',
 ];

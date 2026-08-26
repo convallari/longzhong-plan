@@ -124,6 +124,8 @@ describe('player-owned campaign hook', () => {
         actionTag: CAMPAIGN_REQUEST_PLAYER_RESPONSE_ACTION_TAG,
         kind: 'speak',
         presentation: 'dialogue',
+        requiredFollowupCharacterIds: [],
+        interactionObligationKind: null,
       }),
     ]);
     expect(autonomous.constraints.join('\n')).toContain('玩家直接提问时，只回答当前问题所需的层次');

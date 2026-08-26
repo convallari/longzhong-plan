@@ -30,6 +30,8 @@ function requestPlayerResponse(): AiWorldAllowedAction {
     description:
       '由当前人物把眼前冲突变成一个面向亲卫的具体问题、委托或介入机会，不预设答案，不替亲卫行动。使用sceneResponse，并让最后一项characterDialogue明确面对player；现场确实停下来等待时声明playerResponseExpectation=requested，职责要求立即回应时才声明duty_required。',
     allowedLocationIds: [],
+    requiredFollowupCharacterIds: [],
+    interactionObligationKind: null,
   };
 }
 
