@@ -182,6 +182,15 @@ describe('six-act world UI evidence boundaries', () => {
   });
 });
 
+describe('scene toolbar safe area', () => {
+  it('keeps the scene content below the toolbar divider on tall viewports', () => {
+    const layout = source('apps/game-web/src/styles/layout.css');
+    expect(layout).toMatch(
+      /\.scene-spread\s*\{[^}]*--scene-toolbar-safe-top:\s*clamp\(120px,\s*16vh,\s*260px\);[^}]*padding:\s*var\(--scene-toolbar-safe-top\)/s,
+    );
+  });
+});
+
 // The assertions intentionally audit the complete workbench CSS boundary in one place.
 // eslint-disable-next-line max-lines-per-function
 describe('third-act world UI style contract', () => {
