@@ -70,13 +70,20 @@ function currentHook(
   return selectCampaignHook(definition, state, nextCampaignMilestone(state)?.attractorId ?? null);
 }
 
-function movePresentGroup(state: WorldState, hook: CampaignSceneHookDefinition): WorldState {
+function movePresentGroup(
+  state: WorldState,
+  definition: CampaignActDefinition,
+  hook: CampaignSceneHookDefinition,
+): WorldState {
+  const participantIds = new Set(definition.participantCharacterIds);
   return parseWorldState({
     ...state,
     sceneId: stableId.scene(hook.sceneId),
     playerState: { ...state.playerState, locationId: hook.locationId },
     characterStates: state.characterStates.map((character) =>
-      character.present ? { ...character, locationId: hook.locationId } : character,
+      character.present && participantIds.has(character.characterId)
+        ? { ...character, locationId: hook.locationId }
+        : character,
     ),
   });
 }
@@ -105,7 +112,7 @@ class CampaignActWorldAdapter implements ActWorldAdapter {
         : state;
     const next = this.currentHook(withInterlude);
     if (next === null || next.sceneId === withInterlude.sceneId) return withInterlude;
-    return movePresentGroup(withInterlude, next);
+    return movePresentGroup(withInterlude, this.definition, next);
   }
 
   complete(state: WorldState) {

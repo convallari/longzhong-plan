@@ -7,6 +7,7 @@ import type {
 import {
   CAMPAIGN_ADVANCE_ATTRACTOR_ACTION_TAG,
   CAMPAIGN_RESOLVE_HOOK_ACTION_TAG,
+  CAMPAIGN_START_HOOK_ENCOUNTER_ACTION_TAG,
 } from './campaign-ai-actions';
 import { currentCampaignHook, nextCampaignMilestone } from './campaign-ai-context';
 
@@ -29,8 +30,9 @@ export function campaignMilestoneForResponse(
       : null;
   }
   const hook = currentCampaignHook(state);
-  return response.actionTag === CAMPAIGN_RESOLVE_HOOK_ACTION_TAG &&
-    hook?.attractorId === next.attractorId
+  return [CAMPAIGN_RESOLVE_HOOK_ACTION_TAG, CAMPAIGN_START_HOOK_ENCOUNTER_ACTION_TAG].includes(
+    response.actionTag,
+  ) && hook?.attractorId === next.attractorId
     ? next
     : null;
 }
@@ -40,7 +42,9 @@ export function campaignAfterSuccessfulHook(
   response: AiWorldEvolutionResponse,
 ): WorldState['campaign'] {
   if (
-    response.actionTag !== CAMPAIGN_RESOLVE_HOOK_ACTION_TAG ||
+    ![CAMPAIGN_RESOLVE_HOOK_ACTION_TAG, CAMPAIGN_START_HOOK_ENCOUNTER_ACTION_TAG].includes(
+      response.actionTag,
+    ) ||
     response.resolution.kind !== 'world_action_result' ||
     response.resolution.status !== 'success'
   ) {

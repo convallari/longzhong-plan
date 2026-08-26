@@ -54,6 +54,28 @@ export const ACT3_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       },
     }),
     sceneHook({
+      hookId: 'opportunity.act3.letter-handoff',
+      sceneId: 'scene.act3.letter-at-cottage',
+      locationId: 'location.act3.cottage-exterior',
+      tension: '二顾确认孔明不在后，刘备必须亲笔写下求贤之意，并由刚刚应声相见的诸葛均本人接收。',
+      stakes: ['留书不能由亲卫代写或代交', '诸葛均没有回应前不能把书信视为已经接收'],
+      authorityBoundary:
+        '刘备亲自写信并当面递交；诸葛均只在结构化相遇建立后出现，并由他本人确认是否接收。亲卫可以在场观察和表达，但不得代替任何一方完成交接。',
+      ownerCharacterId: 'liu-bei',
+      isRemediation: false,
+      participation: 'ambient',
+      premise: ['二顾未遇已经确认，刘备一行仍在草庐，诸葛均在此居住但尚未进入眼前。'],
+      encounter: {
+        characterIds: ['zhuge-jun'],
+        requiredResponderCharacterIds: ['zhuge-jun'],
+      },
+      attractorId: 'attractor.act3.liu-bei-letter',
+      activation: {
+        attractorIds: ['attractor.act3.second-visit-absence'],
+        untilAttractorIds: ['attractor.act3.liu-bei-letter'],
+      },
+    }),
+    sceneHook({
       hookId: 'opportunity.act3.letter-return',
       sceneId: 'scene.act3.return-after-second-visit',
       locationId: 'location.act3.return-road',
@@ -70,7 +92,7 @@ export const ACT3_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       isRemediation: false,
       participation: 'player_owned',
       attractorId: 'attractor.act3.decide-third-visit',
-      activation: { attractorIds: ['attractor.act3.second-visit-absence'] },
+      activation: { attractorIds: ['attractor.act3.liu-bei-letter'] },
     }),
   ],
 };

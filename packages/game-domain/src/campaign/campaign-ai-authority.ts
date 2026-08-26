@@ -7,7 +7,9 @@ import type {
 
 import {
   CAMPAIGN_ADVANCE_ATTRACTOR_ACTION_TAG,
+  CAMPAIGN_ENTER_ACTIVE_HOOK_ACTION_TAG,
   CAMPAIGN_RESOLVE_HOOK_ACTION_TAG,
+  CAMPAIGN_START_HOOK_ENCOUNTER_ACTION_TAG,
 } from './campaign-ai-actions';
 import { campaignTransitionStatus, currentCampaignHook } from './campaign-ai-context';
 import { campaignPlayerInactivityCount } from './campaign-autonomy';
@@ -89,13 +91,22 @@ export function validateCampaignAuthority(
     issues.push('current hook is already resolved');
   }
   if (
+    action.actionTag === CAMPAIGN_ENTER_ACTIVE_HOOK_ACTION_TAG &&
+    (hook === null || response.destinationLocationId !== hook.locationId)
+  ) {
+    issues.push('active hook movement must reach its declared location');
+  }
+  if (
     isPlayerOwnedCompletion(action.actionTag, hook) &&
     !playerOwnedCompletionAuthorized(state, request, hook)
   ) {
     issues.push('player-owned hook requires accepted player resolution evidence');
   }
   if (response.knowledgeUpdates.length > 0) issues.push('cannot create character knowledge');
-  const hookResolution = action.actionTag === CAMPAIGN_RESOLVE_HOOK_ACTION_TAG;
+  const hookResolution = [
+    CAMPAIGN_RESOLVE_HOOK_ACTION_TAG,
+    CAMPAIGN_START_HOOK_ENCOUNTER_ACTION_TAG,
+  ].includes(action.actionTag);
   if (action.completion === 'open' || hookResolution) {
     if (response.evidence.some((item) => !FREE_SCENE_TRUST_EVIDENCE.has(item.kind))) {
       issues.push('open reactions cannot settle completion-based trust evidence');

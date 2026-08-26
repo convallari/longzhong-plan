@@ -10,3 +10,7 @@ export * from './campaign-arbitration';
 export * from './campaign-autonomy';
 export * from './campaign-ai-actions';
 export * from './campaign-hook-progress';
+export * from './campaign-interaction-obligations';
+export * from './campaign-hook-encounter';
+export * from './campaign-proposal-event';
+export * from './campaign-scene-actor';

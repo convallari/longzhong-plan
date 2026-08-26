@@ -1,5 +1,9 @@
 import type { CampaignSceneHookDefinition } from '@longzhong/chapter-content';
-import type { AiWorldAllowedAction, AiWorldCurrentAttractorContext } from '@longzhong/contracts';
+import {
+  stableId,
+  type AiWorldAllowedAction,
+  type AiWorldCurrentAttractorContext,
+} from '@longzhong/contracts';
 
 export const CAMPAIGN_RESOLVE_HOOK_ACTION_TAG = 'world-action.campaign.resolve-active-hook';
 export const CAMPAIGN_REQUEST_PLAYER_RESPONSE_ACTION_TAG =
@@ -8,6 +12,14 @@ export const CAMPAIGN_ADVANCE_ATTRACTOR_ACTION_TAG =
   'world-action.campaign.advance-current-attractor';
 export const CAMPAIGN_PLAYER_ACTION_RESULT_TAG =
   'world-action.campaign.present-player-action-result';
+export const CAMPAIGN_ENTER_ACTIVE_HOOK_ACTION_TAG = 'world-action.campaign.enter-active-hook';
+export const CAMPAIGN_START_HOOK_ENCOUNTER_ACTION_TAG =
+  'world-action.campaign.start-hook-encounter';
+
+export type CampaignHookActionStage =
+  | { readonly kind: 'enter'; readonly locationLabel: string }
+  | { readonly kind: 'start_encounter' }
+  | null;
 
 function playerActionResult(): AiWorldAllowedAction {
   return {
@@ -87,6 +99,34 @@ function resolveHookAction(hook: CampaignSceneHookDefinition): AiWorldAllowedAct
   };
 }
 
+function enterHookAction(
+  hook: CampaignSceneHookDefinition,
+  locationLabel: string,
+): AiWorldAllowedAction {
+  return {
+    actionTag: CAMPAIGN_ENTER_ACTIVE_HOOK_ACTION_TAG,
+    kind: 'move',
+    presentation: 'stage_direction',
+    completion: 'required',
+    description: `让当前人物带领随行队伍从眼前地点自然前往${locationLabel}，明确写出途中承接和已经抵达，不得瞬移。抵达即是本轮停止点：不得出现或建立新人物，不得开始抵达后的相遇、对话、留书、交接或历史结果。`,
+    allowedLocationIds: [hook.locationId],
+  };
+}
+
+function startHookEncounterAction(hook: CampaignSceneHookDefinition): AiWorldAllowedAction {
+  const encounter = hook.encounter!;
+  return {
+    actionTag: CAMPAIGN_START_HOOK_ENCOUNTER_ACTION_TAG,
+    kind: 'act',
+    presentation: 'stage_direction',
+    completion: 'required',
+    description:
+      '从visibleEvents最后已经抵达的状态直接开始，worldActionResult.before留空。不得重演前情、再次等待玩家，也不得替没有新player_action的亲卫回应或行动。先让establishCharacterIds中的当地人物自然进入眼前，再由actor采取行动；requiredSceneSpeakerIds中的双方必须亲自开口并使交接形成可见结果。不得停在叫人、准备、递到面前或等待回应。',
+    allowedLocationIds: [],
+    establishCharacterIds: encounter.characterIds.map(stableId.character),
+  };
+}
+
 function advanceAttractorAction(current: AiWorldCurrentAttractorContext): AiWorldAllowedAction {
   return {
     actionTag: CAMPAIGN_ADVANCE_ATTRACTOR_ACTION_TAG,
@@ -107,8 +147,15 @@ export function campaignActions(
   mayAdvanceAttractor: boolean,
   playerActionRequested = false,
   openScene = false,
+  hookStage: CampaignHookActionStage = null,
 ): readonly AiWorldAllowedAction[] {
   if (playerActionRequested) return [playerActionResult()];
+  if (hook !== null && hookStage?.kind === 'enter') {
+    return [enterHookAction(hook, hookStage.locationLabel)];
+  }
+  if (hook !== null && hookStage?.kind === 'start_encounter') {
+    return [startHookEncounterAction(hook)];
+  }
   if (
     autonomous &&
     openScene &&

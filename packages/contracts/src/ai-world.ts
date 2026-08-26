@@ -384,6 +384,21 @@ export function parseAiWorldEvolutionRequest(value: unknown): AiWorldEvolutionRe
     throw new TypeError(`${context}.allowedActions contains duplicate action tags`);
   const visibleEvents = parseAiWorldVisibleEvents(object.visibleEvents);
   const participants = parseAiWorldRequestParticipants(object);
+  const presentCharacterIds = new Set(
+    participants.presentCharacters.map((character) => character.characterId),
+  );
+  for (const supporting of participants.supportingActors) {
+    if (presentCharacterIds.has(supporting.actor.characterId)) continue;
+    if (
+      allowedActions.some(
+        (action) => !action.establishCharacterIds?.includes(supporting.actor.characterId),
+      )
+    ) {
+      throw new TypeError(
+        `${context}.supportingActors encounter actor must be established by every allowed action`,
+      );
+    }
+  }
   const base = {
     contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
     requestId: stableId.request(object.requestId),

@@ -1,5 +1,4 @@
 import {
-  SIX_ACT_CAMPAIGN_DEFINITIONS,
   type CampaignSceneHookDefinition,
   type HistoryAttractorDefinition,
 } from '@longzhong/chapter-content';
@@ -21,24 +20,35 @@ import {
   updateCharactersAfterProposal,
   validateStructuredTransitions,
 } from '../world/proposal-continuity';
-import { buildContinuityCreationIds } from '../world/world-request-capabilities';
+import {
+  buildContinuityCreationIds,
+  buildWorldFollowupContext,
+} from '../world/world-request-capabilities';
 import {
   buildAiWorldActorContext,
   buildAiWorldPresentCharacters,
-  requiredAiWorldSceneSpeakerIds,
   relevantWorldEvents,
-  selectAiWorldSupportingCharacters,
 } from '../world/world-request-context';
 import { campaignActions } from './campaign-ai-actions';
 import { validateCampaignAuthority } from './campaign-ai-authority';
 import { campaignPlayerInactivityCount } from './campaign-autonomy';
-import {
-  campaignDialogueAudience,
-  currentCampaignHook,
-  nextCampaignMilestone,
-} from './campaign-ai-context';
+import { currentCampaignHook, nextCampaignMilestone } from './campaign-ai-context';
 import { campaignHookHasPlayerResolution } from './campaign-hook-progress';
+import {
+  campaignEncounterableCharacters,
+  campaignHookActionStage,
+} from './campaign-hook-encounter';
+import {
+  campaignInteractionObligationsAfterProposal,
+  campaignOpenInteractionObligation,
+} from './campaign-interaction-obligations';
 import { campaignAfterSuccessfulHook, campaignMilestoneForResponse } from './campaign-ai-outcome';
+import {
+  buildCampaignProposalEvent,
+  prepareCampaignProposalState,
+  validateCampaignAudience,
+} from './campaign-proposal-event';
+import { buildCampaignRequestParticipants } from './campaign-request-participants';
 export { currentCampaignHook, nextCampaignMilestone } from './campaign-ai-context';
 
 function turnMode(state: WorldState, actorId: CharacterId, playerInput?: string) {
@@ -206,39 +216,14 @@ function campaignReplyToEvent(state: WorldState) {
 function campaignInteractionContext(state: WorldState, actorId: CharacterId) {
   if (state.activeInteraction === null) return null;
   const turn = state.activeInteraction.plannedTurns.find((item) => item.actorId === actorId);
+  const obligation = campaignOpenInteractionObligation(state, actorId);
   return {
     interactionId: state.activeInteraction.interactionId,
     rootEventId: state.activeInteraction.triggerEventId,
     role: turn?.role ?? ('primary' as const),
     reason: turn?.reason ?? ('addressed' as const),
-    obligationId: null,
-    obligationKind: null,
-  };
-}
-
-function campaignSupportingActors(
-  state: WorldState,
-  actor: WorldCharacterState,
-  presentingPlayerAction: boolean,
-) {
-  const characters = selectAiWorldSupportingCharacters(state, actor);
-  return {
-    characters,
-    contexts: characters.map((supportingActor) => {
-      const allowedEffects = presentingPlayerAction
-        ? []
-        : effects(turnMode(state, supportingActor.characterId));
-      return {
-        actor: buildAiWorldActorContext(state, supportingActor),
-        interaction: campaignInteractionContext(state, supportingActor.characterId),
-        allowedEffects,
-        continuityCreationIds: buildContinuityCreationIds(
-          supportingActor,
-          state.revision + 1,
-          allowedEffects,
-        ),
-      };
-    }),
+    obligationId: obligation?.obligationId ?? null,
+    obligationKind: obligation?.kind ?? null,
   };
 }
 
@@ -247,6 +232,51 @@ function pendingPlayerAction(state: WorldState): boolean {
     state.activeInteraction?.playerActionRequested === true &&
     state.activeInteraction.completedActorIds.length === 0
   );
+}
+
+function campaignRequestConstraints(
+  state: WorldState,
+  hook: CampaignSceneHookDefinition | null,
+  current: ReturnType<typeof currentAttractorContext>,
+  presentingPlayerAction: boolean,
+  enteringHook: boolean,
+) {
+  return [
+    ...campaignConstraints(
+      state,
+      enteringHook ? null : hook,
+      enteringHook ? null : current,
+      presentingPlayerAction,
+    ),
+    ...(enteringHook
+      ? [
+          '本轮是地点桥接，不是当前钩子的解决回合。只展示现有随行队伍从当前地点自然行至allowedLocationIds唯一地点，并在抵达时停止；不得出现presentCharacters之外的人物，不得建立相遇、写信、递交物品、代替当地人物回应或完成任何历史节点。',
+        ]
+      : []),
+  ];
+}
+
+function canCompletePlayerOwnedHook(
+  state: WorldState,
+  mode: ReturnType<typeof turnMode>,
+  hook: CampaignSceneHookDefinition | null,
+  inactivityCount: number,
+) {
+  return (
+    (mode === 'player_reply' || mode === 'story_advance') &&
+    state.activeInteraction?.sceneContinuation !== 'hold' &&
+    hook?.participation === 'player_owned' &&
+    (campaignHookHasPlayerResolution(state, hook) || inactivityCount >= 1)
+  );
+}
+
+function campaignVisibleEvents(state: WorldState, actor: WorldCharacterState) {
+  return relevantWorldEvents(state, actor).map((event) => ({
+    eventId: event.eventId,
+    actorId: event.actorId,
+    kind: event.kind,
+    beats: event.beats,
+  }));
 }
 
 function presentCampaignActor(state: WorldState, actorId: CharacterId): WorldCharacterState {
@@ -258,6 +288,17 @@ function presentCampaignActor(state: WorldState, actorId: CharacterId): WorldCha
   );
   if (actor === undefined) throw new Error('World actor is not present');
   return actor;
+}
+
+function campaignFollowup(
+  state: WorldState,
+  actor: WorldCharacterState,
+  actions: ReturnType<typeof campaignActions>,
+) {
+  const role = state.activeInteraction?.plannedTurns.find(
+    (turn) => turn.actorId === actor.characterId,
+  )?.role;
+  return buildWorldFollowupContext(state, actor, role, actions);
 }
 
 export function buildCampaignWorldEvolutionRequest(
@@ -276,22 +317,29 @@ export function buildCampaignWorldEvolutionRequest(
   const currentAttractor = currentAttractorContext(state);
   const mayAdvanceAttractor = actorMayAdvanceAttractor(state, actor, currentAttractor);
   const inactivityCount = campaignPlayerInactivityCount(state, hook);
-  const supporting = campaignSupportingActors(state, actor, playerActionRequested);
-  const visibleEvents = relevantWorldEvents(state, actor);
-  const canCompletePlayerOwned =
-    (mode === 'player_reply' || mode === 'story_advance') &&
-    state.activeInteraction?.sceneContinuation !== 'hold' &&
-    hook?.participation === 'player_owned' &&
-    (campaignHookHasPlayerResolution(state, hook) || inactivityCount >= 1);
+  const hookStage = campaignHookActionStage(state, actor, mode, hook);
+  const enteringHook = hookStage?.kind === 'enter';
+  const requestAttractor = enteringHook ? null : currentAttractor;
+  const supporting = buildCampaignRequestParticipants(
+    state,
+    actor,
+    playerActionRequested,
+    hook,
+    hookStage,
+    (characterId) => effects(turnMode(state, characterId)),
+    (characterId) => campaignInteractionContext(state, characterId),
+  );
+  const canCompletePlayerOwned = canCompletePlayerOwnedHook(state, mode, hook, inactivityCount);
   const actions = campaignActions(
     expectation !== 'none',
     mode === 'story_advance',
     canCompletePlayerOwned,
     hook,
-    currentAttractor,
-    mayAdvanceAttractor,
+    requestAttractor,
+    enteringHook ? false : mayAdvanceAttractor,
     playerActionRequested,
     state.activeInteraction === null,
+    hookStage,
   );
   return parseAiWorldEvolutionRequest({
     contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
@@ -304,59 +352,30 @@ export function buildCampaignWorldEvolutionRequest(
     turnMode: mode,
     sceneContinuation: state.activeInteraction?.sceneContinuation ?? 'continue',
     interaction: campaignInteractionContext(state, actorId),
-    followup: {
-      eligibleCharacterIds: [],
-      alreadyScheduledCharacterIds:
-        state.activeInteraction?.plannedTurns.map((item) => item.actorId) ?? [],
-      maxNewResponses: 0,
-    },
+    followup: campaignFollowup(state, actor, actions),
     actor: buildAiWorldActorContext(state, actor),
     supportingActors: supporting.contexts,
-    requiredSceneSpeakerIds: requiredAiWorldSceneSpeakerIds(
-      state,
-      actor.characterId,
-      supporting.characters.map((character) => character.characterId),
-    ),
+    requiredSceneSpeakerIds: supporting.requiredSceneSpeakerIds,
     presentCharacters: buildAiWorldPresentCharacters(state, actor),
-    encounterableCharacters: [],
-    visibleEvents: visibleEvents.map((event) => ({
-      eventId: event.eventId,
-      actorId: event.actorId,
-      kind: event.kind,
-      beats: event.beats,
-    })),
+    encounterableCharacters: campaignEncounterableCharacters(state, actor, hook, hookStage),
+    visibleEvents: campaignVisibleEvents(state, actor),
     replyToEvent: campaignReplyToEvent(state),
     responseExpectation: expectation,
-    currentAttractor,
-    mayAdvanceAttractor,
+    currentAttractor: requestAttractor,
+    mayAdvanceAttractor: enteringHook ? false : mayAdvanceAttractor,
     allowedActions: actions,
     allowedEffects,
     continuityCreationIds: buildContinuityCreationIds(actor, state.revision + 1, allowedEffects),
-    constraints: campaignConstraints(state, hook, currentAttractor, playerActionRequested),
+    constraints: campaignRequestConstraints(
+      state,
+      hook,
+      currentAttractor,
+      playerActionRequested,
+      enteringHook,
+    ),
     ...(playerInput === undefined ? {} : { playerInput }),
     repairOfRequestId: null,
   });
-}
-
-function validateAudience(
-  state: WorldState,
-  actor: WorldCharacterState,
-  response: AiWorldEvolutionResponse,
-) {
-  const addressed = response.beats.flatMap((beat) =>
-    beat.kind === 'dialogue' ? beat.addressedCharacterIds : [],
-  );
-  for (const characterId of addressed) {
-    if (characterId === 'player') continue;
-    const character = state.characterStates.find((item) => item.characterId === characterId);
-    if (
-      character === undefined ||
-      !character.present ||
-      character.locationId !== actor.locationId
-    ) {
-      throw new TypeError('World proposal addresses an unavailable character');
-    }
-  }
 }
 
 function updateAttractors(
@@ -406,10 +425,7 @@ export function applyCampaignWorldProposal(
   if (actor === undefined) throw new TypeError('World proposal actor is not present');
   validateCampaignAuthority(state, request, response);
   validateStructuredTransitions(state, actor, request, response);
-  validateAudience(state, actor, response);
-  if (response.responseRequiredFromCharacterIds.length > 0) {
-    throw new TypeError('Campaign scene cannot create an unplanned followup');
-  }
+  validateCampaignAudience(state, actor, response);
   const milestone = campaignMilestoneForResponse(state, request, response);
   const eventId = stableId.domainEvent(`event.world.${state.revision + 1}`);
   const revision = state.revision + 1;
@@ -417,47 +433,26 @@ export function applyCampaignWorldProposal(
     state.simulationTimeMs + response.timeAdvanceMs,
     milestone?.earliestTimeMs ?? 0,
   );
-  const hasDialogue = response.beats.some((beat) => beat.kind === 'dialogue');
-  const event = {
+  const prepared = prepareCampaignProposalState(state, actor, response);
+  const event = buildCampaignProposalEvent(
+    state,
+    request,
+    response,
+    actor,
+    milestone,
     eventId,
     revision,
     occurredAtMs,
-    kind:
-      milestone !== null
-        ? ('history_anchor' as const)
-        : !hasDialogue
-          ? ('npc_action' as const)
-          : ('npc_utterance' as const),
-    visibility: 'character_experience' as const,
-    actorId: actor.characterId,
-    audienceCharacterIds: campaignDialogueAudience(response.beats),
-    actionTag: response.actionTag,
-    beats: response.beats,
-    sceneContext: {
-      actId: state.actId,
-      sceneId: state.sceneId,
-      locationId: state.playerState.locationId,
-    },
-    destinationLocationId: null,
-    establishedCharacterIds: [],
-    interactionId: state.activeInteraction?.interactionId ?? null,
-    rootEventId: state.activeInteraction?.triggerEventId ?? null,
-    turnRole:
-      milestone !== null
-        ? ('scene_action' as const)
-        : request.turnMode === 'observer_reaction'
-          ? ('observer_reaction' as const)
-          : request.turnMode === 'player_reply'
-            ? ('primary_response' as const)
-            : ('autonomous' as const),
-  };
+  );
   return parseWorldState({
     ...state,
     revision,
     simulationTimeMs: occurredAtMs,
+    sceneId: prepared.sceneId,
+    playerState: prepared.playerState,
     characterStates: updateCharactersAfterProposal(
-      state.characterStates,
-      actor,
+      prepared.characterStates,
+      prepared.actor,
       response,
       eventId,
       revision,
@@ -466,47 +461,12 @@ export function applyCampaignWorldProposal(
     attractors: updateAttractors(state, milestone, eventId, occurredAtMs),
     eventLog: [...state.eventLog, event],
     activeInteraction: interactionAfterProposal(state, request, response),
+    interactionObligations: campaignInteractionObligationsAfterProposal(
+      state,
+      request,
+      response,
+      eventId,
+    ),
     campaign: campaignAfterSuccessfulHook(state, response),
   });
-}
-
-export function nextCampaignOpenSceneActor(state: WorldState): CharacterId | null {
-  if (
-    state.paused ||
-    state.activeInteraction !== null ||
-    state.campaign.actSummaries.some((item) => item.actId === state.actId)
-  ) {
-    return null;
-  }
-  const hookOwnerId = currentCampaignHook(state)?.ownerCharacterId;
-  const hookOwner = state.characterStates.find(
-    (character) =>
-      character.characterId === hookOwnerId &&
-      character.present &&
-      character.locationId === state.playerState.locationId,
-  );
-  if (hookOwner !== undefined) return hookOwner.characterId;
-  const milestoneOwnerId = nextCampaignMilestone(state)?.ownerCharacterId;
-  const milestoneOwner = state.characterStates.find(
-    (character) =>
-      character.characterId === milestoneOwnerId &&
-      character.present &&
-      character.locationId === state.playerState.locationId,
-  );
-  if (milestoneOwner !== undefined) return milestoneOwner.characterId;
-  const actOwnerId = SIX_ACT_CAMPAIGN_DEFINITIONS.find(
-    (definition) => definition.actId === state.actId,
-  )?.publicEvaluationOwnerId;
-  const actor = state.characterStates.find(
-    (character) =>
-      character.characterId === actOwnerId &&
-      character.present &&
-      character.locationId === state.playerState.locationId,
-  );
-  if (actor !== undefined) return actor.characterId;
-  return (
-    state.characterStates.find(
-      (character) => character.present && character.locationId === state.playerState.locationId,
-    )?.characterId ?? null
-  );
 }

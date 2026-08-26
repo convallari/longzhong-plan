@@ -42,6 +42,15 @@ export interface CampaignSceneHookActivationDefinition {
 }
 
 /**
+ * A content-declared local encounter. These characters remain nearby rather than present until one
+ * bounded action establishes them and requires the named responders to participate in that scene.
+ */
+export interface CampaignSceneHookEncounterDefinition {
+  readonly characterIds: readonly string[];
+  readonly requiredResponderCharacterIds: readonly string[];
+}
+
+/**
  * An authored source of tension that the world may activate. It does not prescribe a solution,
  * fixed result, scene title or mandatory checklist step. The serialized campaign state keeps the
  * older opportunity field names for Save v8 compatibility, but their values are stable hook ids.
@@ -58,6 +67,7 @@ export interface CampaignSceneHookDefinition {
   readonly participation?: 'ambient' | 'player_owned';
   readonly premise?: readonly string[];
   readonly grounding?: CampaignSceneGroundingDefinition;
+  readonly encounter?: CampaignSceneHookEncounterDefinition;
   readonly attractorId?: string;
   readonly activation?: CampaignSceneHookActivationDefinition;
   readonly readerInterlude?: CampaignReaderInterludeDefinition;
@@ -99,6 +109,30 @@ export interface CampaignActDefinition {
   readonly settlement: CampaignActSettlementContent;
 }
 
-export const sceneHook = (input: CampaignSceneHookDefinition): CampaignSceneHookDefinition => input;
+export const sceneHook = (input: CampaignSceneHookDefinition): CampaignSceneHookDefinition => {
+  const encounter = input.encounter;
+  if (encounter === undefined) return input;
+  if (encounter.characterIds.length === 0) {
+    throw new TypeError(`Campaign hook encounter has no characters: ${input.hookId}`);
+  }
+  if (new Set(encounter.characterIds).size !== encounter.characterIds.length) {
+    throw new TypeError(`Campaign hook encounter repeats a character: ${input.hookId}`);
+  }
+  if (encounter.characterIds.length > 2) {
+    throw new TypeError(`Campaign hook encounter has too many characters: ${input.hookId}`);
+  }
+  if (encounter.characterIds.includes(input.ownerCharacterId)) {
+    throw new TypeError(`Campaign hook encounter repeats its owner: ${input.hookId}`);
+  }
+  if (
+    encounter.requiredResponderCharacterIds.length === 0 ||
+    encounter.requiredResponderCharacterIds.some(
+      (characterId) => !encounter.characterIds.includes(characterId),
+    )
+  ) {
+    throw new TypeError(`Campaign hook encounter responders are invalid: ${input.hookId}`);
+  }
+  return input;
+};
 
 export const contributionSummaryCategory: NarrativeFactCategory = 'player_contribution';

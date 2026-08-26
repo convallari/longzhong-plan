@@ -128,6 +128,23 @@ function assertActorIsPresent(
   }
 }
 
+function assertSupportingActorIsAvailable(
+  actor: AiWorldActorContext,
+  presentCharacters: readonly AiWorldPresentCharacter[],
+  encounterableCharacters: readonly AiWorldPresentCharacter[],
+): void {
+  const context = 'AiWorldEvolutionRequest.supportingActors';
+  const available = [...presentCharacters, ...encounterableCharacters].find(
+    (item) => item.characterId === actor.characterId,
+  );
+  if (available === undefined) {
+    throw new TypeError(`${context} actor must be present or encounterable`);
+  }
+  if (available.displayName !== actor.displayName || available.publicRole !== actor.publicRole) {
+    throw new TypeError(`${context} actor identity does not match its public profile`);
+  }
+}
+
 export function parseAiWorldRequestParticipants(object: Record<string, unknown>) {
   const context = 'AiWorldEvolutionRequest';
   const actor = parseAiWorldActor(object.actor);
@@ -142,7 +159,7 @@ export function parseAiWorldRequestParticipants(object: Record<string, unknown>)
         });
   assertActorIsPresent(actor, presentCharacters);
   supportingActors.forEach((supporting) =>
-    assertActorIsPresent(supporting.actor, presentCharacters),
+    assertSupportingActorIsAvailable(supporting.actor, presentCharacters, encounterableCharacters),
   );
   if (supportingActors.some((supporting) => supporting.actor.characterId === actor.characterId)) {
     throw new TypeError(`${context}.supportingActors cannot repeat the primary actor`);

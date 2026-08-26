@@ -319,8 +319,9 @@ function validateSupportingTransitions(
     const supporting = (request.supportingActors ?? []).find(
       (candidate) => candidate.actor.characterId === update.actorId,
     );
+    const established = response.establishedCharacterIds?.includes(update.actorId) ?? false;
     const actor = state.characterStates.find(
-      (candidate) => candidate.characterId === update.actorId && candidate.present,
+      (candidate) => candidate.characterId === update.actorId && (candidate.present || established),
     );
     if (supporting === undefined || actor === undefined) {
       throw new TypeError('World proposal updates an unavailable supporting actor');

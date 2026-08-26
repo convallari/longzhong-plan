@@ -89,9 +89,9 @@
 - `responseExpectation: required / optional / none`与仲裁继承的`sceneContinuation: hold / may / continue`；前者说明是否需要回应，后者分别要求处理必要回应后停在当前现场、允许自然时顺势推进但不强求，或在必要回应后继续现场；
 - 当前单一吸引子上下文和`mayAdvanceAttractor`权限；现场继续不等于自动获得历史节点推进权限；
 - 当前AI主责人物`actor`的身份、地点、完整人物档案（性格、价值、创作禁区、说话方式、称谓指导和条件反应）、基础关系、质性态度、内部信任、知识（含其已知事实值）、信念、意图、承诺、未决事项与情绪；普通响应由其拥有行动，`player_action_result`中其只担任见证者与反应者；
-- 最多两名本地批准的`supportingActors`，每名配角各带自己的完整人物快照、交互义务、允许效果和连续性新建ID；`requiredSceneSpeakerIds`列出本次微场景必须形成具名回应的人物；
+- 最多两名本地批准的`supportingActors`，每名配角各带自己的完整人物快照、交互义务、允许效果和连续性新建ID；配角通常已在场，内容声明相遇时也可由本轮动作建立；`requiredSceneSpeakerIds`列出本次微场景必须形成具名回应的人物；
 - 同地点`presentCharacters`的稳定ID、显示名与公开身份；该名单只校准现场感知，不暴露其他人物的私有知识、信念、意图、承诺、关系或记忆；
-- `encounterableCharacters`只列本地内容规则允许当前动作建立的附近人物；它不是已在场名单。只有允许动作与接受响应的`establishCharacterIds`完全匹配，人物才在该事件后进入`presentCharacters`；
+- `encounterableCharacters`只列本地内容规则允许当前动作建立的附近人物；它不是已在场名单。只有允许动作与接受响应的`establishCharacterIds`完全匹配，人物才在该事件后进入`presentCharacters`；若该人物还要在同一有界现场发言，他必须同时携带完整`supportingActors`档案，且每个允许动作都建立他；
 - 该人物能观察、获知或记住的规范事件流`visibleEvents`；人物记忆用于筛选事件，事件正文只在该数组中发送一次，`replyToEvent / latestPlayerEvent / lastActorEvent / continuationBoundary`在供应商输入中只保留稳定ID；
 - 本地当前允许的动作及每个动作可用目的地；当前主要钩子的约束只携带冲突、风险、权限边界和玩家既有影响承接要求，不携带幕内标题、标准目标、固定结尾、玩家候选行动或到原著节点的一一映射；
 - 本轮允许的结构化效果，以及历史、知识、在场和连续性约束；
@@ -117,9 +117,11 @@
 
 `addressedCharacterIds`只表示本轮明确对谁说话；`responseRequiredFromCharacterIds`表示其中0—2位同地点在场者必须立即回应。只要数组非空，响应必须同时声明`interactionObligationKind`为`answer / decide / perform / acknowledge / respond`之一。该能力属于每次人物生成请求，而不依赖玩家是否刚刚发言：开场、人物自主行动和场景行动同样可以建立义务。目标必须在`followup.eligibleCharacterIds`中、不能是当前行动者，声明交棒的行动者也不能同时离场。运行时按数组顺序追加`followup`回合，并以建立义务的公开事件作为`replyToEvent`生成`npc_reply`；被交棒者必须以`answered / accepted_by_action / refused / deferred / silence`声明本轮如何关闭义务，本地验证类型兼容、目标、来源与解决事件。拒绝、延期或沉默都可以是有效结果，普通提及不会建立义务；本地不再靠问号、称谓或等待类词语猜测是否存在义务。
 
+六幕互动钩子可以用可选`encounter`声明当地人物ID和本次有界现场必须由本人承担的回应者ID。若钩子负责人尚未到达声明地点，运行时先只开放绑定唯一目的地的可见移动桥接；到达后，请求把当地人物同时列入`encounterableCharacters`和携带完整私有状态的`supportingActors`，唯一必需动作明确建立该人物，`requiredSceneSpeakerIds`要求负责人和指定回应者都亲自开口。只有这一个`world_action_result / success`完整形成相遇与交接，钩子及其当前吸引子映射才可提交。相遇事件、人物在场/地点、双方更新和历史效果原子保存；本幕场景移动只携带`participantCharacterIds`中的随行人物，已经建立的当地人物留在原地点。
+
 普通`story_advance`的`allowedEffects`为空，避免把移动、邀请或现场桥接误写成当前行动者的新知识、意图、承诺、事项或态度；只有章节动作契约明确要求本轮由行动者形成的连续性才开放相应效果。承诺的建立权限、接收者、稳定ID和生命周期由结构化字段校验；文本由提示词负责表达一致性，但本地不使用第一人称关键词或正则决定承诺真值。
 
-人物的结构化`locationId`不是“已经出现在玩家眼前”的同义词。章节内容条件先决定人物是否可被本轮相遇动作建立；已接受事件把人物写入`establishedCharacterIds`并更新出场事实后，人物才标为`present`并加入公开名单。名单外人物仍可作为知识或谈话对象被提及，但不能成为`addressedCharacterIds`或交棒目标。第三幕因此只在一顾归途建立崔州平，在二顾留书后的离场现场建立黄承彦，不会因二人都登记在隆中道路附近就同时出现。
+人物的结构化`locationId`不是“已经出现在玩家眼前”的同义词。章节内容条件先决定人物是否可被本轮相遇动作建立；已接受事件把人物写入`establishedCharacterIds`并更新出场事实后，人物才标为`present`并加入后续公开名单。名单外人物仍可作为知识或谈话对象被提及，但不能成为`addressedCharacterIds`；本轮新人物只有在完整档案、批准配角和动作建立三重授权同时成立时，才能在建立相遇后的剧本项中成为受众或说话人。第三幕留书现场因此必须在草庐建立诸葛均，并由他在同一个有界现场亲自确认接信；不能让他在归途凭空出现，也不能因为他已在草庐出现就随刘备一行移动。
 
 本地提交前必须验证：
 
