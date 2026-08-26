@@ -65,6 +65,81 @@ describe('provider world scene resolution', () => {
       ],
     });
   });
+});
+
+describe('provider world action singleton normalization', () => {
+  it('canonicalizes a single provider screenplay item without treating it as a semantic failure', () => {
+    const result = normalizeProviderWorldScene(
+      {
+        worldActionResult: {
+          status: 'success',
+          before: {
+            stageDirection: '徐庶勒住马缰，重新审视未动的中军大旗。',
+          },
+          result: [
+            {
+              stageDirection: '他抬鞭指向中军所在。',
+            },
+            {
+              characterDialogue: {
+                speakerId: 'xu-shu',
+                addressedCharacterIds: ['player'],
+                text: '轻兵虽已换位，主力尚未显露；眼下只能确认这层虚实。',
+              },
+            },
+          ],
+        },
+      },
+      [xuShuId],
+    );
+
+    expect(result).toMatchObject({
+      resolution: { kind: 'world_action_result', status: 'success' },
+      beats: [
+        { kind: 'stage_direction', phase: 'current_scene' },
+        { kind: 'stage_direction', phase: 'action_result' },
+        { kind: 'dialogue', phase: 'action_result', speakerId: 'xu-shu' },
+      ],
+    });
+  });
+});
+
+describe('provider world scene singleton normalization', () => {
+  it('canonicalizes single screenplay items in the other mutually exclusive scene slots', () => {
+    const sceneResponse = normalizeProviderWorldScene(
+      {
+        sceneResponse: {
+          status: 'needs_clarification',
+          screenplay: {
+            characterDialogue: {
+              speakerId: 'xu-shu',
+              addressedCharacterIds: ['player'],
+              text: '你要核验的是旗号、车辙，还是营门？',
+            },
+          },
+        },
+      },
+      [xuShuId],
+    );
+    const playerActionResult = normalizeProviderWorldScene(
+      {
+        playerActionResult: {
+          status: 'blocked',
+          result: {
+            stageDirection: '你刚靠近阵前，便被交错巡骑逼回原处。',
+          },
+        },
+      },
+      [xuShuId],
+    );
+
+    expect(sceneResponse.beats).toMatchObject([
+      { kind: 'dialogue', phase: 'current_scene', speakerId: 'xu-shu' },
+    ]);
+    expect(playerActionResult.beats).toMatchObject([
+      { kind: 'stage_direction', phase: 'action_result' },
+    ]);
+  });
 
   it('rejects an action-result slot without a visible result beat', () => {
     expect(() =>
@@ -79,5 +154,19 @@ describe('provider world scene resolution', () => {
         [xuShuId],
       ),
     ).toThrow('must contain at least one visible result beat');
+  });
+
+  it('still rejects a non-screenplay object instead of guessing its meaning', () => {
+    expect(() =>
+      normalizeProviderWorldScene(
+        {
+          sceneResponse: {
+            status: 'success',
+            screenplay: { text: '这不是一个带稳定语义槽的剧本项。' },
+          },
+        },
+        [xuShuId],
+      ),
+    ).toThrow('must contain exactly one semantic slot');
   });
 });

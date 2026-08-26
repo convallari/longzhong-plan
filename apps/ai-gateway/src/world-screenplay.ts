@@ -20,6 +20,13 @@ function stageDirection(
   phase: AiWorldBeatPhase,
   context: string,
 ): AiWorldPublicBeat {
+  if (typeof value === 'string') {
+    return {
+      kind: 'stage_direction',
+      phase,
+      text: readString(value, context, { minLength: 1, maxLength: 2_000 }),
+    };
+  }
   const slot = readObject(value, context);
   assertExactKeys(slot, ['text'], context);
   return {
@@ -84,7 +91,11 @@ export function normalizeProviderWorldScreenplay(
 ): readonly AiWorldPublicBeat[] {
   const context = 'ProviderWorldScreenplay';
   const approvedSpeakers = new Set(approvedSpeakerIds);
-  return readArray(value, context, { minLength, maxLength: 24 }).map((value, index) => {
+  const screenplay = readArray(Array.isArray(value) ? value : [value], context, {
+    minLength,
+    maxLength: 24,
+  });
+  return screenplay.map((value, index) => {
     const itemContext = `${context}[${index}]`;
     const item = readObject(value, itemContext);
     const populatedSlots = SCREENPLAY_SLOT_KEYS.filter(
@@ -139,11 +150,15 @@ export function normalizeProviderWorldScene(
       'current_scene',
       0,
     );
-    const rawResult = readArray(slot.result, `${slotContext}.result`, { maxLength: 24 });
-    if (rawResult.length === 0) {
+    const result = normalizeProviderWorldScreenplay(
+      slot.result,
+      approvedSpeakerIds,
+      'action_result',
+      0,
+    );
+    if (result.length === 0) {
       throw new TypeError(`${slotContext} must contain at least one visible result beat`);
     }
-    const result = normalizeProviderWorldScreenplay(rawResult, approvedSpeakerIds, 'action_result');
     return {
       resolution: {
         kind: 'world_action_result',
