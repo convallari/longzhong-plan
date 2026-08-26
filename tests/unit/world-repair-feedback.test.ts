@@ -26,7 +26,10 @@ describe('world repair feedback', () => {
       ],
     };
 
-    const feedback = worldRepairFeedback(request, new TypeError('hard action outcome'));
+    const feedback = worldRepairFeedback(
+      request,
+      new TypeError('AI world required action must resolve as one successful world action result'),
+    );
     expect(feedback).toContain('第二次拜访必须已经抵达草庐外');
     expect(feedback).toContain('完整、可见');
   });

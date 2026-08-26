@@ -37,6 +37,7 @@ function progressionResponse(request: AiWorldEvolutionRequest): AiWorldEvolution
     requestId: request.requestId,
     basedOnRevision: request.worldRevision,
     actionTag: action.actionTag,
+    resolution: { kind: 'world_action_result', status: 'success' },
     beats: [
       {
         kind: 'stage_direction',
@@ -59,8 +60,6 @@ function progressionResponse(request: AiWorldEvolutionRequest): AiWorldEvolution
     relationshipAttitudeUpdate: null,
     emotionalState: request.actor.emotionalState,
     destinationLocationId: null,
-    completedActionTag: action.actionTag,
-    progressionAttractorId: request.currentAttractor!.attractorId,
     nextDecisionInMs: 45_000,
   };
 }
@@ -157,6 +156,7 @@ function playerActionResultResponse(request: AiWorldEvolutionRequest): AiWorldEv
     requestId: request.requestId,
     basedOnRevision: request.worldRevision,
     actionTag: action.actionTag,
+    resolution: { kind: 'player_action_result', status: 'success' },
     beats: [
       {
         kind: 'stage_direction',
@@ -187,8 +187,6 @@ function playerActionResultResponse(request: AiWorldEvolutionRequest): AiWorldEv
     relationshipAttitudeUpdate: null,
     emotionalState: request.actor.emotionalState,
     destinationLocationId: null,
-    completedActionTag: action.actionTag,
-    progressionAttractorId: null,
     nextDecisionInMs: 45_000,
   };
 }
@@ -289,6 +287,37 @@ describe('explicit player action execution', () => {
         beats: [response.beats[1]!, response.beats[0]!],
       }),
     ).toThrow(/player action result must begin/i);
+  });
+
+  it('accepts a visible blocked action without inventing effects and rejects scene/effect drift atomically', () => {
+    const { arbitrated, request } = buildPlayerActionResultRequest('徒手推倒整座敌营', 3);
+    const base = playerActionResultResponse(request);
+    const blocked = {
+      ...base,
+      resolution: { kind: 'player_action_result' as const, status: 'blocked' as const },
+      beats: [
+        {
+          kind: 'stage_direction' as const,
+          phase: 'action_result' as const,
+          text: '你才靠近阵前拒马，便被密集守军与壕沟挡住，无法凭一人推倒整座敌营。',
+        },
+        base.beats[1]!,
+      ],
+    };
+    const next = applyCampaignWorldProposal(arbitrated, request, blocked);
+    expect(next.eventLog.at(-1)?.beats[0]?.text).toContain('无法凭一人');
+    expect(next.playerState.locationId).toBe(arbitrated.playerState.locationId);
+    expect(next.campaign).toEqual(arbitrated.campaign);
+    expect(next.attractors).toEqual(arbitrated.attractors);
+
+    const before = structuredClone(arbitrated);
+    expect(() =>
+      applyCampaignWorldProposal(arbitrated, request, {
+        ...blocked,
+        destinationLocationId: 'location.act6.enemy-command-tent',
+      }),
+    ).toThrow(/destination|move/i);
+    expect(arbitrated).toEqual(before);
   });
 });
 

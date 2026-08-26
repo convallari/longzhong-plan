@@ -14,7 +14,8 @@ function observationResponse(request: AiWorldEvolutionRequest): AiWorldEvolution
     requestId: request.requestId,
     basedOnRevision: request.worldRevision,
     actionTag: 'world-action.act3.observe-situation',
-    beats: [{ kind: 'stage_direction', phase: 'current_scene', text: '刘备观察眼前现场。' }],
+    resolution: { kind: 'world_action_result', status: 'success' },
+    beats: [{ kind: 'stage_direction', phase: 'action_result', text: '刘备观察眼前现场。' }],
     responseRequiredFromCharacterIds: [],
     timeAdvanceMs: 1_000,
     evidence: [],
@@ -26,8 +27,6 @@ function observationResponse(request: AiWorldEvolutionRequest): AiWorldEvolution
     relationshipAttitudeUpdate: null,
     emotionalState: request.actor.emotionalState,
     destinationLocationId: null,
-    completedActionTag: null,
-    progressionAttractorId: null,
     nextDecisionInMs: 5_000,
   };
 }

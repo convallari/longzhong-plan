@@ -44,7 +44,6 @@ class DutyWaitingWorldAi extends AcceptingWorldAi {
         },
       ],
       playerResponseExpectation: 'duty_required',
-      progressionAttractorId: null,
     };
   }
 }

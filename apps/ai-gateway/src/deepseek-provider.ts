@@ -24,7 +24,7 @@ import {
   type AiProviderFailureCaptureSink,
 } from './provider-failure-capture';
 import { normalizeProviderSupportingActorUpdates } from './supporting-actor-updates';
-import { normalizeProviderWorldScreenplay } from './world-screenplay';
+import { normalizeProviderWorldScene } from './world-screenplay';
 import { worldRepairInstruction } from './world-repair-instruction';
 
 const LOCAL_NEXT_DECISION_MS = 45_000;
@@ -168,31 +168,31 @@ function worldMessages(request: AiWorldEvolutionRequest) {
         '1.3. encounterableCharacters不是已经在场的人物；只有所选allowedAction明确列入establishCharacterIds的人物，才可在本轮先建立相遇后被称呼或交棒。不得自行从附近人物中挑人出现。',
         '2. actionTag必须从allowedActions选择。destinationLocationId只能取所选动作allowedLocationIds中的值；列表为空时必须返回null；列表只有一个值时，该地点已由本地规则决定，返回这一个ID，不得另选地点。',
         '3. turnInstruction已经按本轮turnMode、responseExpectation与sceneContinuation合并了唯一节奏重点。先完成它，不要同时承担回答、总结、教学、推进目标等多重职责。',
-        '3.0.1. story_advance动作只有一个allowedLocationIds时，这是本地规则已经决定的唯一目的地；从action.description读取中文现场名，在phase=action_result的stageDirection中明确写出已经抵达，不能只写态度、打算、询问、等待，不能仍停在原地、折返或写成相反方向。',
-        '3.1. requiredOutcome非空时，它是本轮必须在screenplay中真实、可见地完成的最低结果；不能只询问、叩门、等待、猜测、准备、打算或停在结果之前。若要求确认人物不在，必须写出可靠在场者的明确说明，或经过等待后无人回应/无人开门的可观察结果。',
+        '3.0.1. story_advance动作只有一个allowedLocationIds时，这是本地规则已经决定的唯一目的地；从action.description读取中文现场名，在worldActionResult.result的stageDirection中明确写出已经抵达，不能只写态度、打算、询问、等待，不能仍停在原地、折返或写成相反方向。',
+        '3.1. requiredOutcome非空时，它是本轮必须在worldActionResult.result中真实、可见地完成的最低结果；不能只询问、叩门、等待、猜测、准备、打算或停在结果之前。若要求确认人物不在，必须写出可靠在场者的明确说明，或经过等待后无人回应/无人开门的可观察结果。',
         '3.1.1. requiredOutcome描述当前互动钩子时，它只给出张力、风险与权限边界，不是固定目标或标准解法。本轮应让该冲突形成一项新的合法可见变化；世界会在提交后依据最新状态重新选择钩子，不得假设存在前后任务清单。visibleEvents中的玩家原话与行动，以及actor已经保存的信念、意图、承诺、未决事项和关系变化都是既成世界状态；必须让本轮结果承接这些影响，不能把过程还原成玩家从未介入的默认版本。',
-        '3.2. 除kind=player_action_result外，所选动作及其历史推进、目的地、完成声明只属于actor。player_action_result专门呈现replyToEvent中亲卫已经选择的动作：actor只是现场反应者，screenplay第一项必须用phase=action_result的stageDirection给出亲卫动作的可感知结果，人物台词只能在其后。completion=required时必须在本轮形成完整可见结果，不能提出需要当场回答的问题或请求；responseRequiredFromCharacterIds必须为空，并把所选actionTag原样写入completedActionTag。supportingActors可以自然回应，但不能代替actor完成其他动作或提交历史推进。completion=open才允许按9.2交棒，且completedActionTag必须为null。',
+        '3.2. 除kind=player_action_result外，所选动作及其目的地只属于actor。AI只选择一个scene互斥槽，不返回完成标签或吸引子ID：kind=speak且completion=open时使用sceneResponse；其他普通开放动作使用worldActionResult；非玩家completion=required动作必须使用worldActionResult且status=success。player_action_result专门呈现replyToEvent中亲卫已经选择的动作，必须使用playerActionResult，actor只是现场反应者。required动作和playerActionResult都不能提出需要当场回答的问题或请求，responseRequiredFromCharacterIds必须为空。supportingActors可以自然回应，但不能代替actor形成第二项世界行动。',
         '4. latestPlayerEventId只引用visibleEvents中已经给出的玩家原话；不得改写、润色、续写或归因给其他人物。该ID为null时，玩家没有新的说话、同意、承诺或行动。',
         '4.1. 不得提前排定“明日、后日再来”或第二次、第三次拜访；只有当前未遇已经发生后，人物才能基于该结果决定下一步。',
-        '5. 以visibleEvents和结构化状态为准，不得把已经完成的行动再次宣称为本轮新结果。最近的visibleEvents已经展示给玩家：不得概括、改写或换一种说法复述其中的动作、结果、环境变化或台词，也不得用上一段结论开头再讲一遍。一轮只承担一个主要现场功能；screenplay每一项应承担清楚的现场功能，例如回答、附和、拒绝、情绪反应、命令、行动、观察或过渡，尽量给玩家增加新的可感知信息。必要的短确认、停顿或情绪回应本身也可以构成完整一轮。',
+        '5. 以visibleEvents和结构化状态为准，不得把已经完成的行动再次宣称为本轮新结果。最近的visibleEvents已经展示给玩家：不得概括、改写或换一种说法复述其中的动作、结果、环境变化或台词，也不得用上一段结论开头再讲一遍。一轮只承担一个主要现场功能；scene槽中的每一项应承担清楚的现场功能，例如回答、附和、拒绝、情绪反应、命令、行动、观察或过渡，尽量给玩家增加新的可感知信息。必要的短确认、停顿或情绪回应本身也可以构成完整一轮。',
         '5.1. 同一现场节拍里已有其他人物先回应时，当前人物必须承接那句公开回应带来的新局面，形成自己的判断或行动；不得覆盖前一个人物已经形成的结果。',
-        '6. 玩家有新输入时按triggerEvent.kind、replyToEvent.kind与turnInstruction处理当下意图：player_utterance只作为公开发言，不能因措辞像行动就替玩家执行；player_action已经是玩家选择的行动，必须先呈现其实际结果，不能降格成一句需要NPC追问的含糊发言。问题只答到所问层次；现场请求应实际执行、明确拒绝或说明不能执行的原因；笑声、语气词或含义不明的短句可以简短承接，也可以把主动权自然交回现场。不得替玩家虚构理由、态度、承诺、职责或已经完成的行动，也不得因此产生evidence或beliefUpdates。',
+        '6. 玩家有新输入时按triggerEvent.kind、replyToEvent.kind与turnInstruction处理当下意图：player_utterance只作为公开发言，不能因措辞像行动就替玩家执行；player_action已经是玩家选择的行动，必须先呈现其实际结果，不能降格成一句需要NPC追问的含糊发言。由你根据人物与世界选择status：success表示完整达成；partial表示只形成部分结果；failed表示尝试发生但未达目的；refused表示人物明确拒绝；blocked表示能力、环境、职责或权限阻止结果；needs_clarification表示关键条件确实不足。拒绝、失败和受阻都必须在玩家可见的戏内现场成立，不能只改结构字段。不得替玩家虚构理由、态度、承诺、职责或已经完成的行动，也不得因此产生evidence或beliefUpdates。',
         '7. 玩家角色是刘备帐下没有留名的亲卫。称谓必须结合baseRelationToPlayer、relationshipAttitude和已记录证据；任何称谓都不是禁词，但称谓本身不能建立关系。叙述只能称“你”或“亲卫”，绝不能出现“玩家”这个开发词。',
         '7.1. 原因、原理或专业判断应直接给出所问层次需要的机制、条件或可核验办法；现场依据不足时区分已知与推断，不复述题面，也不为显得高明而补造决定性证据。',
-        '7.4. playerResponseExpectation只能是none、requested、duty_required。只有批准人物在本轮最后一个screenplay项中用characterDialogue明确面对player，并且现场在此停下来等亲卫回答时才使用requested；职责明确要求立即答复或行动时才使用duty_required。声明等待后不能再写动作、旁白、他人台词或结果。普通称呼、修辞问句、可选邀请、已经能自行继续的安排或仅仅提到亲卫都用none。它不能与NPC跟进或required动作同时存在。',
-        '8. 把输出写成玩家可读的现场微场景。screenplay按数组顺序就是玩家看到的顺序，只写完成自然下一拍所需的项数：简短回答可以只有一项；确有可见动作时再拆分，不为凑长度添加点头、指向、复述或总结。每一项必须且只能填写stageDirection、characterDialogue、ambientVoice三个语义槽位之一。',
-        '8.1. stageDirection只有phase,text，可自由写可观察动作、神态、环境、时间变化与行动结果；不得把人物说出口的完整台词藏在旁白中。它是自由旁白，不按引号、冒号、关键词或句式做本地拦截。characterDialogue只有phase,speakerId,addressedCharacterIds,可选delivery,text；speakerId必须取actor.characterId或supportingActors中的actor.characterId，text只含该人物真正说出口的话，不写引号、说话人标签、括号动作或旁白。ambientVoice用于歌声、门内声音、远处呼喊等不归属于批准人物的声音，不能借此代替在场人物发言。',
+        '7.4. playerResponseExpectation只能是none、requested、duty_required。只有批准人物在本轮scene槽最后一个剧本项中用characterDialogue明确面对player，并且现场在此停下来等亲卫回答时才使用requested；职责明确要求立即答复或行动时才使用duty_required。声明等待后不能再写动作、旁白、他人台词或结果。普通称呼、修辞问句、可选邀请、已经能自行继续的安排或仅仅提到亲卫都用none。它不能与NPC跟进、worldActionResult或playerActionResult并存。',
+        '8. 把输出写成玩家可读的现场微场景。scene必须且只能填写sceneResponse、worldActionResult、playerActionResult中的一个。sceneResponse只有status,screenplay；worldActionResult只有status,before,result，before可以为空而result至少一项；playerActionResult只有status,result且result至少一项。各数组按顺序就是玩家看到的顺序，只写完成自然下一拍所需的项数，不为凑长度添加点头、指向、复述或总结。每一项必须且只能填写stageDirection、characterDialogue、ambientVoice三个语义槽位之一。',
+        '8.1. 任何剧本项都不返回phase，网关会由scene槽自动确定。stageDirection只有text，可自由写可观察动作、神态、环境、时间变化与行动结果；不得把人物说出口的完整台词藏在旁白中。characterDialogue只有speakerId,addressedCharacterIds,可选delivery,text；speakerId必须取actor.characterId或supportingActors中的actor.characterId，text只含该人物真正说出口的话，不写引号、说话人标签、括号动作或旁白。ambientVoice只有sourceLabel,text，用于歌声、门内声音、远处呼喊等不归属于批准人物的声音，不能借此代替在场人物发言。',
         '8.1.1. 通用拆分示例：把“甲拱手道：请容我一试。”拆成stageDirection“甲拱手。”与speakerId为甲的characterDialogue“请容我一试。”。合法的旗号文字、书信文字或环境文字即使含引号、冒号也仍可留在stageDirection。',
         '8.1.2. 同一人物可多次开口，多个人物也可自然承接；每次发言各写一个characterDialogue并保持现场顺序。addressedCharacterIds只列该次发言明确面对的人；对亲卫说话使用player。delivery只在确实改变读法时使用，尽量不超过16字，没有必要时省略。所选动作presentation=dialogue时actor必须至少说一次；presentation=stage_direction时至少有一项stageDirection。requiredSceneSpeakerIds中的每个人都必须至少说一次，但不规定彼此开口顺序；其余supportingActors只在自然需要时参与，也可以不发言。不等待亲卫回答时，主责人物负责收束微场景：自然加入的supportingActor开口后，actor必须在其后再有一项characterDialogue，承接配角带来的新局面，不能让配角用新问题、请求或未处理判断截断actor的现场。只有supportingActor正在关闭自己进入本场前已有的interaction义务，或最后一项明确面对player且playerResponseExpectation非none时，才可由配角拥有停止点。',
         '8.1.3. 除player_action_result外，actor仍是唯一行动主责人；player_action_result的行动者是亲卫，actor只见证并反应。supportingActors不是额外回合，也不能再发起新的多人链；本次输出在一个自然停止点结束。',
-        '8.2. screenplay每一项都要声明phase=current_scene或action_result。普通非移动行动全部使用current_scene；移动行动中，抵达目的地前的台词和动作使用current_scene，抵达及此后可见结果使用action_result；player_action_result虽不移动，但全部使用action_result并以stageDirection开头。一旦进入action_result，后续项不得回到current_scene。',
+        '8.2. sceneResponse.screenplay只写当前现场。worldActionResult.before只写行动结果形成前的当前现场，可以为空；worldActionResult.result只写已经发生的可见结果。playerActionResult.result全部属于亲卫行动结果，第一项必须是stageDirection，人物台词只能在其后。',
         '9. 不得输出关系数值。actor的结构化变化放在顶层并受allowedEffects与continuityCreationIds约束。每位实际发言的supportingActor必须有且只有一项同ID的supportingActorUpdates；每项只能含actorId,interactionObligationResolution,evidence,beliefUpdates,knowledgeUpdates,intentionUpdates,commitmentUpdates,matterUpdates,relationshipAttitudeUpdate,emotionalState，不得复制顶层的动作、目的地、时间或推进字段。其变化受该人物自己的allowedEffects与continuityCreationIds约束；仅保存现场记忆且无额外变化时返回空数组、null与当前emotionalState。若该supportingActor.interaction.obligationId非null，还必须按真实结果填写interactionObligationResolution，否则填null。承诺必须由对应人物在characterDialogue中明确说出，不能把听见、考虑、请求、礼貌回应或别人的决定写成承诺。',
-        '9.0.1. progressionAttractorId只能返回null或currentAttractor.attractorId。player_action_result必须返回null。其他动作只有mayAdvanceAttractor=true、screenplay中出现phase=action_result的项，并且所选动作专门推进当前原著节点，或本轮钩子结果独立且完整地满足该节点时才能申报。互动钩子与历史节点没有固定一一映射；仅讨论、打算、复述、靠近节点或只改变局部冲突时必须返回null。',
+        '9.0.1. 不返回completedActionTag或progressionAttractorId。本地只会从经过验证的actionTag、scene结果槽、status以及当前钩子/吸引子映射派生完成与推进。仅讨论、打算、复述、失败、拒绝、受阻、需要澄清或局部未完成结果不能借worldActionResult伪装成历史完成。',
         '9.1. allowedEffects为空时，evidence、beliefUpdates、knowledgeUpdates、intentionUpdates、commitmentUpdates、matterUpdates必须全部返回空数组，relationshipAttitudeUpdate必须返回null；不要为普通移动桥接新增人物状态。',
         '9.2. characterDialogue.addressedCharacterIds只表示该speakerId本次明确对谁说话。当前微场景已经合并requiredSceneSpeakerIds的既定回应，不要再把他们写入responseRequiredFromCharacterIds。只有本场之外确需下一次调用的新义务才可交棒，并受followup名额约束；普通提及不建立义务。',
         '9.3. turnMode=npc_reply且interaction.obligationId非null时，interactionObligationResolution必须按本轮真实结果返回answered、accepted_by_action、refused、deferred或silence之一；否则必须返回null。拒绝和延期可以是符合人物性格的完整结果，不得为了关闭义务强迫人物同意。',
         '10. simulationTimeMs是叙事进度，不对应现实等待时间，也不得写入剧情。下一次人物决策时间由本地运行时确定，AI不得返回调度时间。',
-        '只返回JSON字段：actionTag,screenplay,responseRequiredFromCharacterIds,playerResponseExpectation,interactionObligationKind,interactionObligationResolution,timeAdvanceMs,evidence,beliefUpdates,knowledgeUpdates,intentionUpdates,commitmentUpdates,matterUpdates,supportingActorUpdates,relationshipAttitudeUpdate,emotionalState,destinationLocationId,completedActionTag,progressionAttractorId。screenplay每项只能是{stageDirection:{phase,text}}、{characterDialogue:{phase,speakerId,addressedCharacterIds,可选delivery,text}}、{ambientVoice:{phase,sourceLabel,text}}之一。',
+        '只返回JSON字段：actionTag,scene,responseRequiredFromCharacterIds,playerResponseExpectation,interactionObligationKind,interactionObligationResolution,timeAdvanceMs,evidence,beliefUpdates,knowledgeUpdates,intentionUpdates,commitmentUpdates,matterUpdates,supportingActorUpdates,relationshipAttitudeUpdate,emotionalState,destinationLocationId。scene按第8条只填一个结果槽；每个剧本项只能是{stageDirection:{text}}、{characterDialogue:{speakerId,addressedCharacterIds,可选delivery,text}}、{ambientVoice:{sourceLabel,text}}之一。',
       ].join('\n'),
     },
     {
@@ -215,15 +215,17 @@ function worldResponse(request: AiWorldEvolutionRequest, content: Record<string,
   const selectedAction = request.allowedActions.find(
     (action) => action.actionTag === content.actionTag,
   );
-  const beats = normalizeProviderWorldScreenplay(content.screenplay, [
+  const scene = normalizeProviderWorldScene(content.scene, [
     request.actor.characterId,
     ...(request.supportingActors ?? []).map((supporting) => supporting.actor.characterId),
   ]);
+  const beats = scene.beats;
   return {
     contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
     requestId: request.requestId,
     basedOnRevision: request.worldRevision,
     actionTag: content.actionTag,
+    resolution: scene.resolution,
     beats,
     establishedCharacterIds:
       selectedAction?.establishCharacterIds ?? content.establishedCharacterIds ?? [],
@@ -250,8 +252,6 @@ function worldResponse(request: AiWorldEvolutionRequest, content: Record<string,
     relationshipAttitudeUpdate: content.relationshipAttitudeUpdate,
     emotionalState: content.emotionalState,
     destinationLocationId: content.destinationLocationId,
-    completedActionTag: content.completedActionTag,
-    progressionAttractorId: content.progressionAttractorId ?? null,
     nextDecisionInMs: LOCAL_NEXT_DECISION_MS,
   };
 }

@@ -15,15 +15,6 @@ function assertSelectedAction(
   }
   const action = request.allowedActions.find((item) => item.actionTag === response.actionTag);
   if (action === undefined) throw new TypeError('AI world action is not allowed');
-  if (response.completedActionTag !== null && response.completedActionTag !== response.actionTag) {
-    throw new TypeError('AI world completion declaration does not match its selected action');
-  }
-  if (action.completion === 'required' && response.completedActionTag !== response.actionTag) {
-    throw new TypeError('AI world hard action outcome was not declared as completed');
-  }
-  if (action.completion === 'open' && response.completedActionTag !== null) {
-    throw new TypeError('AI world open action cannot declare a required completion');
-  }
   if (
     response.destinationLocationId !== null &&
     !action.allowedLocationIds.includes(response.destinationLocationId)
@@ -31,6 +22,33 @@ function assertSelectedAction(
     throw new TypeError('AI world destination is not allowed');
   }
   return action;
+}
+
+function assertResolutionMatchesAction(
+  response: AiWorldEvolutionResponse,
+  action: AiWorldAllowedAction,
+): void {
+  if (action.kind === 'player_action_result') {
+    if (response.resolution.kind !== 'player_action_result') {
+      throw new TypeError('AI world explicit player action must use one player action result');
+    }
+    return;
+  }
+  if (action.completion === 'required') {
+    if (
+      response.resolution.kind !== 'world_action_result' ||
+      response.resolution.status !== 'success'
+    ) {
+      throw new TypeError(
+        'AI world required action must resolve as one successful world action result',
+      );
+    }
+    return;
+  }
+  const expectedKind = action.kind === 'speak' ? 'scene_response' : 'world_action_result';
+  if (response.resolution.kind !== expectedKind) {
+    throw new TypeError('AI world resolution kind does not match its selected action');
+  }
 }
 
 function visibleCharactersAfterEncounter(
@@ -233,21 +251,21 @@ function assertOutcomeShape(
   }
   if (
     response.destinationLocationId !== null &&
+    (response.resolution.kind !== 'world_action_result' || response.resolution.status !== 'success')
+  ) {
+    throw new TypeError('AI world destination requires one successful world action result');
+  }
+  if (
+    response.resolution.kind === 'scene_response' &&
+    response.beats.some((beat) => beat.phase !== 'current_scene')
+  ) {
+    throw new TypeError('AI world scene response cannot contain action-result beats');
+  }
+  if (
+    response.resolution.kind !== 'scene_response' &&
     !response.beats.some((beat) => beat.phase === 'action_result')
   ) {
-    throw new TypeError('AI world destination requires an action-result beat');
-  }
-  if (response.progressionAttractorId !== null) {
-    if (
-      !request.mayAdvanceAttractor ||
-      request.currentAttractor === null ||
-      response.progressionAttractorId !== request.currentAttractor.attractorId
-    ) {
-      throw new TypeError('AI world progression does not match the current attractor permission');
-    }
-    if (!response.beats.some((beat) => beat.phase === 'action_result')) {
-      throw new TypeError('AI world attractor progression requires an action-result beat');
-    }
+    throw new TypeError('AI world action result requires a visible action-result beat');
   }
   return addressedCharacterIds;
 }
@@ -300,8 +318,8 @@ function assertPlayerActionResult(
   if ((response.playerResponseExpectation ?? 'none') !== 'none') {
     throw new TypeError('AI world player action result cannot immediately ask the player again');
   }
-  if (response.destinationLocationId !== null || response.progressionAttractorId !== null) {
-    throw new TypeError('AI world player action result cannot move or settle history implicitly');
+  if (response.destinationLocationId !== null) {
+    throw new TypeError('AI world player action result cannot move implicitly');
   }
 }
 
@@ -387,6 +405,7 @@ export function assertAiWorldEvolutionResponseMatchesRequest(
   response: AiWorldEvolutionResponse,
 ): AiWorldEvolutionResponse {
   const action = assertSelectedAction(request, response);
+  assertResolutionMatchesAction(response, action);
   const visibleCharacterIds = visibleCharactersAfterEncounter(request, response, action);
   const scene = assertSceneSpeakers(request, response, action);
   const addressedCharacterIds = assertOutcomeShape(request, response, action, scene.dialogues);

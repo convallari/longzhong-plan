@@ -69,6 +69,7 @@ function responseFor(
     requestId: request.requestId,
     basedOnRevision: request.worldRevision,
     actionTag: action.actionTag,
+    resolution: { kind: 'world_action_result', status: 'success' },
     beats,
     establishedCharacterIds: [],
     responseRequiredFromCharacterIds: [],
@@ -86,15 +87,13 @@ function responseFor(
     relationshipAttitudeUpdate: null,
     emotionalState: request.actor.emotionalState,
     destinationLocationId: null,
-    completedActionTag: null,
-    progressionAttractorId: null,
   });
 }
 
 function openingBeat() {
   return {
     kind: 'stage_direction',
-    phase: 'current_scene',
+    phase: 'action_result',
     text: '众人停在阵前查看旗号。',
   } as const;
 }

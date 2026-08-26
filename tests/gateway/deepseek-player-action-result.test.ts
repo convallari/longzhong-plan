@@ -50,22 +50,25 @@ function actionRequest() {
 function actionProposal(actionTag: string, emotionalState: string) {
   return {
     actionTag,
-    screenplay: [
-      {
-        stageDirection: {
-          phase: 'action_result',
-          text: '你从阵前当前可见的位置开始逐项核对旗号、营门与车辙。',
-        },
+    scene: {
+      playerActionResult: {
+        status: 'partial',
+        result: [
+          {
+            stageDirection: {
+              text: '你从阵前当前可见的位置开始逐项核对旗号、营门与车辙。',
+            },
+          },
+          {
+            characterDialogue: {
+              speakerId: 'xu-shu',
+              addressedCharacterIds: ['player'],
+              text: '先记下亲眼所见，不必急着下结论。',
+            },
+          },
+        ],
       },
-      {
-        characterDialogue: {
-          phase: 'action_result',
-          speakerId: 'xu-shu',
-          addressedCharacterIds: ['player'],
-          text: '先记下亲眼所见，不必急着下结论。',
-        },
-      },
-    ],
+    },
     responseRequiredFromCharacterIds: [],
     playerResponseExpectation: 'none',
     interactionObligationKind: null,
@@ -81,8 +84,6 @@ function actionProposal(actionTag: string, emotionalState: string) {
     relationshipAttitudeUpdate: null,
     emotionalState,
     destinationLocationId: null,
-    completedActionTag: actionTag,
-    progressionAttractorId: null,
   };
 }
 
@@ -113,8 +114,8 @@ describe('DeepSeek explicit player action result', () => {
     });
     const body = String(fetcher.mock.calls[0]![1]!.body);
     expect(body).toContain('本轮不是回答一句话');
-    expect(body).toContain('screenplay第一项必须是phase=action_result的stageDirection');
-    expect(body).toContain('player_action_result虽不移动，但全部使用action_result');
+    expect(body).toContain('必须使用playerActionResult');
+    expect(body).toContain('playerActionResult.result全部属于亲卫行动结果');
     expect(body).toContain('不得让人物反问亲卫');
   });
 });

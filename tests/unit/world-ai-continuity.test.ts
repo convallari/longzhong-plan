@@ -59,6 +59,7 @@ describe('compact relationship validation', () => {
       requestId: request.requestId,
       basedOnRevision: request.worldRevision,
       actionTag: 'world-action.act3.respond-to-player',
+      resolution: { kind: 'scene_response', status: 'success' },
       beats: [
         {
           kind: 'dialogue',
@@ -83,7 +84,6 @@ describe('compact relationship validation', () => {
       relationshipAttitudeUpdate: null,
       emotionalState: '郑重',
       destinationLocationId: null,
-      progressionAttractorId: null,
       nextDecisionInMs: 45_000,
     });
 
@@ -110,6 +110,7 @@ describe('knowledge creation validation', () => {
       requestId: request.requestId,
       basedOnRevision: request.worldRevision,
       actionTag: request.allowedActions[0]!.actionTag,
+      resolution: { kind: 'scene_response', status: 'success' },
       beats: [
         {
           kind: 'dialogue',
@@ -136,7 +137,6 @@ describe('knowledge creation validation', () => {
       relationshipAttitudeUpdate: null,
       emotionalState: '郑重',
       destinationLocationId: null,
-      progressionAttractorId: null,
       nextDecisionInMs: 45_000,
     });
 

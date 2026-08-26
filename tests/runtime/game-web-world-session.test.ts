@@ -101,6 +101,7 @@ class RelayingWorldAi extends AcceptingWorldAi {
       requestId: request.requestId,
       basedOnRevision: request.worldRevision,
       actionTag: request.allowedActions[0]!.actionTag,
+      resolution: { kind: 'scene_response', status: 'success' },
       beats: [
         {
           kind: 'dialogue',
@@ -136,8 +137,6 @@ class RelayingWorldAi extends AcceptingWorldAi {
       relationshipAttitudeUpdate: null,
       emotionalState: request.actor.emotionalState,
       destinationLocationId: null,
-      completedActionTag: null,
-      progressionAttractorId: null,
       nextDecisionInMs: 45_000,
     });
   }

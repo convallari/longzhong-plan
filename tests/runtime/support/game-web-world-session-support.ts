@@ -48,7 +48,7 @@ function acceptingScene(
   request: AiWorldEvolutionRequest,
   action: AiWorldAllowedAction,
   destination: string | null,
-  progressesAttractor: boolean,
+  resolutionKind: AiWorldEvolutionResponse['resolution']['kind'],
   progressionText: string | null,
 ) {
   const speakerIds =
@@ -57,11 +57,9 @@ function acceptingScene(
       : action.presentation === 'dialogue'
         ? [request.actor.characterId]
         : [];
-  const playerActionResult = action.kind === 'player_action_result';
+  const playerActionResult = resolutionKind === 'player_action_result';
   const phase: 'action_result' | 'current_scene' =
-    destination === null && !progressesAttractor && !playerActionResult
-      ? 'current_scene'
-      : 'action_result';
+    resolutionKind === 'scene_response' ? 'current_scene' : 'action_result';
   const dialogues = speakerIds.map((speakerId) => ({
     kind: 'dialogue' as const,
     phase,
@@ -103,13 +101,6 @@ export function acceptingResponse(
   const establishedCharacterIds = action.establishCharacterIds ?? [];
   const responseRequiredFromCharacterIds = action.requiredFollowupCharacterIds ?? [];
   const destination = action.allowedLocationIds[0] ?? null;
-  const progressesAttractor =
-    request.mayAdvanceAttractor &&
-    request.currentAttractor !== null &&
-    [
-      'world-action.campaign.resolve-active-hook',
-      'world-action.campaign.advance-current-attractor',
-    ].includes(action.actionTag);
   const progressionLabel = ['草庐外', '归途'].find((label) => action.description.includes(label));
   const progressionText =
     progressionLabel === '草庐外'
@@ -117,17 +108,24 @@ export function acceptingResponse(
       : progressionLabel === '归途'
         ? '人物离开草庐，已经踏上归途。'
         : null;
-  const scene = acceptingScene(request, action, destination, progressesAttractor, progressionText);
+  const resolutionKind =
+    action.kind === 'player_action_result'
+      ? ('player_action_result' as const)
+      : action.kind === 'speak' && action.completion === 'open'
+        ? ('scene_response' as const)
+        : ('world_action_result' as const);
+  const scene = acceptingScene(request, action, destination, resolutionKind, progressionText);
   return {
     contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
     requestId: request.requestId,
     basedOnRevision: request.worldRevision,
     actionTag: action.actionTag,
+    resolution: { kind: resolutionKind, status: 'success' },
     beats: [
       ...scene.beats,
       {
         kind: 'stage_direction',
-        phase: destination === null && !progressesAttractor ? 'current_scene' : 'action_result',
+        phase: resolutionKind === 'scene_response' ? 'current_scene' : 'action_result',
         text:
           destination === null
             ? '人物只依据自己知道的事作出可观察回应。'
@@ -170,8 +168,6 @@ export function acceptingResponse(
     relationshipAttitudeUpdate: null,
     emotionalState: request.actor.emotionalState,
     destinationLocationId: destination,
-    completedActionTag: action.completion === 'required' ? action.actionTag : null,
-    progressionAttractorId: progressesAttractor ? request.currentAttractor?.attractorId : null,
     nextDecisionInMs: 45_000,
   };
 }

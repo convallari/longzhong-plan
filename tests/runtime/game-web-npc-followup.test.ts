@@ -18,11 +18,17 @@ class OpeningQuestionWorldAi extends AcceptingWorldAi {
 }
 
 function baseResponse(request: AiWorldEvolutionRequest) {
+  const action = request.allowedActions[0]!;
+  const resolutionKind =
+    action.kind === 'speak' && action.completion === 'open'
+      ? ('scene_response' as const)
+      : ('world_action_result' as const);
   return {
     contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
     requestId: request.requestId,
     basedOnRevision: request.worldRevision,
-    actionTag: request.allowedActions[0]!.actionTag,
+    actionTag: action.actionTag,
+    resolution: { kind: resolutionKind, status: 'success' as const },
     timeAdvanceMs: 1_000,
     evidence: [],
     beliefUpdates: [],
@@ -33,15 +39,14 @@ function baseResponse(request: AiWorldEvolutionRequest) {
     relationshipAttitudeUpdate: null,
     emotionalState: request.actor.emotionalState,
     destinationLocationId: null,
-    completedActionTag: null,
-    progressionAttractorId: null,
     nextDecisionInMs: 45_000,
   };
 }
 
 function openingQuestion(request: AiWorldEvolutionRequest): AiWorldEvolutionResponse {
+  const response = baseResponse(request);
   return {
-    ...baseResponse(request),
+    ...response,
     beats: [
       {
         kind: 'dialogue',
@@ -50,7 +55,11 @@ function openingQuestion(request: AiWorldEvolutionRequest): AiWorldEvolutionResp
         addressedCharacterIds: [stableId.character('guan-yu'), stableId.character('zhang-fei')],
         text: '云长、翼德，你二人可愿随我同往隆中？',
       },
-      { kind: 'stage_direction', phase: 'current_scene', text: '刘备看向关羽与张飞，等二人回答。' },
+      {
+        kind: 'stage_direction',
+        phase: response.resolution.kind === 'scene_response' ? 'current_scene' : 'action_result',
+        text: '刘备看向关羽与张飞，等二人回答。',
+      },
     ],
     responseRequiredFromCharacterIds: [
       stableId.character('guan-yu'),

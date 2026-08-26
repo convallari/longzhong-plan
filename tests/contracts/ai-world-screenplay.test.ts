@@ -124,6 +124,7 @@ function response() {
     requestId: 'request.world.screenplay.1',
     basedOnRevision: 4,
     actionTag: 'world-action.act3.advance-story',
+    resolution: { kind: 'world_action_result', status: 'success' },
     beats: [
       {
         kind: 'stage_direction',
@@ -165,8 +166,6 @@ function response() {
     relationshipAttitudeUpdate: null,
     emotionalState: '郑重',
     destinationLocationId: 'location.act3.cottage-exterior',
-    completedActionTag: 'world-action.act3.advance-story',
-    progressionAttractorId: null,
     nextDecisionInMs: 2_000,
   });
 }

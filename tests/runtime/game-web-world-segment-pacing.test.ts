@@ -19,7 +19,7 @@ class ThreeBeatOpeningWorldAi extends AcceptingWorldAi {
           addressedCharacterIds: [],
           text: '今日便把行装备齐。',
         },
-        { kind: 'stage_direction', phase: 'current_scene', text: '刘备将礼单交给随行亲卫核对。' },
+        { kind: 'stage_direction', phase: 'action_result', text: '刘备将礼单交给随行亲卫核对。' },
       ],
     }));
   }

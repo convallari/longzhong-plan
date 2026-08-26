@@ -50,7 +50,7 @@ export function applyCampaignPlayerResponseExpectation(
 ): WorldState {
   const expectation = response.playerResponseExpectation ?? 'none';
   if (expectation === 'none') return next;
-  if (previous.sceneId !== next.sceneId || response.progressionAttractorId !== null) {
+  if (previous.sceneId !== next.sceneId || next.eventLog.at(-1)?.kind === 'history_anchor') {
     throw new TypeError('Campaign cannot wait for the player after leaving the current scene');
   }
   const hook = currentCampaignHook(previous);

@@ -25,6 +25,7 @@ class AlwaysIllegalWorldAi implements WorldAiPort {
       requestId: request.requestId,
       basedOnRevision: request.worldRevision,
       actionTag: 'world-action.act3.meet-kongming',
+      resolution: { kind: 'scene_response', status: 'success' },
       beats: [
         {
           kind: 'dialogue',
@@ -46,8 +47,6 @@ class AlwaysIllegalWorldAi implements WorldAiPort {
       relationshipAttitudeUpdate: null,
       emotionalState: '异常',
       destinationLocationId: null,
-      completedActionTag: null,
-      progressionAttractorId: null,
       nextDecisionInMs: 5_000,
     });
   }

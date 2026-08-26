@@ -29,7 +29,7 @@ import {
   relevantWorldEvents,
   selectAiWorldSupportingCharacters,
 } from '../world/world-request-context';
-import { CAMPAIGN_RESOLVE_HOOK_ACTION_TAG, campaignActions } from './campaign-ai-actions';
+import { campaignActions } from './campaign-ai-actions';
 import { validateCampaignAuthority } from './campaign-ai-authority';
 import {
   campaignDialogueAudience,
@@ -37,6 +37,7 @@ import {
   nextCampaignMilestone,
 } from './campaign-ai-context';
 import { campaignHookHasPlayerResolution } from './campaign-hook-progress';
+import { campaignAfterSuccessfulHook, campaignMilestoneForResponse } from './campaign-ai-outcome';
 export { currentCampaignHook, nextCampaignMilestone } from './campaign-ai-context';
 
 function turnMode(state: WorldState, actorId: CharacterId, playerInput?: string) {
@@ -155,7 +156,7 @@ function campaignConstraints(
     '只有人物明确把现场停在等待亲卫回答时，才声明playerResponseExpectation=requested；若这是当前职责中必须立刻完成的答复或行动，才声明duty_required；其余一律声明none。',
     ...(presentingPlayerAction
       ? [
-          '本轮专门呈现亲卫已经选择的player_action。screenplay第一项必须是phase=action_result的stageDirection，写出动作已经开始并形成的具体可感知结果、受阻原因或当前能完成的部分；这项旁白属于亲卫行动结果，不属于actor的行动。',
+          '本轮专门呈现亲卫已经选择的player_action。必须选择playerActionResult，result第一项是stageDirection，写出动作已经开始并形成的具体可感知结果、受阻原因或当前能完成的部分；这项旁白属于亲卫行动结果，不属于actor的行动。',
           '不得把player_action改写成亲卫说出口的话，也不得让任何人物先问“你在做什么、看什么、核验什么”。若输入较宽，承接最近公开委托和当前地点，只执行无需擅自补定方向、对象或结论的安全可见部分；人物台词只能出现在行动结果之后，并且只能回应已经展示的结果。',
           '本轮只完成玩家行动反馈，不得同时移动场景、解决历史吸引子、替亲卫下结论或把互动钩子直接标为完成。',
         ]
@@ -172,7 +173,7 @@ function campaignConstraints(
     ...(current === null
       ? []
       : [
-          `当前单链吸引子是“${current.label}”（${current.strength}/${current.status}）。它只提供历史牵引，不是固定台词或唯一动作；只有本轮可见结果确实完成它时才申报progressionAttractorId。`,
+          `当前单链吸引子是“${current.label}”（${current.strength}/${current.status}）。它只提供历史牵引，不是固定台词或唯一动作；只有选择专用推进动作，或成功解决显式映射该节点的钩子，并在worldActionResult中完整形成可见结果时，本地才会提交推进。`,
           `桥接要求：${current.bridgeInstruction}。不可破坏：${current.invariantTags.join('、')}。`,
         ]),
   ];
@@ -342,11 +343,6 @@ function validateAudience(
   }
 }
 
-function milestoneForResponse(state: WorldState, response: AiWorldEvolutionResponse) {
-  const next = nextCampaignMilestone(state);
-  return next !== null && response.progressionAttractorId === next.attractorId ? next : null;
-}
-
 function updateAttractors(
   state: WorldState,
   milestone: HistoryAttractorDefinition | null,
@@ -379,19 +375,6 @@ function updateAttractors(
   });
 }
 
-function campaignAfterHook(
-  state: WorldState,
-  response: AiWorldEvolutionResponse,
-): WorldState['campaign'] {
-  if (response.actionTag !== CAMPAIGN_RESOLVE_HOOK_ACTION_TAG) return state.campaign;
-  const hookId = currentCampaignHook(state)?.hookId;
-  if (hookId === undefined) return state.campaign;
-  return {
-    ...state.campaign,
-    completedOpportunityIds: [...new Set([...state.campaign.completedOpportunityIds, hookId])],
-  };
-}
-
 export function applyCampaignWorldProposal(
   state: WorldState,
   request: AiWorldEvolutionRequest,
@@ -411,7 +394,7 @@ export function applyCampaignWorldProposal(
   if (response.responseRequiredFromCharacterIds.length > 0) {
     throw new TypeError('Campaign scene cannot create an unplanned followup');
   }
-  const milestone = milestoneForResponse(state, response);
+  const milestone = campaignMilestoneForResponse(state, request, response);
   const eventId = stableId.domainEvent(`event.world.${state.revision + 1}`);
   const revision = state.revision + 1;
   const occurredAtMs = Math.max(
@@ -467,7 +450,7 @@ export function applyCampaignWorldProposal(
     attractors: updateAttractors(state, milestone, eventId, occurredAtMs),
     eventLog: [...state.eventLog, event],
     activeInteraction: interactionAfterProposal(state, request, response),
-    campaign: campaignAfterHook(state, response),
+    campaign: campaignAfterSuccessfulHook(state, response),
   });
 }
 

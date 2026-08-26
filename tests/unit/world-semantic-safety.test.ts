@@ -49,13 +49,14 @@ describe('world semantic provenance safety', () => {
       requestId: request.requestId,
       basedOnRevision: request.worldRevision,
       actionTag: 'world-action.act3.observe-situation',
+      resolution: { kind: 'world_action_result', status: 'success' },
       beats: [
         {
           kind: 'stage_direction',
-          phase: 'current_scene',
+          phase: 'action_result',
           text: '两次都扑空，明日后日也再来；刘备方才大笑。',
         },
-        { kind: 'stage_direction', phase: 'current_scene', text: '张飞仍站在当前地点。' },
+        { kind: 'stage_direction', phase: 'action_result', text: '张飞仍站在当前地点。' },
       ],
       responseRequiredFromCharacterIds: [],
       interactionObligationKind: null,
@@ -70,8 +71,6 @@ describe('world semantic provenance safety', () => {
       relationshipAttitudeUpdate: null,
       emotionalState: '不快',
       destinationLocationId: null,
-      completedActionTag: null,
-      progressionAttractorId: null,
       nextDecisionInMs: 45_000,
     });
     expect(assertAiWorldEvolutionResponseMatchesRequest(request, response)).toEqual(response);
@@ -92,6 +91,7 @@ describe('world semantic provenance safety', () => {
       requestId: request.requestId,
       basedOnRevision: request.worldRevision,
       actionTag: 'world-action.act3.liu-bei-write-letter',
+      resolution: { kind: 'world_action_result', status: 'success' },
       beats: [
         {
           kind: 'dialogue',
@@ -115,8 +115,6 @@ describe('world semantic provenance safety', () => {
       relationshipAttitudeUpdate: null,
       emotionalState: '平静',
       destinationLocationId: null,
-      completedActionTag: 'world-action.act3.liu-bei-write-letter',
-      progressionAttractorId: null,
       nextDecisionInMs: 45_000,
     });
     expect(() => assertAiWorldEvolutionResponseMatchesRequest(request, response)).toThrow(

@@ -153,6 +153,7 @@ describe('AI world evolution response contract', () => {
       requestId: request.requestId,
       basedOnRevision: 0,
       actionTag: 'world-action.act3.prepare-first-visit',
+      resolution: { kind: 'scene_response', status: 'success' },
       beats: [
         {
           kind: 'dialogue',
@@ -173,7 +174,6 @@ describe('AI world evolution response contract', () => {
       relationshipAttitudeUpdate: null,
       emotionalState: '郑重',
       destinationLocationId: null,
-      progressionAttractorId: null,
       nextDecisionInMs: 5_000,
     });
     expect(assertAiWorldEvolutionResponseMatchesRequest(request, response)).toEqual(response);
@@ -186,6 +186,7 @@ const baseResponse = {
   requestId: request.requestId,
   basedOnRevision: 0,
   actionTag: 'world-action.act3.prepare-first-visit',
+  resolution: { kind: 'scene_response', status: 'success' },
   beats: [
     {
       kind: 'dialogue',
@@ -206,7 +207,6 @@ const baseResponse = {
   relationshipAttitudeUpdate: null,
   emotionalState: '郑重',
   destinationLocationId: null,
-  progressionAttractorId: null,
   nextDecisionInMs: 1_000,
 };
 
@@ -278,20 +278,21 @@ describe('AI world presentation boundaries', () => {
     });
     const response = parseAiWorldEvolutionResponse({
       ...baseResponse,
+      resolution: { kind: 'world_action_result', status: 'success' },
       beats: [
         {
           kind: 'stage_direction',
-          phase: 'current_scene',
+          phase: 'action_result',
           text: '次日清晨，一行人从新野出发。',
         },
         {
           kind: 'dialogue',
-          phase: 'current_scene',
+          phase: 'action_result',
           speakerId: 'liu-bei',
           addressedCharacterIds: ['zhang-fei'],
           text: '前面想来便是卧龙岗了。',
         },
-        { kind: 'stage_direction', phase: 'current_scene', text: '刘备勒马，示意众人缓行。' },
+        { kind: 'stage_direction', phase: 'action_result', text: '刘备勒马，示意众人缓行。' },
       ],
       responseRequiredFromCharacterIds: [],
       interactionObligationKind: null,

@@ -71,16 +71,9 @@ export function validateCampaignAuthority(
   const issues: string[] = [];
   if (
     action.actionTag === CAMPAIGN_ADVANCE_ATTRACTOR_ACTION_TAG &&
-    response.progressionAttractorId !== request.currentAttractor?.attractorId
+    (!request.mayAdvanceAttractor || request.currentAttractor === null)
   ) {
-    issues.push('history progression must complete the current historical attractor');
-  }
-  if (
-    action.actionTag === CAMPAIGN_RESOLVE_HOOK_ACTION_TAG &&
-    response.progressionAttractorId !== null &&
-    response.progressionAttractorId !== request.currentAttractor?.attractorId
-  ) {
-    issues.push('hook resolution may complete only the independently current attractor');
+    issues.push('history progression requires current attractor authority');
   }
   if (
     action.actionTag === CAMPAIGN_RESOLVE_HOOK_ACTION_TAG &&

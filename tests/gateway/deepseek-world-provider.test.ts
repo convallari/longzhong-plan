@@ -17,29 +17,37 @@ function response(content: Record<string, unknown>): Response {
   );
 }
 
-function proposal(actionTag: string, emotionalState: string, presentation = 'stage_direction') {
+function proposal(
+  actionTag: string,
+  emotionalState: string,
+  presentation = 'stage_direction',
+  sceneKind: 'scene_response' | 'world_action_result' = 'world_action_result',
+) {
+  const screenplay =
+    presentation === 'dialogue'
+      ? [
+          {
+            characterDialogue: {
+              speakerId: 'liu-bei',
+              addressedCharacterIds: [],
+              text: '随行准备已经核对。',
+            },
+          },
+        ]
+      : [
+          {
+            stageDirection: { text: '刘备核对了随行准备。' },
+          },
+          {
+            stageDirection: { text: '他把礼单收回袖中。' },
+          },
+        ];
   return {
     actionTag,
-    screenplay:
-      presentation === 'dialogue'
-        ? [
-            {
-              characterDialogue: {
-                phase: 'current_scene',
-                speakerId: 'liu-bei',
-                addressedCharacterIds: [],
-                text: '随行准备已经核对。',
-              },
-            },
-          ]
-        : [
-            {
-              stageDirection: { phase: 'current_scene', text: '刘备核对了随行准备。' },
-            },
-            {
-              stageDirection: { phase: 'current_scene', text: '他把礼单收回袖中。' },
-            },
-          ],
+    scene:
+      sceneKind === 'scene_response'
+        ? { sceneResponse: { status: 'success', screenplay } }
+        : { worldActionResult: { status: 'success', before: [], result: screenplay } },
     timeAdvanceMs: 1_000,
     evidence: [],
     beliefUpdates: [],
@@ -50,7 +58,6 @@ function proposal(actionTag: string, emotionalState: string, presentation = 'sta
     relationshipAttitudeUpdate: null,
     emotionalState,
     destinationLocationId: null,
-    completedActionTag: null,
     nextDecisionInMs: 5_000,
   };
 }
@@ -177,23 +184,31 @@ describe('DeepSeek character profile context', () => {
       void input;
       void init;
       return response({
-        ...proposal(action.actionTag, request.actor.emotionalState),
-        screenplay: [
-          {
-            characterDialogue: {
-              phase: 'current_scene',
-              speakerId: request.actor.characterId,
-              addressedCharacterIds: [],
-              text: '少说闲话，看紧四周。',
-            },
+        ...proposal(
+          action.actionTag,
+          request.actor.emotionalState,
+          action.presentation,
+          'scene_response',
+        ),
+        scene: {
+          sceneResponse: {
+            status: 'success',
+            screenplay: [
+              {
+                characterDialogue: {
+                  speakerId: request.actor.characterId,
+                  addressedCharacterIds: [],
+                  text: '少说闲话，看紧四周。',
+                },
+              },
+              {
+                stageDirection: {
+                  text: '张飞扫了一眼院外。',
+                },
+              },
+            ],
           },
-          {
-            stageDirection: {
-              phase: 'current_scene',
-              text: '张飞扫了一眼院外。',
-            },
-          },
-        ],
+        },
       });
     });
     const provider = createDeepSeekProvider({
@@ -323,31 +338,39 @@ describe('DeepSeek world audience repair', () => {
       .mockResolvedValueOnce(
         response({
           ...proposal(action.actionTag, request.actor.emotionalState, action.presentation),
-          screenplay: [
-            {
-              characterDialogue: {
-                phase: 'current_scene',
-                speakerId: request.actor.characterId,
-                addressedCharacterIds: ['not-present'],
-                text: '我听见了。',
-              },
+          scene: {
+            sceneResponse: {
+              status: 'success',
+              screenplay: [
+                {
+                  characterDialogue: {
+                    speakerId: request.actor.characterId,
+                    addressedCharacterIds: ['not-present'],
+                    text: '我听见了。',
+                  },
+                },
+              ],
             },
-          ],
+          },
         }),
       )
       .mockResolvedValueOnce(
         response({
           ...proposal(action.actionTag, request.actor.emotionalState, action.presentation),
-          screenplay: [
-            {
-              characterDialogue: {
-                phase: 'current_scene',
-                speakerId: request.actor.characterId,
-                addressedCharacterIds: [],
-                text: '我听见了。',
-              },
+          scene: {
+            sceneResponse: {
+              status: 'success',
+              screenplay: [
+                {
+                  characterDialogue: {
+                    speakerId: request.actor.characterId,
+                    addressedCharacterIds: [],
+                    text: '我听见了。',
+                  },
+                },
+              ],
             },
-          ],
+          },
         }),
       );
     const provider = createDeepSeekProvider({
@@ -392,26 +415,30 @@ describe('DeepSeek story destination repair', () => {
         response({
           ...proposal(action.actionTag, request.actor.emotionalState, action.presentation),
           destinationLocationId: destination,
-          screenplay:
-            action.presentation === 'dialogue'
-              ? [
-                  {
-                    characterDialogue: {
-                      phase: 'action_result',
-                      speakerId: request.actor.characterId,
-                      addressedCharacterIds: [],
-                      text: '已经抵达归途。',
-                    },
-                  },
-                ]
-              : [
-                  {
-                    stageDirection: {
-                      phase: 'action_result',
-                      text: '一行人已经抵达归途。',
-                    },
-                  },
-                ],
+          scene: {
+            worldActionResult: {
+              status: 'success',
+              before: [],
+              result:
+                action.presentation === 'dialogue'
+                  ? [
+                      {
+                        characterDialogue: {
+                          speakerId: request.actor.characterId,
+                          addressedCharacterIds: [],
+                          text: '已经抵达归途。',
+                        },
+                      },
+                    ]
+                  : [
+                      {
+                        stageDirection: {
+                          text: '一行人已经抵达归途。',
+                        },
+                      },
+                    ],
+            },
+          },
         }),
       );
     const provider = createDeepSeekProvider({
@@ -453,7 +480,7 @@ describe('DeepSeek provider contract diagnostics', () => {
         response({
           ...invalid,
           actionTag: action.actionTag,
-          screenplay: [],
+          scene: { worldActionResult: { status: 'success', before: [], result: [] } },
         }),
       );
     const provider = createDeepSeekProvider({
@@ -471,7 +498,8 @@ describe('DeepSeek provider contract diagnostics', () => {
           stage: 'contract_validation',
           repairAttempted: true,
           initialIssue: 'AI world action is not allowed',
-          finalIssue: 'ProviderWorldScreenplay must contain 1-24 items',
+          finalIssue:
+            'ProviderWorldScene.worldActionResult must contain at least one visible result beat',
         },
       } satisfies Partial<ProviderFailure>,
     );

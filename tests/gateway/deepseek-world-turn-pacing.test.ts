@@ -87,16 +87,20 @@ it('gives a concrete player question one focused response beat', async () => {
     void _init;
     return response({
       actionTag: action.actionTag,
-      screenplay: [
-        {
-          characterDialogue: {
-            phase: 'current_scene',
-            speakerId: request.actor.characterId,
-            addressedCharacterIds: ['player'],
-            text: '先看清变的是兵，还是旗。',
-          },
+      scene: {
+        sceneResponse: {
+          status: 'success',
+          screenplay: [
+            {
+              characterDialogue: {
+                speakerId: request.actor.characterId,
+                addressedCharacterIds: ['player'],
+                text: '先看清变的是兵，还是旗。',
+              },
+            },
+          ],
         },
-      ],
+      },
       timeAdvanceMs: 1_000,
       evidence: [],
       beliefUpdates: [],
@@ -107,7 +111,6 @@ it('gives a concrete player question one focused response beat', async () => {
       relationshipAttitudeUpdate: null,
       emotionalState: request.actor.emotionalState,
       destinationLocationId: null,
-      completedActionTag: null,
     });
   });
 
@@ -124,6 +127,6 @@ it('gives a concrete player question one focused response beat', async () => {
   expect(userRequest.turnInstruction).toContain('回应结束即可停下');
   expect(userRequest.turnInstruction).toContain('不要为了场景目标另作总结或推进下一步');
   expect(systemPrompt).toContain('一轮只承担一个主要现场功能');
-  expect(systemPrompt).toContain('简短回答可以只有一项');
+  expect(systemPrompt).toContain('短确认、停顿或情绪回应本身也可以构成完整一轮');
   expect(systemPrompt).not.toContain('通常返回3至6项');
 });

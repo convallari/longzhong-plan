@@ -3,7 +3,6 @@ import {
   type AiWorldEvolutionRequest,
   type AiWorldEvolutionResponse,
 } from '../../../packages/contracts/src/index';
-import { ACT3_ADVANCE_STORY_ACTION } from '../../../packages/game-domain/src/index';
 
 function supportingUpdates(request: AiWorldEvolutionRequest, speakerIds: readonly string[]) {
   return (request.supportingActors ?? [])
@@ -29,8 +28,14 @@ export function responseFor(
   overrides: Record<string, unknown> = {},
 ): AiWorldEvolutionResponse {
   const action = request.allowedActions.find((candidate) => candidate.actionTag === actionTag);
+  const resolutionKind =
+    action?.kind === 'player_action_result'
+      ? ('player_action_result' as const)
+      : action?.kind === 'speak' && action.completion === 'open'
+        ? ('scene_response' as const)
+        : ('world_action_result' as const);
   const phase: 'action_result' | 'current_scene' =
-    actionTag === ACT3_ADVANCE_STORY_ACTION ? 'action_result' : 'current_scene';
+    resolutionKind === 'scene_response' ? 'current_scene' : 'action_result';
   const speakerIds =
     (request.requiredSceneSpeakerIds?.length ?? 0) > 0
       ? request.requiredSceneSpeakerIds!
@@ -68,6 +73,7 @@ export function responseFor(
     requestId: request.requestId,
     basedOnRevision: request.worldRevision,
     actionTag,
+    resolution: { kind: resolutionKind, status: 'success' },
     beats,
     establishedCharacterIds: action?.establishCharacterIds ?? [],
     responseRequiredFromCharacterIds: action?.requiredFollowupCharacterIds ?? [],
@@ -86,8 +92,6 @@ export function responseFor(
     relationshipAttitudeUpdate: null,
     emotionalState: '专注于眼前事务',
     destinationLocationId: null,
-    completedActionTag: action?.completion === 'required' ? actionTag : null,
-    progressionAttractorId: null,
     nextDecisionInMs: 5_000,
     ...overrides,
   };

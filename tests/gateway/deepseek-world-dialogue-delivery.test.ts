@@ -18,17 +18,22 @@ describe('DeepSeek dialogue delivery', () => {
     )!;
     const content = {
       actionTag: action.actionTag,
-      screenplay: [
-        {
-          characterDialogue: {
-            phase: 'current_scene',
-            speakerId: request.actor.characterId,
-            addressedCharacterIds: [],
-            delivery: '沉声',
-            text: '隆中有一位贤才，值得亲自去请。',
-          },
+      scene: {
+        worldActionResult: {
+          status: 'success',
+          before: [],
+          result: [
+            {
+              characterDialogue: {
+                speakerId: request.actor.characterId,
+                addressedCharacterIds: [],
+                delivery: '沉声',
+                text: '隆中有一位贤才，值得亲自去请。',
+              },
+            },
+          ],
         },
-      ],
+      },
       timeAdvanceMs: 1_000,
       evidence: [],
       beliefUpdates: [],
@@ -39,7 +44,6 @@ describe('DeepSeek dialogue delivery', () => {
       relationshipAttitudeUpdate: null,
       emotionalState: request.actor.emotionalState,
       destinationLocationId: null,
-      completedActionTag: null,
       nextDecisionInMs: 5_000,
     };
     const fetcher = vi.fn(

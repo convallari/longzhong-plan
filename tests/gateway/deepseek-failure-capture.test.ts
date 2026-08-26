@@ -16,14 +16,13 @@ function rawResponse(content: string): Response {
 function invalidProposal(actionTag: string, emotionalState: string) {
   return {
     actionTag,
-    screenplay: [
-      {
-        stageDirection: {
-          phase: 'current_scene',
-          text: '刘备核对了随行准备。',
-        },
+    scene: {
+      worldActionResult: {
+        status: 'success',
+        before: [],
+        result: [{ stageDirection: { text: '刘备核对了随行准备。' } }],
       },
-    ],
+    },
     timeAdvanceMs: 1_000,
     evidence: [],
     beliefUpdates: [],
@@ -34,7 +33,6 @@ function invalidProposal(actionTag: string, emotionalState: string) {
     relationshipAttitudeUpdate: null,
     emotionalState,
     destinationLocationId: null,
-    completedActionTag: null,
   };
 }
 
@@ -53,7 +51,10 @@ describe('DeepSeek failed response capture', () => {
       null,
       2,
     );
-    const repairedRaw = JSON.stringify({ actionTag: action.actionTag, screenplay: [] });
+    const repairedRaw = JSON.stringify({
+      actionTag: action.actionTag,
+      scene: { worldActionResult: { status: 'success', before: [], result: [] } },
+    });
     const captured: unknown[] = [];
     const fetcher = vi
       .fn()
@@ -87,7 +88,7 @@ describe('DeepSeek failed response capture', () => {
         generation: 'contract_repair',
         structuralAttempt: 1,
         stage: 'contract_validation',
-        issue: 'ProviderWorldScreenplay must contain 1-24 items',
+        issue: 'ProviderWorldScene.worldActionResult must contain at least one visible result beat',
         payloadKind: 'message_content',
         rawResponse: repairedRaw,
       },

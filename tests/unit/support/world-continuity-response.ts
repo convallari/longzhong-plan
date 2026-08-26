@@ -13,6 +13,7 @@ export function continuityResponse(
     requestId: request.requestId,
     basedOnRevision: request.worldRevision,
     actionTag: request.allowedActions[0]!.actionTag,
+    resolution: { kind: 'scene_response', status: 'success' },
     beats: [
       {
         kind: 'dialogue',
@@ -37,8 +38,6 @@ export function continuityResponse(
     relationshipAttitudeUpdate: null,
     emotionalState: '郑重',
     destinationLocationId: null,
-    completedActionTag: null,
-    progressionAttractorId: null,
     nextDecisionInMs: 45_000,
     ...overrides,
   });

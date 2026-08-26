@@ -70,7 +70,7 @@ import {
   readString,
 } from './validation';
 
-export const AI_WORLD_EVOLUTION_CONTRACT_VERSION = 12 as const;
+export const AI_WORLD_EVOLUTION_CONTRACT_VERSION = 13 as const;
 export const AI_WORLD_ACTION_KINDS = [
   'speak',
   'act',
@@ -95,6 +95,19 @@ export const AI_WORLD_PLAYER_RESPONSE_EXPECTATIONS = [
   'requested',
   'duty_required',
 ] as const;
+export const AI_WORLD_RESOLUTION_KINDS = [
+  'scene_response',
+  'world_action_result',
+  'player_action_result',
+] as const;
+export const AI_WORLD_OUTCOME_STATUSES = [
+  'success',
+  'partial',
+  'failed',
+  'refused',
+  'blocked',
+  'needs_clarification',
+] as const;
 export { AI_WORLD_ATTRACTOR_STRENGTHS, AI_WORLD_RESPONSE_EXPECTATIONS };
 
 export type AiWorldActionKind = (typeof AI_WORLD_ACTION_KINDS)[number];
@@ -108,6 +121,13 @@ export type AiWorldTurnMode = (typeof AI_WORLD_TURN_MODES)[number];
 export type AiWorldInteractionRole = (typeof AI_WORLD_INTERACTION_ROLES)[number];
 export type AiWorldPlayerResponseExpectation =
   (typeof AI_WORLD_PLAYER_RESPONSE_EXPECTATIONS)[number];
+export type AiWorldResolutionKind = (typeof AI_WORLD_RESOLUTION_KINDS)[number];
+export type AiWorldOutcomeStatus = (typeof AI_WORLD_OUTCOME_STATUSES)[number];
+
+export interface AiWorldSceneResolution {
+  readonly kind: AiWorldResolutionKind;
+  readonly status: AiWorldOutcomeStatus;
+}
 
 export interface AiWorldEvolutionRequest {
   readonly contractVersion: typeof AI_WORLD_EVOLUTION_CONTRACT_VERSION;
@@ -218,6 +238,8 @@ export interface AiWorldEvolutionResponse {
   readonly requestId: RequestId;
   readonly basedOnRevision: number;
   readonly actionTag: string;
+  /** One AI-selected in-world result. Local rules validate effects but do not infer intent text. */
+  readonly resolution: AiWorldSceneResolution;
   /** Ordered screenplay beats. Every voice, purpose, or scene phase change is a boundary. */
   readonly beats: readonly AiWorldPublicBeat[];
   readonly establishedCharacterIds?: readonly CharacterId[];
@@ -237,10 +259,6 @@ export interface AiWorldEvolutionResponse {
   readonly relationshipAttitudeUpdate: WorldRelationshipAttitude | null;
   readonly emotionalState: string;
   readonly destinationLocationId: string | null;
-  /** Echoes the selected required action only when its visible result was completed this turn. */
-  readonly completedActionTag: string | null;
-  /** Optional declaration that this accepted event satisfies the one current chain attractor. */
-  readonly progressionAttractorId: string | null;
   readonly nextDecisionInMs: number;
 }
 

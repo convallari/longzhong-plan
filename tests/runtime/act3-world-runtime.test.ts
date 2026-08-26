@@ -81,8 +81,8 @@ describe('Act3WorldRuntime event persistence', () => {
       request,
       responseFor(request, 'world-action.act3.observe-situation', {
         beats: [
-          { kind: 'stage_direction', phase: 'current_scene', text: '刘备整理礼单。' },
-          { kind: 'stage_direction', phase: 'current_scene', text: '行装与马匹逐项备齐。' },
+          { kind: 'stage_direction', phase: 'action_result', text: '刘备整理礼单。' },
+          { kind: 'stage_direction', phase: 'action_result', text: '行装与马匹逐项备齐。' },
         ],
       }),
     );
@@ -258,7 +258,7 @@ describe('Act3WorldRuntime changing scene objectives', () => {
           },
           {
             kind: 'stage_direction',
-            phase: 'current_scene',
+            phase: 'action_result',
             text: '等候许久，柴门内始终无人回应，也无人开门。',
           },
         ],

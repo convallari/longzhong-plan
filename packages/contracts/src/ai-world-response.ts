@@ -2,7 +2,9 @@ import { parseStableId, stableId } from './ids';
 import {
   AI_WORLD_BELIEF_EVIDENCE_KINDS,
   AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+  AI_WORLD_OUTCOME_STATUSES,
   AI_WORLD_PLAYER_RESPONSE_EXPECTATIONS,
+  AI_WORLD_RESOLUTION_KINDS,
   type AiWorldBeliefUpdateProposal,
   type AiWorldEvolutionResponse,
   type AiWorldCommitmentUpdateProposal,
@@ -37,6 +39,7 @@ const RESPONSE_KEYS = [
   'requestId',
   'basedOnRevision',
   'actionTag',
+  'resolution',
   'beats',
   'establishedCharacterIds',
   'responseRequiredFromCharacterIds',
@@ -54,8 +57,6 @@ const RESPONSE_KEYS = [
   'relationshipAttitudeUpdate',
   'emotionalState',
   'destinationLocationId',
-  'completedActionTag',
-  'progressionAttractorId',
   'nextDecisionInMs',
 ] as const;
 
@@ -268,6 +269,16 @@ function parseInteractionFields(object: Record<string, unknown>) {
   };
 }
 
+function parseResolution(value: unknown) {
+  const context = 'AiWorldEvolutionResponse.resolution';
+  const object = readObject(value, context);
+  assertExactKeys(object, ['kind', 'status'], context);
+  return {
+    kind: readEnum(object.kind, AI_WORLD_RESOLUTION_KINDS, `${context}.kind`),
+    status: readEnum(object.status, AI_WORLD_OUTCOME_STATUSES, `${context}.status`),
+  };
+}
+
 export function parseAiWorldEvolutionResponse(value: unknown): AiWorldEvolutionResponse {
   const context = 'AiWorldEvolutionResponse';
   const object = readObject(value, context);
@@ -281,6 +292,7 @@ export function parseAiWorldEvolutionResponse(value: unknown): AiWorldEvolutionR
     requestId: stableId.request(object.requestId),
     basedOnRevision: readInteger(object.basedOnRevision, `${context}.basedOnRevision`, { min: 0 }),
     actionTag: id(object.actionTag, `${context}.actionTag`),
+    resolution: parseResolution(object.resolution),
     beats: parseAiWorldPublicBeats(object.beats),
     ...parseInteractionFields(object),
     playerResponseExpectation:
@@ -318,14 +330,6 @@ export function parseAiWorldEvolutionResponse(value: unknown): AiWorldEvolutionR
       object.destinationLocationId === null
         ? null
         : id(object.destinationLocationId, `${context}.destinationLocationId`),
-    completedActionTag:
-      object.completedActionTag === undefined || object.completedActionTag === null
-        ? null
-        : id(object.completedActionTag, `${context}.completedActionTag`),
-    progressionAttractorId:
-      object.progressionAttractorId === null
-        ? null
-        : id(object.progressionAttractorId, `${context}.progressionAttractorId`),
     nextDecisionInMs: LOCAL_NEXT_DECISION_MS,
   };
 }

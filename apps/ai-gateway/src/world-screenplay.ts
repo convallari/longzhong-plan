@@ -1,21 +1,30 @@
 import {
-  AI_WORLD_BEAT_PHASES,
+  AI_WORLD_OUTCOME_STATUSES,
+  assertExactKeys,
   readArray,
   readEnum,
   readObject,
   readString,
   stableId,
+  type AiWorldBeatPhase,
   type AiWorldPublicBeat,
+  type AiWorldSceneResolution,
   type CharacterId,
 } from '@longzhong/contracts';
 
 const SCREENPLAY_SLOT_KEYS = ['stageDirection', 'characterDialogue', 'ambientVoice'] as const;
+const WORLD_SCENE_SLOT_KEYS = ['sceneResponse', 'worldActionResult', 'playerActionResult'] as const;
 
-function stageDirection(value: unknown, context: string): AiWorldPublicBeat {
+function stageDirection(
+  value: unknown,
+  phase: AiWorldBeatPhase,
+  context: string,
+): AiWorldPublicBeat {
   const slot = readObject(value, context);
+  assertExactKeys(slot, ['text'], context);
   return {
     kind: 'stage_direction',
-    phase: readEnum(slot.phase, AI_WORLD_BEAT_PHASES, `${context}.phase`),
+    phase,
     text: readString(slot.text, `${context}.text`, { minLength: 1, maxLength: 2_000 }),
   };
 }
@@ -23,16 +32,18 @@ function stageDirection(value: unknown, context: string): AiWorldPublicBeat {
 function characterDialogue(
   value: unknown,
   approvedSpeakerIds: ReadonlySet<CharacterId>,
+  phase: AiWorldBeatPhase,
   context: string,
 ): AiWorldPublicBeat {
   const slot = readObject(value, context);
+  assertExactKeys(slot, ['speakerId', 'addressedCharacterIds', 'delivery', 'text'], context);
   const speakerId = stableId.character(slot.speakerId);
   if (!approvedSpeakerIds.has(speakerId)) {
     throw new TypeError(`${context}.speakerId is not an approved scene actor`);
   }
   return {
     kind: 'dialogue',
-    phase: readEnum(slot.phase, AI_WORLD_BEAT_PHASES, `${context}.phase`),
+    phase,
     speakerId,
     addressedCharacterIds: readArray(
       slot.addressedCharacterIds,
@@ -51,11 +62,12 @@ function characterDialogue(
   };
 }
 
-function ambientVoice(value: unknown, context: string): AiWorldPublicBeat {
+function ambientVoice(value: unknown, phase: AiWorldBeatPhase, context: string): AiWorldPublicBeat {
   const slot = readObject(value, context);
+  assertExactKeys(slot, ['sourceLabel', 'text'], context);
   return {
     kind: 'ambient_voice',
-    phase: readEnum(slot.phase, AI_WORLD_BEAT_PHASES, `${context}.phase`),
+    phase,
     sourceLabel: readString(slot.sourceLabel, `${context}.sourceLabel`, {
       minLength: 1,
       maxLength: 80,
@@ -67,10 +79,12 @@ function ambientVoice(value: unknown, context: string): AiWorldPublicBeat {
 export function normalizeProviderWorldScreenplay(
   value: unknown,
   approvedSpeakerIds: readonly CharacterId[],
+  phase: AiWorldBeatPhase,
+  minLength = 1,
 ): readonly AiWorldPublicBeat[] {
   const context = 'ProviderWorldScreenplay';
   const approvedSpeakers = new Set(approvedSpeakerIds);
-  return readArray(value, context, { minLength: 1, maxLength: 24 }).map((value, index) => {
+  return readArray(value, context, { minLength, maxLength: 24 }).map((value, index) => {
     const itemContext = `${context}[${index}]`;
     const item = readObject(value, itemContext);
     const populatedSlots = SCREENPLAY_SLOT_KEYS.filter(
@@ -80,10 +94,70 @@ export function normalizeProviderWorldScreenplay(
       throw new TypeError(`${itemContext} must contain exactly one semantic slot`);
     }
     const slot = populatedSlots[0]!;
-    if (slot === 'stageDirection') return stageDirection(item[slot], `${itemContext}.${slot}`);
-    if (slot === 'characterDialogue') {
-      return characterDialogue(item[slot], approvedSpeakers, `${itemContext}.${slot}`);
+    if (slot === 'stageDirection') {
+      return stageDirection(item[slot], phase, `${itemContext}.${slot}`);
     }
-    return ambientVoice(item[slot], `${itemContext}.${slot}`);
+    if (slot === 'characterDialogue') {
+      return characterDialogue(item[slot], approvedSpeakers, phase, `${itemContext}.${slot}`);
+    }
+    return ambientVoice(item[slot], phase, `${itemContext}.${slot}`);
   });
+}
+
+function resolutionStatus(value: unknown, context: string) {
+  return readEnum(value, AI_WORLD_OUTCOME_STATUSES, `${context}.status`);
+}
+
+export function normalizeProviderWorldScene(
+  value: unknown,
+  approvedSpeakerIds: readonly CharacterId[],
+): { readonly resolution: AiWorldSceneResolution; readonly beats: readonly AiWorldPublicBeat[] } {
+  const context = 'ProviderWorldScene';
+  const scene = readObject(value, context);
+  assertExactKeys(scene, WORLD_SCENE_SLOT_KEYS, context);
+  const populatedSlots = WORLD_SCENE_SLOT_KEYS.filter(
+    (key) => scene[key] !== undefined && scene[key] !== null,
+  );
+  if (populatedSlots.length !== 1) {
+    throw new TypeError(`${context} must contain exactly one scene resolution slot`);
+  }
+  const selected = populatedSlots[0]!;
+  const slotContext = `${context}.${selected}`;
+  const slot = readObject(scene[selected], slotContext);
+  if (selected === 'sceneResponse') {
+    assertExactKeys(slot, ['status', 'screenplay'], slotContext);
+    return {
+      resolution: { kind: 'scene_response', status: resolutionStatus(slot.status, slotContext) },
+      beats: normalizeProviderWorldScreenplay(slot.screenplay, approvedSpeakerIds, 'current_scene'),
+    };
+  }
+  if (selected === 'worldActionResult') {
+    assertExactKeys(slot, ['status', 'before', 'result'], slotContext);
+    const before = normalizeProviderWorldScreenplay(
+      slot.before,
+      approvedSpeakerIds,
+      'current_scene',
+      0,
+    );
+    const rawResult = readArray(slot.result, `${slotContext}.result`, { maxLength: 24 });
+    if (rawResult.length === 0) {
+      throw new TypeError(`${slotContext} must contain at least one visible result beat`);
+    }
+    const result = normalizeProviderWorldScreenplay(rawResult, approvedSpeakerIds, 'action_result');
+    return {
+      resolution: {
+        kind: 'world_action_result',
+        status: resolutionStatus(slot.status, slotContext),
+      },
+      beats: [...before, ...result],
+    };
+  }
+  assertExactKeys(slot, ['status', 'result'], slotContext);
+  return {
+    resolution: {
+      kind: 'player_action_result',
+      status: resolutionStatus(slot.status, slotContext),
+    },
+    beats: normalizeProviderWorldScreenplay(slot.result, approvedSpeakerIds, 'action_result'),
+  };
 }

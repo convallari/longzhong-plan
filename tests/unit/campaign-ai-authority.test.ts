@@ -58,6 +58,7 @@ function proposal(request: AiWorldEvolutionRequest, overrides: Record<string, un
     requestId: request.requestId,
     basedOnRevision: request.worldRevision,
     actionTag: 'world-action.campaign.respond-to-player',
+    resolution: { kind: 'scene_response', status: 'success' },
     beats: [
       {
         kind: 'dialogue',
@@ -80,8 +81,6 @@ function proposal(request: AiWorldEvolutionRequest, overrides: Record<string, un
     relationshipAttitudeUpdate: null,
     emotionalState: '审慎',
     destinationLocationId: null,
-    completedActionTag: null,
-    progressionAttractorId: null,
     nextDecisionInMs: 45_000,
     ...overrides,
   });
@@ -110,15 +109,12 @@ function repeatedSpeechProposal(request: AiWorldEvolutionRequest) {
   });
 }
 
-function completionProposal(
-  request: AiWorldEvolutionRequest,
-  stageText: string,
-  progressionAttractorId: string | null = null,
-) {
+function completionProposal(request: AiWorldEvolutionRequest, stageText: string) {
   const action = request.allowedActions.find((candidate) => candidate.completion === 'required')!;
   const speakerIds = request.requiredSceneSpeakerIds ?? [];
   return proposal(request, {
     actionTag: action.actionTag,
+    resolution: { kind: 'world_action_result', status: 'success' },
     beats: [
       ...speakerIds.map((speakerId) => ({
         kind: 'dialogue' as const,
@@ -143,8 +139,6 @@ function completionProposal(
         relationshipAttitudeUpdate: null,
         emotionalState: supporting.actor.emotionalState,
       })),
-    completedActionTag: action.actionTag,
-    progressionAttractorId,
   });
 }
 
@@ -228,18 +222,28 @@ describe('campaign AI open-scene authority', () => {
     )!;
     expect(reportRequest.mayAdvanceAttractor).toBe(true);
     expect(reportAction.description).toContain('徐庶识破八门金锁阵');
-    const incomplete = completionProposal(
-      reportRequest,
-      '徐庶把阵势判断与亲卫此前核验的事实相互印证。',
-    );
+    const incomplete = proposal(reportRequest, {
+      actionTag: reportAction.actionTag,
+      resolution: { kind: 'scene_response', status: 'success' },
+      beats: [
+        {
+          kind: 'dialogue',
+          phase: 'current_scene',
+          speakerId: reportRequest.actor.characterId,
+          addressedCharacterIds: ['player'],
+          text: '我还在考虑当前节点。',
+        },
+      ],
+    });
     expect(() => applyCampaignWorldProposal(afterHook, reportRequest, incomplete)).toThrow(
-      /history progression must complete/i,
+      /required action must resolve/i,
     );
 
-    const completed = applyCampaignWorldProposal(afterHook, reportRequest, {
-      ...incomplete,
-      progressionAttractorId: reportRequest.currentAttractor!.attractorId,
-    });
+    const completed = applyCampaignWorldProposal(
+      afterHook,
+      reportRequest,
+      completionProposal(reportRequest, '徐庶把阵势判断与亲卫此前核验的事实相互印证。'),
+    );
     expect(completed.attractors[0]).toMatchObject({ status: 'satisfied' });
   });
 
@@ -296,11 +300,7 @@ describe('campaign AI open-scene authority', () => {
     const next = applyCampaignWorldProposal(
       evidencedReport,
       secondRequest,
-      completionProposal(
-        secondRequest,
-        repeatedBeats[0]!.text,
-        secondRequest.currentAttractor!.attractorId,
-      ),
+      completionProposal(secondRequest, repeatedBeats[0]!.text),
     );
     expect(next.eventLog.at(-1)?.beats.at(-1)).toEqual(repeatedBeats[0]);
   });
@@ -344,6 +344,7 @@ describe('campaign AI open-scene authority', () => {
           { kind: 'stage_direction', phase: 'action_result', text },
         ],
         actionTag: 'world-action.campaign.observe-current-scene',
+        resolution: { kind: 'world_action_result', status: 'success' },
       });
 
       const next = applyCampaignWorldProposal(state, request, response);

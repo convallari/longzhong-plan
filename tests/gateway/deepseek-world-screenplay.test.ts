@@ -30,7 +30,13 @@ function worldCase(suffix: string) {
 function proposal(actionTag: string, emotionalState: string, screenplay: readonly unknown[]) {
   return {
     actionTag,
-    screenplay,
+    scene: {
+      worldActionResult: {
+        status: 'success',
+        before: [],
+        result: screenplay,
+      },
+    },
     timeAdvanceMs: 1_000,
     evidence: [],
     beliefUpdates: [],
@@ -42,14 +48,13 @@ function proposal(actionTag: string, emotionalState: string, screenplay: readonl
     relationshipAttitudeUpdate: null,
     emotionalState,
     destinationLocationId: null,
-    completedActionTag: null,
   };
 }
 
 function validStageDirection() {
   return [
     {
-      stageDirection: { phase: 'current_scene', text: '刘备核对了随行准备。' },
+      stageDirection: { text: '刘备核对了随行准备。' },
     },
   ];
 }
@@ -83,16 +88,13 @@ function providerWith(
 const SEMANTIC_SCREENPLAY = [
   {
     stageDirection: {
-      phase: 'current_scene',
       text: '刘备勒马转向亲卫，抬手示意。',
-      visualHint: '近景',
     },
     characterDialogue: null,
     displayHint: 'brief',
   },
   {
     characterDialogue: {
-      phase: 'current_scene',
       speakerId: 'liu-bei',
       addressedCharacterIds: ['player'],
       text: '你随我近前观阵。',
@@ -100,13 +102,11 @@ const SEMANTIC_SCREENPLAY = [
   },
   {
     stageDirection: {
-      phase: 'current_scene',
       text: '军旗上写着“刘”字，旗面下垂：风势正弱。',
     },
   },
   {
     ambientVoice: {
-      phase: 'current_scene',
       sourceLabel: '阵前军士',
       text: '旗脚留神！',
     },
@@ -116,31 +116,31 @@ const SEMANTIC_SCREENPLAY = [
 const EXPECTED_SEMANTIC_BEATS = [
   {
     kind: 'stage_direction',
-    phase: 'current_scene',
+    phase: 'action_result',
     text: '刘备勒马转向亲卫，抬手示意。',
   },
   {
     kind: 'dialogue',
-    phase: 'current_scene',
+    phase: 'action_result',
     speakerId: 'liu-bei',
     addressedCharacterIds: ['player'],
     text: '你随我近前观阵。',
   },
   {
     kind: 'stage_direction',
-    phase: 'current_scene',
+    phase: 'action_result',
     text: '军旗上写着“刘”字，旗面下垂：风势正弱。',
   },
   {
     kind: 'ambient_voice',
-    phase: 'current_scene',
+    phase: 'action_result',
     sourceLabel: '阵前军士',
     text: '旗脚留神！',
   },
 ];
 
 describe('DeepSeek semantic screenplay slots', () => {
-  it('normalizes ordered slots without inspecting Chinese punctuation or harmless fields', async () => {
+  it('normalizes ordered slots without inspecting Chinese punctuation', async () => {
     const { request, action } = worldCase('semantic-screenplay');
     const fetcher = vi.fn(async () =>
       response(proposal(action.actionTag, request.actor.emotionalState, SEMANTIC_SCREENPLAY)),
@@ -163,13 +163,11 @@ describe('DeepSeek supporting actor update normalization', () => {
     const screenplay = [
       {
         stageDirection: {
-          phase: 'current_scene',
           text: '两人一同转向阵门核验旗号。',
         },
       },
       {
         characterDialogue: {
-          phase: 'current_scene',
           speakerId: request.actor.characterId,
           addressedCharacterIds: [supporting.actor.characterId],
           text: '阵门既明，请按旗号接应。',
@@ -177,7 +175,6 @@ describe('DeepSeek supporting actor update normalization', () => {
       },
       {
         characterDialogue: {
-          phase: 'current_scene',
           speakerId: supporting.actor.characterId,
           addressedCharacterIds: [request.actor.characterId],
           text: '好，我以旗号指引。',
@@ -185,7 +182,6 @@ describe('DeepSeek supporting actor update normalization', () => {
       },
       {
         characterDialogue: {
-          phase: 'current_scene',
           speakerId: request.actor.characterId,
           addressedCharacterIds: [supporting.actor.characterId],
           text: '那便照此接应。',
@@ -267,7 +263,6 @@ describe('DeepSeek supporting actor update speaker alignment', () => {
         ...proposal(action.actionTag, request.actor.emotionalState, [
           {
             characterDialogue: {
-              phase: 'current_scene',
               speakerId: supporting.actor.characterId,
               addressedCharacterIds: [request.actor.characterId],
               text: '旗号已经看清。',
@@ -276,7 +271,6 @@ describe('DeepSeek supporting actor update speaker alignment', () => {
           ...validStageDirection(),
           {
             characterDialogue: {
-              phase: 'current_scene',
               speakerId: request.actor.characterId,
               addressedCharacterIds: [supporting.actor.characterId],
               text: '好，依所见行事。',
@@ -348,7 +342,6 @@ describe('DeepSeek supporting actor update alignment safety', () => {
         ...proposal(action.actionTag, request.actor.emotionalState, [
           {
             characterDialogue: {
-              phase: 'current_scene',
               speakerId: supporting.actor.characterId,
               addressedCharacterIds: [request.actor.characterId],
               text: '我已经听见，但此事尚不能答复。',
@@ -379,13 +372,11 @@ describe('DeepSeek supporting actor update safety', () => {
         ...proposal(action.actionTag, request.actor.emotionalState, [
           {
             stageDirection: {
-              phase: 'current_scene',
               text: '两人一同转向阵门核验旗号。',
             },
           },
           {
             characterDialogue: {
-              phase: 'current_scene',
               speakerId: supporting.actor.characterId,
               addressedCharacterIds: [request.actor.characterId],
               text: '旗号已经看清。',
@@ -420,9 +411,8 @@ describe('DeepSeek semantic screenplay repair', () => {
     const { request, action } = worldCase('ambiguous-screenplay-slot');
     const ambiguous = [
       {
-        stageDirection: { phase: 'current_scene', text: '刘备抬手。' },
+        stageDirection: { text: '刘备抬手。' },
         characterDialogue: {
-          phase: 'current_scene',
           speakerId: 'liu-bei',
           addressedCharacterIds: [],
           text: '且慢。',

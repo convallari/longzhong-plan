@@ -24,7 +24,11 @@ function commit(state: WorldState, actorId: string, actionTag: string): WorldSta
   );
   const action = request.allowedActions.find((candidate) => candidate.actionTag === actionTag)!;
   const addressedCharacterIds = action.requiredFollowupCharacterIds ?? [];
-  const phase = action.allowedLocationIds.length > 0 ? 'action_result' : 'current_scene';
+  const resolutionKind =
+    action.kind === 'speak' && action.completion === 'open'
+      ? ('scene_response' as const)
+      : ('world_action_result' as const);
+  const phase = resolutionKind === 'scene_response' ? 'current_scene' : 'action_result';
   return applyAct3WorldProposal(
     state,
     request,
@@ -33,6 +37,7 @@ function commit(state: WorldState, actorId: string, actionTag: string): WorldSta
       requestId: request.requestId,
       basedOnRevision: request.worldRevision,
       actionTag,
+      resolution: { kind: resolutionKind, status: 'success' },
       beats:
         action.presentation === 'dialogue'
           ? [
@@ -60,8 +65,6 @@ function commit(state: WorldState, actorId: string, actionTag: string): WorldSta
       relationshipAttitudeUpdate: null,
       emotionalState: '郑重',
       destinationLocationId: null,
-      completedActionTag: action.completion === 'required' ? actionTag : null,
-      progressionAttractorId: null,
       nextDecisionInMs: 45_000,
     }),
   );

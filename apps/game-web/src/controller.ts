@@ -36,11 +36,8 @@ export function worldRepairFeedback(
   ) {
     return '上一个提案留下了需要在场人物当场回答的问题，却没有正确登记回答义务。若确实在提问，请从followup.eligibleCharacterIds中选择需要回答的人，按顺序写入responseRequiredFromCharacterIds且不超过maxNewResponses；若无需回答，请把本轮写成不等待他人回应也完整成立的陈述或行动。';
   }
-  if (
-    message.includes('history progression must complete') ||
-    message.includes('hook resolution may complete')
-  ) {
-    return '互动钩子与历史节点分别验证。只有所选动作专门推进当前原著节点，或本轮钩子结果独立且完整满足该节点时，才在action_result中形成可见结果并原样申报currentAttractor.attractorId；其余情况progressionAttractorId必须为null。';
+  if (message.includes('history progression requires')) {
+    return '互动钩子与历史节点分别验证。若只是回应、打算、拒绝、失败、受阻或需要澄清，请选择开放动作并返回对应scene结果；只有专用推进动作或显式映射当前节点的钩子形成worldActionResult/success时，本地才会提交历史推进。';
   }
   if (message.includes('player response wait')) {
     return '只有dialogue明确面对player、并且现场确实停下来等亲卫回答时，才能声明playerResponseExpectation=requested或duty_required；否则声明none。该等待不能与NPC跟进或required动作并存。';
@@ -54,7 +51,7 @@ export function worldRepairFeedback(
   if (message.includes('semantic validation failed')) {
     const instructions: string[] = [];
     const onlyAction = request.allowedActions.length === 1 ? request.allowedActions[0] : undefined;
-    if (message.includes('hard action outcome')) {
+    if (message.includes('required action')) {
       instructions.push(`形成动作说明要求的可见结果：${onlyAction?.description ?? '完成所选动作'}`);
     }
     if (message.includes('continuity') || message.includes('effect that was not allowed')) {
@@ -66,11 +63,11 @@ export function worldRepairFeedback(
       return `上一个提案同时存在以下问题，请一次全部修正：${instructions.join('；')}。`;
     }
   }
-  if (error instanceof Error && error.message.includes('hard action outcome')) {
+  if (error instanceof Error && error.message.includes('required action')) {
     const required = request.allowedActions.find(
       (action) => action.actionTag === request.allowedActions[0]?.actionTag,
     )?.description;
-    return `上一个提案没有真正完成本轮唯一要求。必须在有类型的剧本节拍中明确形成以下完整、可见结果：${required ?? '完成所选动作的现场结果'}；不能只写询问、叩门、等待、猜测、准备或打算。`;
+    return `上一个提案没有真正完成本轮唯一要求。必须使用worldActionResult/success，并在result中明确形成以下完整、可见结果：${required ?? '完成所选动作的现场结果'}；不能只写询问、叩门、等待、猜测、准备或打算。`;
   }
   if (
     error instanceof Error &&

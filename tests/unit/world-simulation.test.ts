@@ -32,7 +32,11 @@ function commit(
   const action = request.allowedActions.find((candidate) => candidate.actionTag === actionTag);
   expect(action, `${actorId} should be allowed to perform ${actionTag}`).toBeDefined();
   const addressedCharacterIds = action?.requiredFollowupCharacterIds ?? [];
-  const phase = action!.allowedLocationIds.length > 0 ? 'action_result' : 'current_scene';
+  const resolutionKind =
+    action!.kind === 'speak' && action!.completion === 'open'
+      ? ('scene_response' as const)
+      : ('world_action_result' as const);
+  const phase = resolutionKind === 'scene_response' ? 'current_scene' : 'action_result';
   return applyAct3WorldProposal(
     state,
     request,
@@ -41,6 +45,7 @@ function commit(
       requestId: request.requestId,
       basedOnRevision: request.worldRevision,
       actionTag,
+      resolution: { kind: resolutionKind, status: 'success' },
       beats:
         action!.presentation === 'dialogue'
           ? [
@@ -68,8 +73,6 @@ function commit(
       relationshipAttitudeUpdate: null,
       emotionalState: '保持当前判断',
       destinationLocationId: null,
-      completedActionTag: action?.completion === 'required' ? actionTag : null,
-      progressionAttractorId: null,
       nextDecisionInMs: 5_000,
     }),
   );
@@ -210,6 +213,7 @@ describe('semantic obligation resolution', () => {
           requestId: request.requestId,
           basedOnRevision: request.worldRevision,
           actionTag: action.actionTag,
+          resolution: { kind: 'scene_response', status: 'success' },
           beats: [
             {
               kind: 'dialogue',
@@ -233,8 +237,6 @@ describe('semantic obligation resolution', () => {
           relationshipAttitudeUpdate: null,
           emotionalState: '平常',
           destinationLocationId: null,
-          completedActionTag: null,
-          progressionAttractorId: null,
           nextDecisionInMs: 5_000,
         }),
       ),
@@ -291,6 +293,7 @@ describe('structured action authorization', () => {
           requestId: request.requestId,
           basedOnRevision: request.worldRevision,
           actionTag: 'world-action.act3.confirm-second-visit-absence',
+          resolution: { kind: 'world_action_result', status: 'success' },
           beats: [
             {
               kind: 'dialogue',
@@ -314,8 +317,6 @@ describe('structured action authorization', () => {
           relationshipAttitudeUpdate: null,
           emotionalState: '平静',
           destinationLocationId: null,
-          completedActionTag: 'world-action.act3.confirm-second-visit-absence',
-          progressionAttractorId: null,
           nextDecisionInMs: 5_000,
         }),
       ),

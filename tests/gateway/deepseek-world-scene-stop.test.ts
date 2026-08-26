@@ -17,7 +17,13 @@ function upstreamResponse(content: Record<string, unknown>): Response {
 function proposal(actionTag: string, emotionalState: string, screenplay: readonly unknown[]) {
   return {
     actionTag,
-    screenplay,
+    scene: {
+      worldActionResult: {
+        status: 'success',
+        before: [],
+        result: screenplay,
+      },
+    },
     timeAdvanceMs: 1_000,
     evidence: [],
     beliefUpdates: [],
@@ -29,7 +35,6 @@ function proposal(actionTag: string, emotionalState: string, screenplay: readonl
     relationshipAttitudeUpdate: null,
     emotionalState,
     destinationLocationId: null,
-    completedActionTag: null,
   };
 }
 
@@ -40,7 +45,6 @@ function characterDialogue(
 ) {
   return {
     characterDialogue: {
-      phase: 'current_scene',
       speakerId,
       addressedCharacterIds,
       text,
@@ -62,7 +66,7 @@ describe('DeepSeek micro-scene stop repair', () => {
     if (action === undefined || supporting === undefined) {
       throw new Error('Expected one action and one supporting actor');
     }
-    const opening = { stageDirection: { phase: 'current_scene', text: '众人查看阵前旗号。' } };
+    const opening = { stageDirection: { text: '众人查看阵前旗号。' } };
     const interrupted = [
       opening,
       characterDialogue(
@@ -146,7 +150,7 @@ describe('DeepSeek closed multi-character screenplay', () => {
       throw new Error('Expected one action and one supporting actor');
     }
     const screenplay = [
-      { stageDirection: { phase: 'current_scene', text: '众人转向阵门核验旗号。' } },
+      { stageDirection: { text: '众人转向阵门核验旗号。' } },
       characterDialogue(request.actor.characterId, [supporting.actor.characterId], '末将请命。'),
       characterDialogue(supporting.actor.characterId, [request.actor.characterId], '我来指引。'),
       characterDialogue(request.actor.characterId, [supporting.actor.characterId], '依旗号同行。'),
