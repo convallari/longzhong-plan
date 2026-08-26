@@ -2,12 +2,17 @@ import { describe, expect, it } from 'vitest';
 
 import {
   AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+  stableId,
   type AiSceneArbitrationRequest,
   type AiSceneArbitrationResponse,
   type AiWorldEvolutionRequest,
   type AiWorldEvolutionResponse,
   type WorldAiPort,
 } from '../../packages/contracts/src/index';
+import { createGameWebConfig } from '../../apps/game-web/src/config';
+import type { GameWebResources } from '../../apps/game-web/src/bootstrap';
+import { Act3WorldSessionModel } from '../../apps/game-web/src/use-act3-world-session';
+import type { CampaignWorldRuntimeView } from '../../packages/game-runtime/src/index';
 import { AcceptingWorldAi, testSession } from './support/game-web-world-session-support';
 
 class AlwaysIllegalWorldAi implements WorldAiPort {
@@ -89,6 +94,87 @@ class RecoveringOpeningWorldAi extends AcceptingWorldAi {
     return super.evolveWorld(request);
   }
 }
+
+function settlementView(
+  automaticAdvanceDelayMs: number | null,
+  completed: boolean,
+): CampaignWorldRuntimeView {
+  return {
+    paused: false,
+    completed,
+    action: {
+      canSettle: automaticAdvanceDelayMs === 0,
+      automaticAdvanceDelayMs,
+    },
+  } as unknown as CampaignWorldRuntimeView;
+}
+
+function settlementFailureSession() {
+  const staleView = settlementView(0, false);
+  const authoritativeView = settlementView(null, true);
+  let currentView = staleView;
+  let settleCalls = 0;
+  let nextTimerId = 0;
+  const timers = new Map<number, () => void>();
+  const target = {
+    setTimeout: (callback: () => void) => {
+      nextTimerId += 1;
+      timers.set(nextTimerId, callback);
+      return nextTimerId;
+    },
+    clearTimeout: (timerId: number) => timers.delete(timerId),
+  } as unknown as Window;
+  const worldController = {
+    listSlots: async () => [],
+    listIncompatibleSlots: async () => [],
+    load: async () => currentView,
+    openAct: async () => ({ view: currentView, evolved: false }),
+    snapshot: () => currentView,
+    settleAct: async () => {
+      settleCalls += 1;
+      currentView = authoritativeView;
+      throw new Error('Act recap commit failed after settlement');
+    },
+    pause: async () => currentView,
+  } as unknown as GameWebResources['worldController'];
+  const resources = {
+    config: createGameWebConfig('preview', 'https://gateway.example.invalid'),
+    worldController,
+    legacySavePort: { listSlots: async () => [] },
+    narrativeSummaryPort: { summarize: async () => Promise.reject(new Error('unused')) },
+    audioPort: { stopAll: () => undefined },
+    audioSettingsStore: {
+      read: () => ({ enabled: true, effectsVolume: 0.7, muted: false }),
+    },
+    close: async () => undefined,
+  } as unknown as GameWebResources;
+  const session = new Act3WorldSessionModel(
+    target,
+    async () => ({ status: 'ready', resources }),
+    async () => undefined,
+  );
+  return { session, timers, settleCalls: () => settleCalls };
+}
+
+describe('Act3WorldSessionModel settlement failure recovery', () => {
+  it('refreshes authoritative settlement state before considering another zero-delay timer', async () => {
+    const { session, timers, settleCalls } = settlementFailureSession();
+    await session.boot();
+    await session.load(stableId.saveSlot('slot.session.recap-commit-failure'));
+    expect(timers).toHaveLength(1);
+
+    expect(await session.settleAct()).toBe(false);
+
+    expect(settleCalls()).toBe(1);
+    expect(session.getSnapshot()).toMatchObject({
+      busy: false,
+      busyStage: null,
+      view: { completed: true, action: { automaticAdvanceDelayMs: null } },
+    });
+    expect(timers).toHaveLength(0);
+    await session.close();
+  });
+});
 
 describe('Act3WorldSessionModel failure handling', () => {
   it('keeps an uncommitted opening recoverable and retries it without waiting for a timer', async () => {

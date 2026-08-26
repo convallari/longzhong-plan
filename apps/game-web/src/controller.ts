@@ -112,9 +112,9 @@ export class CampaignWorldController {
     if (this.summaryPort === undefined) return this.runtime.failRecap(request.actId!);
     try {
       const response = await this.summaryPort.summarize(request, signal);
-      return this.runtime.commitRecap(request, response);
+      return await this.runtime.commitRecap(request, response);
     } catch {
-      return this.runtime.failRecap(request.actId!);
+      return await this.runtime.failRecap(request.actId!);
     }
   }
 
@@ -123,9 +123,9 @@ export class CampaignWorldController {
     if (this.summaryPort === undefined) return this.runtime.failRecap(request.actId!);
     try {
       const response = await this.summaryPort.summarize(request, signal);
-      return this.runtime.commitRecap(request, response);
+      return await this.runtime.commitRecap(request, response);
     } catch {
-      return this.runtime.failRecap(request.actId!);
+      return await this.runtime.failRecap(request.actId!);
     }
   }
 
@@ -138,9 +138,9 @@ export class CampaignWorldController {
     const request = this.runtime.biographyRequest();
     try {
       const response = await this.summaryPort.summarize(request, signal);
-      return this.runtime.commitBiography(request, response);
+      return await this.runtime.commitBiography(request, response);
     } catch {
-      return this.runtime.failBiography();
+      return await this.runtime.failBiography();
     }
   }
 

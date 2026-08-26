@@ -13,6 +13,7 @@ import {
   type AiWorldEvolutionResponse,
   type NarrativeSummaryPort,
   type NarrativeSummaryRequest,
+  type NarrativeSummaryResponse,
 } from '../../packages/contracts/src/index';
 import {
   MemoryWorldSavePort,
@@ -100,6 +101,19 @@ class DeterministicSummaryPort implements NarrativeSummaryPort {
   }
 }
 
+class CommitRejectedSummaryPort implements NarrativeSummaryPort {
+  readonly requests: NarrativeSummaryRequest[] = [];
+
+  summarize(request: NarrativeSummaryRequest): Promise<NarrativeSummaryResponse> {
+    this.requests.push(request);
+    return Promise.resolve({
+      contractVersion: 1,
+      requestId: request.requestId,
+      paragraphs: [{ text: exactProse(120), citedSourceIds: [] }],
+    } as unknown as NarrativeSummaryResponse);
+  }
+}
+
 class DeterministicEvidencePort implements CampaignActionEvidencePort {
   constructor(private readonly mode: 'reliable' | 'no_effect' = 'reliable') {}
 
@@ -153,10 +167,10 @@ function isScenePage(
   return page.kind === 'scene';
 }
 
-async function advanceCurrentAct(controller: CampaignWorldController) {
+async function advanceToSettlement(controller: CampaignWorldController) {
   for (let step = 0; step < 80; step += 1) {
     const view = controller.snapshot();
-    if (view.action.canSettle) return controller.settleAct();
+    if (view.action.canSettle) return view;
     if (
       ['awaiting_player', 'repair_available'].includes(view.action.phase) &&
       view.action.automaticAdvanceDelayMs === null
@@ -172,6 +186,11 @@ async function advanceCurrentAct(controller: CampaignWorldController) {
   throw new Error(
     `Campaign act ${stopped.act.actId} stopped at ${stopped.sceneId} revision ${stopped.revision}: ${JSON.stringify({ paused: stopped.paused, phase: stopped.action.phase, delay: stopped.action.automaticAdvanceDelayMs, interaction: stopped.interactionStage, history: stopped.historyEntries.map((entry) => entry.attractorId) })}`,
   );
+}
+
+async function advanceCurrentAct(controller: CampaignWorldController) {
+  await advanceToSettlement(controller);
+  return controller.settleAct();
 }
 
 function expectOpeningCampaign(view: CampaignWorldRuntimeView) {
@@ -254,6 +273,21 @@ async function enterAndExpectNextAct(
 }
 
 describe('campaign provider failure boundaries', () => {
+  it('marks the recap failed when its post-fetch commit rejects', async () => {
+    const summary = new CommitRejectedSummaryPort();
+    const controller = controllerWith(new DeterministicEvidencePort(), summary);
+    await controller.startNew(stableId.saveSlot('slot.controller.recap-commit-failure'));
+    await controller.openAct();
+    await advanceToSettlement(controller);
+
+    await expect(controller.settleAct()).resolves.toMatchObject({
+      completed: true,
+      recap: { status: 'failed' },
+      action: { automaticAdvanceDelayMs: null },
+    });
+    expect(summary.requests).toHaveLength(1);
+  });
+
   it('pauses after one provider failure instead of treating transport as a story repair', async () => {
     const ai = new NetworkUnavailableCampaignWorldAi();
     const controller = controllerWith(

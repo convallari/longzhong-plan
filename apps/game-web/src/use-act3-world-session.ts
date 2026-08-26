@@ -246,11 +246,11 @@ export class Act3WorldSessionModel {
       this.sound(view.recap?.status === 'ready' ? 'judgmentFavorable' : 'judgmentUnfavorable');
       return true;
     } catch (error) {
-      this.updateFailure(error, { busy: false, busyStage: null });
+      const view = this.controller().snapshot();
+      this.updateFailure(error, { view, busy: false, busyStage: null });
       return false;
     }
   };
-
   readonly retryRecap = async (actId?: string): Promise<boolean> => {
     if (this.resources === null || this.snapshot.busy) return false;
     this.update({ busy: true, busyStage: 'advancing', message: null });
@@ -263,17 +263,14 @@ export class Act3WorldSessionModel {
       return false;
     }
   };
-
   readonly enterNextAct = async (): Promise<boolean> => {
     if (this.resources === null || this.snapshot.busy) return false;
     this.update({ busy: true, busyStage: 'advancing', message: null });
     try {
       const entered = await this.controller().enterNextAct();
       this.update({ view: entered, busy: true, busyStage: 'advancing' });
-      this.sound(
-        entered.act.ordinal === 6 ? 'importantSceneTransition' : 'pageTurn',
-        entered.act.ordinal,
-      );
+      const cue = entered.act.ordinal === 6 ? 'importantSceneTransition' : 'pageTurn';
+      this.sound(cue, entered.act.ordinal);
       await this.openVisibleAct(entered);
       return true;
     } catch (error) {
