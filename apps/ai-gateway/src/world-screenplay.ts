@@ -101,6 +101,9 @@ export function normalizeProviderWorldScreenplay(
       return stageDirection(value, phase, itemContext);
     }
     const item = readObject(value, itemContext);
+    if (Object.keys(item).length === 1 && item.text !== undefined) {
+      return stageDirection(item, phase, itemContext);
+    }
     const populatedSlots = SCREENPLAY_SLOT_KEYS.filter(
       (key) => item[key] !== undefined && item[key] !== null,
     );

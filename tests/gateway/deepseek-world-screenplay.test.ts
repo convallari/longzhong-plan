@@ -153,6 +153,34 @@ describe('DeepSeek semantic screenplay slots', () => {
     });
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
+
+  it('accepts a text-only object as an unambiguous stage direction without repair', async () => {
+    const { request, action } = worldCase('text-only-stage-direction-object');
+    const baseProposal = proposal(
+      action.actionTag,
+      request.actor.emotionalState,
+      validStageDirection(),
+    );
+    const fetcher = vi.fn(async () =>
+      response({
+        ...baseProposal,
+        scene: {
+          worldActionResult: {
+            ...baseProposal.scene.worldActionResult,
+            before: [{ text: '刘备驻马回望阵前未动的辎重。' }],
+          },
+        },
+      }),
+    );
+
+    const result = await providerWith(fetcher).evolveWorld(request, new AbortController().signal);
+
+    expect(result.beats).toMatchObject([
+      { kind: 'stage_direction', phase: 'current_scene' },
+      { kind: 'stage_direction', phase: 'action_result' },
+    ]);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('DeepSeek supporting actor update normalization', () => {

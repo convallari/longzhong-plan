@@ -100,6 +100,32 @@ describe('provider world action singleton normalization', () => {
       ],
     });
   });
+
+  it('canonicalizes a text-only screenplay object as stage direction', () => {
+    const result = normalizeProviderWorldScene(
+      {
+        worldActionResult: {
+          status: 'success',
+          before: [{ text: '徐庶勒住马缰，重新审视未动的中军大旗。' }],
+          result: [
+            {
+              characterDialogue: {
+                speakerId: 'xu-shu',
+                addressedCharacterIds: ['player'],
+                text: '轻兵虽已换位，主力尚未显露。',
+              },
+            },
+          ],
+        },
+      },
+      [xuShuId],
+    );
+
+    expect(result.beats).toMatchObject([
+      { kind: 'stage_direction', phase: 'current_scene' },
+      { kind: 'dialogue', phase: 'action_result', speakerId: 'xu-shu' },
+    ]);
+  });
 });
 
 describe('provider world scene singleton normalization', () => {
@@ -151,14 +177,30 @@ describe('provider world scene singleton normalization', () => {
       ),
     ).toThrow('must contain at least one visible result beat');
   });
+});
 
-  it('still rejects a non-screenplay object instead of guessing its meaning', () => {
+describe('provider world scene normalization boundaries', () => {
+  it('still rejects an unrecognized text container instead of guessing its meaning', () => {
     expect(() =>
       normalizeProviderWorldScene(
         {
           sceneResponse: {
             status: 'success',
-            screenplay: { text: '这不是一个带稳定语义槽的剧本项。' },
+            screenplay: { content: '这不是一个带稳定语义槽的剧本项。' },
+          },
+        },
+        [xuShuId],
+      ),
+    ).toThrow('must contain exactly one semantic slot');
+  });
+
+  it('still rejects a text-only object carrying extra ambiguous fields', () => {
+    expect(() =>
+      normalizeProviderWorldScene(
+        {
+          sceneResponse: {
+            status: 'success',
+            screenplay: { text: '且慢。', speakerId: 'xu-shu' },
           },
         },
         [xuShuId],
