@@ -73,9 +73,7 @@ describe('provider world action singleton normalization', () => {
       {
         worldActionResult: {
           status: 'success',
-          before: {
-            stageDirection: '徐庶勒住马缰，重新审视未动的中军大旗。',
-          },
+          before: '徐庶勒住马缰，重新审视未动的中军大旗。',
           result: [
             {
               stageDirection: '他抬鞭指向中军所在。',
@@ -125,9 +123,7 @@ describe('provider world scene singleton normalization', () => {
       {
         playerActionResult: {
           status: 'blocked',
-          result: {
-            stageDirection: '你刚靠近阵前，便被交错巡骑逼回原处。',
-          },
+          result: '你刚靠近阵前，便被交错巡骑逼回原处。',
         },
       },
       [xuShuId],
@@ -168,5 +164,19 @@ describe('provider world scene singleton normalization', () => {
         [xuShuId],
       ),
     ).toThrow('must contain exactly one semantic slot');
+  });
+
+  it('still rejects non-text primitives instead of inventing a screenplay meaning', () => {
+    expect(() =>
+      normalizeProviderWorldScene(
+        {
+          sceneResponse: {
+            status: 'success',
+            screenplay: 42,
+          },
+        },
+        [xuShuId],
+      ),
+    ).toThrow('must be an object');
   });
 });

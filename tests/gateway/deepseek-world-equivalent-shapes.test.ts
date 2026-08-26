@@ -1,0 +1,88 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { createDeepSeekProvider } from '../../apps/ai-gateway/src/deepseek-provider';
+import {
+  buildCampaignWorldEvolutionRequest,
+  createCampaignWorldInitialState,
+} from '../../packages/game-domain/src/index';
+
+function response(content: Record<string, unknown>): Response {
+  return new Response(
+    JSON.stringify({ choices: [{ message: { content: JSON.stringify(content) } }] }),
+    { status: 200, headers: { 'content-type': 'application/json' } },
+  );
+}
+
+function bareBeforeWorldProposal(actionTag: string) {
+  return {
+    actionTag,
+    scene: {
+      worldActionResult: {
+        status: 'success',
+        before: '新野城外，曹仁军阵横列于前。轻兵与小旗刚刚换过位置，中军大旗却纹丝不动。',
+        result: [
+          {
+            stageDirection: {
+              text: '徐庶勒马，先看中军大旗，又看粮车重辙，最后落回两处营门。',
+            },
+          },
+          {
+            characterDialogue: {
+              speakerId: 'xu-shu',
+              addressedCharacterIds: ['liu-bei', 'zhao-yun'],
+              text: '轻兵虽已换位，主力尚未显露；眼下只能确认这层虚实。',
+            },
+          },
+        ],
+      },
+    },
+    responseRequiredFromCharacterIds: [],
+    playerResponseExpectation: 'none',
+    interactionObligationKind: null,
+    interactionObligationResolution: null,
+    timeAdvanceMs: 0,
+    evidence: [],
+    beliefUpdates: [],
+    knowledgeUpdates: [],
+    intentionUpdates: [],
+    commitmentUpdates: [],
+    matterUpdates: [],
+    supportingActorUpdates: [],
+    relationshipAttitudeUpdate: null,
+    emotionalState: '专注而审慎',
+    destinationLocationId: null,
+  };
+}
+
+describe('DeepSeek provider equivalent screenplay shapes', () => {
+  it('accepts the complete real-response shape with a bare-text before scene in one call', async () => {
+    const request = buildCampaignWorldEvolutionRequest(
+      createCampaignWorldInitialState(),
+      'request.deepseek.world.bare-before',
+      'xu-shu',
+    );
+    const action = request.allowedActions.find(
+      (candidate) => candidate.actionTag === 'world-action.campaign.observe-current-scene',
+    )!;
+    const fetcher = vi.fn(async () => response(bareBeforeWorldProposal(action.actionTag)));
+    const provider = createDeepSeekProvider({
+      baseUrl: 'https://api.example.test/v1',
+      apiKey: 'secret-key',
+      model: 'world-model',
+      fetcher,
+    });
+
+    await expect(
+      provider.evolveWorld(request, new AbortController().signal),
+    ).resolves.toMatchObject({
+      actionTag: action.actionTag,
+      resolution: { kind: 'world_action_result', status: 'success' },
+      beats: [
+        { kind: 'stage_direction', phase: 'current_scene' },
+        { kind: 'stage_direction', phase: 'action_result' },
+        { kind: 'dialogue', phase: 'action_result', speakerId: 'xu-shu' },
+      ],
+    });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+});

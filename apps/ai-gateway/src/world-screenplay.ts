@@ -97,6 +97,9 @@ export function normalizeProviderWorldScreenplay(
   });
   return screenplay.map((value, index) => {
     const itemContext = `${context}[${index}]`;
+    if (typeof value === 'string') {
+      return stageDirection(value, phase, itemContext);
+    }
     const item = readObject(value, itemContext);
     const populatedSlots = SCREENPLAY_SLOT_KEYS.filter(
       (key) => item[key] !== undefined && item[key] !== null,
