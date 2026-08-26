@@ -104,10 +104,9 @@ describe('third act inside the six-act campaign', () => {
     const step = await runtime.tick(25_000, 'request.act3.state-driven');
 
     expect(step.request?.allowedActions.map((action) => action.actionTag)).toEqual([
-      'world-action.campaign.act-in-current-scene',
-      'world-action.campaign.observe-current-scene',
-      'world-action.campaign.wait-in-scene',
+      'world-action.campaign.resolve-active-hook',
     ]);
+    expect(step.request?.constraints.join('\n')).toContain('同一次响应中接管并推进');
     expect(step.request?.allowedActions.map((action) => action.actionTag)).not.toContain(
       'world-action.act3.advance-story',
     );

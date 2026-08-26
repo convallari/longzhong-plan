@@ -142,6 +142,27 @@ describe('AI screenplay stop ownership', () => {
 });
 
 describe('AI screenplay stop ownership exceptions', () => {
+  it('accepts a supporting actor dialogue followed by a visible stage-direction close', () => {
+    const { request, supporting } = sceneCase();
+    const closedByOutcome = responseFor(
+      [
+        openingBeat(),
+        dialogue(request.actor.characterId, [supporting.actor.characterId], '轻兵虽动，中军未移。'),
+        dialogue(supporting.actor.characterId, [request.actor.characterId], '我领骑兵先去探明。'),
+        {
+          kind: 'stage_direction',
+          phase: 'action_result',
+          text: '探马随即越过高地，朝阵门外沿驰去。',
+        },
+      ],
+      [supportingUpdate(supporting.actor.characterId, supporting.actor.emotionalState)],
+    );
+
+    expect(() =>
+      assertAiWorldEvolutionResponseMatchesRequest(request, closedByOutcome),
+    ).not.toThrow();
+  });
+
   it('allows a pre-scheduled supporting actor to close an existing NPC reply obligation', () => {
     const { request, supporting } = sceneCase();
     const scheduledRequest = parseAiWorldEvolutionRequest({

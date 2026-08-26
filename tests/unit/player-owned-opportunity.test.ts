@@ -71,7 +71,7 @@ describe('player-owned campaign hook', () => {
 });
 
 describe('player-owned inactivity handoff', () => {
-  it('allows one open inactivity reaction, then requires NPC takeover without player evidence', () => {
+  it('requires one compact NPC takeover after the first inactivity event', () => {
     const initial = createCampaignWorldInitialState();
     const hook = currentCampaignHook(initial)!;
     const firstInactive = recordCampaignPlayerInactivity(initial);
@@ -82,25 +82,14 @@ describe('player-owned inactivity handoff', () => {
     );
 
     expect(campaignPlayerInactivityCount(firstInactive, hook)).toBe(1);
-    expect(firstRequest.allowedActions.map((action) => action.actionTag)).not.toContain(
-      CAMPAIGN_RESOLVE_HOOK_ACTION_TAG,
-    );
-    expect(firstRequest.constraints.join('\n')).toContain('可以自然反应或催促一次');
-
-    const secondInactive = recordCampaignPlayerInactivity(firstInactive);
-    const secondRequest = buildCampaignWorldEvolutionRequest(
-      secondInactive,
-      'request.player-owned.inactivity.second',
-      nextCampaignOpenSceneActor(secondInactive)!,
-    );
-
-    expect(campaignPlayerInactivityCount(secondInactive, hook)).toBe(2);
-    expect(secondRequest.allowedActions).toEqual([
+    expect(firstRequest.allowedActions).toEqual([
       expect.objectContaining({ actionTag: CAMPAIGN_RESOLVE_HOOK_ACTION_TAG }),
     ]);
-    expect(secondRequest.constraints.join('\n')).toContain('必须接管并推进');
-    expect(secondInactive.campaign.actionEvidence).toEqual(initial.campaign.actionEvidence);
-    expect(secondInactive.campaign.metrics).toEqual(initial.campaign.metrics);
+    expect(firstRequest.supportingActors).toHaveLength(1);
+    expect(firstRequest.constraints.join('\n')).toContain('同一次响应中接管并推进');
+    expect(firstRequest.constraints.join('\n')).toContain('三至五项公共节拍');
+    expect(firstInactive.campaign.actionEvidence).toEqual(initial.campaign.actionEvidence);
+    expect(firstInactive.campaign.metrics).toEqual(initial.campaign.metrics);
   });
 
   it('starts a fresh inactivity sequence after any new player input', () => {

@@ -114,13 +114,9 @@ function playerOwnedInactivityConstraints(
       '这是玩家所有现场：在玩家贡献证据被接受且没有出现公开不活动前，自主回合只能建立冲突、回应或把现场停在清楚的玩家介入点，不得替玩家完成、默认拒绝、默认沉默或收束该钩子；证据接受后可以用一个独立可见节拍呈现后果。',
     ];
   }
-  if (inactivityCount === 1) {
-    return [
-      'visibleEvents已经记录亲卫在当前现场没有及时介入或回应。这只是公开可观察的不活动，不表示同意、拒绝、承诺、失败或任何态度，也不得产生指标、信任或职责证据。人物可以自然反应或催促一次，也可以先采取不替亲卫作主的现场行动；本轮不得再次声明等待亲卫回答，playerResponseExpectation必须为none。',
-    ];
-  }
   return [
-    'visibleEvents已经连续记录亲卫没有介入。人物不再重复催促，必须接管并推进当前冲突到一个新的可见停止点；不得替亲卫虚构行动、态度、承诺或功劳，也不得产生玩家指标、信任或职责证据。playerResponseExpectation必须为none。',
+    'visibleEvents已经记录亲卫在当前现场没有及时介入或回应。这只是公开可观察的不活动，不表示同意、拒绝、承诺、失败或任何态度，也不得产生指标、信任或职责证据。人物必须在同一次响应中接管并推进当前冲突到一个新的可见停止点，不得再次声明等待亲卫回答，playerResponseExpectation必须为none。',
+    '本轮尽量使用三至五项公共节拍：至多一句人物台词自然承接不活动，随后立即展示一个真实行动及其可见结果。不得逐项复述、重新总结或换写visibleEvents里的已知前提；批准配角可以参与，但不要求开口。',
   ];
 }
 
@@ -225,7 +221,10 @@ function campaignSupportingActors(
   actor: WorldCharacterState,
   presentingPlayerAction: boolean,
 ) {
-  const characters = selectAiWorldSupportingCharacters(state, actor);
+  const selectedCharacters = selectAiWorldSupportingCharacters(state, actor);
+  const compactAutonomy =
+    state.activeInteraction === null && campaignPlayerInactivityCount(state) > 0;
+  const characters = compactAutonomy ? selectedCharacters.slice(0, 1) : selectedCharacters;
   return {
     characters,
     contexts: characters.map((supportingActor) => {
@@ -276,17 +275,17 @@ export function buildCampaignWorldEvolutionRequest(
   const mode = turnMode(state, actorId, playerInput);
   const expectation = responseExpectation(state, actorId);
   const allowedEffects = playerActionRequested ? [] : effects(mode);
-  const supporting = campaignSupportingActors(state, actor, playerActionRequested);
-  const visibleEvents = relevantWorldEvents(state, actor);
   const hook = currentCampaignHook(state);
   const currentAttractor = currentAttractorContext(state);
   const mayAdvanceAttractor = actorMayAdvanceAttractor(state, actor, currentAttractor);
   const inactivityCount = campaignPlayerInactivityCount(state, hook);
+  const supporting = campaignSupportingActors(state, actor, playerActionRequested);
+  const visibleEvents = relevantWorldEvents(state, actor);
   const canCompletePlayerOwned =
     (mode === 'player_reply' || mode === 'story_advance') &&
     state.activeInteraction?.sceneContinuation !== 'hold' &&
     hook?.participation === 'player_owned' &&
-    (campaignHookHasPlayerResolution(state, hook) || inactivityCount >= 2);
+    (campaignHookHasPlayerResolution(state, hook) || inactivityCount >= 1);
   const actions = campaignActions(
     expectation !== 'none',
     mode === 'story_advance',

@@ -35,7 +35,7 @@ function playerOwnedCompletionAuthorized(
     validTurn &&
     hook !== null &&
     (campaignHookHasPlayerResolution(state, hook) ||
-      campaignPlayerInactivityCount(state, hook) >= 2)
+      campaignPlayerInactivityCount(state, hook) >= 1)
   );
 }
 

@@ -146,7 +146,9 @@ describe('DeepSeek semantic screenplay slots', () => {
       response(proposal(action.actionTag, request.actor.emotionalState, SEMANTIC_SCREENPLAY)),
     );
 
-    const result = await providerWith(fetcher).evolveWorld(request, new AbortController().signal);
+    const result = parseAiWorldEvolutionResponse(
+      await providerWith(fetcher).evolveWorld(request, new AbortController().signal),
+    );
 
     expect(result).toMatchObject({
       beats: EXPECTED_SEMANTIC_BEATS,
@@ -173,7 +175,9 @@ describe('DeepSeek semantic screenplay slots', () => {
       }),
     );
 
-    const result = await providerWith(fetcher).evolveWorld(request, new AbortController().signal);
+    const result = parseAiWorldEvolutionResponse(
+      await providerWith(fetcher).evolveWorld(request, new AbortController().signal),
+    );
 
     expect(result.beats).toMatchObject([
       { kind: 'stage_direction', phase: 'current_scene' },

@@ -273,9 +273,9 @@ function assertOutcomeShape(
 function assertSceneStopOwnership(
   request: AiWorldEvolutionRequest,
   response: AiWorldEvolutionResponse,
-  dialogues: ReturnType<typeof assertSceneSpeakers>['dialogues'],
 ): void {
-  const lastDialogue = dialogues.at(-1);
+  const lastBeat = response.beats.at(-1);
+  const lastDialogue = lastBeat?.kind === 'dialogue' ? lastBeat : undefined;
   if (
     lastDialogue === undefined ||
     lastDialogue.speakerId === request.actor.characterId ||
@@ -409,7 +409,7 @@ export function assertAiWorldEvolutionResponseMatchesRequest(
   const visibleCharacterIds = visibleCharactersAfterEncounter(request, response, action);
   const scene = assertSceneSpeakers(request, response, action);
   const addressedCharacterIds = assertOutcomeShape(request, response, action, scene.dialogues);
-  assertSceneStopOwnership(request, response, scene.dialogues);
+  assertSceneStopOwnership(request, response);
   assertPlayerActionResult(request, response, action);
   if (addressedCharacterIds.some((characterId) => !visibleCharacterIds.has(characterId))) {
     throw new TypeError('AI world addressed character is not present');

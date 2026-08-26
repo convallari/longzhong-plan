@@ -251,7 +251,10 @@ function worldResponse(request: AiWorldEvolutionRequest, content: Record<string,
     ),
     relationshipAttitudeUpdate: content.relationshipAttitudeUpdate,
     emotionalState: content.emotionalState,
-    destinationLocationId: content.destinationLocationId,
+    destinationLocationId:
+      content.destinationLocationId === request.actor.locationId
+        ? null
+        : content.destinationLocationId,
     nextDecisionInMs: LOCAL_NEXT_DECISION_MS,
   };
 }

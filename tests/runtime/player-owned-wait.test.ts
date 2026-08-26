@@ -151,7 +151,7 @@ async function waitingRuntime() {
 }
 
 describe('player-owned real-world wait', () => {
-  it('records public inactivity without a metric cost, then lets the NPC take over after one reaction', async () => {
+  it('records public inactivity and lets the NPC take over in the same AI step', async () => {
     const { waiting, sourceEventId, slotId, port, runtime } = await waitingRuntime();
 
     const first = await runtime.tick(25_000, 'request.player-owned.wait.first');
@@ -159,9 +159,12 @@ describe('player-owned real-world wait', () => {
 
     expect(first.request).not.toBeNull();
     expect(first.view.action.automaticAdvanceDelayMs).toBe(25_000);
-    expect(first.request!.allowedActions.map((action) => action.actionTag)).not.toContain(
-      CAMPAIGN_RESOLVE_HOOK_ACTION_TAG,
-    );
+    expect(first.request!.allowedActions).toEqual([
+      expect.objectContaining({
+        actionTag: CAMPAIGN_RESOLVE_HOOK_ACTION_TAG,
+        completion: 'required',
+      }),
+    ]);
     expect(afterFirstTick.campaign.pendingPlayerResponse).toBeNull();
     expect(afterFirstTick.campaign.metrics).toEqual(waiting.campaign.metrics);
     expect(afterFirstTick.campaign.actionEvidence).toEqual(waiting.campaign.actionEvidence);
@@ -175,20 +178,8 @@ describe('player-owned real-world wait', () => {
     expect(first.request!.constraints.join('\n')).toContain('不表示同意、拒绝、承诺');
     expect(first.request!.constraints.join('\n')).toContain('不得再次声明等待亲卫回答');
 
-    const openAction = first.request!.allowedActions.find(
-      (action) => action.actionTag === 'world-action.campaign.act-in-current-scene',
-    )!;
-    await runtime.commitEvolution(first.request!, acceptingResponse(first.request!, openAction));
-
-    const second = await runtime.tick(25_000, 'request.player-owned.wait.second');
-    expect(second.request?.allowedActions).toEqual([
-      expect.objectContaining({
-        actionTag: CAMPAIGN_RESOLVE_HOOK_ACTION_TAG,
-        completion: 'required',
-      }),
-    ]);
-    const resolution = acceptingResponse(second.request!, second.request!.allowedActions[0]!);
-    await runtime.commitEvolution(second.request!, resolution);
+    const resolution = acceptingResponse(first.request!, first.request!.allowedActions[0]!);
+    await runtime.commitEvolution(first.request!, resolution);
     const completed = (await port.read(slotId))!.state;
     expect(completed.campaign.completedOpportunityIds).toContain(
       currentCampaignHook(waiting)!.hookId,
@@ -202,9 +193,7 @@ describe('player-owned repeated wait rejection', () => {
   it('rejects an AI attempt to recreate formal waiting after visible inactivity', async () => {
     const { runtime } = await waitingRuntime();
     const first = await runtime.tick(25_000, 'request.player-owned.wait.retry');
-    const action = first.request!.allowedActions.find(
-      (candidate) => candidate.actionTag === 'world-action.campaign.act-in-current-scene',
-    )!;
+    const action = first.request!.allowedActions[0]!;
     const response = acceptingResponse(first.request!, action);
     const repeatedWait = {
       ...response,
@@ -222,7 +211,7 @@ describe('player-owned repeated wait rejection', () => {
     };
 
     await expect(runtime.commitEvolution(first.request!, repeatedWait)).rejects.toThrow(
-      /cannot wait for the player again/i,
+      /cannot wait for the player again|cannot overlap another required outcome/i,
     );
   });
 });
@@ -272,5 +261,23 @@ describe('player-owned evidence progression', () => {
     expect(saved?.state.campaign.completedOpportunityIds).toContain(
       'opportunity.act1.verify-approach',
     );
+
+    const progression = await runtime.tick(
+      25_000,
+      'request.player-owned.accepted.progress-attractor',
+    );
+    expect(progression.request?.allowedActions).toEqual([
+      expect.objectContaining({
+        actionTag: 'world-action.campaign.advance-current-attractor',
+        completion: 'required',
+      }),
+    ]);
+    await runtime.commitEvolution(
+      progression.request!,
+      acceptingResponse(progression.request!, progression.request!.allowedActions[0]!),
+    );
+    expect((await port.read(slotId))?.state.attractors[0]).toMatchObject({
+      status: 'satisfied',
+    });
   });
 });
