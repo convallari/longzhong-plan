@@ -26,7 +26,7 @@ export interface Act3WorldSessionSnapshot {
   readonly slots: readonly Act3WorldDirectorySlot[];
   readonly view: CampaignWorldRuntimeView | null;
   readonly busy: boolean;
-  readonly busyStage: 'arbitrating' | 'reacting' | 'advancing' | null;
+  readonly busyStage: 'arbitrating' | 'reacting' | 'advancing' | 'autonomous' | null;
   /** Beats at and after fromIndex stay concealed until their own presentation pause elapses. */
   readonly concealedBeats: { readonly eventId: string; readonly fromIndex: number } | null;
   readonly message: string | null;

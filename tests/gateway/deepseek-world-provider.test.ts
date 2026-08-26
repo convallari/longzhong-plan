@@ -145,7 +145,7 @@ describe('DeepSeek world evolution provider', () => {
     expect(result).toMatchObject({
       actionTag: action.actionTag,
       playerResponseExpectation: 'none',
-      nextDecisionInMs: 45_000,
+      nextDecisionInMs: 25_000,
     });
     expect(fetcher).toHaveBeenCalledTimes(1);
     const body = String(fetcher.mock.calls[0]![1]!.body);

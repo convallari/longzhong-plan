@@ -71,7 +71,7 @@ describe('world semantic provenance safety', () => {
       relationshipAttitudeUpdate: null,
       emotionalState: '不快',
       destinationLocationId: null,
-      nextDecisionInMs: 45_000,
+      nextDecisionInMs: 25_000,
     });
     expect(assertAiWorldEvolutionResponseMatchesRequest(request, response)).toEqual(response);
     expect(response.actionTag).toBe('world-action.act3.observe-situation');
@@ -115,7 +115,7 @@ describe('world semantic provenance safety', () => {
       relationshipAttitudeUpdate: null,
       emotionalState: '平静',
       destinationLocationId: null,
-      nextDecisionInMs: 45_000,
+      nextDecisionInMs: 25_000,
     });
     expect(() => assertAiWorldEvolutionResponseMatchesRequest(request, response)).toThrow(
       /action is not allowed/i,

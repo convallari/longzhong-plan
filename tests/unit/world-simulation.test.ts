@@ -120,7 +120,7 @@ describe('world simulation clock and player events', () => {
   it('does not let every due companion take an unsolicited autonomous turn', () => {
     let state = advanceWorldClock(createAct3WorldInitialState(), 3_000);
     state = commit(state, 'liu-bei', 'world-action.act3.observe-situation');
-    state = advanceWorldClock(state, 32_000);
+    state = advanceWorldClock(state, 20_000);
     expect(nextAct3WorldOpportunity(state)).toBeNull();
   });
 

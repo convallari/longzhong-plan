@@ -84,7 +84,7 @@ describe('compact relationship validation', () => {
       relationshipAttitudeUpdate: null,
       emotionalState: '郑重',
       destinationLocationId: null,
-      nextDecisionInMs: 45_000,
+      nextDecisionInMs: 25_000,
     });
 
     const result = applyAct3WorldProposal(state, request, response);
@@ -137,7 +137,7 @@ describe('knowledge creation validation', () => {
       relationshipAttitudeUpdate: null,
       emotionalState: '郑重',
       destinationLocationId: null,
-      nextDecisionInMs: 45_000,
+      nextDecisionInMs: 25_000,
     });
 
     expect(() => applyAct3WorldProposal(state, request, response)).toThrow(/unknown fact/i);

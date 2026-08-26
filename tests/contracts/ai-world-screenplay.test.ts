@@ -330,11 +330,11 @@ describe('AI screenplay beat boundaries', () => {
 
     expect(
       parseAiWorldEvolutionResponse({ ...candidate, nextDecisionInMs: -99 }).nextDecisionInMs,
-    ).toBe(45_000);
+    ).toBe(25_000);
     expect(
       parseAiWorldEvolutionResponse({ ...candidate, nextDecisionInMs: 'tomorrow' })
         .nextDecisionInMs,
-    ).toBe(45_000);
+    ).toBe(25_000);
   });
 
   it('keeps ambient voices typed and treats creative length targets as prompt guidance', () => {

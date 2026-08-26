@@ -138,7 +138,14 @@ function SceneStatus({
 
 type InputDockProps = Pick<
   WorldScenePageProps,
-  'view' | 'busy' | 'draft' | 'inputMode' | 'onDraftChange' | 'onInputModeChange' | 'onSubmit'
+  | 'view'
+  | 'busy'
+  | 'allowInputWhileBusy'
+  | 'draft'
+  | 'inputMode'
+  | 'onDraftChange'
+  | 'onInputModeChange'
+  | 'onSubmit'
 >;
 
 const INPUT_MODE_OPTIONS: readonly {
@@ -165,7 +172,8 @@ const INPUT_MODE_OPTIONS: readonly {
 ];
 
 function InputDock(props: InputDockProps) {
-  const canAct = !props.busy && !props.view.paused && !props.view.completed;
+  const canAct =
+    (!props.busy || props.allowInputWhileBusy) && !props.view.paused && !props.view.completed;
   const canIntervene =
     canAct && props.view.action.phase !== 'awaiting_ai' && !props.view.action.canSettle;
   const canSubmit = canIntervene && props.draft.trim().length > 0;
@@ -315,6 +323,7 @@ interface WorldScenePageProps {
   readonly view: Act3WorldRuntimeView;
   readonly page: SceneBookPage;
   readonly busy: boolean;
+  readonly allowInputWhileBusy: boolean;
   readonly busyLabel: string;
   readonly concealedBeats: { readonly eventId: string; readonly fromIndex: number } | null;
   readonly message: string | null;
@@ -411,6 +420,7 @@ function WorldSceneBook(props: WorldScenePageProps) {
               <InputDock
                 view={props.view}
                 busy={props.busy}
+                allowInputWhileBusy={props.allowInputWhileBusy}
                 draft={props.draft}
                 inputMode={props.inputMode}
                 onDraftChange={props.onDraftChange}

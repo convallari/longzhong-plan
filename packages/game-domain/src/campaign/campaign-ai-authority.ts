@@ -10,6 +10,7 @@ import {
   CAMPAIGN_RESOLVE_HOOK_ACTION_TAG,
 } from './campaign-ai-actions';
 import { campaignTransitionStatus, currentCampaignHook } from './campaign-ai-context';
+import { campaignPlayerInactivityCount } from './campaign-autonomy';
 import { campaignHookHasPlayerResolution } from './campaign-hook-progress';
 
 const FREE_SCENE_TRUST_EVIDENCE = new Set(['considered_expression', 'overreach', 'deception']);
@@ -30,7 +31,12 @@ function playerOwnedCompletionAuthorized(
   const validTurn =
     (request.turnMode === 'player_reply' && state.activeInteraction !== null) ||
     (request.turnMode === 'story_advance' && state.activeInteraction === null);
-  return validTurn && hook !== null && campaignHookHasPlayerResolution(state, hook);
+  return (
+    validTurn &&
+    hook !== null &&
+    (campaignHookHasPlayerResolution(state, hook) ||
+      campaignPlayerInactivityCount(state, hook) >= 2)
+  );
 }
 
 function validateSupportingActorAuthority(

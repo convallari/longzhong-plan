@@ -15,7 +15,7 @@ import {
   type WorldTrustEvidenceKind,
 } from '@longzhong/contracts';
 
-const LOCAL_DECISION_DELAY_MS = 45_000;
+const LOCAL_DECISION_DELAY_MS = 25_000;
 
 const TRUST_DELTA: Readonly<Record<WorldTrustEvidenceKind, number>> = {
   kept_promise: 4,

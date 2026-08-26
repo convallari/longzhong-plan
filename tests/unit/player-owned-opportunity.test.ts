@@ -8,8 +8,11 @@ import {
   buildCampaignWorldEvolutionRequest,
   commitCampaignSceneArbitration,
   createCampaignWorldInitialState,
+  campaignPlayerInactivityCount,
   currentCampaignHook,
   nextCampaignOpenSceneActor,
+  recordCampaignPlayerInactivity,
+  recordCampaignPlayerInput,
   recordPlayerWorldInput,
 } from '../../packages/game-domain/src/index';
 
@@ -64,6 +67,53 @@ describe('player-owned campaign hook', () => {
     expect(autonomous.constraints.join('\n')).toContain('主力未随换位移动');
     expect(autonomous.constraints.join('\n')).toContain('封闭观察边界');
     expect(autonomous.constraints.join('\n')).toContain('不得新增具体观察事实');
+  });
+});
+
+describe('player-owned inactivity handoff', () => {
+  it('allows one open inactivity reaction, then requires NPC takeover without player evidence', () => {
+    const initial = createCampaignWorldInitialState();
+    const hook = currentCampaignHook(initial)!;
+    const firstInactive = recordCampaignPlayerInactivity(initial);
+    const firstRequest = buildCampaignWorldEvolutionRequest(
+      firstInactive,
+      'request.player-owned.inactivity.first',
+      nextCampaignOpenSceneActor(firstInactive)!,
+    );
+
+    expect(campaignPlayerInactivityCount(firstInactive, hook)).toBe(1);
+    expect(firstRequest.allowedActions.map((action) => action.actionTag)).not.toContain(
+      CAMPAIGN_RESOLVE_HOOK_ACTION_TAG,
+    );
+    expect(firstRequest.constraints.join('\n')).toContain('可以自然反应或催促一次');
+
+    const secondInactive = recordCampaignPlayerInactivity(firstInactive);
+    const secondRequest = buildCampaignWorldEvolutionRequest(
+      secondInactive,
+      'request.player-owned.inactivity.second',
+      nextCampaignOpenSceneActor(secondInactive)!,
+    );
+
+    expect(campaignPlayerInactivityCount(secondInactive, hook)).toBe(2);
+    expect(secondRequest.allowedActions).toEqual([
+      expect.objectContaining({ actionTag: CAMPAIGN_RESOLVE_HOOK_ACTION_TAG }),
+    ]);
+    expect(secondRequest.constraints.join('\n')).toContain('必须接管并推进');
+    expect(secondInactive.campaign.actionEvidence).toEqual(initial.campaign.actionEvidence);
+    expect(secondInactive.campaign.metrics).toEqual(initial.campaign.metrics);
+  });
+
+  it('starts a fresh inactivity sequence after any new player input', () => {
+    const initial = createCampaignWorldInitialState();
+    const hook = currentCampaignHook(initial)!;
+    const firstInactive = recordCampaignPlayerInactivity(initial);
+    const playerReturned = recordCampaignPlayerInput(
+      firstInactive,
+      'command.player-owned.returned',
+      '我还在，先说说我看到的。',
+    );
+
+    expect(campaignPlayerInactivityCount(playerReturned, hook)).toBe(0);
   });
 });
 

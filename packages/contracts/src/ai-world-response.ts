@@ -60,7 +60,7 @@ const RESPONSE_KEYS = [
   'nextDecisionInMs',
 ] as const;
 
-const LOCAL_NEXT_DECISION_MS = 45_000;
+const LOCAL_NEXT_DECISION_MS = 25_000;
 
 function id(value: unknown, context: string): string {
   return parseStableId<string>(value, context);

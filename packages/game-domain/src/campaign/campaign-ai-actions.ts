@@ -97,8 +97,7 @@ export function campaignActions(
     hook === null || (hook.participation === 'player_owned' && !canCompletePlayerOwned)
       ? []
       : [resolveHookAction(hook)];
-  const playerOwnedHookStillOpen =
-    hook?.participation === 'player_owned' && !canCompletePlayerOwned;
+  const playerOwnedHookStillOpen = hook?.participation === 'player_owned';
   const progression =
     current !== null && mayAdvanceAttractor && !playerOwnedHookStillOpen
       ? [advanceAttractorAction(current)]

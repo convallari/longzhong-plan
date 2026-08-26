@@ -101,7 +101,7 @@ describe('third act inside the six-act campaign', () => {
     await savePort.write({ ...envelope, state: act3 });
     await runtime.load(slotId);
 
-    const step = await runtime.tick(45_000, 'request.act3.state-driven');
+    const step = await runtime.tick(25_000, 'request.act3.state-driven');
 
     expect(step.request?.allowedActions.map((action) => action.actionTag)).toEqual([
       'world-action.campaign.act-in-current-scene',

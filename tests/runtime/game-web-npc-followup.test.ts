@@ -39,7 +39,7 @@ function baseResponse(request: AiWorldEvolutionRequest) {
     relationshipAttitudeUpdate: null,
     emotionalState: request.actor.emotionalState,
     destinationLocationId: null,
-    nextDecisionInMs: 45_000,
+    nextDecisionInMs: 25_000,
   };
 }
 

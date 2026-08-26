@@ -201,7 +201,7 @@ describe('DeepSeek supporting actor update normalization', () => {
       emotionalState: supporting.actor.emotionalState,
       actionTag: action.actionTag,
       destinationLocationId: null,
-      nextDecisionInMs: 45_000,
+      nextDecisionInMs: 25_000,
     };
     const fetcher = vi.fn(async () =>
       response({

@@ -137,7 +137,7 @@ class RelayingWorldAi extends AcceptingWorldAi {
       relationshipAttitudeUpdate: null,
       emotionalState: request.actor.emotionalState,
       destinationLocationId: null,
-      nextDecisionInMs: 45_000,
+      nextDecisionInMs: 25_000,
     });
   }
 }
@@ -451,7 +451,7 @@ describe('Act3WorldSessionModel interrupted beat recovery', () => {
     const { session } = testSession(ai);
     await session.boot();
     await session.startNew();
-    await session.tick(45_000);
+    await session.tick(25_000);
 
     expect(await session.submit('我们现在该如何处置？')).toBe(false);
     expect(session.getSnapshot().view).toMatchObject({
@@ -493,7 +493,7 @@ describe('Act3WorldSessionModel direct narrative controls', () => {
     await session.boot();
     await session.startNew();
 
-    expect(await session.tick(45_000)).toBe(true);
+    expect(await session.tick(25_000)).toBe(true);
 
     expect(ai.requests).toHaveLength(2);
     expect(session.getSnapshot().view?.events).toHaveLength(2);
@@ -513,7 +513,7 @@ describe('Act3WorldSessionModel direct narrative controls', () => {
       await session.boot();
       await session.startNew();
 
-      await vi.advanceTimersByTimeAsync(44_999);
+      await vi.advanceTimersByTimeAsync(24_999);
       expect(ai.requests).toHaveLength(1);
       await vi.advanceTimersByTimeAsync(1);
       await vi.waitFor(() => expect(ai.requests).toHaveLength(2));
@@ -545,7 +545,7 @@ describe('Act3WorldSessionModel direct narrative controls', () => {
     const { session } = testSession();
     await session.boot();
     await session.startNew();
-    expect(await session.tick(45_000)).toBe(true);
+    expect(await session.tick(25_000)).toBe(true);
     const activeRevision = session.getSnapshot().view!.revision;
 
     expect(await session.pause()).toBe(true);

@@ -81,7 +81,7 @@ function proposal(request: AiWorldEvolutionRequest, overrides: Record<string, un
     relationshipAttitudeUpdate: null,
     emotionalState: '审慎',
     destinationLocationId: null,
-    nextDecisionInMs: 45_000,
+    nextDecisionInMs: 25_000,
     ...overrides,
   });
 }
@@ -278,7 +278,7 @@ describe('campaign AI open-scene authority', () => {
     expect(
       next.characterStates.find((character) => character.characterId === 'xu-shu')
         ?.nextDecisionAtMs,
-    ).toBe(state.simulationTimeMs + 1_000 + 45_000);
+    ).toBe(state.simulationTimeMs + 1_000 + 25_000);
   });
 
   it('does not use repeated prose as a local acceptance gate', () => {

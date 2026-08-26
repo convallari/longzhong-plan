@@ -38,7 +38,7 @@ export function continuityResponse(
     relationshipAttitudeUpdate: null,
     emotionalState: '郑重',
     destinationLocationId: null,
-    nextDecisionInMs: 45_000,
+    nextDecisionInMs: 25_000,
     ...overrides,
   });
 }

@@ -11,6 +11,11 @@ import type { CampaignAudioCue } from './audio';
 import { AiGatewayRequestError } from './ai/http-world-ai-port';
 import type { PlayerInputMode } from './player-input-mode';
 import { safeWorldErrorMessage } from './world-error-message';
+import {
+  canInterruptAutomaticEvolution,
+  canScheduleAutomaticEvolution,
+  canStartPlayerSubmission,
+} from './world-session-automatic-evolution';
 
 type BootstrapGameWeb = (
   target: Window,
@@ -38,7 +43,11 @@ export class Act3WorldSessionModel {
     private readonly bootstrap: BootstrapGameWeb = bootstrapGameWeb,
     private readonly presentationPause: PresentationPause = (durationMs) =>
       new Promise((resolve) => target.setTimeout(resolve, durationMs)),
-  ) {}
+  ) {
+    this.target.document?.addEventListener('visibilitychange', this.visibilityChange);
+  }
+
+  private readonly visibilityChange = (): void => this.scheduleAutomaticEvolution();
 
   readonly subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -125,16 +134,13 @@ export class Act3WorldSessionModel {
   private scheduleAutomaticEvolution(): void {
     const view = this.snapshot.view;
     const delay = view?.action.automaticAdvanceDelayMs ?? null;
-    const eligible =
-      this.resources !== null &&
-      this.hasLoadedWorld &&
-      this.snapshot.phase === 'playing' &&
-      !this.snapshot.busy &&
-      view !== null &&
-      !view.paused &&
-      !view.completed &&
-      delay !== null;
-    if (!eligible) {
+    const eligible = canScheduleAutomaticEvolution(
+      this.snapshot,
+      this.resources !== null,
+      this.hasLoadedWorld,
+      (this.target.document?.visibilityState ?? 'visible') === 'visible',
+    );
+    if (!eligible || delay === null) {
       this.clearAutomaticEvolutionTimer();
       return;
     }
@@ -362,9 +368,11 @@ export class Act3WorldSessionModel {
     inputMode: PlayerInputMode = 'speech',
     onPlayerRecorded?: () => void,
   ): Promise<boolean> => {
-    if (this.resources === null || this.snapshot.busy || this.snapshot.view?.paused) return false;
+    const interruptingAutomation = canInterruptAutomaticEvolution(this.snapshot);
+    if (!canStartPlayerSubmission(this.snapshot, this.resources !== null)) return false;
     const text = playerText.trim();
     if (text.length === 0) return false;
+    if (interruptingAutomation) this.aiAbort?.abort();
     this.update({ busy: true, message: null });
     const abort = new AbortController();
     this.aiAbort = abort;
@@ -377,10 +385,12 @@ export class Act3WorldSessionModel {
         this.presentProgress,
         abort.signal,
       );
+      if (this.aiAbort !== abort) return false;
       this.aiAbort = null;
       this.update({ view, busy: false, busyStage: null });
       return true;
     } catch (error) {
+      if (this.aiAbort !== abort || abort.signal.aborted) return false;
       this.aiAbort = null;
       const view = this.hasLoadedWorld ? this.controller().snapshot() : this.snapshot.view;
       this.updateFailure(error, { view, busy: false, busyStage: null });
@@ -397,15 +407,17 @@ export class Act3WorldSessionModel {
     ) {
       return false;
     }
-    this.update({ busy: true, busyStage: 'advancing', message: null });
+    this.update({ busy: true, busyStage: 'autonomous', message: null });
     const abort = new AbortController();
     this.aiAbort = abort;
     try {
       const result = await this.controller().tick(elapsedMs, this.presentProgress, abort.signal);
+      if (this.aiAbort !== abort) return false;
       this.aiAbort = null;
       this.update({ view: result.view, busy: false, busyStage: null });
       return true;
     } catch (error) {
+      if (this.aiAbort !== abort || abort.signal.aborted) return false;
       this.aiAbort = null;
       const view = this.controller().snapshot();
       this.updateFailure(error, { view, busy: false, busyStage: null });
@@ -511,6 +523,7 @@ export class Act3WorldSessionModel {
 
   readonly close = async (): Promise<void> => {
     this.stopEvolution();
+    this.target.document?.removeEventListener('visibilitychange', this.visibilityChange);
     this.generation += 1;
     const current = this.resources;
     this.resources = null;

@@ -16,6 +16,7 @@ import {
 } from '@longzhong/contracts';
 import {
   CAMPAIGN_WORLD_CONTENT_VERSION,
+  CAMPAIGN_AUTONOMOUS_DELAY_MS,
   SIX_ACT_WORLD_ADAPTERS,
   applyCampaignWorldProposal,
   advanceCampaignWorldClock,
@@ -37,6 +38,7 @@ import {
   nextCampaignOpenSceneActor,
   normalizeLegacyCampaignOpportunityProgress,
   pauseWorld,
+  recordCampaignPlayerInactivity,
   recordCampaignPlayerInput,
   resetCampaignPlayerWaitForSceneChange,
   resumeWorld,
@@ -293,12 +295,22 @@ export class CampaignWorldRuntime {
     return this.enqueue(async () => {
       const state = this.state();
       const pendingPlayerResponse = state.campaign.pendingPlayerResponse;
-      if (pendingPlayerResponse !== null) {
-        return { view: this.snapshot(), request: null };
-      }
-      const next = advanceCampaignWorldClock(state, elapsedMs);
+      const advanced = advanceCampaignWorldClock(state, elapsedMs);
+      const next =
+        elapsedMs >= CAMPAIGN_AUTONOMOUS_DELAY_MS
+          ? recordCampaignPlayerInactivity(advanced)
+          : advanced;
       if (next !== state) await this.persist(next);
-      const actorId = nextCampaignOpenSceneActor(next);
+      const requestedActor =
+        pendingPlayerResponse === null
+          ? undefined
+          : next.characterStates.find(
+              (character) =>
+                character.characterId === pendingPlayerResponse.requestedByCharacterId &&
+                character.present &&
+                character.locationId === next.playerState.locationId,
+            );
+      const actorId = requestedActor?.characterId ?? nextCampaignOpenSceneActor(next);
       if (actorId === null) return { view: this.snapshot(), request: null };
       const actor = next.characterStates.find((character) => character.characterId === actorId)!;
       if (next.simulationTimeMs < actor.nextDecisionAtMs) {

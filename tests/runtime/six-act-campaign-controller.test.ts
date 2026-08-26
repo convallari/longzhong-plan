@@ -165,7 +165,7 @@ async function advanceCurrentAct(controller: CampaignWorldController) {
         await controller.recordPlayerInput('我依据眼前事实作出判断，并在职责范围内行动。');
       await controller.runInteraction(interaction.arbitrationRequest);
     } else {
-      await controller.tick(45_000);
+      await controller.tick(25_000);
     }
   }
   const stopped = controller.snapshot();
@@ -388,7 +388,7 @@ describe('six-act open campaign controller', () => {
 });
 
 describe('campaign player-owned wait', () => {
-  it('keeps an explicit duty reply player-owned regardless of elapsed real time', async () => {
+  it('turns an unanswered duty prompt into a visible beat and resumes world evolution', async () => {
     const ai = new DutyWaitingWorldAi();
     const controller = controllerWith(
       new DeterministicEvidencePort('no_effect'),
@@ -401,7 +401,7 @@ describe('campaign player-owned wait', () => {
     const waiting = await controller.runInteraction(interaction.arbitrationRequest);
     expect(waiting.action).toMatchObject({
       awaitingPlayerResponse: true,
-      automaticAdvanceDelayMs: null,
+      automaticAdvanceDelayMs: 25_000,
     });
     const before = {
       revision: waiting.revision,
@@ -410,13 +410,21 @@ describe('campaign player-owned wait', () => {
       aiRequests: ai.requests.length,
     };
 
-    const elapsed = await controller.tick(15 * 60_000);
-    expect(elapsed.evolved).toBe(false);
-    expect(elapsed.view.revision).toBe(before.revision);
+    const elapsed = await controller.tick(25_000);
+    expect(elapsed.evolved).toBe(true);
+    expect(elapsed.view.revision).toBeGreaterThan(before.revision);
     expect(elapsed.view.metrics).toEqual(before.metrics);
-    expect(elapsed.view.events).toHaveLength(before.eventCount);
-    expect(elapsed.view.action.awaitingPlayerResponse).toBe(true);
-    expect(ai.requests).toHaveLength(before.aiRequests);
+    expect(elapsed.view.events.length).toBeGreaterThan(before.eventCount);
+    expect(elapsed.view.events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: 'environment',
+          beats: [expect.objectContaining({ text: expect.stringContaining('没有回应') })],
+        }),
+      ]),
+    );
+    expect(elapsed.view.action.awaitingPlayerResponse).toBe(false);
+    expect(ai.requests.length).toBeGreaterThan(before.aiRequests);
 
     const reply = await controller.recordPlayerInput('我现在明确回答，并承担这项职责。');
     const continued = await controller.runInteraction(reply.arbitrationRequest);
@@ -438,7 +446,7 @@ describe('campaign workbench page continuity', () => {
         const interaction = await controller.recordPlayerInput('我介入当前现场并完成职责。');
         view = await controller.runInteraction(interaction.arbitrationRequest);
       } else {
-        view = (await controller.tick(45_000)).view;
+        view = (await controller.tick(25_000)).view;
       }
       const previousMedia = previous.bookPages.filter((page) => page.kind === 'media');
       const currentMedia = view.bookPages.filter((page) => page.kind === 'media');

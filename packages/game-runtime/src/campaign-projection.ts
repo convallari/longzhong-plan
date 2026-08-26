@@ -330,11 +330,9 @@ function actionView(
         ? null
         : canSettle
           ? 0
-          : awaitingPlayerResponse || (playerOwned && !playerResolutionAccepted)
-            ? null
-            : playerOwned
-              ? CAMPAIGN_RESOLVED_HOOK_DELAY_MS
-              : CAMPAIGN_AUTONOMOUS_DELAY_MS,
+          : playerOwned && playerResolutionAccepted
+            ? CAMPAIGN_RESOLVED_HOOK_DELAY_MS
+            : CAMPAIGN_AUTONOMOUS_DELAY_MS,
     pendingEvidenceInteractionId,
   };
 }

@@ -7,10 +7,32 @@ import {
 } from '@longzhong/contracts';
 
 import { recordPlayerWorldInput } from '../world/world-state-control';
-import { currentCampaignHook, nextCampaignMilestone } from './campaign-ai';
+import { currentCampaignHook, nextCampaignMilestone } from './campaign-ai-context';
+import { campaignHookHasPlayerResolution } from './campaign-hook-progress';
 
-export const CAMPAIGN_AUTONOMOUS_DELAY_MS = 45_000;
+export const CAMPAIGN_AUTONOMOUS_DELAY_MS = 25_000;
 export const CAMPAIGN_RESOLVED_HOOK_DELAY_MS = 1;
+export const CAMPAIGN_PLAYER_INACTIVITY_ACTION_PREFIX = 'world-action.campaign.player-inactivity';
+
+export function campaignPlayerInactivityActionTag(hookId: string): string {
+  return `${CAMPAIGN_PLAYER_INACTIVITY_ACTION_PREFIX}.${hookId}`;
+}
+
+export function campaignPlayerInactivityCount(
+  state: WorldState,
+  hook = currentCampaignHook(state),
+): number {
+  if (hook === null) return 0;
+  let latestPlayerIndex = -1;
+  for (let index = state.eventLog.length - 1; index >= 0; index -= 1) {
+    if (state.eventLog[index]?.actorId !== 'player') continue;
+    latestPlayerIndex = index;
+    break;
+  }
+  const tag = campaignPlayerInactivityActionTag(hook.hookId);
+  return state.eventLog.slice(latestPlayerIndex + 1).filter((event) => event.actionTag === tag)
+    .length;
+}
 
 function clearPlayerWait(state: WorldState): WorldState {
   if (state.campaign.pendingPlayerResponse === null) return state;
@@ -36,6 +58,51 @@ export function clearCampaignPlayerWaitAfterInput(state: WorldState): WorldState
   return clearPlayerWait(state);
 }
 
+export function recordCampaignPlayerInactivity(state: WorldState): WorldState {
+  if (state.paused || state.activeInteraction !== null) return state;
+  const hook = currentCampaignHook(state);
+  if (hook === null) return clearPlayerWait(state);
+  const pending = state.campaign.pendingPlayerResponse;
+  const unresolvedPlayerOwned =
+    hook.participation === 'player_owned' && !campaignHookHasPlayerResolution(state, hook);
+  if (pending === null && !unresolvedPlayerOwned) return state;
+  const revision = state.revision + 1;
+  const text =
+    pending === null ? '片刻过去，亲卫没有介入眼前之事。' : '片刻过去，亲卫没有回应方才的话。';
+  return parseWorldState({
+    ...state,
+    revision,
+    eventLog: [
+      ...state.eventLog,
+      {
+        eventId: stableId.domainEvent(`event.world.${revision}`),
+        revision,
+        occurredAtMs: state.simulationTimeMs,
+        kind: 'environment',
+        visibility: 'character_experience',
+        actorId: 'environment',
+        audienceCharacterIds: [],
+        actionTag: campaignPlayerInactivityActionTag(hook.hookId),
+        beats: [{ kind: 'stage_direction', phase: 'current_scene', text }],
+        sceneContext: {
+          actId: state.actId,
+          sceneId: state.sceneId,
+          locationId: state.playerState.locationId,
+        },
+        destinationLocationId: null,
+        establishedCharacterIds: [],
+        interactionId: null,
+        rootEventId: pending?.sourceEventId ?? null,
+        turnRole: 'autonomous',
+      },
+    ],
+    campaign: {
+      ...state.campaign,
+      pendingPlayerResponse: null,
+    },
+  });
+}
+
 export function resetCampaignPlayerWaitForSceneChange(
   previous: WorldState,
   next: WorldState,
@@ -56,6 +123,9 @@ export function applyCampaignPlayerResponseExpectation(
   const hook = currentCampaignHook(previous);
   if (hook === null) {
     throw new TypeError('Campaign player response wait requires a current hook');
+  }
+  if (campaignPlayerInactivityCount(previous, hook) > 0) {
+    throw new TypeError('Campaign cannot wait for the player again after visible inactivity');
   }
   const dutyId = expectation === 'duty_required' ? (previous.playerState.dutyIds[0] ?? null) : null;
   if (expectation === 'duty_required' && dutyId === null) {

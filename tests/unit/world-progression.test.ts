@@ -65,7 +65,7 @@ function commit(state: WorldState, actorId: string, actionTag: string): WorldSta
       relationshipAttitudeUpdate: null,
       emotionalState: '郑重',
       destinationLocationId: null,
-      nextDecisionInMs: 45_000,
+      nextDecisionInMs: 25_000,
     }),
   );
 }

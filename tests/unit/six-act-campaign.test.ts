@@ -60,7 +60,7 @@ function progressionResponse(request: AiWorldEvolutionRequest): AiWorldEvolution
     relationshipAttitudeUpdate: null,
     emotionalState: request.actor.emotionalState,
     destinationLocationId: null,
-    nextDecisionInMs: 45_000,
+    nextDecisionInMs: 25_000,
   };
 }
 
@@ -187,7 +187,7 @@ function playerActionResultResponse(request: AiWorldEvolutionRequest): AiWorldEv
     relationshipAttitudeUpdate: null,
     emotionalState: request.actor.emotionalState,
     destinationLocationId: null,
-    nextDecisionInMs: 45_000,
+    nextDecisionInMs: 25_000,
   };
 }
 

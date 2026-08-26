@@ -117,7 +117,7 @@ function response(
     relationshipAttitudeUpdate: null,
     emotionalState: '审慎',
     destinationLocationId: null,
-    nextDecisionInMs: 45_000,
+    nextDecisionInMs: 25_000,
   });
 }
 

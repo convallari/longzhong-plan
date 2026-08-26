@@ -192,11 +192,7 @@ function act3ActionView(state: WorldState): Act3WorldRuntimeView['action'] {
     canSettle: state.facts['fact.act3.third-visit-decided'] === true,
     awaitingPlayerResponse,
     automaticAdvanceDelayMs:
-      state.paused || state.activeInteraction !== null
-        ? null
-        : awaitingPlayerResponse
-          ? null
-          : CAMPAIGN_AUTONOMOUS_DELAY_MS,
+      state.paused || state.activeInteraction !== null ? null : CAMPAIGN_AUTONOMOUS_DELAY_MS,
     pendingEvidenceInteractionId: null,
   };
 }

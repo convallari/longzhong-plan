@@ -27,7 +27,7 @@ import { normalizeProviderSupportingActorUpdates } from './supporting-actor-upda
 import { normalizeProviderWorldScene } from './world-screenplay';
 import { worldRepairInstruction } from './world-repair-instruction';
 
-const LOCAL_NEXT_DECISION_MS = 45_000;
+const LOCAL_NEXT_DECISION_MS = 25_000;
 
 export interface DeepSeekProviderOptions {
   readonly baseUrl: string;

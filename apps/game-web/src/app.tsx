@@ -310,6 +310,7 @@ function CampaignReadingView({
       view={view}
       page={page}
       busy={session.busy}
+      allowInputWhileBusy={session.busyStage === 'autonomous'}
       concealedBeats={session.concealedBeats}
       busyLabel={
         session.busyStage === 'arbitrating'

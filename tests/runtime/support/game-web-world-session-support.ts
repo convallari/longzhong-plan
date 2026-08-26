@@ -168,7 +168,7 @@ export function acceptingResponse(
     relationshipAttitudeUpdate: null,
     emotionalState: request.actor.emotionalState,
     destinationLocationId: destination,
-    nextDecisionInMs: 45_000,
+    nextDecisionInMs: 25_000,
   };
 }
 

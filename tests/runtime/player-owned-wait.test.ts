@@ -8,6 +8,7 @@ import {
   stableId,
 } from '../../packages/contracts/src/index';
 import {
+  CAMPAIGN_RESOLVE_HOOK_ACTION_TAG,
   createCampaignWorldInitialState,
   currentCampaignHook,
 } from '../../packages/game-domain/src/index';
@@ -15,6 +16,7 @@ import {
   MemoryWorldSavePort,
   createCampaignWorldRuntime,
 } from '../../packages/game-runtime/src/index';
+import { acceptingResponse } from './support/game-web-world-session-support';
 
 const ACCEPTED_INTERACTION_ID = 'interaction.player-owned.accepted';
 const ACCEPTED_PLAYER_EVENT_ID = stableId.domainEvent('event.player-owned.accepted.player');
@@ -81,82 +83,146 @@ function acceptedEvidenceReadyState() {
   });
 }
 
-describe('player-owned real-world wait', () => {
-  it('never turns elapsed real time into character silence, a metric cost, or an AI takeover', async () => {
-    const initial = createCampaignWorldInitialState();
-    const requestedByCharacterId = stableId.character('xu-shu');
-    const sourceEventId = stableId.domainEvent('event.world.1');
-    const waiting = parseWorldState({
-      ...initial,
-      revision: 1,
-      eventLog: [
-        {
-          eventId: sourceEventId,
-          revision: 1,
-          occurredAtMs: 1_000,
-          kind: 'npc_utterance',
-          visibility: 'character_experience',
-          actorId: requestedByCharacterId,
-          audienceCharacterIds: ['player'],
-          actionTag: 'world-action.campaign.request-player-response',
-          beats: [
-            {
-              kind: 'dialogue',
-              phase: 'current_scene',
-              speakerId: requestedByCharacterId,
-              addressedCharacterIds: ['player'],
-              text: '你如何看这番换位？',
-            },
-          ],
-          sceneContext: {
-            actId: initial.actId,
-            sceneId: initial.sceneId,
-            locationId: initial.playerState.locationId,
+async function waitingRuntime() {
+  const initial = createCampaignWorldInitialState();
+  const requestedByCharacterId = stableId.character('xu-shu');
+  const sourceEventId = stableId.domainEvent('event.world.1');
+  const waiting = parseWorldState({
+    ...initial,
+    revision: 1,
+    eventLog: [
+      {
+        eventId: sourceEventId,
+        revision: 1,
+        occurredAtMs: 1_000,
+        kind: 'npc_utterance',
+        visibility: 'character_experience',
+        actorId: requestedByCharacterId,
+        audienceCharacterIds: ['player'],
+        actionTag: 'world-action.campaign.request-player-response',
+        beats: [
+          {
+            kind: 'dialogue',
+            phase: 'current_scene',
+            speakerId: requestedByCharacterId,
+            addressedCharacterIds: ['player'],
+            text: '你如何看这番换位？',
           },
-          destinationLocationId: null,
-          establishedCharacterIds: [],
-          interactionId: null,
-          rootEventId: null,
-          turnRole: 'autonomous',
+        ],
+        sceneContext: {
+          actId: initial.actId,
+          sceneId: initial.sceneId,
+          locationId: initial.playerState.locationId,
+        },
+        destinationLocationId: null,
+        establishedCharacterIds: [],
+        interactionId: null,
+        rootEventId: null,
+        turnRole: 'autonomous',
+      },
+    ],
+    campaign: {
+      ...initial.campaign,
+      pendingPlayerResponse: {
+        requestedByCharacterId,
+        sourceEventId,
+        expectation: 'requested',
+        opportunityId: currentCampaignHook(initial)!.hookId,
+        dutyId: null,
+        ownership: 'player_owned',
+      },
+    },
+  });
+  const slotId = stableId.saveSlot('slot.player-owned.wait');
+  const port = new MemoryWorldSavePort();
+  await port.write(
+    parseWorldSaveEnvelope({
+      contractVersion: WORLD_SAVE_CONTRACT_VERSION,
+      slotId,
+      contentVersion: waiting.contentVersion,
+      createdAtMs: 1,
+      updatedAtMs: 1,
+      state: waiting,
+    }),
+  );
+  const runtime = createCampaignWorldRuntime({ savePort: port, clock: { nowMs: () => 2 } });
+  await runtime.load(slotId);
+  return { waiting, sourceEventId, slotId, port, runtime };
+}
+
+describe('player-owned real-world wait', () => {
+  it('records public inactivity without a metric cost, then lets the NPC take over after one reaction', async () => {
+    const { waiting, sourceEventId, slotId, port, runtime } = await waitingRuntime();
+
+    const first = await runtime.tick(25_000, 'request.player-owned.wait.first');
+    const afterFirstTick = (await port.read(slotId))!.state;
+
+    expect(first.request).not.toBeNull();
+    expect(first.view.action.automaticAdvanceDelayMs).toBe(25_000);
+    expect(first.request!.allowedActions.map((action) => action.actionTag)).not.toContain(
+      CAMPAIGN_RESOLVE_HOOK_ACTION_TAG,
+    );
+    expect(afterFirstTick.campaign.pendingPlayerResponse).toBeNull();
+    expect(afterFirstTick.campaign.metrics).toEqual(waiting.campaign.metrics);
+    expect(afterFirstTick.campaign.actionEvidence).toEqual(waiting.campaign.actionEvidence);
+    expect(afterFirstTick.eventLog.at(-1)).toMatchObject({
+      kind: 'environment',
+      actorId: 'environment',
+      actionTag: expect.stringContaining(currentCampaignHook(waiting)!.hookId),
+      rootEventId: sourceEventId,
+      beats: [expect.objectContaining({ text: expect.stringContaining('没有回应') })],
+    });
+    expect(first.request!.constraints.join('\n')).toContain('不表示同意、拒绝、承诺');
+    expect(first.request!.constraints.join('\n')).toContain('不得再次声明等待亲卫回答');
+
+    const openAction = first.request!.allowedActions.find(
+      (action) => action.actionTag === 'world-action.campaign.act-in-current-scene',
+    )!;
+    await runtime.commitEvolution(first.request!, acceptingResponse(first.request!, openAction));
+
+    const second = await runtime.tick(25_000, 'request.player-owned.wait.second');
+    expect(second.request?.allowedActions).toEqual([
+      expect.objectContaining({
+        actionTag: CAMPAIGN_RESOLVE_HOOK_ACTION_TAG,
+        completion: 'required',
+      }),
+    ]);
+    const resolution = acceptingResponse(second.request!, second.request!.allowedActions[0]!);
+    await runtime.commitEvolution(second.request!, resolution);
+    const completed = (await port.read(slotId))!.state;
+    expect(completed.campaign.completedOpportunityIds).toContain(
+      currentCampaignHook(waiting)!.hookId,
+    );
+    expect(completed.campaign.actionEvidence).toEqual(waiting.campaign.actionEvidence);
+    expect(completed.campaign.metrics).toEqual(waiting.campaign.metrics);
+  });
+});
+
+describe('player-owned repeated wait rejection', () => {
+  it('rejects an AI attempt to recreate formal waiting after visible inactivity', async () => {
+    const { runtime } = await waitingRuntime();
+    const first = await runtime.tick(25_000, 'request.player-owned.wait.retry');
+    const action = first.request!.allowedActions.find(
+      (candidate) => candidate.actionTag === 'world-action.campaign.act-in-current-scene',
+    )!;
+    const response = acceptingResponse(first.request!, action);
+    const repeatedWait = {
+      ...response,
+      beats: [
+        ...response.beats,
+        {
+          kind: 'dialogue' as const,
+          phase: 'action_result' as const,
+          speakerId: first.request!.actor.characterId,
+          addressedCharacterIds: ['player' as const],
+          text: '亲卫，你仍须在这里作答。',
         },
       ],
-      campaign: {
-        ...initial.campaign,
-        pendingPlayerResponse: {
-          requestedByCharacterId,
-          sourceEventId,
-          expectation: 'requested',
-          opportunityId: currentCampaignHook(initial)!.hookId,
-          dutyId: null,
-          ownership: 'player_owned',
-        },
-      },
-    });
-    const slotId = stableId.saveSlot('slot.player-owned.wait');
-    const port = new MemoryWorldSavePort();
-    await port.write(
-      parseWorldSaveEnvelope({
-        contractVersion: WORLD_SAVE_CONTRACT_VERSION,
-        slotId,
-        contentVersion: waiting.contentVersion,
-        createdAtMs: 1,
-        updatedAtMs: 1,
-        state: waiting,
-      }),
-    );
-    const runtime = createCampaignWorldRuntime({ savePort: port, clock: { nowMs: () => 2 } });
-    await runtime.load(slotId);
+      playerResponseExpectation: 'requested' as const,
+    };
 
-    const step = await runtime.tick(15 * 60_000, 'request.player-owned.wait.tick');
-    const saved = await port.read(slotId);
-
-    expect(step.request).toBeNull();
-    expect(step.view.action.automaticAdvanceDelayMs).toBeNull();
-    expect(saved?.state.revision).toBe(waiting.revision);
-    expect(saved?.state.eventLog).toEqual(waiting.eventLog);
-    expect(saved?.state.campaign.metrics).toEqual(waiting.campaign.metrics);
-    expect(saved?.state.campaign.pendingPlayerResponse).toEqual(
-      waiting.campaign.pendingPlayerResponse,
+    await expect(runtime.commitEvolution(first.request!, repeatedWait)).rejects.toThrow(
+      /cannot wait for the player again/i,
     );
   });
 });
