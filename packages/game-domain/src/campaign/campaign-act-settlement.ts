@@ -37,8 +37,19 @@ function characterName(characterId: string): string {
   return characterContinuityProfile(characterId)?.displayName ?? '本幕负责人';
 }
 
+function publicEvaluationText(state: WorldState, definition: CampaignActDefinition): string {
+  const owner = characterName(definition.publicEvaluationOwnerId);
+  return actResolutions(state, definition).length > 0
+    ? `${owner}已依据本幕玩家互动记录作出公开评定。`
+    : `${owner}已完成本幕公开评定。`;
+}
+
 function actEvidence(state: WorldState, definition: CampaignActDefinition) {
   return state.campaign.actionEvidence.filter((entry) => entry.actId === definition.actId);
+}
+
+function actResolutions(state: WorldState, definition: CampaignActDefinition) {
+  return state.campaign.actionResolutions.filter((entry) => entry.actId === definition.actId);
 }
 
 function evidenceNet(evidence: readonly CampaignActionEvidence[]) {
@@ -56,38 +67,56 @@ function standardSettlementFacts(
   definition: CampaignActDefinition,
 ): readonly NarrativeSummaryFact[] {
   const evidence = actEvidence(state, definition);
+  const resolutions = actResolutions(state, definition);
   const net = evidenceNet(evidence);
   const hadFailure = evidence.some((entry) => EVIDENCE_VALUE[entry.level] < 0);
   const repaired = hadFailure && hasSuccessfulRemediation(evidence);
+  const attempted = resolutions.filter(
+    (entry) => entry.participationOutcome === 'attempted_no_effect',
+  );
+  const expressions = resolutions.filter(
+    (entry) => entry.participationOutcome === 'expression_only',
+  );
   const dutyResult =
-    evidence.length === 0
-      ? '未留下可核验的个人职责贡献'
-      : net >= 8
-        ? repaired
-          ? '经补救后可靠完成'
-          : '可靠完成'
-        : net >= 0
-          ? '部分完成'
-          : '存在明确失职';
+    evidence.length > 0
+      ? `本幕职责${
+          net >= 8
+            ? repaired
+              ? '经补救后可靠完成'
+              : '可靠完成'
+            : net >= 0
+              ? '部分完成'
+              : '存在明确失职'
+        }。`
+      : attempted.length > 0
+        ? `${attempted.at(-1)!.reason}；该职责随后由现场负责人继续处置。`
+        : expressions.length > 0
+          ? '本幕记录到的玩家互动仅为回应或询问，未形成需要奖惩的个人职责处置。'
+          : resolutions.length > 0
+            ? '本幕已有玩家互动完成评估，但没有形成可结算的个人职责证据。'
+            : '本幕历史节点由在场人物推进，未产生亲卫个人职责结算。';
+  const personalCosts = resolutions.flatMap((entry) =>
+    entry.personalCost === null ? [] : [entry.personalCost],
+  );
   const cost =
-    evidence.length === 0
-      ? '个人行动没有形成额外可核验代价'
-      : net >= 8
-        ? '代价受控'
-        : net >= 0
-          ? '留下可恢复的局部代价'
-          : '造成已经发生的实际代价';
+    personalCosts.length > 0
+      ? `本幕实际代价：${[
+          ...new Set(personalCosts.map((entry) => entry.rationale.replace(/[。；]+$/u, ''))),
+        ].join('；')}。`
+      : resolutions.length > 0
+        ? '本幕已处理的玩家互动没有产生额外个人代价。'
+        : '本幕没有可归于亲卫个人行动的代价记录。';
   return [
     {
       sourceId: definition.settlement.dutyResultSourceId,
       category: 'duty_result',
-      text: `本幕职责${dutyResult}。`,
+      text: dutyResult,
       required: true,
     },
     {
       sourceId: definition.settlement.costSourceId,
       category: 'cost',
-      text: `本幕${cost}。`,
+      text: cost,
       required: true,
     },
   ];
@@ -211,7 +240,7 @@ function summaryFacts(
     {
       sourceId: `summary-source.${definition.actId}.completion-event`,
       category: 'public_evaluation',
-      text: `${characterName(definition.publicEvaluationOwnerId)}已依据本幕实际行动证据作出公开评定。`,
+      text: publicEvaluationText(state, definition),
       required: false,
     },
   ];
@@ -232,7 +261,7 @@ function publicEvaluationEvent(state: WorldState, definition: CampaignActDefinit
       {
         kind: 'system',
         phase: 'action_result',
-        text: `${characterName(definition.publicEvaluationOwnerId)}依据本幕实际行动证据完成公开评定。`,
+        text: publicEvaluationText(state, definition),
       },
     ],
     sceneContext: {
@@ -246,6 +275,61 @@ function publicEvaluationEvent(state: WorldState, definition: CampaignActDefinit
     rootEventId: null,
     turnRole: 'autonomous',
   };
+}
+
+function refreshableSummaryFacts(
+  state: WorldState,
+  definition: CampaignActDefinition,
+): ReadonlyMap<NarrativeSummaryFact['category'], NarrativeSummaryFact> {
+  const settlement =
+    definition.settlement.kind === 'bowang'
+      ? bowangSettlementFacts(state, definition)
+      : standardSettlementFacts(state, definition);
+  return new Map([
+    ...settlement.map((fact) => [fact.category, fact] as const),
+    [
+      'public_evaluation',
+      {
+        sourceId: `summary-source.${definition.actId}.completion-event`,
+        category: 'public_evaluation',
+        text: publicEvaluationText(state, definition),
+        required: false,
+      },
+    ],
+  ]);
+}
+
+function sameSummaryFact(left: NarrativeSummaryFact, right: NarrativeSummaryFact): boolean {
+  return (
+    left.sourceId === right.sourceId &&
+    left.category === right.category &&
+    left.text === right.text &&
+    left.required === right.required
+  );
+}
+
+export function normalizePendingCampaignSettlementFacts(state: WorldState): WorldState {
+  let changed = false;
+  const actSummaries = state.campaign.actSummaries.map((summary) => {
+    if (summary.status === 'ready') return summary;
+    const definition = SIX_ACT_CAMPAIGN_DEFINITIONS.find((item) => item.actId === summary.actId);
+    if (definition === undefined) return summary;
+    const replacements = refreshableSummaryFacts(state, definition);
+    let summaryChanged = false;
+    const facts = summary.facts.map((fact) => {
+      const replacement = replacements.get(fact.category);
+      if (replacement === undefined || sameSummaryFact(fact, replacement)) return fact;
+      changed = true;
+      summaryChanged = true;
+      return replacement;
+    });
+    return summaryChanged ? { ...summary, facts } : summary;
+  });
+  if (!changed) return state;
+  return parseWorldState({
+    ...state,
+    campaign: { ...state.campaign, actSummaries },
+  });
 }
 
 function recordEvaluationMemory(state: WorldState, event: WorldEvent) {

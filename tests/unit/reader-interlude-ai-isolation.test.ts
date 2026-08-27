@@ -121,7 +121,7 @@ describe('reader interlude isolation', () => {
     expect(request.visibleSourceEventIds).not.toContain(readerEvent.eventId);
     expect(() =>
       commitCampaignEvidenceAssessment(state, request, {
-        contractVersion: 1,
+        contractVersion: request.contractVersion,
         requestId: request.requestId,
         basedOnRevision: request.worldRevision,
         interactionId: request.interactionId,
@@ -136,6 +136,8 @@ describe('reader interlude isolation', () => {
           },
         ],
         noClaimReason: null,
+        noClaimOutcome: null,
+        personalCost: null,
       }),
     ).toThrow(/non-visible source/i);
     expect(state.campaign.actionEvidence).toEqual([]);

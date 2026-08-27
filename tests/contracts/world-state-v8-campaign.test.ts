@@ -4,6 +4,7 @@ import {
   WORLD_SAVE_CONTRACT_VERSION,
   WORLD_STATE_SCHEMA_VERSION,
   parseOrMigrateWorldSaveEnvelope,
+  parseCampaignActionResolutions,
   parseWorldState,
 } from '../../packages/contracts/src/index';
 import { createCampaignWorldInitialState } from '../../packages/game-domain/src/index';
@@ -172,5 +173,28 @@ describe('WorldState v8 campaign contract', () => {
     expect(migrated.state.campaign.actionEvidence[0]?.metricEvidenceId).toBe(
       'metric-evidence.legacy.observation',
     );
+  });
+
+  it('loads old action resolutions without inventing participation or personal cost', () => {
+    const [resolution] = parseCampaignActionResolutions([
+      {
+        resolutionId: 'action-resolution.legacy.no-effect',
+        actId: 'act1.xinye-trial',
+        opportunityId: 'opportunity.act1.verify-approach',
+        interactionId: 'interaction.legacy.no-effect',
+        requestId: 'request.legacy.no-effect',
+        status: 'no_effect',
+        subjectEventIds: ['event.legacy.observation'],
+        resultEventId: 'event.legacy.observation',
+        evidenceId: null,
+        reason: '旧存档没有保存更细的参与结果。',
+        resolvedAtRevision: 1,
+      },
+    ]);
+
+    expect(resolution).toMatchObject({
+      participationOutcome: 'unclassified_no_effect',
+      personalCost: null,
+    });
   });
 });

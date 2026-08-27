@@ -346,6 +346,9 @@ describe('player-owned evidence progression', () => {
       interactionId: ACCEPTED_INTERACTION_ID,
       claims: [],
       noClaimReason: '这次交流没有形成可计入当前职责的行动证据。',
+      noClaimOutcome:
+        request.playerInputKind === 'player_action' ? 'attempted_no_effect' : 'expression_only',
+      personalCost: null,
     });
     const saved = (await port.read(slotId))!.state;
 
@@ -403,6 +406,8 @@ describe('player-owned accepted evidence progression', () => {
         },
       ],
       noClaimReason: null,
+      noClaimOutcome: null,
+      personalCost: null,
     });
     const saved = await port.read(slotId);
 

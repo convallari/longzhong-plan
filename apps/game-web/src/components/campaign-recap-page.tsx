@@ -30,14 +30,19 @@ interface CampaignRecapPageProps {
 function RecapText({ recap }: { readonly recap: CampaignWorldRecapView }) {
   if (recap.status === 'ready' && recap.text !== null)
     return <p className="recap-prose">{recap.text}</p>;
+  const narrativeFacts = recap.facts.filter(
+    (fact) => fact.category !== 'duty_result' && fact.category !== 'cost',
+  );
   return (
     <div className="recap-fallback">
       <p>幕记尚未成文，已确认的事实和结算已经安全保存。</p>
-      <ul>
-        {recap.facts.map((fact) => (
-          <li key={fact.sourceId}>{fact.text}</li>
-        ))}
-      </ul>
+      {narrativeFacts.length > 0 && (
+        <ul>
+          {narrativeFacts.map((fact) => (
+            <li key={fact.sourceId}>{fact.text}</li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -197,7 +202,6 @@ function RecapDetailGrid({
         .filter((item, index, items) => items.indexOf(item) === index)
         .slice(0, 2)
     : [];
-  const carryOver = openMatters.length > 0 ? openMatters : recapFactTexts(page.recap, ['cost'], 2);
   return (
     <section className="recap-detail-grid" aria-label="幕记事实分类">
       <RecapDetailCard
@@ -207,15 +211,15 @@ function RecapDetailGrid({
       />
       <RecapDetailCard
         title="亲卫所为"
-        items={recapFactTexts(page.recap, ['player_contribution', 'duty_result'])}
-        fallback="本幕未形成额外的亲卫贡献记录。"
+        items={recapFactTexts(page.recap, ['player_contribution'])}
+        fallback="本幕职责结果见左页结算。"
       />
       <RecapDetailCard
         title="人物与补救"
         items={recapFactTexts(page.recap, ['public_evaluation', 'remediation'])}
         fallback="本幕没有新增人物评定或补救记录。"
       />
-      <RecapDetailCard title="带入下一幕" items={carryOver} fallback="没有尚待处理的公开事项。" />
+      <RecapDetailCard title="带入下一幕" items={openMatters} fallback="没有尚待处理的公开事项。" />
     </section>
   );
 }

@@ -178,6 +178,8 @@ function acceptDirectEvidence(interaction: ReturnType<typeof interactionRequest>
       },
     ],
     noClaimReason: null,
+    noClaimOutcome: null,
+    personalCost: null,
   });
 }
 
@@ -200,6 +202,9 @@ function acceptNoEffect(interaction: ReturnType<typeof interactionRequest>, suff
     interactionId: request.interactionId,
     claims: [],
     noClaimReason: '这次交流没有形成可计入当前职责的行动证据。',
+    noClaimOutcome:
+      request.playerInputKind === 'player_action' ? 'attempted_no_effect' : 'expression_only',
+    personalCost: null,
   });
 }
 

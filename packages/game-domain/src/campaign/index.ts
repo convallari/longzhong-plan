@@ -6,6 +6,7 @@ export * from './campaign-act-presence';
 export * from './act-world-adapter';
 export * from './campaign-summary';
 export * from './campaign-transition';
+export * from './campaign-act-settlement';
 export * from './campaign-ai';
 export * from './campaign-arbitration';
 export * from './campaign-autonomy';

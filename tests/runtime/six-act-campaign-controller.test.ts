@@ -151,7 +151,7 @@ class DeterministicEvidencePort implements CampaignActionEvidencePort {
     this.requests.push(request);
     return Promise.resolve(
       parseCampaignEvidenceAssessmentResponse(request, {
-        contractVersion: 1,
+        contractVersion: request.contractVersion,
         requestId: request.requestId,
         basedOnRevision: request.worldRevision,
         interactionId: request.interactionId,
@@ -162,13 +162,15 @@ class DeterministicEvidencePort implements CampaignActionEvidencePort {
                   category: 'observation',
                   level: 'reliable',
                   dutyRelevance: 'direct',
-                  sourceEventIds: [request.subjectEventIds[0]],
+                  sourceEventIds: request.subjectEventIds,
                   rationale: '亲卫依据现场可复查的旗号与退路作出可靠核验。',
                   remediationNeeded: false,
                 },
               ]
             : [],
         noClaimReason: this.mode === 'no_effect' ? '这次表达没有形成可复查的职责行动。' : null,
+        noClaimOutcome: this.mode === 'no_effect' ? 'expression_only' : null,
+        personalCost: null,
       }),
     );
   }

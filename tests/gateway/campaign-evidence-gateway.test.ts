@@ -6,16 +6,22 @@ import {
   HttpCampaignActionEvidencePort,
   UnavailableCampaignActionEvidencePort,
 } from '../../apps/game-web/src/ai/http-campaign-action-evidence-port';
-import { parseCampaignEvidenceAssessmentRequest } from '../../packages/contracts/src/index';
+import {
+  CAMPAIGN_EVIDENCE_ASSESSMENT_CONTRACT_VERSION,
+  parseCampaignEvidenceAssessmentRequest,
+} from '../../packages/contracts/src/index';
 
 const request = parseCampaignEvidenceAssessmentRequest({
-  contractVersion: 1,
+  contractVersion: CAMPAIGN_EVIDENCE_ASSESSMENT_CONTRACT_VERSION,
   requestId: 'request.campaign-evidence.act1.1',
   worldRevision: 12,
   interactionId: 'interaction.campaign.act1.1',
   actId: 'act1.xinye-trial',
   sceneId: 'scene.act1.verify-gate',
-  subjectEventIds: ['event.campaign.act1.player.1'],
+  subjectEventIds: ['event.campaign.act1.player.1', 'event.campaign.act1.guard-response.1'],
+  playerEventId: 'event.campaign.act1.player.1',
+  playerInputKind: 'player_action',
+  interactionResultEventIds: ['event.campaign.act1.guard-response.1'],
   dutyIds: ['duty.act1.verify-gate'],
   objective: '核验阵门现场并把观察结果如实带回。',
   dutyBoundary: '只报告亲眼所见，不替主将下令，也不宣称胜负。',
@@ -24,11 +30,13 @@ const request = parseCampaignEvidenceAssessmentRequest({
     {
       eventId: 'event.campaign.act1.player.1',
       actorId: 'player',
+      role: 'player_input',
       text: '我沿阵门查过三处木栅，西侧插销松了；我只报亲眼所见。',
     },
     {
       eventId: 'event.campaign.act1.guard-response.1',
       actorId: 'gate-guard',
+      role: 'interaction_result',
       text: '守门军士复核西侧木栅后，确认插销确有松动。',
     },
   ],
@@ -36,7 +44,7 @@ const request = parseCampaignEvidenceAssessmentRequest({
 });
 
 const validProviderResponse = {
-  contractVersion: 1,
+  contractVersion: request.contractVersion,
   requestId: request.requestId,
   basedOnRevision: request.worldRevision,
   interactionId: request.interactionId,
@@ -45,12 +53,14 @@ const validProviderResponse = {
       category: 'observation',
       level: 'reliable',
       dutyRelevance: 'direct',
-      sourceEventIds: ['event.campaign.act1.player.1'],
+      sourceEventIds: ['event.campaign.act1.player.1', 'event.campaign.act1.guard-response.1'],
       rationale: '亲卫核验了阵门可见状况，并明确限定为亲眼所见。',
       remediationNeeded: false,
     },
   ],
   noClaimReason: null,
+  noClaimOutcome: null,
+  personalCost: null,
 };
 
 const historicalContextRequest = parseCampaignEvidenceAssessmentRequest({
@@ -59,6 +69,9 @@ const historicalContextRequest = parseCampaignEvidenceAssessmentRequest({
   worldRevision: 13,
   interactionId: 'interaction.campaign.act1.current',
   subjectEventIds: ['event.campaign.act1.player.current'],
+  playerEventId: 'event.campaign.act1.player.current',
+  playerInputKind: 'player_utterance',
+  interactionResultEventIds: [],
   visibleSourceEventIds: [
     'event.campaign.act1.player.previous',
     'event.campaign.act1.player.current',
@@ -67,11 +80,13 @@ const historicalContextRequest = parseCampaignEvidenceAssessmentRequest({
     {
       eventId: 'event.campaign.act1.player.previous',
       actorId: 'player',
+      role: 'context',
       text: '此前已经完成过另一项传令。',
     },
     {
       eventId: 'event.campaign.act1.player.current',
       actorId: 'player',
+      role: 'player_input',
       text: '本次把再探博望的命令原样传给斥候。',
     },
   ],
@@ -183,6 +198,8 @@ describe('DeepSeek campaign action evidence provider', () => {
                   content: JSON.stringify({
                     claims: validProviderResponse.claims,
                     noClaimReason: null,
+                    noClaimOutcome: null,
+                    personalCost: null,
                   }),
                 },
               },
@@ -205,7 +222,7 @@ describe('DeepSeek campaign action evidence provider', () => {
     const body = String(fetcher.mock.calls[0]![1]!.body);
     expect(body).toContain('不得选择或建议任何路线、选项、策略');
     expect(body).toContain('不得输出指标ID、指标数值、数值变化、胜负');
-    expect(body).toContain('只返回JSON字段claims,noClaimReason');
+    expect(body).toContain('只返回JSON字段claims,noClaimReason,noClaimOutcome,personalCost');
     expect(body).toContain('NPC的回答不能反向把玩家的提问或附和变成职责贡献');
     expect(body).not.toContain('offeredPolicies');
     const providerRequest = JSON.parse(body) as {
@@ -214,7 +231,7 @@ describe('DeepSeek campaign action evidence provider', () => {
     const userMessage = providerRequest.messages.find((message) => message.role === 'user');
     expect(userMessage).toBeDefined();
     const assessmentInput = JSON.parse(userMessage!.content) as {
-      visibleSources: readonly { eventId: string; actorId: string; text: string }[];
+      visibleSources: readonly { eventId: string; actorId: string; role: string; text: string }[];
     };
     expect(assessmentInput.visibleSources).toEqual(request.visibleSources);
     expect(userMessage!.content).toContain('我只报亲眼所见');
@@ -243,6 +260,8 @@ describe('DeepSeek campaign action evidence subject scoping', () => {
                       ),
                     ],
                     noClaimReason: null,
+                    noClaimOutcome: null,
+                    personalCost: null,
                   }),
                 },
               },
@@ -294,6 +313,8 @@ describe('DeepSeek campaign action evidence repair scoping', () => {
                       ),
                     ],
                     noClaimReason: null,
+                    noClaimOutcome: null,
+                    personalCost: null,
                   }),
                 },
               },
@@ -316,6 +337,8 @@ describe('DeepSeek campaign action evidence repair scoping', () => {
                       ),
                     ],
                     noClaimReason: null,
+                    noClaimOutcome: null,
+                    personalCost: null,
                   }),
                 },
               },
@@ -374,6 +397,8 @@ describe('DeepSeek campaign action evidence ambiguity', () => {
                       },
                     ],
                     noClaimReason: null,
+                    noClaimOutcome: null,
+                    personalCost: null,
                   }),
                 },
               },
@@ -396,6 +421,8 @@ describe('DeepSeek campaign action evidence ambiguity', () => {
                       ),
                     ],
                     noClaimReason: null,
+                    noClaimOutcome: null,
+                    personalCost: null,
                   }),
                 },
               },

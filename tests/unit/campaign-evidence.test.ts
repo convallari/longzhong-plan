@@ -95,17 +95,37 @@ function completedInteraction(
   });
 }
 
+function completedActionInteraction(): WorldState {
+  const completed = completedInteraction();
+  return parseWorldState({
+    ...completed,
+    eventLog: completed.eventLog.map((item) =>
+      item.eventId === 'event.test.player'
+        ? {
+            ...item,
+            kind: 'player_action' as const,
+            beats: [
+              { kind: 'player_input' as const, phase: 'current_scene' as const, text: '核验' },
+            ],
+          }
+        : item,
+    ),
+  });
+}
+
 function response(
   request: ReturnType<typeof buildCampaignEvidenceAssessmentRequest>,
   claim: Record<string, unknown> | null,
 ) {
   return {
-    contractVersion: 1,
+    contractVersion: request.contractVersion,
     requestId: request.requestId,
     basedOnRevision: request.worldRevision,
     interactionId: request.interactionId,
     claims: claim === null ? [] : [claim],
     noClaimReason: claim === null ? '现场回应不足以形成可验证的职责证据。' : null,
+    noClaimOutcome: claim === null ? 'expression_only' : null,
+    personalCost: null,
   };
 }
 
@@ -119,6 +139,9 @@ describe('campaign evidence request', () => {
     );
 
     expect(request.subjectEventIds).toEqual(['event.test.player', 'event.test.reply']);
+    expect(request.playerEventId).toBe('event.test.player');
+    expect(request.playerInputKind).toBe('player_utterance');
+    expect(request.interactionResultEventIds).toEqual(['event.test.reply']);
     expect(request.visibleSourceEventIds).toContain('event.test.prior');
     expect(request.visibleSourceEventIds).not.toContain('event.test.reader');
     expect(request.visibleSources.map((source) => source.eventId)).toEqual(
@@ -127,6 +150,7 @@ describe('campaign evidence request', () => {
     expect(request.visibleSources).toContainEqual({
       eventId: 'event.test.player',
       actorId: 'player',
+      role: 'player_input',
       text: '我先核验旗号与退路。',
     });
     expect(request.visibleSources.map((source) => source.text).join('\n')).not.toContain(
@@ -178,6 +202,8 @@ describe('campaign evidence commit', () => {
       interactionId: 'interaction.test.one',
       status: 'no_effect',
       evidenceId: null,
+      participationOutcome: 'expression_only',
+      personalCost: null,
     });
     expect(committed.campaign.actionEvidence).toEqual([]);
     expect(committed.campaign.metricEvidence).toEqual([]);
@@ -186,7 +212,50 @@ describe('campaign evidence commit', () => {
     );
     expect(replayed).toEqual(committed);
   });
+});
 
+describe('campaign explicit action participation', () => {
+  it('keeps a short explicit action and its actual personal cost even when it earns no evidence', () => {
+    const initial = completedActionInteraction();
+    const request = buildCampaignEvidenceAssessmentRequest(
+      initial,
+      'request.evidence.action-no-effect',
+      'interaction.test.one',
+    );
+    expect(request.playerInputKind).toBe('player_action');
+    expect(
+      request.visibleSources.find((item) => item.eventId === request.playerEventId)?.role,
+    ).toBe('player_input');
+    expect(request.interactionResultEventIds).toEqual(['event.test.reply']);
+
+    const committed = commitCampaignEvidenceAssessment(initial, request, {
+      contractVersion: request.contractVersion,
+      requestId: request.requestId,
+      basedOnRevision: request.worldRevision,
+      interactionId: request.interactionId,
+      claims: [],
+      noClaimReason: '亲卫开始核验，但现场结果没有形成足以支撑职责判断的新事实。',
+      noClaimOutcome: 'attempted_no_effect',
+      personalCost: {
+        severity: 'minor',
+        sourceEventIds: ['event.test.player', 'event.test.reply'],
+        rationale: '这次核验耗费了时间，但没有造成进一步损失。',
+      },
+    });
+
+    expect(committed.campaign.actionEvidence).toEqual([]);
+    expect(committed.campaign.metricEvidence).toEqual([]);
+    expect(committed.campaign.actionResolutions[0]).toMatchObject({
+      participationOutcome: 'attempted_no_effect',
+      personalCost: {
+        severity: 'minor',
+        rationale: '这次核验耗费了时间，但没有造成进一步损失。',
+      },
+    });
+  });
+});
+
+describe('campaign accepted evidence commit', () => {
   it('maps accepted qualitative evidence without inventing authored content facts', () => {
     const initial = completedInteraction();
     const request = buildCampaignEvidenceAssessmentRequest(

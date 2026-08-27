@@ -122,6 +122,13 @@ export function buildCampaignEvidenceAssessmentRequest(
     repairOfRequestIdInput === null ? null : stableId.request(repairOfRequestIdInput);
   validateRepairReference(state, repairOfRequestId);
   const subjects = completedSubjectEvents(state, interactionId);
+  const playerEvent = subjects.find((event) => event.actorId === 'player')!;
+  if (playerEvent.kind !== 'player_utterance' && playerEvent.kind !== 'player_action') {
+    throw new TypeError('Campaign evidence player event has no structured input kind');
+  }
+  const interactionResultEventIds = subjects
+    .filter((event) => event.eventId !== playerEvent.eventId)
+    .map((event) => event.eventId);
   const sceneId = completedInteractionSceneId(state, subjects);
   const hook = currentHook(state, sceneId);
   const visible = visibleSources(state, subjects);
@@ -133,6 +140,9 @@ export function buildCampaignEvidenceAssessmentRequest(
     actId: state.actId,
     sceneId,
     subjectEventIds: subjects.map((event) => event.eventId),
+    playerEventId: playerEvent.eventId,
+    playerInputKind: playerEvent.kind,
+    interactionResultEventIds,
     dutyIds: state.playerState.dutyIds,
     objective: hook.tension,
     dutyBoundary: hook.authorityBoundary,
@@ -140,6 +150,12 @@ export function buildCampaignEvidenceAssessmentRequest(
     visibleSources: visible.map((event) => ({
       eventId: event.eventId,
       actorId: event.actorId,
+      role:
+        event.eventId === playerEvent.eventId
+          ? ('player_input' as const)
+          : interactionResultEventIds.includes(event.eventId)
+            ? ('interaction_result' as const)
+            : ('context' as const),
       text: event.beats
         .map((beat) => beat.text)
         .join('\n')
@@ -160,16 +176,20 @@ function sameCanonicalRequest(
     expected.interactionId === actual.interactionId &&
     expected.actId === actual.actId &&
     expected.sceneId === actual.sceneId &&
+    expected.playerEventId === actual.playerEventId &&
+    expected.playerInputKind === actual.playerInputKind &&
     expected.objective === actual.objective &&
     expected.dutyBoundary === actual.dutyBoundary &&
     expected.repairOfRequestId === actual.repairOfRequestId &&
     expected.subjectEventIds.join('\0') === actual.subjectEventIds.join('\0') &&
+    expected.interactionResultEventIds.join('\0') === actual.interactionResultEventIds.join('\0') &&
     expected.dutyIds.join('\0') === actual.dutyIds.join('\0') &&
     expected.visibleSourceEventIds.join('\0') === actual.visibleSourceEventIds.join('\0') &&
     expected.visibleSources.every(
       (source, index) =>
         source.eventId === actual.visibleSources[index]?.eventId &&
         source.actorId === actual.visibleSources[index]?.actorId &&
+        source.role === actual.visibleSources[index]?.role &&
         source.text === actual.visibleSources[index]?.text,
     )
   );
@@ -206,8 +226,24 @@ function assertIdempotentReplay(
   const evidence = state.campaign.actionEvidence.find(
     (item) => item.evidenceId === resolution.evidenceId,
   );
+  const samePersonalCost =
+    resolution.personalCost === null && response.personalCost === null
+      ? true
+      : resolution.personalCost !== null && response.personalCost !== null
+        ? resolution.personalCost.severity === response.personalCost.severity &&
+          resolution.personalCost.rationale === response.personalCost.rationale &&
+          resolution.personalCost.sourceEventIds.join('\0') ===
+            response.personalCost.sourceEventIds.join('\0')
+        : false;
+  if (!samePersonalCost) {
+    throw new TypeError('Campaign evidence replay conflicts with its personal cost result');
+  }
   if (resolution.status === 'no_effect') {
-    if (claim !== undefined || response.noClaimReason !== resolution.reason) {
+    if (
+      claim !== undefined ||
+      response.noClaimReason !== resolution.reason ||
+      response.noClaimOutcome !== resolution.participationOutcome
+    ) {
       throw new TypeError('Campaign evidence replay conflicts with its no-effect result');
     }
     return;
@@ -336,6 +372,8 @@ function commitNoEffect(
           resultEventId: result.event.eventId,
           evidenceId: null,
           reason,
+          participationOutcome: response.noClaimOutcome!,
+          personalCost: response.personalCost,
           resolvedAtRevision: result.state.revision,
         },
       ],
@@ -401,6 +439,8 @@ function commitClaim(
           resultEventId: result.event.eventId,
           evidenceId,
           reason: claim.rationale,
+          participationOutcome: 'evidence_accepted',
+          personalCost: response.personalCost,
           resolvedAtRevision: withMetric.revision,
         },
       ],

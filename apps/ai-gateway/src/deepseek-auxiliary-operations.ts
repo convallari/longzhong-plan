@@ -43,16 +43,19 @@ function campaignEvidenceMessages(request: CampaignEvidenceAssessmentRequest) {
       content: [
         '你是行动证据的质性评估器，不是路线设计器、结算器或历史裁决者。',
         `本次唯一评估对象是subjectEventIds=[${subjectEventIds}]所组成的当前互动。visibleSources中的其他历史事件只能帮助理解上下文，不能单独形成claim，也不能与当前互动各写一条claim。`,
-        '逐项读取visibleSources中的eventId、actorId和text；只依据这些可见事件原文、subjectEventIds、objective与dutyBoundary，判断本次互动是否形成一项可验证的职责贡献或失误。visibleSourceEventIds只是与visibleSources同序绑定的来源索引，不能代替阅读text。不得补造现场事实。',
+        `玩家输入类型是playerInputKind=${request.playerInputKind}；playerEventId=${request.playerEventId}；interactionResultEventIds=[${request.interactionResultEventIds.join(',')}]。这些结构化字段优先于对短句表面的猜测。`,
+        '逐项读取visibleSources中的eventId、actorId、role和text；只依据这些可见事件原文、结构化互动关系、objective与dutyBoundary，判断本次互动是否形成一项可验证的职责贡献或失误。不得补造现场事实。',
         '不得选择或建议任何路线、选项、策略，也不得输出推荐行动或预设结果。',
-        '最多返回一个claim。证据不足、只有含糊表态或没有可验证行动时，claims返回空数组，并在noClaimReason中简要说明；有claim时noClaimReason必须为null。',
+        '最多返回一个claim。所有claim都必须引用playerEventId；playerInputKind=player_action时还必须引用至少一个interactionResultEventIds，不能因为玩家声称自己做过就记功。',
+        '证据不足时claims返回空数组，并填写noClaimReason与noClaimOutcome；纯询问、附和或要求NPC继续用expression_only，已经实际尝试但没有形成贡献或失误用attempted_no_effect。显式player_action不得降格为expression_only。有claim时两者都必须为null。',
         'NPC的回答不能反向把玩家的提问或附和变成职责贡献。只有玩家本人已经作出的观察、判断、行动，或对明确职责作出的拒绝、延期、转交等实际处置，才能支持claim；仅请求解释、表示听见、重复NPC结论或让NPC继续，均不足以单独形成claim。',
         'category只能是observation,communication,preparation,restraint,remediation。',
         'level只能是minor_failure,clear_failure,severe_failure,limited_effective,reliable,critical_contribution。',
         'dutyRelevance只能是direct,supporting,overreach。有效贡献不能标为overreach；失败必须remediationNeeded=true，其他情况必须为false。',
         'sourceEventIds只能引用visibleSourceEventIds，且至少包含一个subjectEventIds；critical_contribution至少引用两个来源。rationale只解释来源如何支持质性判断。',
+        'personalCost与claim相互独立。只有当前玩家输入及其interaction_result明确造成了由亲卫本人承担的时间、暴露、损失、受伤、关系损害或机会损失，才填写personalCost；必须同时引用playerEventId和interactionResultEventIds。普通现场危险、NPC接管、历史节点或未发生的推测不算个人代价；没有明确代价时返回null。severity只能是minor,meaningful,severe。',
         '不得输出指标ID、指标数值、数值变化、胜负、历史节点状态、职责等级、存档修改或任何额外字段。',
-        '只返回JSON字段claims,noClaimReason；claim每项只有category,level,dutyRelevance,sourceEventIds,rationale,remediationNeeded。',
+        '只返回JSON字段claims,noClaimReason,noClaimOutcome,personalCost；claim每项只有category,level,dutyRelevance,sourceEventIds,rationale,remediationNeeded；personalCost只有severity,sourceEventIds,rationale。',
       ].join('\n'),
     },
     { role: 'user', content: JSON.stringify(request) },
@@ -97,6 +100,8 @@ function campaignEvidenceResponse(
     interactionId: request.interactionId,
     claims: scopedContent.claims,
     noClaimReason: scopedContent.noClaimReason,
+    noClaimOutcome: scopedContent.noClaimOutcome,
+    personalCost: scopedContent.personalCost,
   });
 }
 
@@ -159,7 +164,7 @@ export async function assessEvidence(
         { role: 'assistant', content: JSON.stringify(content) },
         {
           role: 'user',
-          content: `上一个质性证据判断未通过本地契约校验：${feedback}。本次唯一评估对象是subjectEventIds=[${subjectEventIds}]；visibleSourceEventIds=[${visibleSourceEventIds}]。最多保留一项claim，而且它必须至少引用一个subjectEventIds；visibleSources中的其他历史事件只能作为上下文，不能单独形成claim。若没有当前互动的可验证证据，claims返回空数组并填写noClaimReason。只修正来源引用、枚举、失败与补救关系或claim/noClaim互斥；不得增加路线、指标、数值、胜负、节点或职责等级。重新返回完整JSON。`,
+          content: `上一个质性证据判断未通过本地契约校验：${feedback}。本次唯一评估对象是subjectEventIds=[${subjectEventIds}]；playerEventId=${request.playerEventId}；playerInputKind=${request.playerInputKind}；interactionResultEventIds=[${request.interactionResultEventIds.join(',')}]；visibleSourceEventIds=[${visibleSourceEventIds}]。visibleSources中的其他历史事件只能作为上下文。最多保留一项claim，必须引用playerEventId；显式行动claim还必须引用interactionResultEventIds。若没有证据，claims返回空数组并同时填写noClaimReason与noClaimOutcome。personalCost只有当前互动明确产生个人代价时填写，否则为null。只修正来源引用、枚举、失败与补救关系、noClaim互斥或personalCost来源；不得增加路线、指标、数值、胜负、节点或职责等级。重新返回完整JSON。`,
         },
       ],
       signal,

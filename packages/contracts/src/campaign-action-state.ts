@@ -2,11 +2,13 @@ import type {
   CampaignDutyRelevance,
   CampaignEvidenceCategory,
   CampaignEvidenceLevel,
+  CampaignPersonalCost,
 } from './campaign-evidence-assessment';
 import {
   CAMPAIGN_DUTY_RELEVANCES,
   CAMPAIGN_EVIDENCE_CATEGORIES,
   CAMPAIGN_EVIDENCE_LEVELS,
+  CAMPAIGN_PERSONAL_COST_SEVERITIES,
 } from './campaign-evidence-assessment';
 import type { ActId, DomainEventId, RequestId } from './ids';
 import { parseStableId, stableId } from './ids';
@@ -22,7 +24,14 @@ import {
 import type { WorldEvent } from './world';
 
 export const CAMPAIGN_ACTION_RESOLUTION_STATUSES = ['accepted', 'no_effect'] as const;
+export const CAMPAIGN_PARTICIPATION_OUTCOMES = [
+  'evidence_accepted',
+  'attempted_no_effect',
+  'expression_only',
+  'unclassified_no_effect',
+] as const;
 export type CampaignActionResolutionStatus = (typeof CAMPAIGN_ACTION_RESOLUTION_STATUSES)[number];
+export type CampaignParticipationOutcome = (typeof CAMPAIGN_PARTICIPATION_OUTCOMES)[number];
 
 export interface CampaignActionEvidence {
   readonly evidenceId: string;
@@ -50,6 +59,8 @@ export interface CampaignActionResolution {
   readonly resultEventId: DomainEventId;
   readonly evidenceId: string | null;
   readonly reason: string;
+  readonly participationOutcome: CampaignParticipationOutcome;
+  readonly personalCost: CampaignPersonalCost | null;
   readonly resolvedAtRevision: number;
 }
 
@@ -134,64 +145,79 @@ export function parseCampaignActionEvidence(value: unknown): readonly CampaignAc
   return entries;
 }
 
+function parseParticipationOutcome(
+  object: Record<string, unknown>,
+  status: CampaignActionResolutionStatus,
+  context: string,
+): CampaignParticipationOutcome {
+  const outcome =
+    object.participationOutcome === undefined
+      ? status === 'accepted'
+        ? ('evidence_accepted' as const)
+        : ('unclassified_no_effect' as const)
+      : readEnum(
+          object.participationOutcome,
+          CAMPAIGN_PARTICIPATION_OUTCOMES,
+          `${context}.participationOutcome`,
+        );
+  if ((status === 'accepted') !== (outcome === 'evidence_accepted')) {
+    throw new TypeError(`${context}.participationOutcome must match its resolution status`);
+  }
+  return outcome;
+}
+
+function parseCampaignActionResolution(item: unknown, context: string): CampaignActionResolution {
+  const object = readObject(item, context);
+  assertExactKeys(
+    object,
+    [
+      'resolutionId',
+      'actId',
+      'opportunityId',
+      'interactionId',
+      'requestId',
+      'status',
+      'subjectEventIds',
+      'resultEventId',
+      'evidenceId',
+      'reason',
+      'participationOutcome',
+      'personalCost',
+      'resolvedAtRevision',
+    ],
+    context,
+  );
+  const status = readEnum(object.status, CAMPAIGN_ACTION_RESOLUTION_STATUSES, `${context}.status`);
+  const evidenceId =
+    object.evidenceId === null ? null : stableString(object.evidenceId, `${context}.evidenceId`);
+  if ((status === 'accepted') !== (evidenceId !== null)) {
+    throw new TypeError(`${context}.evidenceId must match its resolution status`);
+  }
+  return {
+    resolutionId: stableString(object.resolutionId, `${context}.resolutionId`),
+    actId: stableId.act(object.actId),
+    opportunityId: stableString(object.opportunityId, `${context}.opportunityId`),
+    interactionId: stableString(object.interactionId, `${context}.interactionId`),
+    requestId: stableId.request(object.requestId),
+    status,
+    subjectEventIds: eventIds(object.subjectEventIds, `${context}.subjectEventIds`),
+    resultEventId: stableId.domainEvent(object.resultEventId),
+    evidenceId,
+    reason: readString(object.reason, `${context}.reason`, { minLength: 2, maxLength: 360 }),
+    participationOutcome: parseParticipationOutcome(object, status, context),
+    personalCost: parseStoredPersonalCost(object.personalCost, `${context}.personalCost`),
+    resolvedAtRevision: readInteger(object.resolvedAtRevision, `${context}.resolvedAtRevision`, {
+      min: 1,
+    }),
+  };
+}
+
 export function parseCampaignActionResolutions(
   value: unknown,
 ): readonly CampaignActionResolution[] {
   const context = 'WorldState.campaign.actionResolutions';
-  const entries = readArray(value, context, { maxLength: 2_000 }).map(
-    (item, index): CampaignActionResolution => {
-      const entryContext = `${context}[${index}]`;
-      const object = readObject(item, entryContext);
-      assertExactKeys(
-        object,
-        [
-          'resolutionId',
-          'actId',
-          'opportunityId',
-          'interactionId',
-          'requestId',
-          'status',
-          'subjectEventIds',
-          'resultEventId',
-          'evidenceId',
-          'reason',
-          'resolvedAtRevision',
-        ],
-        entryContext,
-      );
-      const status = readEnum(
-        object.status,
-        CAMPAIGN_ACTION_RESOLUTION_STATUSES,
-        `${entryContext}.status`,
-      );
-      const evidenceId =
-        object.evidenceId === null
-          ? null
-          : stableString(object.evidenceId, `${entryContext}.evidenceId`);
-      if ((status === 'accepted') !== (evidenceId !== null)) {
-        throw new TypeError(`${entryContext}.evidenceId must match its resolution status`);
-      }
-      return {
-        resolutionId: stableString(object.resolutionId, `${entryContext}.resolutionId`),
-        actId: stableId.act(object.actId),
-        opportunityId: stableString(object.opportunityId, `${entryContext}.opportunityId`),
-        interactionId: stableString(object.interactionId, `${entryContext}.interactionId`),
-        requestId: stableId.request(object.requestId),
-        status,
-        subjectEventIds: eventIds(object.subjectEventIds, `${entryContext}.subjectEventIds`),
-        resultEventId: stableId.domainEvent(object.resultEventId),
-        evidenceId,
-        reason: readString(object.reason, `${entryContext}.reason`, {
-          minLength: 2,
-          maxLength: 360,
-        }),
-        resolvedAtRevision: readInteger(
-          object.resolvedAtRevision,
-          `${entryContext}.resolvedAtRevision`,
-          { min: 1 },
-        ),
-      };
-    },
+  const entries = readArray(value, context, { maxLength: 2_000 }).map((item, index) =>
+    parseCampaignActionResolution(item, `${context}[${index}]`),
   );
   unique(
     entries.map((entry) => entry.resolutionId),
@@ -202,6 +228,20 @@ export function parseCampaignActionResolutions(
     `${context} interactionId`,
   );
   return entries;
+}
+
+function parseStoredPersonalCost(value: unknown, context: string): CampaignPersonalCost | null {
+  if (value === undefined || value === null) return null;
+  const object = readObject(value, context);
+  assertExactKeys(object, ['severity', 'sourceEventIds', 'rationale'], context);
+  return {
+    severity: readEnum(object.severity, CAMPAIGN_PERSONAL_COST_SEVERITIES, `${context}.severity`),
+    sourceEventIds: eventIds(object.sourceEventIds, `${context}.sourceEventIds`),
+    rationale: readString(object.rationale, `${context}.rationale`, {
+      minLength: 4,
+      maxLength: 360,
+    }),
+  };
 }
 
 export function validateCampaignActionReferences(
@@ -230,6 +270,14 @@ export function validateCampaignActionReferences(
   for (const resolution of resolutions) {
     resolution.subjectEventIds.forEach(requirePublicEvent);
     requirePublicEvent(resolution.resultEventId);
+    if (resolution.personalCost !== null) {
+      resolution.personalCost.sourceEventIds.forEach((eventId) => {
+        requirePublicEvent(eventId);
+        if (!resolution.subjectEventIds.includes(eventId)) {
+          throw new TypeError('Campaign personal cost must cite its resolved interaction');
+        }
+      });
+    }
     if (resolution.evidenceId === null) continue;
     const entry = byEvidence.get(resolution.evidenceId);
     if (entry === undefined || entry.interactionId !== resolution.interactionId) {
