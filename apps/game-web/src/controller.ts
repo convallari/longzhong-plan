@@ -309,28 +309,22 @@ export class CampaignWorldController {
       await this.runtime.pauseForAiFailure();
       throw new Error('Campaign action evidence service is unavailable');
     }
-    let lastError: unknown;
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      const request = this.runtime.evidenceRequest(this.requestId(), interactionId);
-      let response: Awaited<ReturnType<CampaignActionEvidencePort['assess']>>;
-      try {
-        response = await this.evidencePort.assess(request, signal);
-      } catch (error) {
-        if (!signal?.aborted) await this.runtime.pauseForAiFailure();
-        throw error;
-      }
-      try {
-        const view = await this.runtime.commitEvidence(request, response);
-        await onProgress?.(view);
-        return view;
-      } catch (error) {
-        lastError = error;
-        if (signal?.aborted) throw error;
-        if (attempt === 0) await this.runtime.resume();
-      }
+    const request = this.runtime.evidenceRequest(this.requestId(), interactionId);
+    let response: Awaited<ReturnType<CampaignActionEvidencePort['assess']>>;
+    try {
+      response = await this.evidencePort.assess(request, signal);
+    } catch (error) {
+      if (!signal?.aborted) await this.runtime.pauseForAiFailure();
+      throw error;
     }
-    await this.runtime.pauseForAiFailure();
-    throw lastError;
+    try {
+      const view = await this.runtime.commitEvidence(request, response);
+      await onProgress?.(view);
+      return view;
+    } catch (error) {
+      if (!signal?.aborted) await this.runtime.pauseForAiFailure();
+      throw error;
+    }
   }
 
   private async arbitrateWithRepair(

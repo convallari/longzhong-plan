@@ -337,6 +337,11 @@ function assessmentClaims(
     if (failure !== remediationNeeded) {
       throw new TypeError(`${claimContext}.remediationNeeded must match failure evidence`);
     }
+    if (category === 'remediation' && request.repairOfRequestId === null) {
+      throw new TypeError(
+        `${claimContext} remediation must reference prior failure evidence through repairOfRequestId`,
+      );
+    }
     return {
       category,
       level,

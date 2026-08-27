@@ -239,6 +239,56 @@ describe('DeepSeek campaign action evidence provider', () => {
   });
 });
 
+describe('DeepSeek campaign action evidence remediation repair', () => {
+  it('repairs a first-pass remediation label when there is no prior failure reference', async () => {
+    const invalidRemediation = {
+      claims: [
+        {
+          category: 'remediation',
+          level: 'clear_failure',
+          dutyRelevance: 'overreach',
+          sourceEventIds: request.subjectEventIds,
+          rationale: '亲卫越过军令贸然冲阵，未能达成目标。',
+          remediationNeeded: true,
+        },
+      ],
+      noClaimReason: null,
+      noClaimOutcome: null,
+      personalCost: null,
+    };
+    const repairedRestraintFailure = {
+      ...invalidRemediation,
+      claims: [{ ...invalidRemediation.claims[0], category: 'restraint' }],
+    };
+    const providerReply = (content: unknown) =>
+      new Response(
+        JSON.stringify({ choices: [{ message: { content: JSON.stringify(content) } }] }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(providerReply(invalidRemediation))
+      .mockResolvedValueOnce(providerReply(repairedRestraintFailure));
+    const provider = createDeepSeekProvider({
+      baseUrl: 'https://api.example.test/v1',
+      apiKey: 'secret-key',
+      model: 'evidence-model',
+      fetcher,
+    });
+
+    await expect(
+      provider.assessCampaignActionEvidence!(request, new AbortController().signal),
+    ).resolves.toMatchObject({ claims: [{ category: 'restraint', level: 'clear_failure' }] });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    const initialBody = String(fetcher.mock.calls[0]![1]!.body);
+    const repairBody = String(fetcher.mock.calls[1]![1]!.body);
+    expect(initialBody).toContain('repairOfRequestId=null');
+    expect(initialBody).toContain('overreach只能填写在dutyRelevance');
+    expect(repairBody).toContain('remediation');
+    expect(repairBody).toContain('prior failure');
+  });
+});
+
 describe('DeepSeek campaign action evidence subject scoping', () => {
   it('discards a clearly historical claim when the same response contains one current claim', async () => {
     const fetcher = vi.fn<typeof fetch>(async () =>

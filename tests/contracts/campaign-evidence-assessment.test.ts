@@ -155,6 +155,49 @@ describe('campaign evidence assessment authority', () => {
   });
 });
 
+describe('campaign evidence remediation request binding', () => {
+  it('rejects remediation claims unless the request names the prior failure being repaired', () => {
+    const request = parseCampaignEvidenceAssessmentRequest(requestInput());
+    const remediation = {
+      contractVersion: request.contractVersion,
+      requestId: request.requestId,
+      basedOnRevision: request.worldRevision,
+      interactionId: request.interactionId,
+      claims: [
+        {
+          category: 'remediation',
+          level: 'limited_effective',
+          dutyRelevance: 'direct',
+          sourceEventIds: [request.playerEventId, ...request.interactionResultEventIds],
+          rationale: '亲卫补正了先前失误留下的影响。',
+          remediationNeeded: false,
+        },
+      ],
+      noClaimReason: null,
+      noClaimOutcome: null,
+      personalCost: null,
+    };
+
+    expect(() => parseCampaignEvidenceAssessmentResponse(request, remediation)).toThrow(
+      /remediation.*prior failure/i,
+    );
+
+    const repairRequest = parseCampaignEvidenceAssessmentRequest({
+      ...requestInput(),
+      requestId: 'request.campaign-evidence.repair.1',
+      repairOfRequestId: 'request.campaign-evidence.failure.1',
+    });
+    expect(
+      parseCampaignEvidenceAssessmentResponse(repairRequest, {
+        ...remediation,
+        requestId: repairRequest.requestId,
+        basedOnRevision: repairRequest.worldRevision,
+        interactionId: repairRequest.interactionId,
+      }).claims[0]?.category,
+    ).toBe('remediation');
+  });
+});
+
 describe('campaign evidence action result and personal cost', () => {
   it('requires an explicit interaction result before an action can become evidence or cost', () => {
     const request = parseCampaignEvidenceAssessmentRequest(requestInput());
