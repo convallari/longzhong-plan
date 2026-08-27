@@ -327,7 +327,7 @@ describe('Act3WorldSessionModel world play', () => {
     expect(await session.submit(playerText, 'action')).toBe(true);
     expect(ai.requests.at(-1)?.visibleEvents.at(-1)?.kind).toBe('player_action');
     const playerEvent = lastPlayerEvent(session.getSnapshot().view?.events ?? []);
-    expect(playerEvent?.beats[0]).toMatchObject({ lineKind: 'narration', speakerName: null });
+    expect(playerEvent?.beats[0]).toMatchObject({ lineKind: 'narration', speakerName: '亲卫' });
     const slotId = (await worldSavePort.listSlots())[0]!;
     const savedEvents = (await worldSavePort.read(slotId))?.state.eventLog ?? [];
     expect(lastPlayerEvent(savedEvents)?.kind).toBe('player_action');

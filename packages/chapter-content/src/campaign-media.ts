@@ -51,6 +51,15 @@ const XUSHU_FAREWELL = {
   layout: 'portrait-2-3' as const,
 };
 
+const LONGZHONG_CLEAR = {
+  mediaId: 'art.act3.longzhong-clear',
+  kind: 'image' as const,
+  src: '/assets/art/lz_act03_longzhong_clear_v001.png',
+  alt: '晴日隆中山路与草庐远景',
+  objectPosition: '50% 50%',
+  layout: 'wide-10-3' as const,
+};
+
 export const SIX_ACT_CAMPAIGN_MEDIA: readonly CampaignMediaDefinition[] = [
   {
     ...NEWYE_ESTABLISHING,
@@ -110,32 +119,16 @@ export const SIX_ACT_CAMPAIGN_MEDIA: readonly CampaignMediaDefinition[] = [
     ],
   },
   {
-    ...XUSHU_FAREWELL,
-    pageId: 'media-page.act3.xushu-recommendation',
+    ...LONGZHONG_CLEAR,
+    pageId: 'media-page.act3.longzhong-clear',
     actId: 'act3.two-visits',
     role: 'act_intro',
     placement: { kind: 'act_entry' },
-    caption: '徐庶已经离开；他回马留下的名字，把新野众人的目光引向隆中。',
+    caption: '徐庶留下的名字把众人的目光引向隆中；真正的山路与草庐已经进入眼前。',
     narrative: [
       '上一幕的离别已成事实，徐庶的判断和你在长亭前后的表现也已经留在众人心中。',
       '卧龙并非能够召来帐中的宾客。道路、礼数与等待，将先于相见考验这支求贤队伍。',
     ],
-  },
-  {
-    pageId: 'media-page.act3.longzhong-clear',
-    mediaId: 'art.act3.longzhong-clear',
-    actId: 'act3.two-visits',
-    role: 'story_illustration',
-    kind: 'image',
-    layout: 'wide-10-3',
-    placement: { kind: 'scene_entry', sceneId: 'scene.act3.route-verification' },
-    src: '/assets/art/lz_act03_longzhong_clear_v001.png',
-    alt: '晴日隆中山路与草庐远景',
-    caption: '初访卧龙岗，山路、田畴与草庐先于传闻进入眼前。',
-    narrative: [
-      '传闻只指明了方向。真正抵达之前，道路、沿途人物和每一次核验都可能改变队伍对隆中的理解。',
-    ],
-    objectPosition: '50% 50%',
   },
   {
     pageId: 'media-page.act3.longzhong-snow',
@@ -154,21 +147,17 @@ export const SIX_ACT_CAMPAIGN_MEDIA: readonly CampaignMediaDefinition[] = [
     objectPosition: '50% 52%',
   },
   {
+    ...LONGZHONG_CLEAR,
     pageId: 'media-page.act4.longzhong-clear',
-    mediaId: 'art.act3.longzhong-clear',
     actId: 'act4.third-visit',
     role: 'act_intro',
-    kind: 'image',
-    layout: 'wide-10-3',
     placement: { kind: 'act_entry' },
-    src: '/assets/art/lz_act03_longzhong_clear_v001.png',
     alt: '第三访抵达时的晴日隆中山路与草庐远景',
     caption: '第三次来到卧龙岗，前两访的经验已经成为这一次礼数的一部分。',
     narrative: [
       '两次空回没有抹去已经发生的言行。人物对等待、礼数和你的判断，都将带进第三次上山。',
       '这一次，刘备要亲自完成求贤最关键的一步；你的职责仍在门外真实发生。',
     ],
-    objectPosition: '50% 50%',
   },
   {
     pageId: 'media-page.act4.zhuge-departure',

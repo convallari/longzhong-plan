@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { CampaignWorldController } from '../../apps/game-web/src/controller';
+import { campaignMediaForAct } from '../../packages/chapter-content/src/index';
 import {
   parseCampaignEvidenceAssessmentResponse,
   parseNarrativeSummaryResponse,
@@ -22,6 +23,21 @@ import {
   type CampaignWorldRuntimeView,
 } from '../../packages/game-runtime/src/index';
 import { AcceptingWorldAi, acceptingResponse } from './support/game-web-world-session-support';
+
+describe('six-act campaign media', () => {
+  it('starts the third act with its own clear Longzhong artwork', () => {
+    const media = campaignMediaForAct('act3.two-visits');
+    const intro = media.find((item) => item.role === 'act_intro');
+
+    expect(intro).toMatchObject({
+      pageId: 'media-page.act3.longzhong-clear',
+      mediaId: 'art.act3.longzhong-clear',
+      src: '/assets/art/lz_act03_longzhong_clear_v001.png',
+    });
+    expect(media.map((item) => item.mediaId)).not.toContain('art.act2.xushu-farewell');
+    expect(media.filter((item) => item.mediaId === 'art.act3.longzhong-clear')).toHaveLength(1);
+  });
+});
 
 class DutyWaitingWorldAi extends AcceptingWorldAi {
   private declaredWait = false;

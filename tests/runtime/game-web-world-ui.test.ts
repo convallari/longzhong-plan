@@ -7,6 +7,18 @@ function source(path: string): string {
   return readFileSync(join(process.cwd(), path), 'utf8');
 }
 
+describe('six-act opening screen', () => {
+  it('uses the dedicated title artwork on the opening screen without cropping it', () => {
+    const directory = source('apps/game-web/src/components/world-chapter-directory.tsx');
+    const components = source('apps/game-web/src/styles/components.css');
+    const titleArt = 'apps/game-web/public/assets/art/lz_chapter_start_title_v001.png';
+    expect(directory).toContain('/assets/art/lz_chapter_start_title_v001.png');
+    expect(directory).not.toContain('/assets/art/lz_act00_newye_establishing_v001.png');
+    expect(components).toMatch(/\.campaign-art--opening img\s*\{[^}]*object-fit:\s*contain;/s);
+    expect(existsSync(join(process.cwd(), titleArt))).toBe(true);
+  });
+});
+
 describe('six-act world UI', () => {
   it('uses the confirmed original, goal, journal and system bookmarks', () => {
     const tabs = source('apps/game-web/src/components/tab-rail.tsx');
@@ -68,7 +80,9 @@ describe('six-act world UI', () => {
       /\.campaign-media-spread \.scene-title\s*\{[^}]*white-space:\s*nowrap;/s,
     );
   });
+});
 
+describe('six-act directory records', () => {
   it('keeps the record kind attached to directory delete confirmations', () => {
     const directory = source('apps/game-web/src/components/world-chapter-directory.tsx');
     const app = source('apps/game-web/src/app.tsx');

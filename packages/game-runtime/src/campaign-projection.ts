@@ -257,9 +257,7 @@ function eventView(
           beat.kind === 'dialogue'
             ? actorName(beat.speakerId)
             : beat.kind === 'player_input'
-              ? event.kind === 'player_utterance'
-                ? '亲卫'
-                : null
+              ? '亲卫'
               : beat.kind === 'ambient_voice'
                 ? beat.sourceLabel
                 : null,

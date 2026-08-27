@@ -172,9 +172,9 @@ export function WorldChapterDirectory({
       </header>
       <figure
         className="directory-hero media-slot campaign-art campaign-art--opening"
-        aria-label="新野晨景"
+        aria-label="隆中对题字"
       >
-        <img src="/assets/art/lz_act00_newye_establishing_v001.png" alt="晨光中的新野军营与田野" />
+        <img src="/assets/art/lz_chapter_start_title_v001.png" alt="水墨题字隆中对" />
         <figcaption>你已经适应军中生活，将以刘备帐下无名亲卫的身份走完六幕。</figcaption>
       </figure>
 

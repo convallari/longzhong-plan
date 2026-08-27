@@ -987,6 +987,12 @@ button:disabled {
   object-fit: cover;
 }
 
+.campaign-art--opening img {
+  object-fit: contain;
+  object-position: center;
+  background: #f4f0e8;
+}
+
 .scene-campaign-media {
   height: clamp(104px, 16vh, 170px);
   margin-bottom: 10px;

@@ -89,7 +89,7 @@ function beatPresentation(event: WorldEvent, beat: WorldEvent['beats'][number]) 
   if (beat.kind === 'player_input') {
     return event.kind === 'player_utterance'
       ? { lineKind: 'dialogue' as const, speakerName: '我' }
-      : { lineKind: 'narration' as const, speakerName: null };
+      : { lineKind: 'narration' as const, speakerName: '亲卫' };
   }
   if (beat.kind === 'dialogue') {
     return { lineKind: 'dialogue' as const, speakerName: actorName(beat.speakerId) };
