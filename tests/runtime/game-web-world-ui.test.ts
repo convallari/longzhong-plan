@@ -12,6 +12,7 @@ describe('six-act world UI', () => {
     const tabs = source('apps/game-web/src/components/tab-rail.tsx');
     const app = source('apps/game-web/src/app.tsx');
     const drawers = source('apps/game-web/src/components/book-drawers.tsx');
+    const components = source('apps/game-web/src/styles/components.css');
     expect(tabs).toContain("label: '原文'");
     expect(tabs).toContain("label: '目标'");
     expect(tabs).toContain("label: '志册'");
@@ -35,6 +36,12 @@ describe('six-act world UI', () => {
     expect(drawers).toContain('view.journalEntries.filter');
     expect(drawers).toContain('relationship.portrait');
     expect(drawers).toContain('initialJournalSection(view)');
+    expect(components).toMatch(
+      /\.overlay-panel\s*\{[^}]*width:\s*clamp\(520px,\s*42vw,\s*680px\);/s,
+    );
+    expect(components).toMatch(
+      /\.character-journal-card\s*\{[^}]*grid-template-columns:\s*minmax\(150px,\s*36%\)/s,
+    );
     expect(app).toContain("page.kind === 'media' && page.role === 'act_intro'");
     expect(app).toContain('previousPageIds.current.size === 0');
   });

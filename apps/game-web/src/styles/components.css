@@ -759,7 +759,7 @@ button:disabled {
 .overlay-panel {
   display: flex;
   flex-direction: column;
-  width: min(440px, 42vw);
+  width: clamp(520px, 42vw, 680px);
   height: 100%;
   padding: 24px;
   border: 3px solid #e2b978;
@@ -1850,7 +1850,7 @@ button:disabled {
 
 .character-journal-card {
   display: grid;
-  grid-template-columns: minmax(106px, 32%) minmax(0, 1fr);
+  grid-template-columns: minmax(150px, 36%) minmax(0, 1fr);
   overflow: hidden;
   border: 1px solid rgb(127 87 51 / 24%);
   border-radius: 18px 13px 21px 12px;
@@ -1997,7 +1997,7 @@ button:disabled {
 
 .codex-related-character {
   display: grid;
-  flex: 0 0 56px;
+  flex: 0 0 68px;
   justify-items: center;
   color: #67462f;
   font-size: 12px;
@@ -2006,8 +2006,8 @@ button:disabled {
 
 .codex-related-character__portrait {
   display: grid;
-  width: 48px;
-  height: 48px;
+  width: 58px;
+  height: 58px;
   object-fit: cover;
   overflow: hidden;
   place-items: center;
