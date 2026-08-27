@@ -80,6 +80,17 @@ function settleAct(state = createCampaignWorldInitialState()) {
   return adapter.complete(withMilestones);
 }
 
+function sixReadyRecaps() {
+  let state = createCampaignWorldInitialState();
+  for (let ordinal = 1; ordinal <= 6; ordinal += 1) {
+    state = settleAct(state);
+    const request = buildActRecapRequest(state, state.actId);
+    state = commitActRecap(state, request, responseFor(request, prose(120)));
+    if (ordinal < 6) state = enterNextCampaignAct(state);
+  }
+  return state;
+}
+
 describe('campaign recaps and biography', () => {
   it('stores a completed recap and never regenerates it on reload', () => {
     const settled = settleAct();
@@ -88,6 +99,16 @@ describe('campaign recaps and biography', () => {
 
     expect(ready.campaign.actSummaries[0]?.text).toBe(prose(120));
     expect(() => buildActRecapRequest(ready, ready.actId)).toThrow(/already written/i);
+  });
+
+  it('persists recap prose outside the suggested length range', () => {
+    for (const text of [prose(20), prose(240)]) {
+      const settled = settleAct();
+      const request = buildActRecapRequest(settled, settled.actId);
+      const ready = commitActRecap(settled, request, responseFor(request, text));
+
+      expect(ready.campaign.actSummaries[0]).toMatchObject({ status: 'ready', text });
+    }
   });
 
   it('rejects a recap request that does not exactly match the locally frozen facts', () => {
@@ -110,13 +131,7 @@ describe('campaign recaps and biography', () => {
   });
 
   it('keeps the chapter biography pending until all six recaps are ready', () => {
-    let state = createCampaignWorldInitialState();
-    for (let ordinal = 1; ordinal <= 6; ordinal += 1) {
-      state = settleAct(state);
-      const request = buildActRecapRequest(state, state.actId);
-      state = commitActRecap(state, request, responseFor(request, prose(120)));
-      if (ordinal < 6) state = enterNextCampaignAct(state);
-    }
+    let state = sixReadyRecaps();
 
     expect(state.campaign.completionStatus).toBe('biography_pending');
     const request = buildCampaignBiographyRequest(state);
@@ -130,6 +145,20 @@ describe('campaign recaps and biography', () => {
     expect(state.campaign.completionStatus).toBe('completed');
     expect(state.campaign.biography.text?.length).toBe(800);
     expect(() => buildCampaignBiographyRequest(state)).toThrow(/already written/i);
+  });
+
+  it('persists biography prose outside the suggested length range', () => {
+    for (const text of [prose(120), prose(1_200)]) {
+      const state = sixReadyRecaps();
+      const request = buildCampaignBiographyRequest(state);
+      const ready = commitCampaignBiography(state, request, {
+        contractVersion: 1,
+        requestId: request.requestId,
+        paragraphs: [{ text, citedSourceIds: request.facts.map((fact) => fact.sourceId) }],
+      });
+
+      expect(ready.campaign.biography).toMatchObject({ status: 'ready', text });
+    }
   });
 
   it('freezes all three hard historical nodes as independent recap sources', () => {

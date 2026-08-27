@@ -164,9 +164,7 @@ function parseSummary(value: unknown, index: number): ActSummaryState {
   const facts = parseFacts(object.facts, context);
   const status = readEnum(object.status, NARRATIVE_GENERATION_STATUSES, `${context}.status`);
   const text =
-    object.text === null
-      ? null
-      : readString(object.text, `${context}.text`, { minLength: 100, maxLength: 180 });
+    object.text === null ? null : readString(object.text, `${context}.text`, { minLength: 1 });
   if ((status === 'ready') !== (text !== null)) {
     throw new TypeError(`${context}.text must exist only when the recap is ready`);
   }
@@ -192,9 +190,7 @@ function parseBiography(value: unknown): BiographyState {
   assertExactKeys(object, ['status', 'text', 'citedSourceIds'], context);
   const status = readEnum(object.status, NARRATIVE_GENERATION_STATUSES, `${context}.status`);
   const text =
-    object.text === null
-      ? null
-      : readString(object.text, `${context}.text`, { minLength: 700, maxLength: 1_000 });
+    object.text === null ? null : readString(object.text, `${context}.text`, { minLength: 1 });
   if ((status === 'ready') !== (text !== null)) {
     throw new TypeError(`${context}.text must exist only when the biography is ready`);
   }
