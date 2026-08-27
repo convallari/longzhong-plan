@@ -121,6 +121,15 @@ export function normalizeProviderWorldScreenplay(
   });
 }
 
+function normalizeOptionalProviderWorldScreenplay(
+  value: unknown,
+  approvedSpeakerIds: readonly CharacterId[],
+  phase: AiWorldBeatPhase,
+) {
+  if (typeof value === 'string' && value.trim().length === 0) return [];
+  return normalizeProviderWorldScreenplay(value, approvedSpeakerIds, phase, 0);
+}
+
 function resolutionStatus(value: unknown, context: string) {
   return readEnum(value, AI_WORLD_OUTCOME_STATUSES, `${context}.status`);
 }
@@ -157,11 +166,10 @@ export function normalizeProviderWorldScene(
   }
   if (selected === 'worldActionResult') {
     assertExactKeys(slot, ['status', 'before', 'result'], slotContext);
-    const before = normalizeProviderWorldScreenplay(
+    const before = normalizeOptionalProviderWorldScreenplay(
       slot.before,
       approvedSpeakerIds,
       'current_scene',
-      0,
     );
     const result = normalizeProviderWorldScreenplay(
       slot.result,

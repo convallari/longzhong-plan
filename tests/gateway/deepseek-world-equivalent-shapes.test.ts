@@ -14,13 +14,16 @@ function response(content: Record<string, unknown>): Response {
   );
 }
 
-function bareBeforeWorldProposal(actionTag: string) {
+function bareBeforeWorldProposal(
+  actionTag: string,
+  before: unknown = '新野城外，曹仁军阵横列于前。轻兵与小旗刚刚换过位置，中军大旗却纹丝不动。',
+) {
   return {
     actionTag,
     scene: {
       worldActionResult: {
         status: 'success',
-        before: '新野城外，曹仁军阵横列于前。轻兵与小旗刚刚换过位置，中军大旗却纹丝不动。',
+        before,
         result: [
           {
             stageDirection: {
@@ -91,6 +94,49 @@ describe('DeepSeek provider equivalent screenplay shapes', () => {
       resolution: { kind: 'world_action_result', status: 'success' },
       beats: [
         { kind: 'stage_direction', phase: 'current_scene' },
+        { kind: 'stage_direction', phase: 'action_result' },
+        { kind: 'dialogue', phase: 'action_result', speakerId: 'xu-shu' },
+      ],
+    });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('DeepSeek provider blank optional screenplay', () => {
+  it('accepts a blank optional before screenplay without a repair request', async () => {
+    const baseRequest = buildCampaignWorldEvolutionRequest(
+      createCampaignWorldInitialState(),
+      'request.deepseek.world.empty-before',
+      'xu-shu',
+    );
+    const request = parseAiWorldEvolutionRequest({
+      ...baseRequest,
+      allowedActions: [
+        {
+          actionTag: 'world-action.test.observe-current-scene',
+          kind: 'observe',
+          presentation: 'stage_direction',
+          completion: 'open',
+          description: '形成一个可见的现场观察结果。',
+          allowedLocationIds: [],
+        },
+      ],
+    });
+    const action = request.allowedActions[0]!;
+    const fetcher = vi.fn(async () => response(bareBeforeWorldProposal(action.actionTag, '')));
+    const provider = createDeepSeekProvider({
+      baseUrl: 'https://api.example.test/v1',
+      apiKey: 'secret-key',
+      model: 'world-model',
+      fetcher,
+    });
+
+    await expect(
+      provider.evolveWorld(request, new AbortController().signal),
+    ).resolves.toMatchObject({
+      actionTag: action.actionTag,
+      resolution: { kind: 'world_action_result', status: 'success' },
+      beats: [
         { kind: 'stage_direction', phase: 'action_result' },
         { kind: 'dialogue', phase: 'action_result', speakerId: 'xu-shu' },
       ],

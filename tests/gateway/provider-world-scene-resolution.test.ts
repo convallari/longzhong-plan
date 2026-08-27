@@ -126,6 +126,27 @@ describe('provider world action singleton normalization', () => {
       { kind: 'dialogue', phase: 'action_result', speakerId: 'xu-shu' },
     ]);
   });
+
+  it('canonicalizes a blank optional before screenplay as no current-scene beats', () => {
+    const result = normalizeProviderWorldScene(
+      {
+        worldActionResult: {
+          status: 'success',
+          before: '   ',
+          result: [{ stageDirection: { text: '徐庶策马向前，重新观察两处营门。' } }],
+        },
+      },
+      [xuShuId],
+    );
+
+    expect(result.beats).toEqual([
+      {
+        kind: 'stage_direction',
+        phase: 'action_result',
+        text: '徐庶策马向前，重新观察两处营门。',
+      },
+    ]);
+  });
 });
 
 describe('provider world scene singleton normalization', () => {
@@ -220,5 +241,20 @@ describe('provider world scene normalization boundaries', () => {
         [xuShuId],
       ),
     ).toThrow('must be an object');
+  });
+
+  it('still rejects a blank required action result instead of inventing a visible beat', () => {
+    expect(() =>
+      normalizeProviderWorldScene(
+        {
+          worldActionResult: {
+            status: 'success',
+            before: [],
+            result: '',
+          },
+        },
+        [xuShuId],
+      ),
+    ).toThrow('must contain 1-2000 safe characters');
   });
 });
