@@ -121,6 +121,13 @@ describe('DeepSeek explicit player action result', () => {
     expect(body).toContain('暂定信念');
     expect(body).toContain('待核事项');
     expect(body).toContain('下一步核验意图');
-    expect(body).toContain('不得写入信任证据、知识、承诺或关系态度');
+    expect(body).toContain('失败、拒绝或受阻不等于没有人物后果');
+    expect(body).toContain('重大影响');
+    expect(body).toContain('重复或延续');
+    expect(body).toContain('不能重演上一次');
+    expect(body).toContain('overreach');
+    expect(body).toContain('deception');
+    expect(body).toContain('不得写入知识或承诺');
+    expect(body).toContain('名单外人物也不能以远处戒备、投来视线或出手阻拦的方式参与结果');
   });
 });

@@ -28,6 +28,14 @@ import {
   selectCampaignHook,
 } from '../../packages/game-domain/src/index';
 
+const PLAYER_ACTION_CHARACTER_EFFECTS = [
+  'trust_evidence',
+  'belief',
+  'intention',
+  'matter',
+  'attitude',
+];
+
 function progressionResponse(request: AiWorldEvolutionRequest): AiWorldEvolutionResponse {
   const action = request.allowedActions.find(
     (candidate) => candidate.actionTag === CAMPAIGN_ADVANCE_ATTRACTOR_ACTION_TAG,
@@ -267,10 +275,10 @@ describe('explicit player action execution', () => {
         presentation: 'stage_direction',
       }),
     ]);
-    expect(request.allowedEffects).toEqual(['belief', 'intention', 'matter']);
-    expect(
-      (request.supportingActors ?? []).every((actor) => actor.allowedEffects.length === 0),
-    ).toBe(true);
+    expect(request.allowedEffects).toEqual(PLAYER_ACTION_CHARACTER_EFFECTS);
+    for (const actor of request.supportingActors ?? []) {
+      expect(actor.allowedEffects).toEqual(PLAYER_ACTION_CHARACTER_EFFECTS);
+    }
     const response = playerActionResultResponse(request);
     expect(assertAiWorldEvolutionResponseMatchesRequest(request, response)).toBe(response);
     const next = applyCampaignWorldProposal(arbitrated, request, response);

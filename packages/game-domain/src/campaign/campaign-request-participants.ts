@@ -20,7 +20,6 @@ import { campaignHookEncounterCharacters } from './campaign-hook-encounter';
 export function buildCampaignRequestParticipants(
   state: WorldState,
   actor: WorldCharacterState,
-  presentingPlayerAction: boolean,
   hook: CampaignSceneHookDefinition | null,
   hookStage: CampaignHookActionStage,
   allowedEffectsFor: (characterId: CharacterId) => readonly string[],
@@ -40,9 +39,7 @@ export function buildCampaignRequestParticipants(
     );
   }
   const contexts = characters.map((supportingActor) => {
-    const allowedEffects = presentingPlayerAction
-      ? []
-      : allowedEffectsFor(supportingActor.characterId);
+    const allowedEffects = allowedEffectsFor(supportingActor.characterId);
     return {
       actor: buildAiWorldActorContext(state, supportingActor),
       interaction: interactionFor(supportingActor.characterId),

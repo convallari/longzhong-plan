@@ -115,7 +115,24 @@ function effects(mode: ReturnType<typeof turnMode>) {
   return [];
 }
 
-const PLAYER_ACTION_COGNITIVE_EFFECTS = ['belief', 'intention', 'matter'] as const;
+const PLAYER_ACTION_CHARACTER_EFFECTS = [
+  'trust_evidence',
+  'belief',
+  'intention',
+  'matter',
+  'attitude',
+] as const;
+
+function requestEffects(
+  state: WorldState,
+  characterId: CharacterId,
+  playerActionRequested: boolean,
+  playerInput?: string,
+) {
+  return playerActionRequested
+    ? PLAYER_ACTION_CHARACTER_EFFECTS
+    : effects(turnMode(state, characterId, playerInput));
+}
 
 function playerOwnedInactivityConstraints(
   hook: CampaignSceneHookDefinition | null,
@@ -190,7 +207,8 @@ function campaignConstraints(
           '本轮专门呈现亲卫已经选择的player_action。必须选择playerActionResult，result第一项是stageDirection，写出动作已经开始并形成的具体可感知结果、受阻原因或当前能完成的部分；这项旁白属于亲卫行动结果，不属于actor的行动。',
           '不得把player_action改写成亲卫说出口的话，也不得让任何人物先问“你在做什么、看什么、核验什么”。若输入较宽，承接最近公开委托和当前地点，只执行无需擅自补定方向、对象或结论的安全可见部分；人物台词只能出现在行动结果之后，并且只能回应已经展示的结果。',
           '本轮只完成玩家行动反馈，不得同时移动场景、解决历史吸引子、替亲卫下结论或把互动钩子直接标为完成。',
-          '若行动结果确实产生了与当前人物有关的新观察，可以在allowedEffects范围内保存一项暂定信念、一个待核事项或一个下一步核验意图；必须把已观察结果、由此支持的推断和仍未知部分分开。失败、拒绝、受阻或没有相关新信息时可以不写任何人物状态。不得写入信任证据、知识、承诺或关系态度，不得把暂定认知当成职责证据、世界结算或既定事实。',
+          '若行动结果确实产生了与当前人物有关的新观察，可以在allowedEffects范围内保存暂定信念、待核事项或下一步核验意图；必须把已观察结果、由此支持的推断和仍未知部分分开。若行动或结果对见证人物构成重大影响，例如可信帮助、公开越权、欺骗、威胁或反复违抗，可以按该人物实际观察到的内容提交considered_expression、overreach或deception信任证据，并按需更新态度、信念、活动意图或未决事项；信任数值由本地规则计算。失败、拒绝或受阻不等于没有人物后果，但普通移动、观察、试探或没有重大影响的尝试仍可不写人物状态。不得写入知识或承诺，不得把人物后果当成职责证据、世界结算或既定事实。',
+          '逐项比较replyToEvent与近期visibleEvents，并结合每个人物已经保存的关系、信任证据、信念、意图和未决事项判断当前行动是否是先前意图、对象或冲突的重复或延续。若是，必须从累积后的现场位置、戒备、约束和人物判断继续演化，不能重演上一次的阻止、拒绝、劝说或动作编排，也不能把人物关系重置为初次发生；若不是，不得仅因表面措辞相近而强行升级。',
         ]
       : []),
     ...playerOwnedInactivityConstraints(hook, inactivityCount),
@@ -302,7 +320,7 @@ export function buildCampaignWorldEvolutionRequest(
   const playerActionRequested = pendingPlayerAction(state);
   const mode = turnMode(state, actorId, playerInput);
   const expectation = responseExpectation(state, actorId);
-  const allowedEffects = playerActionRequested ? PLAYER_ACTION_COGNITIVE_EFFECTS : effects(mode);
+  const allowedEffects = requestEffects(state, actorId, playerActionRequested, playerInput);
   const hook = currentCampaignHook(state);
   const currentAttractor = currentAttractorContext(state);
   const mayAdvanceAttractor = actorMayAdvanceAttractor(state, actor, currentAttractor);
@@ -313,10 +331,9 @@ export function buildCampaignWorldEvolutionRequest(
   const supporting = buildCampaignRequestParticipants(
     state,
     actor,
-    playerActionRequested,
     hook,
     hookStage,
-    (characterId) => effects(turnMode(state, characterId)),
+    (characterId) => requestEffects(state, characterId, playerActionRequested),
     (characterId) => campaignInteractionContext(state, characterId),
   );
   const actions = selectCampaignActions({
