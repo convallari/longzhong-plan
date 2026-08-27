@@ -1,4 +1,5 @@
 import { parseStableId, stableId } from './ids';
+import { AI_WORLD_EFFECT_ITEM_CONTRACTS } from './ai-world-effect-contract';
 import {
   AI_WORLD_BELIEF_EVIDENCE_KINDS,
   AI_WORLD_EVOLUTION_CONTRACT_VERSION,
@@ -67,9 +68,15 @@ function id(value: unknown, context: string): string {
   return parseStableId<string>(value, context);
 }
 
+function fields(contract: {
+  readonly fields: readonly { readonly name: string }[];
+}): readonly string[] {
+  return contract.fields.map((field) => field.name);
+}
+
 function parseEvidence(value: unknown, context: string): AiWorldTrustEvidenceProposal {
   const object = readObject(value, context);
-  assertExactKeys(object, ['kind', 'summary'], context);
+  assertExactKeys(object, fields(AI_WORLD_EFFECT_ITEM_CONTRACTS.evidence.variants[0]), context);
   return {
     kind: readEnum(object.kind, WORLD_TRUST_EVIDENCE_KINDS, `${context}.kind`),
     summary: readString(object.summary, `${context}.summary`, { minLength: 1, maxLength: 240 }),
@@ -78,7 +85,11 @@ function parseEvidence(value: unknown, context: string): AiWorldTrustEvidencePro
 
 function parseBelief(value: unknown, context: string): AiWorldBeliefUpdateProposal {
   const object = readObject(value, context);
-  assertExactKeys(object, ['beliefId', 'proposition', 'confidence', 'evidenceKind'], context);
+  assertExactKeys(
+    object,
+    fields(AI_WORLD_EFFECT_ITEM_CONTRACTS.beliefUpdates.variants[0]),
+    context,
+  );
   return {
     beliefId: id(object.beliefId, `${context}.beliefId`),
     proposition: readString(object.proposition, `${context}.proposition`, {
@@ -96,7 +107,11 @@ function parseBelief(value: unknown, context: string): AiWorldBeliefUpdatePropos
 
 function parseKnowledge(value: unknown, context: string): AiWorldKnowledgeProposal {
   const object = readObject(value, context);
-  assertExactKeys(object, ['knowledgeId', 'factId', 'sourceKind'], context);
+  assertExactKeys(
+    object,
+    fields(AI_WORLD_EFFECT_ITEM_CONTRACTS.knowledgeUpdates.variants[0]),
+    context,
+  );
   return {
     knowledgeId: id(object.knowledgeId, `${context}.knowledgeId`),
     factId: id(object.factId, `${context}.factId`),
@@ -106,7 +121,11 @@ function parseKnowledge(value: unknown, context: string): AiWorldKnowledgePropos
 
 function parseTransition(value: unknown, context: string): AiWorldStateTransitionProposal {
   const object = readObject(value, context);
-  assertExactKeys(object, ['targetId', 'status'], context);
+  assertExactKeys(
+    object,
+    fields(AI_WORLD_EFFECT_ITEM_CONTRACTS.intentionUpdates.variants[1]),
+    context,
+  );
   return {
     targetId: id(object.targetId, `${context}.targetId`),
     status: id(object.status, `${context}.status`),
@@ -116,7 +135,11 @@ function parseTransition(value: unknown, context: string): AiWorldStateTransitio
 function parseIntentionUpdate(value: unknown, context: string): AiWorldIntentionUpdateProposal {
   const object = readObject(value, context);
   if ('targetId' in object) return parseTransition(value, context);
-  assertExactKeys(object, ['intentionId', 'summary', 'urgency', 'status'], context);
+  assertExactKeys(
+    object,
+    fields(AI_WORLD_EFFECT_ITEM_CONTRACTS.intentionUpdates.variants[0]),
+    context,
+  );
   if (object.status !== 'active') throw new TypeError(`${context}.status must be active`);
   return {
     intentionId: id(object.intentionId, `${context}.intentionId`),
@@ -129,7 +152,11 @@ function parseIntentionUpdate(value: unknown, context: string): AiWorldIntention
 function parseCommitmentUpdate(value: unknown, context: string): AiWorldCommitmentUpdateProposal {
   const object = readObject(value, context);
   if ('targetId' in object) return parseTransition(value, context);
-  assertExactKeys(object, ['commitmentId', 'summary', 'madeToCharacterId', 'status'], context);
+  assertExactKeys(
+    object,
+    fields(AI_WORLD_EFFECT_ITEM_CONTRACTS.commitmentUpdates.variants[0]),
+    context,
+  );
   if (object.status !== 'active') throw new TypeError(`${context}.status must be active`);
   const madeTo = readString(object.madeToCharacterId, `${context}.madeToCharacterId`, {
     minLength: 1,
@@ -146,7 +173,11 @@ function parseCommitmentUpdate(value: unknown, context: string): AiWorldCommitme
 function parseMatterUpdate(value: unknown, context: string): AiWorldMatterUpdateProposal {
   const object = readObject(value, context);
   if ('targetId' in object) return parseTransition(value, context);
-  assertExactKeys(object, ['matterId', 'summary', 'playerVisible', 'status'], context);
+  assertExactKeys(
+    object,
+    fields(AI_WORLD_EFFECT_ITEM_CONTRACTS.matterUpdates.variants[0]),
+    context,
+  );
   if (object.status !== 'open') throw new TypeError(`${context}.status must be open`);
   return {
     matterId: id(object.matterId, `${context}.matterId`),

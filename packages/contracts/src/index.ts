@@ -1,4 +1,5 @@
 export * from './ai-world';
+export * from './ai-world-effect-contract';
 export * from './ai-world-context';
 export * from './ai-world-response';
 export * from './ai-scene-arbitration';

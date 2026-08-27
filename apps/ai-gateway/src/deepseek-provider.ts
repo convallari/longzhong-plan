@@ -26,6 +26,7 @@ import {
 import { normalizeProviderSupportingActorUpdates } from './supporting-actor-updates';
 import { normalizeProviderWorldScene } from './world-screenplay';
 import { worldRepairInstruction } from './world-repair-instruction';
+import { worldEffectContractInstruction } from './world-effect-contract';
 
 const LOCAL_NEXT_DECISION_MS = 25_000;
 
@@ -212,6 +213,7 @@ function worldMessages(request: AiWorldEvolutionRequest) {
         '9. 不得输出关系数值。actor的结构化变化放在顶层并受allowedEffects与continuityCreationIds约束。每位实际发言的supportingActor必须有且只有一项同ID的supportingActorUpdates；每项只能含actorId,interactionObligationResolution,evidence,beliefUpdates,knowledgeUpdates,intentionUpdates,commitmentUpdates,matterUpdates,relationshipAttitudeUpdate,emotionalState，不得复制顶层的动作、目的地、时间或推进字段。其变化受该人物自己的allowedEffects与continuityCreationIds约束；仅保存现场记忆且无额外变化时返回空数组、null与当前emotionalState。若该supportingActor.interaction.obligationId非null，还必须按真实结果填写interactionObligationResolution，否则填null。承诺必须由对应人物在characterDialogue中明确说出，不能把听见、考虑、请求、礼貌回应或别人的决定写成承诺。',
         '9.0.1. 不返回completedActionTag或progressionAttractorId。本地只会从经过验证的actionTag、scene结果槽、status以及当前钩子/吸引子映射派生完成与推进。仅讨论、打算、复述、失败、拒绝、受阻、需要澄清或局部未完成结果不能借worldActionResult伪装成历史完成。',
         '9.1. allowedEffects权限对actor与每名supportingActor分别生效，不得把一人的权限借给另一人。某人物的allowedEffects为空时，该人物对应的evidence、beliefUpdates、knowledgeUpdates、intentionUpdates、commitmentUpdates、matterUpdates必须全部返回空数组，relationshipAttitudeUpdate必须返回null；不要为普通移动、历史推进或现场桥接附带人物状态。',
+        `9.1.1. ${worldEffectContractInstruction()}`,
         '9.2. characterDialogue.addressedCharacterIds只表示该speakerId本次明确对谁说话。当前微场景已经合并requiredSceneSpeakerIds的既定回应，不要再把他们写入responseRequiredFromCharacterIds。responseRequiredFromCharacterIds与interactionObligationKind只安排下一次调用中必须回应的NPC，绝不能填写player；等待亲卫只用playerResponseExpectation。所选动作若已明确requiredFollowupCharacterIds与interactionObligationKind，原样遵守，不能另造义务。只有本场之外确需下一次调用的新NPC义务才可交棒，并受followup名额约束；普通提及不建立义务。',
         '9.3. turnMode=npc_reply且interaction.obligationId非null时，interactionObligationResolution必须按本轮真实结果返回answered、accepted_by_action、refused、deferred或silence之一；否则必须返回null。拒绝和延期可以是符合人物性格的完整结果，不得为了关闭义务强迫人物同意。',
         '10. simulationTimeMs是叙事进度，不对应现实等待时间，也不得写入剧情。下一次人物决策时间由本地运行时确定，AI不得返回调度时间。',

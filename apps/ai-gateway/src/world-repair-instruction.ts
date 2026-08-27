@@ -1,5 +1,7 @@
 import type { AiWorldEvolutionRequest } from '@longzhong/contracts';
 
+import { worldEffectContractRepairInstruction } from './world-effect-contract';
+
 export function worldRepairInstruction(
   request: AiWorldEvolutionRequest,
   content: Record<string, unknown>,
@@ -45,5 +47,6 @@ export function worldRepairInstruction(
     ),
   ].join('；');
   const effectInstruction = `状态权限矩阵逐人独立：${effectPermissions}。某人物的allowedEffects未包含对应类型时，该人物的evidence、beliefUpdates、knowledgeUpdates、intentionUpdates、commitmentUpdates、matterUpdates必须在对应字段返回空数组，relationshipAttitudeUpdate必须返回null；不得为了保留上一版附带状态而改写成另一种未授权状态。`;
-  return `上一个提案未通过本地契约校验：${feedback}。${destinationInstruction}${completionInstruction}${playerWaitInstruction}${obligationInstruction}${requiredSpeakerInstruction}${effectInstruction}scene必须且只能填写sceneResponse、worldActionResult、playerActionResult中的一个；剧本项不得返回phase。批准人物的发言必须留在对应speakerId的characterDialogue.text，必要的短状态只放characterDialogue.delivery，stageDirection不得承载人物台词；每项只能填写一个语义槽位。不得返回completedActionTag或progressionAttractorId。supportingActorUpdates每项只能含actorId,interactionObligationResolution,evidence,beliefUpdates,knowledgeUpdates,intentionUpdates,commitmentUpdates,matterUpdates,relationshipAttitudeUpdate,emotionalState。只修正非法字段，保持人物、玩家原话和现场连续性，重新返回完整JSON。`;
+  const effectContract = worldEffectContractRepairInstruction(feedback);
+  return `上一个提案未通过本地契约校验：${feedback}。${destinationInstruction}${completionInstruction}${playerWaitInstruction}${obligationInstruction}${requiredSpeakerInstruction}${effectInstruction}${effectContract}scene必须且只能填写sceneResponse、worldActionResult、playerActionResult中的一个；剧本项不得返回phase。批准人物的发言必须留在对应speakerId的characterDialogue.text，必要的短状态只放characterDialogue.delivery，stageDirection不得承载人物台词；每项只能填写一个语义槽位。不得返回completedActionTag或progressionAttractorId。supportingActorUpdates每项只能含actorId,interactionObligationResolution,evidence,beliefUpdates,knowledgeUpdates,intentionUpdates,commitmentUpdates,matterUpdates,relationshipAttitudeUpdate,emotionalState。只修正非法字段，保持人物、玩家原话和现场连续性，重新返回完整JSON。`;
 }
