@@ -1,6 +1,4 @@
 import {
-  parseAiSceneArbitrationRequest,
-  parseAiWorldEvolutionRequest,
   type AiSceneArbitrationRequest,
   type Clock,
   type SaveSlotId,
@@ -16,8 +14,8 @@ import {
 } from '@longzhong/game-runtime';
 
 import type { CommandIdFactory, RequestIdFactory, WorldBeatProgress } from './controller';
-import { worldRepairFeedback } from './controller';
 import { worldInputKindFor, type PlayerInputMode } from './player-input-mode';
+import { WorldCommitRejectedError } from './world-error-message';
 
 /** Sealed third-act controller retained as a regression baseline; production Web uses CampaignWorldController. */
 export class Act3WorldController {
@@ -101,7 +99,7 @@ export class Act3WorldController {
     onProgress?: WorldBeatProgress,
     signal?: AbortSignal,
   ): Promise<Act3WorldRuntimeView> {
-    const afterArbitration = await this.arbitrateWithRepair(arbitrationRequest, signal);
+    const afterArbitration = await this.arbitrate(arbitrationRequest, signal);
     await onProgress?.(afterArbitration);
     return this.continueInteraction(onProgress, signal);
   }
@@ -148,7 +146,7 @@ export class Act3WorldController {
     onProgress?: WorldBeatProgress,
     signal?: AbortSignal,
   ) {
-    const view = await this.evolveWithRepair(request, signal);
+    const view = await this.evolveOnce(request, signal);
     await onProgress?.(view);
     return view.interactionStage === null ? view : this.continueInteraction(onProgress, signal);
   }
@@ -157,75 +155,45 @@ export class Act3WorldController {
     for (let generated = 0; generated < 3; generated += 1) {
       const step = this.runtime.nextInteractionStep(this.requestId());
       if (step.request === null) return step.view;
-      const view = await this.evolveWithRepair(step.request, signal);
+      const view = await this.evolveOnce(step.request, signal);
       await onProgress?.(view);
       if (view.interactionStage === null) return view;
     }
     throw new Error('World interaction exceeded its bounded scene beat');
   }
 
-  private async arbitrateWithRepair(initial: AiSceneArbitrationRequest, signal?: AbortSignal) {
-    let request = initial;
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      let response: Awaited<ReturnType<WorldAiPort['arbitrateScene']>>;
-      try {
-        response = await this.aiPort.arbitrateScene(request, signal);
-      } catch (error) {
-        if (!signal?.aborted) await this.runtime.pauseForAiFailure();
-        throw error;
-      }
-      try {
-        return await this.runtime.commitArbitration(request, response);
-      } catch (error) {
-        if (signal?.aborted) throw error;
-        if (attempt === 1) {
-          await this.runtime.pauseForAiFailure();
-          throw error;
-        }
-        await this.runtime.resume();
-        request = parseAiSceneArbitrationRequest({
-          ...this.runtime.arbitrationFor(this.requestId()),
-          repairOfRequestId: request.requestId,
-        });
-      }
+  private async arbitrate(request: AiSceneArbitrationRequest, signal?: AbortSignal) {
+    let response: Awaited<ReturnType<WorldAiPort['arbitrateScene']>>;
+    try {
+      response = await this.aiPort.arbitrateScene(request, signal);
+    } catch (error) {
+      if (!signal?.aborted) await this.runtime.pauseForAiFailure();
+      throw error;
     }
-    throw new Error('Scene arbitration retry exhausted');
+    try {
+      return await this.runtime.commitArbitration(request, response);
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      throw new WorldCommitRejectedError(error);
+    }
   }
 
-  private async evolveWithRepair(
-    initial: Parameters<WorldAiPort['evolveWorld']>[0],
+  private async evolveOnce(
+    request: Parameters<WorldAiPort['evolveWorld']>[0],
     signal?: AbortSignal,
   ) {
-    let request = initial;
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      let response: Awaited<ReturnType<WorldAiPort['evolveWorld']>>;
-      try {
-        response = await this.aiPort.evolveWorld(request, signal);
-      } catch (error) {
-        if (!signal?.aborted) await this.runtime.pauseForAiFailure();
-        throw error;
-      }
-      try {
-        return await this.runtime.commitEvolution(request, response);
-      } catch (error) {
-        if (signal?.aborted) throw error;
-        if (attempt === 1) {
-          await this.runtime.pauseForAiFailure();
-          throw error;
-        }
-        await this.runtime.resume();
-        const replacement = this.runtime.requestFor(
-          request.actor.characterId,
-          this.requestId(),
-          request.playerInput,
-        );
-        request = parseAiWorldEvolutionRequest({
-          ...replacement,
-          constraints: [...replacement.constraints, worldRepairFeedback(request, error)],
-          repairOfRequestId: request.requestId,
-        });
-      }
+    let response: Awaited<ReturnType<WorldAiPort['evolveWorld']>>;
+    try {
+      response = await this.aiPort.evolveWorld(request, signal);
+    } catch (error) {
+      if (!signal?.aborted) await this.runtime.pauseForAiFailure();
+      throw error;
     }
-    throw new Error('World evolution retry exhausted');
+    try {
+      return await this.runtime.commitEvolution(request, response);
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      throw new WorldCommitRejectedError(error);
+    }
   }
 }

@@ -1,8 +1,43 @@
-import { AiGatewayRequestError } from './ai/http-world-ai-port';
+import { AiGatewayRequestError, type AiGatewayDiagnostic } from './ai/http-world-ai-port';
 import { CampaignEvidenceRequestError } from './ai/http-campaign-action-evidence-port';
 import { browserSaveMessage } from './storage/browser-save-error';
 
+const MAX_LOCAL_DIAGNOSTIC_CHARS = 240;
+
+export interface WorldCommitDiagnostic {
+  readonly stage: 'local_commit';
+  readonly repairAttempted: false;
+  readonly initialIssue: string;
+  readonly finalIssue?: never;
+}
+
+export type WorldResponseDiagnostic = AiGatewayDiagnostic | WorldCommitDiagnostic;
+
+export class WorldCommitRejectedError extends Error {
+  override readonly name = 'WorldCommitRejectedError';
+  readonly diagnostic: WorldCommitDiagnostic;
+  readonly source: unknown;
+
+  constructor(source: unknown) {
+    super('A validated AI response failed deterministic local commit');
+    this.source = source;
+    const issue = source instanceof Error ? source.message : String(source);
+    this.diagnostic = {
+      stage: 'local_commit',
+      repairAttempted: false,
+      initialIssue: issue.slice(0, MAX_LOCAL_DIAGNOSTIC_CHARS) || 'unknown local commit error',
+    };
+  }
+}
+
+export function worldResponseDiagnostic(error: unknown): WorldResponseDiagnostic | null {
+  if (error instanceof AiGatewayRequestError) return error.diagnostic;
+  if (error instanceof WorldCommitRejectedError) return error.diagnostic;
+  return null;
+}
+
 export function safeWorldErrorMessage(error: unknown): string {
+  if (error instanceof WorldCommitRejectedError) return safeWorldErrorMessage(error.source);
   const browserMessage = browserSaveMessage(error);
   if (browserMessage !== '发生了无法识别的本地错误，请重试。') return browserMessage;
   if (error instanceof RangeError)

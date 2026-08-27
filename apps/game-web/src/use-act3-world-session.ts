@@ -9,11 +9,11 @@ import {
 import { bootstrapGameWeb, type GameWebResources } from './bootstrap';
 import { createBrowserWorldSlotId } from './controller';
 import type { CampaignAudioCue } from './audio';
-import { AiGatewayRequestError } from './ai/http-world-ai-port';
 import type { PlayerInputMode } from './player-input-mode';
-import { safeWorldErrorMessage } from './world-error-message';
+import { safeWorldErrorMessage, worldResponseDiagnostic } from './world-error-message';
 import {
   canInterruptAutomaticEvolution,
+  canRetrySceneFailure,
   canScheduleAutomaticEvolution,
   canStartPlayerSubmission,
   shouldResumeInterruptedBeat,
@@ -60,9 +60,7 @@ export class Act3WorldSessionModel {
     this.update({
       ...change,
       message: safeWorldErrorMessage(error),
-      ...(error instanceof AiGatewayRequestError && error.diagnostic !== null
-        ? { lastAiDiagnostic: error.diagnostic }
-        : {}),
+      lastAiDiagnostic: worldResponseDiagnostic(error),
     });
   }
 
@@ -453,13 +451,15 @@ export class Act3WorldSessionModel {
   };
 
   readonly retryEvolution = async (): Promise<boolean> => {
+    const view = this.snapshot.view;
     if (
       this.resources === null ||
       !this.hasLoadedWorld ||
       this.snapshot.busy ||
-      (this.snapshot.view?.pauseReason !== 'ai_failure' &&
-        this.snapshot.view?.interactionStage === null &&
-        this.snapshot.view?.action.pendingEvidenceInteractionId === null)
+      view === null ||
+      (!canRetrySceneFailure(view) &&
+        view.interactionStage === null &&
+        view.action.pendingEvidenceInteractionId === null)
     ) {
       return false;
     }

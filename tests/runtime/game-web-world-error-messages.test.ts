@@ -7,7 +7,9 @@ import {
 import { AiGatewayRequestError } from '../../apps/game-web/src/ai/http-world-ai-port';
 import { CampaignEvidenceRequestError } from '../../apps/game-web/src/ai/http-campaign-action-evidence-port';
 import { safeWorldErrorMessage } from '../../apps/game-web/src/world-error-message';
+import { WorldCommitRejectedError } from '../../apps/game-web/src/world-error-message';
 import { pauseStep } from '../../apps/game-web/src/components/world-scene-page';
+import { canRetrySceneFailure } from '../../apps/game-web/src/world-session-automatic-evolution';
 import type { CampaignWorldRuntimeView } from '../../packages/game-runtime/src/index';
 import { AcceptingWorldAi, testSession } from './support/game-web-world-session-support';
 
@@ -28,6 +30,19 @@ class GatewayFailureWorldAi extends AcceptingWorldAi {
 }
 
 describe('Act3WorldSessionModel player-facing gateway errors', () => {
+  it('keeps a bounded local commit reason while preserving the player-facing explanation', () => {
+    const error = new WorldCommitRejectedError(
+      new TypeError('Campaign scene authority violation: action is not allowed'),
+    );
+
+    expect(safeWorldErrorMessage(error)).toBe('这次回应试图做当前人物或当前现场不允许的事。');
+    expect(error.diagnostic).toEqual({
+      stage: 'local_commit',
+      repairAttempted: false,
+      initialIssue: 'Campaign scene authority violation: action is not allowed',
+    });
+  });
+
   it.each([
     [new AiGatewayRequestError(503, 'provider_rate_limited'), '当前请求较多；请稍等片刻再重试。'],
     [
@@ -61,6 +76,27 @@ describe('Act3WorldSessionModel player-facing gateway errors', () => {
     } as unknown as CampaignWorldRuntimeView;
 
     expect(pauseStep(view)).toBe('本次职责记录');
+  });
+
+  it.each(['ai_failure', 'invalid_proposal', 'invalid_arbitration'] as const)(
+    'keeps %s visibly retryable without treating a player pause as a failure',
+    (pauseReason) => {
+      const view = {
+        paused: true,
+        pauseReason,
+      } as unknown as CampaignWorldRuntimeView;
+
+      expect(canRetrySceneFailure(view)).toBe(true);
+    },
+  );
+
+  it('does not offer AI retry for an explicit player pause', () => {
+    const view = {
+      paused: true,
+      pauseReason: 'player',
+    } as unknown as CampaignWorldRuntimeView;
+
+    expect(canRetrySceneFailure(view)).toBe(false);
   });
 
   it('keeps the latest safe validation diagnostic outside the saved world', async () => {

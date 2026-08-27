@@ -12,12 +12,9 @@ import {
   CAMPAIGN_RESOLVE_HOOK_ACTION_TAG,
   CAMPAIGN_START_HOOK_ENCOUNTER_ACTION_TAG,
 } from './campaign-ai-actions';
-import { campaignTransitionStatus, currentCampaignHook } from './campaign-ai-context';
+import { currentCampaignHook } from './campaign-ai-context';
 import { campaignPlayerInactivityCount } from './campaign-autonomy';
 import { campaignHookHasPlayerResolution } from './campaign-hook-progress';
-
-const FREE_SCENE_TRUST_EVIDENCE = new Set(['considered_expression', 'overreach', 'deception']);
-const OPEN_CONTINUITY_STATUSES = new Set(['active', 'suspended', 'open']);
 
 function isPlayerOwnedCompletion(
   actionTag: string,
@@ -109,31 +106,16 @@ export function validateCampaignAuthority(
     CAMPAIGN_START_HOOK_ENCOUNTER_ACTION_TAG,
   ].includes(action.actionTag);
   if (
-    action.completion === 'open' ||
-    hookResolution ||
-    action.kind === 'player_action_result' ||
-    action.actionTag === CAMPAIGN_RESPOND_TO_PLAYER_ACTION_TAG
-  ) {
-    if (response.evidence.some((item) => !FREE_SCENE_TRUST_EVIDENCE.has(item.kind))) {
-      issues.push('open reactions cannot settle completion-based trust evidence');
-    }
-    const transitions = [
-      ...response.intentionUpdates,
-      ...response.commitmentUpdates,
-      ...response.matterUpdates,
-    ]
-      .map(campaignTransitionStatus)
-      .filter((status): status is string => status !== null);
-    if (transitions.some((status) => !OPEN_CONTINUITY_STATUSES.has(status))) {
-      issues.push('open reactions cannot resolve continuity obligations');
-    }
-  } else if (
-    response.evidence.length > 0 ||
-    response.beliefUpdates.length > 0 ||
-    response.intentionUpdates.length > 0 ||
-    response.commitmentUpdates.length > 0 ||
-    response.matterUpdates.length > 0 ||
-    response.relationshipAttitudeUpdate !== null
+    action.completion !== 'open' &&
+    !hookResolution &&
+    action.kind !== 'player_action_result' &&
+    action.actionTag !== CAMPAIGN_RESPOND_TO_PLAYER_ACTION_TAG &&
+    (response.evidence.length > 0 ||
+      response.beliefUpdates.length > 0 ||
+      response.intentionUpdates.length > 0 ||
+      response.commitmentUpdates.length > 0 ||
+      response.matterUpdates.length > 0 ||
+      response.relationshipAttitudeUpdate !== null)
   ) {
     issues.push('history milestones cannot carry unrelated character-state effects');
   }

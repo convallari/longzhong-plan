@@ -185,7 +185,8 @@ describe('six-act world UI evidence boundaries', () => {
     expect(app).toContain('diagnostic={session.lastAiDiagnostic}');
     expect(inspector).toContain("beat.kind === 'system'");
     expect(inspector).toContain('开发检查 · 系统记录');
-    expect(inspector).toContain('最近一次 AI 拒绝');
+    expect(inspector).toContain('最近一次响应拒绝');
+    expect(inspector).toContain('本地提交');
     expect(inspector).toContain('修复后仍未通过');
     expect(projection).toContain("event.actionTag.endsWith('.public-evaluation')");
     expect(inspector).toContain('<details>');

@@ -16,6 +16,7 @@ import {
   type WorldReadingSide,
 } from './world-reading-flow-policy';
 import type { PlayerInputMode } from '../player-input-mode';
+import { canRetrySceneFailure } from '../world-session-automatic-evolution';
 
 type SceneBookPage = Extract<CampaignBookPageView, { readonly kind: 'scene' }>;
 
@@ -101,7 +102,7 @@ function SceneStatus({
     !view.paused &&
     (view.interactionStage !== null || view.action.pendingEvidenceInteractionId !== null);
   if (!view.paused && message === null && !view.completed && !interrupted) return null;
-  const failedBeat = view.pauseReason === 'ai_failure';
+  const failedBeat = canRetrySceneFailure(view);
   const title = view.completed
     ? `${view.act.label}已经结束`
     : interrupted
@@ -131,7 +132,7 @@ function SceneStatus({
           这不是剧情结束；你的原话和此前已发生的回应都已保留，未通过的内容没有写入剧情。
         </p>
       )}
-      {(view.pauseReason === 'ai_failure' || interrupted) && (
+      {(failedBeat || interrupted) && (
         <button className="primary-button" type="button" disabled={busy} onClick={onRetry}>
           {interrupted ? '继续未完成节拍' : '重新尝试这一步'}
         </button>

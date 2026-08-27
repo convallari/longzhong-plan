@@ -127,6 +127,10 @@ describe('DeepSeek explicit player action result', () => {
     expect(body).toContain('不能重演上一次');
     expect(body).toContain('overreach');
     expect(body).toContain('deception');
+    expect(body).toContain('kept_promise');
+    expect(body).toContain('accurate_report');
+    expect(body).toContain('repair');
+    expect(body).toContain('不等于职责完成或历史结算');
     expect(body).toContain('不得写入知识或承诺');
     expect(body).toContain('名单外人物也不能以远处戒备、投来视线或出手阻拦的方式参与结果');
   });

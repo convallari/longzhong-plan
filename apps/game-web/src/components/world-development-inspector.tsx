@@ -1,5 +1,5 @@
 import type { Act3WorldEventView } from '@longzhong/game-runtime';
-import type { AiGatewayDiagnostic } from '../ai/http-world-ai-port';
+import type { WorldResponseDiagnostic } from '../act3-world-session-types';
 
 interface DevelopmentRecord {
   readonly key: string;
@@ -24,7 +24,7 @@ export function WorldDevelopmentInspector({
   diagnostic,
 }: {
   readonly events: readonly Act3WorldEventView[];
-  readonly diagnostic: AiGatewayDiagnostic | null;
+  readonly diagnostic: WorldResponseDiagnostic | null;
 }) {
   const records = systemRecords(events).slice(-40);
   return (
@@ -35,10 +35,11 @@ export function WorldDevelopmentInspector({
           <strong>{records.length}</strong>
         </summary>
         {diagnostic !== null && (
-          <section aria-label="最近一次 AI 拒绝">
-            <h3>最近一次 AI 拒绝</h3>
+          <section aria-label="最近一次响应拒绝">
+            <h3>最近一次响应拒绝</h3>
             <p>
               <code>{diagnostic.stage}</code> ·{' '}
+              {diagnostic.stage === 'local_commit' ? '本地提交 · ' : ''}
               {diagnostic.repairAttempted ? '已自动修复一次' : '未进入自动修复'}
             </p>
             <p>首次未通过：{diagnostic.initialIssue}</p>

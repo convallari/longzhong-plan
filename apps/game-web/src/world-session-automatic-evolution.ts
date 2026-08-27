@@ -1,5 +1,14 @@
 import type { Act3WorldSessionSnapshot } from './act3-world-session-types';
 
+export function canRetrySceneFailure(view: NonNullable<Act3WorldSessionSnapshot['view']>): boolean {
+  return (
+    view.paused &&
+    (view.pauseReason === 'ai_failure' ||
+      view.pauseReason === 'invalid_proposal' ||
+      view.pauseReason === 'invalid_arbitration')
+  );
+}
+
 export function shouldResumeInterruptedBeat(
   view: NonNullable<Act3WorldSessionSnapshot['view']>,
 ): boolean {

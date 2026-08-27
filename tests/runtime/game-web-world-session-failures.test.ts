@@ -201,26 +201,46 @@ describe('Act3WorldSessionModel failure handling', () => {
     expect(session.getSnapshot().view?.events).toHaveLength(1);
   });
 
-  it('repairs once, then automatically pauses without losing the accepted player event', async () => {
+  it('does not ask AI again when a response fails deterministic local commit', async () => {
     const ai = new AlwaysIllegalWorldAi();
-    const { session } = testSession(ai);
+    const { session, worldSavePort } = testSession(ai);
     await session.boot();
     await session.startNew();
 
     expect(await session.submit('我不会替主公写信，只先检查随行物件。')).toBe(false);
-    expect(ai.requests).toHaveLength(3);
-    expect(ai.requests[2]?.repairOfRequestId).toBe(ai.requests[1]?.requestId);
+    expect(ai.requests).toHaveLength(2);
     expect(session.getSnapshot().view).toMatchObject({
       paused: true,
-      pauseReason: 'ai_failure',
-      revision: 2,
+      pauseReason: 'invalid_proposal',
     });
     expect(session.getSnapshot().view?.events.at(-1)?.beats[0]?.text).toBe(
       '我不会替主公写信，只先检查随行物件。',
     );
     expect(session.getSnapshot().message).toBe('这次回应试图做当前人物或当前现场不允许的事。');
-  });
+    expect(session.getSnapshot().lastAiDiagnostic).toMatchObject({
+      stage: 'local_commit',
+      repairAttempted: false,
+      initialIssue: expect.stringContaining('action is not allowed'),
+    });
 
+    const slotId = (await worldSavePort.listSlots())[0]!;
+    const retryAi = new AlwaysIllegalWorldAi();
+    const recovering = testSession(retryAi, true, worldSavePort);
+    await recovering.session.boot();
+
+    expect(await recovering.session.load(slotId)).toBe(true);
+    expect(retryAi.requests).toHaveLength(0);
+    expect(recovering.session.getSnapshot().view).toMatchObject({
+      paused: true,
+      pauseReason: 'invalid_proposal',
+    });
+
+    expect(await recovering.session.retryEvolution()).toBe(false);
+    expect(retryAi.requests).toHaveLength(1);
+  });
+});
+
+describe('Act3WorldSessionModel provider failure handling', () => {
   it('tells the player a connection failed without blaming their input', async () => {
     const ai = new NetworkUnavailableWorldAi();
     const { session } = testSession(ai);

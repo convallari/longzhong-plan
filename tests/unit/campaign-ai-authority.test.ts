@@ -472,20 +472,6 @@ describe('campaign AI open-scene authority', () => {
     },
   );
 
-  it('rejects completion-based trust evidence and terminal continuity transitions', () => {
-    const { state, request } = interactionRequest();
-    const actor = state.characterStates.find((character) => character.characterId === 'xu-shu')!;
-    const intention = actor.intentions[0]!;
-    const response = proposal(request, {
-      evidence: [{ kind: 'kept_promise', summary: '职责已可靠完成。' }],
-      intentionUpdates: [{ targetId: intention.intentionId, status: 'fulfilled' }],
-    });
-
-    expect(() => applyCampaignWorldProposal(state, request, response)).toThrow(
-      /completion-based trust evidence.*resolve continuity obligations/i,
-    );
-  });
-
   it('persists a sourced player impact into the actor state and the next AI context', () => {
     const { state, request } = interactionRequest();
     const before = state.campaign;

@@ -22,16 +22,20 @@ export function campaignPlayerInactivityCount(
   state: WorldState,
   hook = currentCampaignHook(state),
 ): number {
-  if (hook === null) return 0;
   let latestPlayerIndex = -1;
   for (let index = state.eventLog.length - 1; index >= 0; index -= 1) {
     if (state.eventLog[index]?.actorId !== 'player') continue;
     latestPlayerIndex = index;
     break;
   }
-  const tag = campaignPlayerInactivityActionTag(hook.hookId);
-  return state.eventLog.slice(latestPlayerIndex + 1).filter((event) => event.actionTag === tag)
-    .length;
+  const tag = hook === null ? null : campaignPlayerInactivityActionTag(hook.hookId);
+  return state.eventLog
+    .slice(latestPlayerIndex + 1)
+    .filter((event) =>
+      tag === null
+        ? event.actionTag.startsWith(`${CAMPAIGN_PLAYER_INACTIVITY_ACTION_PREFIX}.`)
+        : event.actionTag === tag,
+    ).length;
 }
 
 export function normalizeLegacyCampaignAutonomy(state: WorldState): WorldState {
@@ -74,8 +78,6 @@ export function clearCampaignPlayerWaitAfterInput(state: WorldState): WorldState
 
 export function recordCampaignPlayerInactivity(state: WorldState): WorldState {
   if (state.paused || state.activeInteraction !== null) return state;
-  const hook = currentCampaignHook(state);
-  if (hook === null) return clearPlayerWait(state);
   const pending = state.campaign.pendingPlayerResponse;
   if (pending === null) return state;
   const revision = state.revision + 1;
@@ -93,7 +95,7 @@ export function recordCampaignPlayerInactivity(state: WorldState): WorldState {
         visibility: 'character_experience',
         actorId: 'environment',
         audienceCharacterIds: [],
-        actionTag: campaignPlayerInactivityActionTag(hook.hookId),
+        actionTag: campaignPlayerInactivityActionTag(pending.opportunityId),
         beats: [
           {
             kind: 'stage_direction',
@@ -145,9 +147,6 @@ export function applyCampaignPlayerResponseExpectation(
     throw new TypeError('Campaign cannot wait for the player after leaving the current scene');
   }
   const hook = currentCampaignHook(previous);
-  if (hook === null) {
-    throw new TypeError('Campaign player response wait requires a current hook');
-  }
   if (campaignPlayerInactivityCount(previous, hook) > 0) {
     throw new TypeError('Campaign cannot wait for the player again after visible inactivity');
   }
@@ -174,9 +173,9 @@ export function applyCampaignPlayerResponseExpectation(
         requestedByCharacterId: stableId.character(responseWaitBeat.speakerId),
         sourceEventId: source.eventId,
         expectation,
-        opportunityId: hook.hookId,
+        opportunityId: hook?.hookId ?? source.eventId,
         dutyId,
-        ownership: hook.participation ?? 'ambient',
+        ownership: hook?.participation ?? 'ambient',
       },
     },
   });
