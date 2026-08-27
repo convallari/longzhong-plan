@@ -27,6 +27,24 @@ npm run dev:campaign-live
 
 `dev:campaign-live`同时启动真实 AI 网关与玩家网页，是六幕现场开发入口；只做无需 AI 的界面工作时使用`npm run dev:game-web`。
 
+## 团队接入与试玩
+
+仓库使用 Git LFS 管理图片、音频和二进制策划资料。首次克隆后先确认本机已安装 Git LFS，再安装锁定依赖：
+
+```powershell
+git lfs install
+npm install
+```
+
+真实 AI 密钥不进入 Git 或 GitHub。负责人通过团队认可的安全渠道单独提供本机配置文件；开发者将其导入 Git 忽略的`.local/ai-provider.json`后再启动试玩：
+
+```powershell
+npm run ai:config:import -- --from C:\path\to\ai-provider.json
+npm run dev:campaign-live
+```
+
+监督者只需查看代码和文档时不需要配置密钥。需要实际运行但不参与开发时，也应使用单独下发、可撤销且额度受限的试玩凭据，不共享负责人主密钥。
+
 验证按改动风险选择最小充分范围。局部开发优先运行直接相关的测试、类型检查或构建；只有公共契约、存档、跨包规则、安全边界、发布流程、里程碑收口，或定向验证不足时运行完整门禁：
 
 ```powershell
