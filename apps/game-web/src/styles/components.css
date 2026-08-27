@@ -26,7 +26,7 @@ h2 {
 .chapter-number,
 .eyebrow {
   color: var(--muted);
-  font-size: clamp(12px, 0.85vw, 15px);
+  font-size: clamp(14px, 0.9vw, 16px);
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -104,12 +104,12 @@ h2 {
 }
 
 .scene-toolbar-metric span {
-  font-size: clamp(10px, 0.72vw, 12px);
+  font-size: clamp(13px, 0.82vw, 15px);
 }
 
 .scene-toolbar-metric strong {
   color: var(--action);
-  font-size: clamp(13px, 0.95vw, 16px);
+  font-size: clamp(15px, 1vw, 18px);
 }
 
 .scene-toolbar-metric em {
@@ -117,7 +117,7 @@ h2 {
   right: 4px;
   bottom: -1.25em;
   color: #a64739;
-  font-size: 11px;
+  font-size: 13px;
   font-style: normal;
   font-weight: 800;
 }
@@ -166,7 +166,7 @@ h2 {
 
 .directory-intro .lead-copy {
   max-width: none;
-  font-size: clamp(12px, 0.84vw, 14px);
+  font-size: clamp(15px, 0.95vw, 17px);
   line-height: 1.5;
 }
 
@@ -286,7 +286,7 @@ button:disabled {
   z-index: 1;
   margin-top: 14px;
   color: var(--muted);
-  font-size: clamp(11px, 0.8vw, 14px);
+  font-size: clamp(14px, 0.88vw, 16px);
 }
 
 .scene-lines {
@@ -315,7 +315,7 @@ button:disabled {
 
 .scene-sidebar__section > span {
   color: #8a7561;
-  font-size: clamp(10px, 0.72vw, 12px);
+  font-size: clamp(14px, 0.88vw, 16px);
   letter-spacing: 0.08em;
 }
 
@@ -324,7 +324,7 @@ button:disabled {
   margin: 0;
   overflow-wrap: anywhere;
   font-family: var(--font-text);
-  font-size: clamp(13px, 0.95vw, 16px);
+  font-size: clamp(15px, 1vw, 18px);
   line-height: 1.65;
 }
 
@@ -334,7 +334,7 @@ button:disabled {
   color: #8a6238;
   background: transparent;
   font-family: var(--font-display);
-  font-size: clamp(14px, 1vw, 18px);
+  font-size: clamp(15px, 1.04vw, 19px);
   letter-spacing: 0.05em;
   transform: none;
 }
@@ -546,14 +546,14 @@ button:disabled {
 
 .scene-line strong {
   color: var(--action);
-  font-size: 0.78em;
+  font-size: 0.86em;
   letter-spacing: 0.1em;
 }
 
 .scene-line__delivery {
   margin-left: 0.15em;
   color: var(--muted);
-  font-size: 0.78em;
+  font-size: 0.86em;
   font-weight: 400;
   letter-spacing: 0;
 }
@@ -683,7 +683,7 @@ button:disabled {
   justify-content: space-between;
   gap: 12px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .status-message {
@@ -718,7 +718,7 @@ button:disabled {
 
 .right-page--workbench .status-message__detail,
 .right-page--workbench .status-message__retained {
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.4;
 }
 
@@ -820,7 +820,7 @@ button:disabled {
 
 .history-entry strong {
   color: var(--action);
-  font-size: 12px;
+  font-size: 14px;
   letter-spacing: 0.12em;
 }
 
@@ -975,7 +975,7 @@ button:disabled {
   padding: clamp(10px, 1.2vw, 18px);
   gap: 4px;
   background: linear-gradient(transparent, rgb(255 253 239 / 94%) 34%);
-  font-size: clamp(12px, 0.78vw, 14px);
+  font-size: clamp(14px, 0.9vw, 16px);
   line-height: 1.5;
 }
 
@@ -1005,7 +1005,7 @@ button:disabled {
   bottom: 0;
   left: 0;
   padding: 30px 8px 6px;
-  font-size: 10px;
+  font-size: 14px;
   line-height: 1.35;
 }
 
@@ -1030,7 +1030,7 @@ button:disabled {
   border: 1px solid #b98a52;
   border-radius: 50%;
   background: #fff9e9;
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .strategy-map figcaption {
@@ -1070,7 +1070,7 @@ button:disabled {
 .metric-evidence {
   margin: 6px 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .recap-spread {
@@ -1122,12 +1122,12 @@ button:disabled {
 .recap-settlement span,
 .recap-detail-card h3 {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
   letter-spacing: 0.08em;
 }
 
 .recap-settlement strong {
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.55;
 }
 
@@ -1159,7 +1159,7 @@ button:disabled {
 .recap-detail-card li,
 .recap-carryover-note,
 .recap-history-note {
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.65;
 }
 
@@ -1189,7 +1189,7 @@ button:disabled {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 8px;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .six-act-review article {
@@ -1200,7 +1200,7 @@ button:disabled {
 
 .six-act-review article p {
   margin: 3px 0 0;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.5;
 }
 .biography-sheet {
@@ -1422,7 +1422,7 @@ button:disabled {
 .relationship-note,
 .knowledge-boundary {
   color: var(--muted);
-  font-size: clamp(11px, 0.74vw, 13px);
+  font-size: clamp(14px, 0.9vw, 16px);
   line-height: 1.5;
 }
 
@@ -1478,7 +1478,7 @@ button:disabled {
 
 .known-facts h3 {
   margin-bottom: 6px;
-  font-size: clamp(13px, 0.88vw, 15px);
+  font-size: clamp(15px, 0.96vw, 17px);
 }
 
 .known-facts ul {
@@ -1486,7 +1486,7 @@ button:disabled {
   margin: 0;
   padding-left: 18px;
   gap: 4px;
-  font-size: clamp(11px, 0.75vw, 13px);
+  font-size: clamp(14px, 0.9vw, 16px);
   line-height: 1.45;
 }
 
@@ -1566,7 +1566,7 @@ button:disabled {
 }
 
 .input-mode-switch__button span {
-  font-size: 10px;
+  font-size: 14px;
   line-height: 1;
 }
 
@@ -1669,7 +1669,7 @@ button:disabled {
   color: #49392d;
   background: rgb(255 248 229 / 88%);
   font-family: var(--font-literary);
-  font-size: clamp(11px, 0.86vw, 14px);
+  font-size: clamp(14px, 0.92vw, 16px);
   line-height: 1.45;
   box-shadow: 0 2px 5px rgb(69 45 29 / 13%);
 }
@@ -1734,7 +1734,7 @@ button:disabled {
   gap: clamp(6px, 1.2vw, 18px);
   color: #4d4033;
   font-family: var(--font-display);
-  font-size: clamp(13px, 1.2vw, 20px);
+  font-size: clamp(15px, 1.2vw, 21px);
 }
 
 .scene-visual-strategy span {
@@ -1748,7 +1748,7 @@ button:disabled {
   display: grid;
   color: var(--ink);
   font-family: var(--font-literary);
-  font-size: clamp(14px, 1.18vw, 19px);
+  font-size: clamp(17px, 1.2vw, 20px);
   line-height: 1.75;
   gap: 0.7em;
 }
@@ -1772,7 +1772,7 @@ button:disabled {
 }
 
 .act-intro-bridge h2 {
-  font-size: clamp(16px, 1.35vw, 22px);
+  font-size: clamp(18px, 1.4vw, 23px);
 }
 
 .act-transition-section {
@@ -1841,7 +1841,7 @@ button:disabled {
   padding-top: 1em;
   border-top: 1px dashed rgb(117 80 45 / 28%);
   font-family: var(--font-literary);
-  font-size: clamp(15px, 1.08vw, 18px);
+  font-size: clamp(17px, 1.12vw, 20px);
   line-height: 1.9;
   text-align: justify;
   text-justify: inter-ideograph;
@@ -1903,7 +1903,7 @@ button:disabled {
 .goal-section > h3 {
   margin: 0;
   color: var(--action);
-  font-size: clamp(16px, 1.2vw, 20px);
+  font-size: clamp(17px, 1.22vw, 21px);
 }
 
 .goal-feedback {
@@ -1945,7 +1945,7 @@ button:disabled {
   color: #68452e;
   background: transparent;
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: 16px;
   letter-spacing: 0.08em;
 }
 
@@ -2014,7 +2014,7 @@ button:disabled {
   border-radius: 999px;
   color: #4e6657;
   background: #e8f0d8;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .character-journal-card__body blockquote {
@@ -2080,7 +2080,7 @@ button:disabled {
 .codex-entry-card > section h4 {
   margin: 0 0 6px;
   color: var(--action);
-  font-size: 14px;
+  font-size: 16px;
   letter-spacing: 0.08em;
 }
 
@@ -2093,7 +2093,7 @@ button:disabled {
   padding: 11px 0 14px;
   border-top: 1px dashed rgb(117 80 45 / 25%);
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .codex-related-characters {
@@ -2108,7 +2108,7 @@ button:disabled {
   flex: 0 0 68px;
   justify-items: center;
   color: #67462f;
-  font-size: 12px;
+  font-size: 14px;
   gap: 5px;
 }
 
@@ -2133,7 +2133,7 @@ button:disabled {
   border-left: 4px solid var(--coral);
   color: #69513f;
   background: rgb(255 225 184 / 58%);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 @media (max-width: 620px) {
@@ -2194,7 +2194,7 @@ button:disabled {
 .expression-notice,
 .confirmed-meaning {
   color: var(--muted);
-  font-size: clamp(12px, 0.78vw, 14px);
+  font-size: clamp(14px, 0.9vw, 16px);
   line-height: 1.55;
 }
 
@@ -2249,7 +2249,7 @@ button:disabled {
   border-radius: 999px;
   color: var(--muted);
   background: var(--paper);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .speaker-response {
@@ -2387,12 +2387,12 @@ button:disabled {
 
 .scene-spread--dialogue .character-summary-grid .objective-card h2 {
   margin-bottom: 0;
-  font-size: clamp(13px, 0.92vw, 17px);
+  font-size: clamp(15px, 0.98vw, 18px);
 }
 
 .scene-spread--dialogue .character-summary-grid .objective-card p:last-child,
 .scene-spread--dialogue .relationship-note p:last-child {
-  font-size: clamp(10px, 0.7vw, 12px);
+  font-size: clamp(14px, 0.9vw, 16px);
   line-height: 1.35;
 }
 
@@ -2491,7 +2491,7 @@ button:disabled {
   .scene-spread--opening .scene-line,
   .scene-spread--opening .scene-line--narration,
   .scene-spread--opening .scene-line--thought {
-    font-size: 16px;
+    font-size: 17px;
     line-height: 1.7;
   }
 
@@ -2502,7 +2502,7 @@ button:disabled {
 
   .scene-spread--dialogue .story-scroll .scene-line {
     grid-template-columns: 1fr;
-    font-size: 15px;
+    font-size: 17px;
   }
 
   .overlay-panel,
@@ -2544,7 +2544,7 @@ button:disabled {
   background: rgb(21 34 39 / 94%);
   box-shadow: 0 12px 34px rgb(15 25 31 / 28%);
   font:
-    12px/1.5 ui-monospace,
+    14px/1.5 ui-monospace,
     SFMono-Regular,
     Consolas,
     monospace;

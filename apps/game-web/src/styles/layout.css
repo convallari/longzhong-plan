@@ -191,7 +191,7 @@
   grid-column: 1 / -1;
   justify-items: center;
   border-bottom: 0;
-  font-size: clamp(10px, 0.7vw, 13px);
+  font-size: clamp(14px, 0.88vw, 16px);
 }
 
 .directory-toolbar::after {
@@ -318,7 +318,7 @@
 
 .scene-heading span {
   color: #9a7f63;
-  font-size: clamp(11px, 0.8vw, 14px);
+  font-size: clamp(14px, 0.88vw, 16px);
   letter-spacing: 0.12em;
 }
 
@@ -845,7 +845,7 @@
   inset: 0;
   pointer-events: none;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .page-turn {
@@ -864,7 +864,7 @@
   bottom: 1.8%;
   min-width: 2em;
   color: #80684f;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-align: center;

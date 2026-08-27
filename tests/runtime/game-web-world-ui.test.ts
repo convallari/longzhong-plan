@@ -20,6 +20,25 @@ describe('six-act opening screen', () => {
 });
 
 describe('six-act world UI', () => {
+  it('keeps player-visible typography above the compact readability floor', () => {
+    const tokens = source('apps/game-web/src/styles/tokens.css');
+    const playerStyles = [
+      tokens,
+      source('apps/game-web/src/styles/layout.css'),
+      source('apps/game-web/src/styles/components.css'),
+      source('apps/game-web/src/styles/v3-theme.css'),
+      source('apps/game-web/src/styles/v3-responsive.css'),
+    ].join('\n');
+    expect(tokens).toContain('--type-dialogue: clamp(1.0625rem, 1.12vw, 1.25rem);');
+    expect(tokens).toContain('--type-action: clamp(0.9375rem, 0.98vw, 1.125rem);');
+    expect(tokens).toContain('--type-meta: clamp(0.875rem, 0.88vw, 1rem);');
+    expect(tokens).toMatch(/body\s*\{[^}]*font-size:\s*clamp\(1rem,\s*1vw,\s*1\.125rem\);/s);
+    expect(playerStyles).not.toMatch(/font-size:\s*(?:10|11|12)px;/);
+    expect(playerStyles).not.toMatch(/font-size:\s*clamp\((?:10|11|12)px,/);
+    expect(playerStyles).not.toContain('font-size: 0.78em;');
+    expect(playerStyles).not.toMatch(/font:\s*12px\//s);
+  });
+
   it('uses the confirmed original, goal, journal and system bookmarks', () => {
     const tabs = source('apps/game-web/src/components/tab-rail.tsx');
     const app = source('apps/game-web/src/app.tsx');
@@ -489,7 +508,7 @@ describe('third-act reading affordances', () => {
       /\.scene-line--narration\s*\{[^}]*border-left:[^}]*background:[^}]*font-family:\s*var\(--font-literary\)/s,
     );
     expect(components).toMatch(
-      /\.scene-line__delivery\s*\{[^}]*font-size:\s*0\.78em;[^}]*font-weight:\s*400;/s,
+      /\.scene-line__delivery\s*\{[^}]*font-size:\s*0\.86em;[^}]*font-weight:\s*400;/s,
     );
   });
 
