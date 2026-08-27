@@ -36,11 +36,13 @@ function summaryMessages(request: NarrativeSummaryRequest) {
 }
 
 function campaignEvidenceMessages(request: CampaignEvidenceAssessmentRequest) {
+  const subjectEventIds = request.subjectEventIds.join(',');
   return [
     {
       role: 'system',
       content: [
         '你是行动证据的质性评估器，不是路线设计器、结算器或历史裁决者。',
+        `本次唯一评估对象是subjectEventIds=[${subjectEventIds}]所组成的当前互动。visibleSources中的其他历史事件只能帮助理解上下文，不能单独形成claim，也不能与当前互动各写一条claim。`,
         '逐项读取visibleSources中的eventId、actorId和text；只依据这些可见事件原文、subjectEventIds、objective与dutyBoundary，判断本次互动是否形成一项可验证的职责贡献或失误。visibleSourceEventIds只是与visibleSources同序绑定的来源索引，不能代替阅读text。不得补造现场事实。',
         '不得选择或建议任何路线、选项、策略，也不得输出推荐行动或预设结果。',
         '最多返回一个claim。证据不足、只有含糊表态或没有可验证行动时，claims返回空数组，并在noClaimReason中简要说明；有claim时noClaimReason必须为null。',
@@ -57,17 +59,44 @@ function campaignEvidenceMessages(request: CampaignEvidenceAssessmentRequest) {
   ];
 }
 
+function clearlyOutsideEvidenceSubject(
+  request: CampaignEvidenceAssessmentRequest,
+  claim: unknown,
+): boolean {
+  if (typeof claim !== 'object' || claim === null || Array.isArray(claim)) return false;
+  const sourceEventIds = (claim as Record<string, unknown>).sourceEventIds;
+  if (
+    !Array.isArray(sourceEventIds) ||
+    sourceEventIds.length === 0 ||
+    sourceEventIds.some((eventId) => typeof eventId !== 'string')
+  ) {
+    return false;
+  }
+  const subjects = new Set<string>(request.subjectEventIds);
+  return sourceEventIds.every((eventId) => !subjects.has(eventId));
+}
+
+function scopeCampaignEvidenceContent(
+  request: CampaignEvidenceAssessmentRequest,
+  content: Record<string, unknown>,
+): Record<string, unknown> {
+  if (!Array.isArray(content.claims)) return content;
+  const claims = content.claims.filter((claim) => !clearlyOutsideEvidenceSubject(request, claim));
+  return claims.length === content.claims.length ? content : { ...content, claims };
+}
+
 function campaignEvidenceResponse(
   request: CampaignEvidenceAssessmentRequest,
   content: Record<string, unknown>,
 ) {
+  const scopedContent = scopeCampaignEvidenceContent(request, content);
   return parseCampaignEvidenceAssessmentResponse(request, {
     contractVersion: CAMPAIGN_EVIDENCE_ASSESSMENT_CONTRACT_VERSION,
     requestId: request.requestId,
     basedOnRevision: request.worldRevision,
     interactionId: request.interactionId,
-    claims: content.claims,
-    noClaimReason: content.noClaimReason,
+    claims: scopedContent.claims,
+    noClaimReason: scopedContent.noClaimReason,
   });
 }
 
@@ -116,6 +145,8 @@ export async function assessEvidence(
   } catch (error) {
     captureContractFailure(config, initialCapture, content, error);
     const feedback = safeContractIssue(error);
+    const subjectEventIds = request.subjectEventIds.join(',');
+    const visibleSourceEventIds = request.visibleSourceEventIds.join(',');
     const repairCapture = providerFailureCaptureContext(
       request.requestId,
       'campaign_evidence',
@@ -128,7 +159,7 @@ export async function assessEvidence(
         { role: 'assistant', content: JSON.stringify(content) },
         {
           role: 'user',
-          content: `上一个质性证据判断未通过本地契约校验：${feedback}。只修正来源引用、枚举、失败与补救关系或claim/noClaim互斥；不得增加路线、指标、数值、胜负、节点或职责等级。重新返回完整JSON。`,
+          content: `上一个质性证据判断未通过本地契约校验：${feedback}。本次唯一评估对象是subjectEventIds=[${subjectEventIds}]；visibleSourceEventIds=[${visibleSourceEventIds}]。最多保留一项claim，而且它必须至少引用一个subjectEventIds；visibleSources中的其他历史事件只能作为上下文，不能单独形成claim。若没有当前互动的可验证证据，claims返回空数组并填写noClaimReason。只修正来源引用、枚举、失败与补救关系或claim/noClaim互斥；不得增加路线、指标、数值、胜负、节点或职责等级。重新返回完整JSON。`,
         },
       ],
       signal,

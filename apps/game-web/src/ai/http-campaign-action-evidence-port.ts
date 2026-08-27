@@ -9,6 +9,8 @@ import { AiGatewayRequestError } from './http-world-ai-port';
 
 const MAX_JSON_BYTES = 64 * 1024;
 
+export class CampaignEvidenceRequestError extends AiGatewayRequestError {}
+
 function errorCode(value: unknown): string | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
   const error = (value as Record<string, unknown>).error;
@@ -45,7 +47,9 @@ export class HttpCampaignActionEvidencePort implements CampaignActionEvidencePor
       if (!response.ok) throw new AiGatewayRequestError(response.status, null);
       throw new TypeError('Campaign action evidence response is not JSON');
     }
-    if (!response.ok) throw new AiGatewayRequestError(response.status, errorCode(value));
+    if (!response.ok) {
+      throw new CampaignEvidenceRequestError(response.status, errorCode(value));
+    }
     return parseCampaignEvidenceAssessmentResponse(request, value);
   }
 }

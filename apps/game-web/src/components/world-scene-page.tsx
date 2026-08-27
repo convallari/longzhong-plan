@@ -78,7 +78,8 @@ function SceneSidebar({ presentation }: { readonly presentation: Act3WorldSceneP
   );
 }
 
-function pauseStep(view: Act3WorldRuntimeView): string {
+export function pauseStep(view: Act3WorldRuntimeView): string {
+  if (view.action.pendingEvidenceInteractionId !== null) return '本次职责记录';
   if (view.interactionStage === 'awaiting_arbitration') return '判断谁会回应';
   if (view.interactionStage === 'awaiting_reactions') return '人物回应';
   return '现场继续发展';

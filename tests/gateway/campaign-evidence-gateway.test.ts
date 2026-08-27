@@ -53,6 +53,41 @@ const validProviderResponse = {
   noClaimReason: null,
 };
 
+const historicalContextRequest = parseCampaignEvidenceAssessmentRequest({
+  ...request,
+  requestId: 'request.campaign-evidence.act1.historical-context',
+  worldRevision: 13,
+  interactionId: 'interaction.campaign.act1.current',
+  subjectEventIds: ['event.campaign.act1.player.current'],
+  visibleSourceEventIds: [
+    'event.campaign.act1.player.previous',
+    'event.campaign.act1.player.current',
+  ],
+  visibleSources: [
+    {
+      eventId: 'event.campaign.act1.player.previous',
+      actorId: 'player',
+      text: '此前已经完成过另一项传令。',
+    },
+    {
+      eventId: 'event.campaign.act1.player.current',
+      actorId: 'player',
+      text: '本次把再探博望的命令原样传给斥候。',
+    },
+  ],
+});
+
+function evidenceClaim(sourceEventIds: readonly string[], rationale: string) {
+  return {
+    category: 'communication',
+    level: 'reliable',
+    dutyRelevance: 'direct',
+    sourceEventIds,
+    rationale,
+    remediationNeeded: false,
+  };
+}
+
 function gatewayProvider(
   response: unknown,
   assess = vi.fn(async () => response),
@@ -184,6 +219,205 @@ describe('DeepSeek campaign action evidence provider', () => {
     expect(assessmentInput.visibleSources).toEqual(request.visibleSources);
     expect(userMessage!.content).toContain('我只报亲眼所见');
     expect(userMessage!.content).toContain('确认插销确有松动');
+  });
+});
+
+describe('DeepSeek campaign action evidence subject scoping', () => {
+  it('discards a clearly historical claim when the same response contains one current claim', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    claims: [
+                      evidenceClaim(
+                        ['event.campaign.act1.player.previous'],
+                        '此前另一项传令形成了沟通贡献。',
+                      ),
+                      evidenceClaim(
+                        ['event.campaign.act1.player.current'],
+                        '本次传令形成了当前互动的沟通贡献。',
+                      ),
+                    ],
+                    noClaimReason: null,
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      ),
+    );
+    const provider = createDeepSeekProvider({
+      baseUrl: 'https://api.example.test/v1',
+      apiKey: 'secret-key',
+      model: 'evidence-model',
+      fetcher,
+    });
+
+    await expect(
+      provider.assessCampaignActionEvidence!(
+        historicalContextRequest,
+        new AbortController().signal,
+      ),
+    ).resolves.toMatchObject({
+      claims: [
+        {
+          sourceEventIds: ['event.campaign.act1.player.current'],
+          rationale: '本次传令形成了当前互动的沟通贡献。',
+        },
+      ],
+    });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('DeepSeek campaign action evidence repair scoping', () => {
+  it('names the current subject IDs when repairing evidence that only cites history', async () => {
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    claims: [
+                      evidenceClaim(
+                        ['event.campaign.act1.player.previous'],
+                        '此前另一项传令形成了沟通贡献。',
+                      ),
+                    ],
+                    noClaimReason: null,
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    claims: [
+                      evidenceClaim(
+                        ['event.campaign.act1.player.current'],
+                        '本次传令形成了当前互动的沟通贡献。',
+                      ),
+                    ],
+                    noClaimReason: null,
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      );
+    const provider = createDeepSeekProvider({
+      baseUrl: 'https://api.example.test/v1',
+      apiKey: 'secret-key',
+      model: 'evidence-model',
+      fetcher,
+    });
+
+    await expect(
+      provider.assessCampaignActionEvidence!(
+        historicalContextRequest,
+        new AbortController().signal,
+      ),
+    ).resolves.toMatchObject({
+      claims: [{ sourceEventIds: ['event.campaign.act1.player.current'] }],
+    });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    const repairBody = JSON.parse(String(fetcher.mock.calls[1]![1]!.body)) as {
+      messages: readonly { readonly role: string; readonly content: string }[];
+    };
+    const repairInstruction = repairBody.messages.at(-1)?.content ?? '';
+    expect(repairInstruction).toContain('subjectEventIds=[event.campaign.act1.player.current]');
+    expect(repairInstruction).toContain('visibleSources中的其他历史事件只能作为上下文');
+  });
+});
+
+describe('DeepSeek campaign action evidence ambiguity', () => {
+  it('does not locally choose between two competing claims about the current interaction', async () => {
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    claims: [
+                      evidenceClaim(
+                        ['event.campaign.act1.player.current'],
+                        '本次传令形成了可靠沟通。',
+                      ),
+                      {
+                        ...evidenceClaim(
+                          ['event.campaign.act1.player.current'],
+                          '本次传令只形成有限效果。',
+                        ),
+                        level: 'limited_effective',
+                      },
+                    ],
+                    noClaimReason: null,
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    claims: [
+                      evidenceClaim(
+                        ['event.campaign.act1.player.current'],
+                        '本次传令形成了可靠沟通。',
+                      ),
+                    ],
+                    noClaimReason: null,
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      );
+    const provider = createDeepSeekProvider({
+      baseUrl: 'https://api.example.test/v1',
+      apiKey: 'secret-key',
+      model: 'evidence-model',
+      fetcher,
+    });
+
+    await expect(
+      provider.assessCampaignActionEvidence!(
+        historicalContextRequest,
+        new AbortController().signal,
+      ),
+    ).resolves.toMatchObject({ claims: [{ level: 'reliable' }] });
+    expect(fetcher).toHaveBeenCalledTimes(2);
   });
 });
 

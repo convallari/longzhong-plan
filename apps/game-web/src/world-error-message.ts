@@ -1,4 +1,5 @@
 import { AiGatewayRequestError } from './ai/http-world-ai-port';
+import { CampaignEvidenceRequestError } from './ai/http-campaign-action-evidence-port';
 import { browserSaveMessage } from './storage/browser-save-error';
 
 export function safeWorldErrorMessage(error: unknown): string {
@@ -11,6 +12,9 @@ export function safeWorldErrorMessage(error: unknown): string {
     /(?:Failed to fetch|NetworkError|Load failed|fetch failed)/iu.test(error.message)
   ) {
     return '当前无法连接现场回应服务；请检查网络或服务是否仍在运行。';
+  }
+  if (error instanceof CampaignEvidenceRequestError && error.code === 'invalid_provider_response') {
+    return '人物回应已经保存，但本次职责记录没有通过来源检查；可以重新尝试这项记录。';
   }
   if (error instanceof AiGatewayRequestError) {
     if (error.code === 'provider_timeout' || error.code === 'request_timeout')
