@@ -9,6 +9,7 @@ export const ACT6_CAMPAIGN_DEFINITION: CampaignActDefinition = {
   title: '火照博望',
   entrySceneId: 'scene.act6.accept-duty',
   entryLocationId: field,
+  entryPresentCharacterIds: ['zhuge-liang', 'zhao-yun', 'guan-yu', 'zhang-fei'],
   participantCharacterIds: ['zhuge-liang', 'zhao-yun', 'guan-yu', 'zhang-fei'],
   locations: [
     {

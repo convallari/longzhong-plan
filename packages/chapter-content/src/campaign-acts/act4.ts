@@ -10,6 +10,7 @@ export const ACT4_CAMPAIGN_DEFINITION: CampaignActDefinition = {
   title: '三顾隆中',
   entrySceneId: 'scene.act4.third-visit-preparation',
   entryLocationId: road,
+  entryPresentCharacterIds: ['liu-bei', 'guan-yu', 'zhang-fei'],
   participantCharacterIds: ['liu-bei', 'guan-yu', 'zhang-fei', 'zhuge-liang'],
   locations: [
     {
@@ -64,6 +65,29 @@ export const ACT4_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       attractorId: 'attractor.act4.guan-yu-restrains-zhang-fei',
       activation: {
         attractorIds: ['attractor.act4.liu-bei-waits-alone'],
+        untilAttractorIds: ['attractor.act4.kongming-wakes-naturally'],
+      },
+    }),
+    sceneHook({
+      hookId: 'opportunity.act4.kongming-wakes',
+      sceneId: 'scene.act4.kongming-wakes',
+      locationId: outside,
+      tension: '外侧风波已经平息，刘备仍守礼静候；孔明应在不受催逼的情况下自然醒来并与刘备相见。',
+      stakes: [
+        '过早惊扰会破坏三顾的礼数。',
+        '只有叙述醒来却不建立相见，会让人物在场状态与玩家所见脱节。',
+      ],
+      authorityBoundary: '可以继续安静候见，不得由亲卫催醒孔明、代替刘备求见或进入私谈。',
+      ownerCharacterId: 'liu-bei',
+      isRemediation: false,
+      participation: 'ambient',
+      encounter: {
+        characterIds: ['zhuge-liang'],
+        requiredResponderCharacterIds: ['zhuge-liang'],
+      },
+      attractorId: 'attractor.act4.kongming-wakes-naturally',
+      activation: {
+        attractorIds: ['attractor.act4.guan-yu-restrains-zhang-fei'],
         untilAttractorIds: ['attractor.act4.kongming-wakes-naturally'],
       },
     }),

@@ -7,6 +7,7 @@ export const ACT3_CAMPAIGN_DEFINITION: CampaignActDefinition = {
   title: '两顾空山',
   entrySceneId: 'scene.act3.prepare-first-visit',
   entryLocationId: 'location.act3.xinye-residence',
+  entryPresentCharacterIds: ['liu-bei', 'guan-yu', 'zhang-fei'],
   participantCharacterIds: ['liu-bei', 'guan-yu', 'zhang-fei'],
   locations: [],
   entryDutyId: 'duty.act3.retinue-preparation',

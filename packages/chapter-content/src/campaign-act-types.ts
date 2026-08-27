@@ -98,6 +98,9 @@ export interface CampaignActDefinition {
   readonly title: string;
   readonly entrySceneId: string;
   readonly entryLocationId: string;
+  /** Characters physically co-located with the player when the act begins. */
+  readonly entryPresentCharacterIds: readonly string[];
+  /** Full act roster, including characters who are established by a later declared encounter. */
   readonly participantCharacterIds: readonly string[];
   readonly locations: readonly CampaignLocationDefinition[];
   readonly hooks: readonly CampaignSceneHookDefinition[];

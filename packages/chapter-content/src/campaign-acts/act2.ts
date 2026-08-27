@@ -10,6 +10,7 @@ export const ACT2_CAMPAIGN_DEFINITION: CampaignActDefinition = {
   title: '临岐荐贤',
   entrySceneId: 'scene.act2.verify-messenger',
   entryLocationId: camp,
+  entryPresentCharacterIds: ['liu-bei', 'xu-shu', 'sun-qian'],
   participantCharacterIds: ['liu-bei', 'xu-shu', 'sun-qian'],
   locations: [
     {

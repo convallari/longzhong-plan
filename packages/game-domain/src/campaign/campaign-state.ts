@@ -14,6 +14,7 @@ import {
 } from '@longzhong/contracts';
 
 import { createAct3WorldInitialState } from '../world/act3-state';
+import { campaignActEntryPresentIds } from './campaign-act-presence';
 
 export const CAMPAIGN_WORLD_CONTENT_VERSION = 'campaign-six-act-002';
 
@@ -69,11 +70,13 @@ function campaignCharacter(
 ): WorldCharacterState {
   const initial = definitions[0]!;
   const intentions = entryIntentions(characterId, initial.actId);
+  const entryPresentIds = campaignActEntryPresentIds(initial);
+  const present = entryPresentIds.has(characterId);
   const initialTrust = characterId === 'liu-bei' ? 45 : 40;
   return {
     characterId: characterId as WorldCharacterState['characterId'],
     locationId: entryLocation(characterId, definitions),
-    present: initial.participantCharacterIds.includes(characterId),
+    present,
     memoryDepth: memoryDepth(characterId),
     trustToPlayer: initialTrust,
     trustEvidence: [],
@@ -91,7 +94,7 @@ function campaignCharacter(
     relationshipToPlayer: { attitude: 'neutral', sourceEventId: null },
     emotionalState: '按当前职责观察现场',
     memoryEventIds: [],
-    nextDecisionAtMs: initial.participantCharacterIds.includes(characterId) ? 3_000 : 86_400_000,
+    nextDecisionAtMs: present ? 3_000 : 86_400_000,
   };
 }
 

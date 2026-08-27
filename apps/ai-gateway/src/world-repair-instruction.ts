@@ -33,5 +33,13 @@ export function worldRepairInstruction(
     request.interaction?.obligationId != null
       ? `当前人物正在处理${request.interaction.obligationKind ?? 'respond'}义务，interactionObligationResolution必须按实际结果返回允许枚举之一。`
       : '若本轮声明responseRequiredFromCharacterIds，还必须声明interactionObligationKind；否则两者都不得虚构。';
-  return `上一个提案未通过本地契约校验：${feedback}。${destinationInstruction}${completionInstruction}${playerWaitInstruction}${obligationInstruction}scene必须且只能填写sceneResponse、worldActionResult、playerActionResult中的一个；剧本项不得返回phase。批准人物的发言必须留在对应speakerId的characterDialogue.text，必要的短状态只放characterDialogue.delivery，stageDirection不得承载人物台词；每项只能填写一个语义槽位。不得返回completedActionTag或progressionAttractorId。supportingActorUpdates每项只能含actorId,interactionObligationResolution,evidence,beliefUpdates,knowledgeUpdates,intentionUpdates,commitmentUpdates,matterUpdates,relationshipAttitudeUpdate,emotionalState。只修正非法字段，保持人物、玩家原话和现场连续性，重新返回完整JSON。`;
+  const effectPermissions = [
+    `actor(${request.actor.characterId}) allowedEffects=[${request.allowedEffects.join(',')}]`,
+    ...(request.supportingActors ?? []).map(
+      (supporting) =>
+        `supportingActor(${supporting.actor.characterId}) allowedEffects=[${supporting.allowedEffects.join(',')}]`,
+    ),
+  ].join('；');
+  const effectInstruction = `状态权限矩阵逐人独立：${effectPermissions}。某人物的allowedEffects未包含对应类型时，该人物的evidence、beliefUpdates、knowledgeUpdates、intentionUpdates、commitmentUpdates、matterUpdates必须在对应字段返回空数组，relationshipAttitudeUpdate必须返回null；不得为了保留上一版附带状态而改写成另一种未授权状态。`;
+  return `上一个提案未通过本地契约校验：${feedback}。${destinationInstruction}${completionInstruction}${playerWaitInstruction}${obligationInstruction}${effectInstruction}scene必须且只能填写sceneResponse、worldActionResult、playerActionResult中的一个；剧本项不得返回phase。批准人物的发言必须留在对应speakerId的characterDialogue.text，必要的短状态只放characterDialogue.delivery，stageDirection不得承载人物台词；每项只能填写一个语义槽位。不得返回completedActionTag或progressionAttractorId。supportingActorUpdates每项只能含actorId,interactionObligationResolution,evidence,beliefUpdates,knowledgeUpdates,intentionUpdates,commitmentUpdates,matterUpdates,relationshipAttitudeUpdate,emotionalState。只修正非法字段，保持人物、玩家原话和现场连续性，重新返回完整JSON。`;
 }

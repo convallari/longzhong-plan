@@ -96,4 +96,29 @@ describe('campaign AI request byte budget', () => {
       state.eventLog.map((event) => event.eventId),
     );
   });
+
+  it('stays within budget when a four-person scene carries every NPC context', () => {
+    const { actorId, state } = stateWithLongRelevantHistory(20);
+    const expanded = parseWorldState({
+      ...state,
+      characterStates: state.characterStates.map((character) =>
+        character.characterId === 'guan-yu'
+          ? {
+              ...character,
+              present: true,
+              locationId: state.playerState.locationId,
+            }
+          : character,
+      ),
+    });
+
+    const request = buildCampaignWorldEvolutionRequest(
+      expanded,
+      'request.campaign-byte-budget.four-person-scene',
+      actorId,
+    );
+
+    expect(request.supportingActors).toHaveLength(3);
+    expect(utf8Bytes(request)).toBeLessThanOrEqual(CAMPAIGN_WORLD_REQUEST_BODY_BUDGET_BYTES);
+  });
 });

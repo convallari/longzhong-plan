@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import { LocalStorageWorldSavePort } from '../../apps/game-web/src/storage/local-storage-world-save-port';
-import { stableId } from '../../packages/contracts/src/index';
-import { createCampaignWorldInitialState } from '../../packages/game-domain/src/index';
+import {
+  WORLD_SAVE_CONTRACT_VERSION,
+  parseWorldSaveEnvelope,
+  parseWorldState,
+  stableId,
+} from '../../packages/contracts/src/index';
+import {
+  SIX_ACT_WORLD_ADAPTERS,
+  createCampaignWorldInitialState,
+} from '../../packages/game-domain/src/index';
 import { createCampaignWorldRuntime } from '../../packages/game-runtime/src/index';
 
 class MemoryStorage implements Storage {
@@ -90,6 +98,49 @@ describe('browser world save v8 namespace', () => {
     expect(storage.getItem(`${namespace}:world-save-v8:${slotId}`)).toBe('{not-json');
     await runtime.deleteSlot(slotId);
     expect(storage.getItem(`${namespace}:world-save-v8:${slotId}`)).toBeNull();
+  });
+});
+
+describe('browser world save presence normalization', () => {
+  it('persists repaired act presence when loading an old roster-based save', async () => {
+    const storage = new MemoryStorage();
+    const namespace = 'longzhong:development:game-web';
+    const slotId = stableId.saveSlot('slot.world.premature-act-presence');
+    const entered = SIX_ACT_WORLD_ADAPTERS.get('act4.third-visit').enter(
+      createCampaignWorldInitialState(),
+    );
+    const legacyState = parseWorldState({
+      ...entered,
+      characterStates: entered.characterStates.map((character) =>
+        character.characterId === 'zhuge-liang'
+          ? {
+              ...character,
+              present: true,
+              locationId: entered.playerState.locationId,
+              nextDecisionAtMs: entered.simulationTimeMs,
+            }
+          : character,
+      ),
+    });
+    const envelope = parseWorldSaveEnvelope({
+      contractVersion: WORLD_SAVE_CONTRACT_VERSION,
+      slotId,
+      contentVersion: legacyState.contentVersion,
+      createdAtMs: 1,
+      updatedAtMs: 1,
+      state: legacyState,
+    });
+    storage.setItem(`${namespace}:world-save-v8:${slotId}`, JSON.stringify(envelope));
+    const port = new LocalStorageWorldSavePort(storage, namespace, () => undefined);
+    const runtime = createCampaignWorldRuntime({ savePort: port, clock: { nowMs: () => 2 } });
+
+    await runtime.load(slotId);
+
+    expect(
+      (await port.read(slotId))?.state.characterStates.find(
+        (character) => character.characterId === 'zhuge-liang',
+      ),
+    ).toMatchObject({ present: false });
   });
 });
 

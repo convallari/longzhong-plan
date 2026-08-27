@@ -2,6 +2,7 @@ export * from './campaign-metrics';
 export * from './campaign-evidence';
 export * from './bowang-settlement';
 export * from './campaign-state';
+export * from './campaign-act-presence';
 export * from './act-world-adapter';
 export * from './campaign-summary';
 export * from './campaign-transition';

@@ -68,6 +68,7 @@ export const ACT1_CAMPAIGN_DEFINITION: CampaignActDefinition = {
   title: '新野试锋',
   entrySceneId: 'scene.act1.verify-formation',
   entryLocationId: location,
+  entryPresentCharacterIds: ['liu-bei', 'xu-shu', 'zhao-yun'],
   participantCharacterIds: ['liu-bei', 'xu-shu', 'zhao-yun'],
   locations: [
     {

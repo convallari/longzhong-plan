@@ -27,7 +27,7 @@ export function validateCampaignAudience(
     if (
       character === undefined ||
       (!character.present && !establishedIds.has(characterId)) ||
-      character.locationId !== actor.locationId
+      (!establishedIds.has(characterId) && character.locationId !== actor.locationId)
     ) {
       throw new TypeError('World proposal addresses an unavailable character');
     }

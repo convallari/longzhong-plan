@@ -1,5 +1,6 @@
 import { characterContinuityProfile } from '@longzhong/chapter-content';
 import {
+  AI_WORLD_MAX_SUPPORTING_ACTORS,
   type AiWorldActorContext,
   type AiWorldPresentCharacter,
   type CharacterId,
@@ -113,10 +114,12 @@ export function selectAiWorldSupportingCharacters(
         candidate.locationId === actor.locationId,
     )
     .map((candidate) => candidate.characterId);
-  const orderedIds = [...new Set(state.activeInteraction === null ? presentIds : plannedIds)].slice(
-    0,
-    2,
-  );
+  const orderedIds = [...new Set([...plannedIds, ...presentIds])];
+  if (orderedIds.length > AI_WORLD_MAX_SUPPORTING_ACTORS) {
+    throw new RangeError(
+      `World scene has more than ${AI_WORLD_MAX_SUPPORTING_ACTORS} supporting characters`,
+    );
+  }
   return orderedIds.map((characterId) =>
     state.characterStates.find((candidate) => candidate.characterId === characterId)!,
   );

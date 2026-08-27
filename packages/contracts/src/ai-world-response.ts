@@ -16,6 +16,7 @@ import {
   type AiWorldTrustEvidenceProposal,
 } from './ai-world';
 import { parseAiWorldPublicBeats } from './ai-world-public-beat-parser';
+import { AI_WORLD_MAX_SUPPORTING_ACTORS } from './ai-world-request-sections';
 import {
   WORLD_KNOWLEDGE_SOURCE_KINDS,
   WORLD_INTERACTION_OBLIGATION_KINDS,
@@ -66,8 +67,7 @@ function id(value: unknown, context: string): string {
   return parseStableId<string>(value, context);
 }
 
-function parseEvidence(value: unknown, index: number): AiWorldTrustEvidenceProposal {
-  const context = `AiWorldEvolutionResponse.evidence[${index}]`;
+function parseEvidence(value: unknown, context: string): AiWorldTrustEvidenceProposal {
   const object = readObject(value, context);
   assertExactKeys(object, ['kind', 'summary'], context);
   return {
@@ -76,8 +76,7 @@ function parseEvidence(value: unknown, index: number): AiWorldTrustEvidencePropo
   };
 }
 
-function parseBelief(value: unknown, index: number): AiWorldBeliefUpdateProposal {
-  const context = `AiWorldEvolutionResponse.beliefUpdates[${index}]`;
+function parseBelief(value: unknown, context: string): AiWorldBeliefUpdateProposal {
   const object = readObject(value, context);
   assertExactKeys(object, ['beliefId', 'proposition', 'confidence', 'evidenceKind'], context);
   return {
@@ -95,8 +94,7 @@ function parseBelief(value: unknown, index: number): AiWorldBeliefUpdateProposal
   };
 }
 
-function parseKnowledge(value: unknown, index: number): AiWorldKnowledgeProposal {
-  const context = `AiWorldEvolutionResponse.knowledgeUpdates[${index}]`;
+function parseKnowledge(value: unknown, context: string): AiWorldKnowledgeProposal {
   const object = readObject(value, context);
   assertExactKeys(object, ['knowledgeId', 'factId', 'sourceKind'], context);
   return {
@@ -158,18 +156,17 @@ function parseMatterUpdate(value: unknown, context: string): AiWorldMatterUpdate
   };
 }
 
-function parseCollections(object: Record<string, unknown>) {
-  const context = 'AiWorldEvolutionResponse';
+function parseCollections(object: Record<string, unknown>, context: string) {
   return {
     evidence: readArray(object.evidence, `${context}.evidence`, { maxLength: 8 }).map(
-      parseEvidence,
+      (item, index) => parseEvidence(item, `${context}.evidence[${index}]`),
     ),
     beliefUpdates: readArray(object.beliefUpdates, `${context}.beliefUpdates`, {
       maxLength: 8,
-    }).map(parseBelief),
+    }).map((item, index) => parseBelief(item, `${context}.beliefUpdates[${index}]`)),
     knowledgeUpdates: readArray(object.knowledgeUpdates, `${context}.knowledgeUpdates`, {
       maxLength: 8,
-    }).map(parseKnowledge),
+    }).map((item, index) => parseKnowledge(item, `${context}.knowledgeUpdates[${index}]`)),
     intentionUpdates: readArray(object.intentionUpdates, `${context}.intentionUpdates`, {
       maxLength: 8,
     }).map((item, index) => parseIntentionUpdate(item, `${context}.intentionUpdates[${index}]`)),
@@ -215,7 +212,7 @@ function parseSupportingActorUpdate(
             WORLD_INTERACTION_OBLIGATION_RESOLUTIONS,
             `${context}.interactionObligationResolution`,
           ),
-    ...parseCollections(object),
+    ...parseCollections(object, context),
     relationshipAttitudeUpdate:
       object.relationshipAttitudeUpdate === null
         ? null
@@ -307,12 +304,12 @@ export function parseAiWorldEvolutionResponse(value: unknown): AiWorldEvolutionR
       min: 0,
       max: 86_400_000,
     }),
-    ...parseCollections(object),
+    ...parseCollections(object, context),
     supportingActorUpdates:
       object.supportingActorUpdates === undefined || object.supportingActorUpdates === null
         ? []
         : readArray(object.supportingActorUpdates, `${context}.supportingActorUpdates`, {
-            maxLength: 2,
+            maxLength: AI_WORLD_MAX_SUPPORTING_ACTORS,
           }).map(parseSupportingActorUpdate),
     relationshipAttitudeUpdate:
       object.relationshipAttitudeUpdate === null

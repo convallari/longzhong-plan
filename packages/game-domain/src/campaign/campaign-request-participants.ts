@@ -1,5 +1,6 @@
 import type { CampaignSceneHookDefinition } from '@longzhong/chapter-content';
 import {
+  AI_WORLD_MAX_SUPPORTING_ACTORS,
   stableId,
   type AiWorldInteractionContext,
   type CharacterId,
@@ -32,7 +33,12 @@ export function buildCampaignRequestParticipants(
     ...selectAiWorldSupportingCharacters(state, actor).filter(
       (character) => !encounterIds.has(character.characterId),
     ),
-  ].slice(0, 2);
+  ];
+  if (characters.length > AI_WORLD_MAX_SUPPORTING_ACTORS) {
+    throw new RangeError(
+      `Campaign scene has more than ${AI_WORLD_MAX_SUPPORTING_ACTORS} supporting characters`,
+    );
+  }
   const contexts = characters.map((supportingActor) => {
     const allowedEffects = presentingPlayerAction
       ? []

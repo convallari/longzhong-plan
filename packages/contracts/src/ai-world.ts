@@ -31,6 +31,7 @@ import {
 export {
   AI_WORLD_BEAT_PHASES,
   AI_WORLD_INTERACTION_ROLES,
+  AI_WORLD_MAX_SUPPORTING_ACTORS,
   AI_WORLD_VISIBLE_BEAT_KINDS,
 } from './ai-world-request-sections';
 export type {

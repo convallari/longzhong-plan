@@ -36,6 +36,7 @@ import {
   markCampaignBiographyFailed,
   nextCampaignInteractionTurn,
   nextCampaignOpenSceneActor,
+  normalizeCampaignActPresence,
   normalizeLegacyCampaignAutonomy,
   normalizeLegacyCampaignOpportunityProgress,
   pauseWorld,
@@ -113,8 +114,8 @@ export class CampaignWorldRuntime {
         throw new RangeError('World save content version is incompatible');
       }
       const parsed = parseWorldSaveEnvelope(envelope);
-      const normalizedState = normalizeLegacyCampaignAutonomy(
-        normalizeLegacyCampaignOpportunityProgress(parsed.state),
+      const normalizedState = normalizeCampaignActPresence(
+        normalizeLegacyCampaignAutonomy(normalizeLegacyCampaignOpportunityProgress(parsed.state)),
       );
       this.envelope =
         normalizedState === parsed.state

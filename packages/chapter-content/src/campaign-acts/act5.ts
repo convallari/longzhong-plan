@@ -10,6 +10,7 @@ export const ACT5_CAMPAIGN_DEFINITION: CampaignActDefinition = {
   title: '新军初合',
   entrySceneId: 'scene.act5.command-doubts',
   entryLocationId: tent,
+  entryPresentCharacterIds: ['liu-bei', 'zhuge-liang', 'guan-yu', 'zhang-fei'],
   participantCharacterIds: ['liu-bei', 'zhuge-liang', 'guan-yu', 'zhang-fei'],
   locations: [
     {

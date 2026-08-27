@@ -14,6 +14,8 @@ import {
   type WorldState,
 } from '@longzhong/contracts';
 
+import { campaignActEntryPresentIds } from './campaign-act-presence';
+
 import { assignBowangDuty, bowangLocalCost, settleBowangDuty } from './bowang-settlement';
 const METRIC_LABELS = {
   insight: '洞察',
@@ -325,6 +327,7 @@ export function completeCampaignAct(
 
 export function enterCampaignAct(definition: CampaignActDefinition, state: WorldState): WorldState {
   const intentions = SIX_ACT_CHARACTER_CONTINUITY.find((item) => item.actId === definition.actId);
+  const entryPresentIds = campaignActEntryPresentIds(definition);
   const assigned =
     definition.entryAssignment.kind === 'bowang_deterministic' ? assignBowangDuty(state) : null;
   return parseWorldState({
@@ -337,7 +340,7 @@ export function enterCampaignAct(definition: CampaignActDefinition, state: World
       dutyIds: [assigned?.dutyId ?? definition.entryDutyId],
     },
     characterStates: state.characterStates.map((character) => {
-      const present = definition.participantCharacterIds.includes(character.characterId);
+      const present = entryPresentIds.has(character.characterId);
       const entry = intentions?.characters.find(
         (item) => item.characterId === character.characterId,
       );

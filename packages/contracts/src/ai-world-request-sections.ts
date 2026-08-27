@@ -30,6 +30,7 @@ export const AI_WORLD_INTERACTION_ROLES = [
   'followup',
   'scene_lead',
 ] as const;
+export const AI_WORLD_MAX_SUPPORTING_ACTORS = 8;
 
 function id(value: unknown, context: string): string {
   return parseStableId<string>(value, context);
@@ -89,7 +90,9 @@ export function parseAiWorldContinuityCreationIds(
 function parseSupportingActors(value: unknown): readonly AiWorldSupportingActorContext[] {
   const context = 'AiWorldEvolutionRequest.supportingActors';
   if (value === undefined || value === null) return [];
-  const actors = readArray(value, context, { maxLength: 2 }).map((item, index) => {
+  const actors = readArray(value, context, {
+    maxLength: AI_WORLD_MAX_SUPPORTING_ACTORS,
+  }).map((item, index) => {
     const itemContext = `${context}[${index}]`;
     const object = readObject(item, itemContext);
     assertExactKeys(

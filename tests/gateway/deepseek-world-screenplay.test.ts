@@ -323,6 +323,68 @@ describe('DeepSeek supporting actor update speaker alignment', () => {
   });
 });
 
+describe('DeepSeek supporting actor permission repair', () => {
+  it('tells the repair turn to remove a speaking actor effect that was not authorized', async () => {
+    const { request, action } = worldCase('supporting-effect-permission-repair');
+    const supporting = request.supportingActors?.[0];
+    if (supporting === undefined) throw new Error('Expected one approved supporting actor');
+    expect(supporting.allowedEffects).toEqual([]);
+    const screenplay = [
+      ...validStageDirection(),
+      {
+        characterDialogue: {
+          speakerId: supporting.actor.characterId,
+          addressedCharacterIds: [request.actor.characterId],
+          text: '我已看清阵势。',
+        },
+      },
+    ];
+    const invalid = {
+      ...neutralSupportingUpdate(supporting.actor.characterId, supporting.actor.emotionalState),
+      intentionUpdates: [
+        {
+          intentionId: supporting.actor.intentions[0]!.intentionId,
+          summary: supporting.actor.intentions[0]!.summary,
+          urgency: supporting.actor.intentions[0]!.urgency,
+          status: 'fulfilled',
+        },
+      ],
+    };
+    let repairPrompt = '';
+    const fetcher = vi.fn(async (_input: string | URL | Request, init?: RequestInit) => {
+      if (fetcher.mock.calls.length === 1) {
+        return response({
+          ...proposal(action.actionTag, request.actor.emotionalState, screenplay),
+          supportingActorUpdates: [invalid],
+        });
+      }
+      const body = JSON.parse(String(init?.body)) as {
+        messages: readonly { readonly content: string }[];
+      };
+      repairPrompt = body.messages.at(-1)?.content ?? '';
+      return response({
+        ...proposal(action.actionTag, request.actor.emotionalState, screenplay),
+        supportingActorUpdates: [
+          neutralSupportingUpdate(supporting.actor.characterId, supporting.actor.emotionalState),
+        ],
+      });
+    });
+
+    const result = parseAiWorldEvolutionResponse(
+      await providerWith(fetcher).evolveWorld(request, new AbortController().signal),
+    );
+
+    expect(repairPrompt).toContain(
+      `supportingActor(${supporting.actor.characterId}) allowedEffects=[]`,
+    );
+    expect(repairPrompt).toContain(
+      'supportingActorUpdates[0].intentionUpdates[0].status must be active',
+    );
+    expect(result.supportingActorUpdates?.[0]?.intentionUpdates).toEqual([]);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('DeepSeek supporting actor update alignment safety', () => {
   it('drops an unsupported state change for a silent approved actor', async () => {
     const { request, action } = worldCase('silent-supporting-state-change');

@@ -89,8 +89,9 @@
 - `responseExpectation: required / optional / none`与仲裁继承的`sceneContinuation: hold / may / continue`；前者说明是否需要回应，后者分别要求处理必要回应后停在当前现场、允许自然时顺势推进但不强求，或在必要回应后继续现场；
 - 当前单一吸引子上下文和`mayAdvanceAttractor`权限；现场继续不等于自动获得历史节点推进权限；
 - 当前AI主责人物`actor`的身份、地点、完整人物档案（性格、价值、创作禁区、说话方式、称谓指导和条件反应）、基础关系、质性态度、内部信任、知识（含其已知事实值）、信念、意图、承诺、未决事项与情绪；普通响应由其拥有行动，`player_action_result`中其只担任见证者与反应者；
-- 最多两名本地批准的`supportingActors`，每名配角各带自己的完整人物快照、交互义务、允许效果和连续性新建ID；配角通常已在场，内容声明相遇时也可由本轮动作建立；`requiredSceneSpeakerIds`列出本次微场景必须形成具名回应的人物；
+- 所有同地点已在场NPC（主责`actor`除外）以及内容声明由本轮建立的人物都进入`supportingActors`，每名配角各带自己的完整人物快照、交互义务、允许效果和连续性新建ID；当前安全上限八名，运行时不得按存储顺序静默截取；`requiredSceneSpeakerIds`只列出本次微场景必须形成具名回应的人物；
 - 同地点`presentCharacters`的稳定ID、显示名与公开身份；该名单只校准现场感知，不暴露其他人物的私有知识、信念、意图、承诺、关系或记忆；
+- 同地点已在场NPC除主责人物外全部在`supportingActors`中携带各自私有上下文，因此都可选择具名开口；人物数组顺序和仲裁是否强制其回应不改变这项资格，缺席人物仍不因此获准；
 - `encounterableCharacters`只列本地内容规则允许当前动作建立的附近人物；它不是已在场名单。只有允许动作与接受响应的`establishCharacterIds`完全匹配，人物才在该事件后进入`presentCharacters`；若该人物还要在同一有界现场发言，他必须同时携带完整`supportingActors`档案，且每个允许动作都建立他；
 - 该人物能观察、获知或记住的规范事件流`visibleEvents`；人物记忆用于筛选事件，事件正文只在该数组中发送一次，`replyToEvent / latestPlayerEvent / lastActorEvent / continuationBoundary`在供应商输入中只保留稳定ID；
 - 本地当前允许的动作及每个动作可用目的地；当前主要钩子的约束只携带冲突、风险、权限边界和玩家既有影响承接要求，不携带幕内标题、标准目标、固定结尾、玩家候选行动或到原著节点的一一映射；
@@ -118,6 +119,8 @@
 `addressedCharacterIds`只表示本轮明确对谁说话；`responseRequiredFromCharacterIds`表示其中0—2位同地点在场者必须立即回应。只要数组非空，响应必须同时声明`interactionObligationKind`为`answer / decide / perform / acknowledge / respond`之一。该能力属于每次人物生成请求，而不依赖玩家是否刚刚发言：开场、人物自主行动和场景行动同样可以建立义务。目标必须在`followup.eligibleCharacterIds`中、不能是当前行动者，声明交棒的行动者也不能同时离场。运行时按数组顺序追加`followup`回合，并以建立义务的公开事件作为`replyToEvent`生成`npc_reply`；被交棒者必须以`answered / accepted_by_action / refused / deferred / silence`声明本轮如何关闭义务，本地验证类型兼容、目标、来源与解决事件。拒绝、延期或沉默都可以是有效结果，普通提及不会建立义务；本地不再靠问号、称谓或等待类词语猜测是否存在义务。
 
 六幕互动钩子可以用可选`encounter`声明当地人物ID和本次有界现场必须由本人承担的回应者ID。若钩子负责人尚未到达声明地点，运行时先只开放绑定唯一目的地的可见移动桥接；到达后，请求把当地人物同时列入`encounterableCharacters`和携带完整私有状态的`supportingActors`，唯一必需动作明确建立该人物，`requiredSceneSpeakerIds`要求负责人和指定回应者都亲自开口。只有这一个`world_action_result / success`完整形成相遇与交接，钩子及其当前吸引子映射才可提交。相遇事件、人物在场/地点、双方更新和历史效果原子保存；本幕场景移动只携带`participantCharacterIds`中的随行人物，已经建立的当地人物留在原地点。
+
+章节内容把整幕名册`participantCharacterIds`与入幕实际在场名单`entryPresentCharacterIds`分开。入幕只按后者设置`present`与起始地点；名册中尚未登场的人不能进入普通`presentCharacters / supportingActors`，必须经上述结构化相遇建立后才取得发言资格。兼容Save v8的加载规范化只移除本幕尚无事件、交互或已满足归属节点证据的提前在场状态，保留已经实际登场的历史。
 
 普通`story_advance`的`allowedEffects`为空，避免把移动、邀请或现场桥接误写成当前行动者的新知识、意图、承诺、事项或态度；只有章节动作契约明确要求本轮由行动者形成的连续性才开放相应效果。承诺的建立权限、接收者、稳定ID和生命周期由结构化字段校验；文本由提示词负责表达一致性，但本地不使用第一人称关键词或正则决定承诺真值。
 
@@ -185,6 +188,8 @@ v7六幕存档可以迁移：`observation / preparation / communication / restra
 剧情页只渲染一个连续现场：当前环境、玩家原话、一次有界多人微场景和必要后续行动按修订顺序出现；微场景内部按`beats`顺序逐项揭示。一个`sceneBoundaryKey`对应一个稳定跨页，全部同场记录进入左页正文滚动；右页固定为交互区。只有边界键变化才产生下一跨页，不得按中文长度、段落数或估算行数分页，也不得因同场新事件到来而重排旧书页。页面不得自动追逐新文字、重复环境卡、显示世界时钟或根据中文关键词决定地点/剧情；现场摘要、整本书和右页操作区不滚动。
 
 网关错误响应使用`{ error: { code, message, diagnostic? } }`，供应商边界必须保留可恢复类别：`provider_timeout`、`provider_rate_limited`、`provider_access_denied`、`provider_unavailable`和`invalid_provider_response`。浏览器只将这些类别翻译为玩家可执行的说明，不展示供应商名称、HTTP状态或上游响应体。供应商修复后仍不符合结构化契约属于`invalid_provider_response`，不得误报为“服务不可用”。可选`diagnostic`只允许`stage`、`repairAttempted`、`initialIssue`和`finalIssue`四项有界信息；错误原因来自本地契约异常的安全化文本，不得包含模型输出、玩家原话、提示词、密钥或上游异常详情。普通结构化日志携带同一诊断与`requestId`；开发检查栏可显示最近一次诊断，但不得写入游戏存档或玩家书页。
+
+世界响应的集合解析错误保留人物路径：配角字段以`supportingActorUpdates[index].<field>[index]`报告，不能误标成顶层字段。世界契约修复请求附当前请求的一份逐人状态权限矩阵，明确`actor(characterId)`与每名`supportingActor(characterId)`各自的`allowedEffects`。修复模型必须清空未授权的对应效果字段；网关不因错误看似附带信息就静默删除已发言人物的越权状态，最终提案仍走完整契约与领域权限校验。
 
 本地执行`npm run dev:campaign-live`时，AI网关把隐私安全结构化事件追加到仓库内`.runtime/logs/ai-gateway.ndjson`；`.runtime/`不进入Git。普通日志每行包含`loggedAt`、路由、状态、错误类别、请求ID、尝试次数、缓存结果和有界诊断，不记录提示词、玩家文本、模型响应、密钥、上游响应体或原始网络异常。上游非成功HTTP只以`provider_http`和数字状态记录，传输失败只以`provider_transport`和通用说明记录。
 
