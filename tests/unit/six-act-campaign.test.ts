@@ -264,7 +264,7 @@ describe('explicit player action execution', () => {
         presentation: 'stage_direction',
       }),
     ]);
-    expect(request.allowedEffects).toEqual([]);
+    expect(request.allowedEffects).toEqual(['belief', 'intention', 'matter']);
     expect(
       (request.supportingActors ?? []).every((actor) => actor.allowedEffects.length === 0),
     ).toBe(true);
@@ -318,6 +318,53 @@ describe('explicit player action execution', () => {
       }),
     ).toThrow(/destination|move/i);
     expect(arbitrated).toEqual(before);
+  });
+});
+
+describe('structured player action observation', () => {
+  it('can preserve a provisional observation chain without granting settlement authority', () => {
+    const { arbitrated, request } = buildPlayerActionResultRequest('看看营门', 4);
+    const response = {
+      ...playerActionResultResponse(request),
+      beliefUpdates: [
+        {
+          beliefId: 'belief.xu-shu.current-gate-clue-is-provisional',
+          proposition: '亲卫这次看到的营门迹象可以支持下一步核验，但尚不足以下定论。',
+          confidence: 55,
+          evidenceKind: 'supports' as const,
+        },
+      ],
+      intentionUpdates: [
+        {
+          intentionId: request.continuityCreationIds.intentionId!,
+          summary: '用一次可见试探核验营门迹象',
+          urgency: 'high' as const,
+          status: 'active' as const,
+        },
+      ],
+      matterUpdates: [
+        {
+          matterId: request.continuityCreationIds.matterId!,
+          summary: '营门迹象是否真的指向主力仍未确定',
+          playerVisible: true,
+          status: 'open' as const,
+        },
+      ],
+    };
+
+    const next = applyCampaignWorldProposal(arbitrated, request, response);
+    const xuShu = next.characterStates.find((character) => character.characterId === 'xu-shu')!;
+    expect(xuShu.beliefs).toContainEqual(
+      expect.objectContaining({ beliefId: 'belief.xu-shu.current-gate-clue-is-provisional' }),
+    );
+    expect(xuShu.intentions).toContainEqual(
+      expect.objectContaining({ intentionId: request.continuityCreationIds.intentionId }),
+    );
+    expect(xuShu.unresolvedMatters).toContainEqual(
+      expect.objectContaining({ matterId: request.continuityCreationIds.matterId }),
+    );
+    expect(next.campaign).toEqual(arbitrated.campaign);
+    expect(next.attractors).toEqual(arbitrated.attractors);
   });
 });
 

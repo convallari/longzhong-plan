@@ -9,6 +9,7 @@ import {
   CAMPAIGN_ADVANCE_ATTRACTOR_ACTION_TAG,
   CAMPAIGN_REQUEST_PLAYER_RESPONSE_ACTION_TAG,
   CAMPAIGN_RESOLVE_HOOK_ACTION_TAG,
+  campaignActions,
   buildCampaignSceneArbitrationRequest,
   buildCampaignWorldEvolutionRequest,
   commitCampaignSceneArbitration,
@@ -128,6 +129,9 @@ describe('player-owned campaign hook', () => {
         interactionObligationKind: null,
       }),
     ]);
+    expect(autonomous.allowedActions[0]?.description).toContain(
+      '只邀请亲卫现在表达或行动，不把未记录行为写成其过去经历',
+    );
     expect(autonomous.constraints.join('\n')).toContain('玩家直接提问时，只回答当前问题所需的层次');
     expect(autonomous.constraints.join('\n')).toContain('不是逐轮复述清单');
     expect(autonomous.constraints.join('\n')).toContain('主力未随换位移动');
@@ -220,9 +224,22 @@ describe('player-owned held reply', () => {
     expect(request.allowedActions.map((action) => action.actionTag)).not.toContain(
       CAMPAIGN_RESOLVE_HOOK_ACTION_TAG,
     );
+    expect(request.allowedActions.map((action) => action.actionTag)).toEqual([
+      'world-action.campaign.respond-to-player',
+    ]);
+    expect(request.allowedActions).toEqual([
+      expect.objectContaining({
+        kind: 'speak',
+        presentation: 'dialogue',
+        completion: 'required',
+        description: expect.stringContaining('不得重新建立玩家等待'),
+      }),
+    ]);
   });
+});
 
-  it('does not treat a player question and the NPC answer as accepted resolution evidence', () => {
+describe('player-owned reply closure', () => {
+  it('closes a player-owned reply before evidence even when arbitration says the scene may continue', () => {
     const initial = createCampaignWorldInitialState();
     const recorded = recordPlayerWorldInput(
       initial,
@@ -253,6 +270,31 @@ describe('player-owned held reply', () => {
 
     expect(request.allowedActions.map((action) => action.actionTag)).not.toContain(
       CAMPAIGN_RESOLVE_HOOK_ACTION_TAG,
+    );
+    expect(request.allowedActions).toEqual([
+      expect.objectContaining({
+        actionTag: 'world-action.campaign.respond-to-player',
+        completion: 'required',
+      }),
+    ]);
+  });
+
+  it('keeps open observation available for a non-player-owned scene', () => {
+    const initial = createCampaignWorldInitialState();
+    const ambientHook = {
+      ...currentCampaignHook(initial)!,
+      participation: 'ambient' as const,
+    };
+
+    const actions = campaignActions(true, false, false, ambientHook, null, false);
+
+    expect(actions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          actionTag: 'world-action.campaign.observe-current-scene',
+          completion: 'open',
+        }),
+      ]),
     );
   });
 });

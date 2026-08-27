@@ -14,6 +14,7 @@ import {
 
 const SCREENPLAY_SLOT_KEYS = ['stageDirection', 'characterDialogue', 'ambientVoice'] as const;
 const WORLD_SCENE_SLOT_KEYS = ['sceneResponse', 'worldActionResult', 'playerActionResult'] as const;
+type WorldSceneSlotKey = (typeof WORLD_SCENE_SLOT_KEYS)[number];
 
 function stageDirection(
   value: unknown,
@@ -141,12 +142,67 @@ function sceneResponseStatus(value: unknown, context: string) {
   return resolutionStatus(value, context);
 }
 
+function canonicalProviderWorldScene(value: unknown, expectedSlot: WorldSceneSlotKey | undefined) {
+  const context = 'ProviderWorldScene';
+  const scene = readObject(value, context);
+  if (expectedSlot === undefined) return scene;
+  const keys = Object.keys(scene);
+  if (
+    scene.status !== undefined &&
+    scene.screenplay !== undefined &&
+    keys.every((key) => key === 'status' || key === 'screenplay')
+  ) {
+    if (expectedSlot === 'sceneResponse') {
+      return { sceneResponse: { status: scene.status, screenplay: scene.screenplay } };
+    }
+    if (expectedSlot === 'worldActionResult') {
+      return {
+        worldActionResult: { status: scene.status, before: [], result: scene.screenplay },
+      };
+    }
+    return { playerActionResult: { status: scene.status, result: scene.screenplay } };
+  }
+  if (
+    expectedSlot === 'worldActionResult' &&
+    scene.status !== undefined &&
+    scene.before !== undefined &&
+    scene.result !== undefined &&
+    keys.every((key) => key === 'status' || key === 'before' || key === 'result')
+  ) {
+    return {
+      worldActionResult: {
+        status: scene.status,
+        before: scene.before,
+        result: scene.result,
+      },
+    };
+  }
+  if (
+    expectedSlot === 'playerActionResult' &&
+    scene.status !== undefined &&
+    scene.result !== undefined &&
+    keys.every((key) => key === 'status' || key === 'result')
+  ) {
+    return { playerActionResult: { status: scene.status, result: scene.result } };
+  }
+  if (
+    scene.status !== undefined &&
+    scene[expectedSlot] !== undefined &&
+    keys.every((key) => key === 'status' || key === expectedSlot)
+  ) {
+    const slot = readObject(scene[expectedSlot], `${context}.${expectedSlot}`);
+    if (slot.status === scene.status) return { [expectedSlot]: scene[expectedSlot] };
+  }
+  return scene;
+}
+
 export function normalizeProviderWorldScene(
   value: unknown,
   approvedSpeakerIds: readonly CharacterId[],
+  expectedSlot?: WorldSceneSlotKey,
 ): { readonly resolution: AiWorldSceneResolution; readonly beats: readonly AiWorldPublicBeat[] } {
   const context = 'ProviderWorldScene';
-  const scene = readObject(value, context);
+  const scene = canonicalProviderWorldScene(value, expectedSlot);
   assertExactKeys(scene, WORLD_SCENE_SLOT_KEYS, context);
   const populatedSlots = WORLD_SCENE_SLOT_KEYS.filter(
     (key) => scene[key] !== undefined && scene[key] !== null,

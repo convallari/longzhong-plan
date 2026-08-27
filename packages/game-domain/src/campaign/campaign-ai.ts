@@ -29,7 +29,7 @@ import {
   buildAiWorldPresentCharacters,
   relevantWorldEvents,
 } from '../world/world-request-context';
-import { campaignActions } from './campaign-ai-actions';
+import { campaignActions, selectCampaignActions } from './campaign-ai-actions';
 import { validateCampaignAuthority } from './campaign-ai-authority';
 import { fitCampaignWorldRequestToBodyBudget } from './campaign-ai-request-budget';
 import { campaignPlayerInactivityCount } from './campaign-autonomy';
@@ -115,6 +115,8 @@ function effects(mode: ReturnType<typeof turnMode>) {
   return [];
 }
 
+const PLAYER_ACTION_COGNITIVE_EFFECTS = ['belief', 'intention', 'matter'] as const;
+
 function playerOwnedInactivityConstraints(
   hook: CampaignSceneHookDefinition | null,
   inactivityCount: number,
@@ -122,7 +124,7 @@ function playerOwnedInactivityConstraints(
   if (hook?.participation !== 'player_owned') return [];
   if (inactivityCount === 0) {
     return [
-      '这是玩家所有现场：在玩家贡献证据被接受且没有出现公开不活动前，自主回合只能建立冲突、回应或把现场停在清楚的玩家介入点，不得替玩家完成、默认拒绝、默认沉默或收束该钩子；证据接受后可以用一个独立可见节拍呈现后果。',
+      '这是玩家所有现场：在玩家尚未完成一次可评估的真实互动且没有出现公开不活动前，自主回合只能建立冲突、回应或把现场停在清楚的玩家介入点，不得替玩家完成、默认拒绝、默认沉默或收束该钩子；互动完成后即使没有形成职责贡献，也应由人物接管现场，而不是再次索要同一答案。',
     ];
   }
   return [
@@ -188,6 +190,7 @@ function campaignConstraints(
           '本轮专门呈现亲卫已经选择的player_action。必须选择playerActionResult，result第一项是stageDirection，写出动作已经开始并形成的具体可感知结果、受阻原因或当前能完成的部分；这项旁白属于亲卫行动结果，不属于actor的行动。',
           '不得把player_action改写成亲卫说出口的话，也不得让任何人物先问“你在做什么、看什么、核验什么”。若输入较宽，承接最近公开委托和当前地点，只执行无需擅自补定方向、对象或结论的安全可见部分；人物台词只能出现在行动结果之后，并且只能回应已经展示的结果。',
           '本轮只完成玩家行动反馈，不得同时移动场景、解决历史吸引子、替亲卫下结论或把互动钩子直接标为完成。',
+          '若行动结果确实产生了与当前人物有关的新观察，可以在allowedEffects范围内保存一项暂定信念、一个待核事项或一个下一步核验意图；必须把已观察结果、由此支持的推断和仍未知部分分开。失败、拒绝、受阻或没有相关新信息时可以不写任何人物状态。不得写入信任证据、知识、承诺或关系态度，不得把暂定认知当成职责证据、世界结算或既定事实。',
         ]
       : []),
     ...playerOwnedInactivityConstraints(hook, inactivityCount),
@@ -257,20 +260,6 @@ function campaignRequestConstraints(
   ];
 }
 
-function canCompletePlayerOwnedHook(
-  state: WorldState,
-  mode: ReturnType<typeof turnMode>,
-  hook: CampaignSceneHookDefinition | null,
-  inactivityCount: number,
-) {
-  return (
-    (mode === 'player_reply' || mode === 'story_advance') &&
-    state.activeInteraction?.sceneContinuation !== 'hold' &&
-    hook?.participation === 'player_owned' &&
-    (campaignHookHasPlayerResolution(state, hook) || inactivityCount >= 1)
-  );
-}
-
 function campaignVisibleEvents(state: WorldState, actor: WorldCharacterState) {
   return relevantWorldEvents(state, actor).map((event) => ({
     eventId: event.eventId,
@@ -313,7 +302,7 @@ export function buildCampaignWorldEvolutionRequest(
   const playerActionRequested = pendingPlayerAction(state);
   const mode = turnMode(state, actorId, playerInput);
   const expectation = responseExpectation(state, actorId);
-  const allowedEffects = playerActionRequested ? [] : effects(mode);
+  const allowedEffects = playerActionRequested ? PLAYER_ACTION_COGNITIVE_EFFECTS : effects(mode);
   const hook = currentCampaignHook(state);
   const currentAttractor = currentAttractorContext(state);
   const mayAdvanceAttractor = actorMayAdvanceAttractor(state, actor, currentAttractor);
@@ -330,18 +319,19 @@ export function buildCampaignWorldEvolutionRequest(
     (characterId) => effects(turnMode(state, characterId)),
     (characterId) => campaignInteractionContext(state, characterId),
   );
-  const canCompletePlayerOwned = canCompletePlayerOwnedHook(state, mode, hook, inactivityCount);
-  const actions = campaignActions(
-    expectation !== 'none',
-    mode === 'story_advance',
-    canCompletePlayerOwned,
+  const actions = selectCampaignActions({
+    canReply: expectation !== 'none',
+    mode,
+    sceneContinuation: state.activeInteraction?.sceneContinuation ?? 'continue',
+    playerInteractionResolved: hook === null ? false : campaignHookHasPlayerResolution(state, hook),
+    inactivityCount,
     hook,
-    requestAttractor,
-    enteringHook ? false : mayAdvanceAttractor,
+    current: requestAttractor,
+    mayAdvanceAttractor: enteringHook ? false : mayAdvanceAttractor,
     playerActionRequested,
-    state.activeInteraction === null,
+    openScene: state.activeInteraction === null,
     hookStage,
-  );
+  });
   return fitCampaignWorldRequestToBodyBudget(
     parseAiWorldEvolutionRequest({
       contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,

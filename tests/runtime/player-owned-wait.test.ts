@@ -319,6 +319,54 @@ describe('player-owned repeated wait rejection', () => {
 });
 
 describe('player-owned evidence progression', () => {
+  it('queues immediate NPC takeover after a no-effect interaction without awarding evidence', async () => {
+    const evidenceReady = acceptedEvidenceReadyState();
+    const slotId = stableId.saveSlot('slot.player-owned.no-effect');
+    const port = new MemoryWorldSavePort();
+    await port.write(
+      parseWorldSaveEnvelope({
+        contractVersion: WORLD_SAVE_CONTRACT_VERSION,
+        slotId,
+        contentVersion: evidenceReady.contentVersion,
+        createdAtMs: 1,
+        updatedAtMs: 1,
+        state: evidenceReady,
+      }),
+    );
+    const runtime = createCampaignWorldRuntime({ savePort: port, clock: { nowMs: () => 3 } });
+    await runtime.load(slotId);
+    const request = runtime.evidenceRequest(
+      'request.player-owned.no-effect',
+      ACCEPTED_INTERACTION_ID,
+    );
+    const view = await runtime.commitEvidence(request, {
+      contractVersion: CAMPAIGN_EVIDENCE_ASSESSMENT_CONTRACT_VERSION,
+      requestId: request.requestId,
+      basedOnRevision: request.worldRevision,
+      interactionId: ACCEPTED_INTERACTION_ID,
+      claims: [],
+      noClaimReason: '这次交流没有形成可计入当前职责的行动证据。',
+    });
+    const saved = (await port.read(slotId))!.state;
+
+    expect(view.action.automaticAdvanceDelayMs).toBe(1);
+    expect(saved.campaign.completedOpportunityIds).not.toContain(
+      'opportunity.act1.verify-approach',
+    );
+    expect(saved.campaign.actionEvidence).toEqual([]);
+    expect(saved.campaign.metrics).toEqual(evidenceReady.campaign.metrics);
+
+    const takeover = await runtime.tick(1, 'request.player-owned.no-effect.takeover');
+    expect(takeover.request?.allowedActions).toEqual([
+      expect.objectContaining({
+        actionTag: CAMPAIGN_RESOLVE_HOOK_ACTION_TAG,
+        completion: 'required',
+      }),
+    ]);
+  });
+});
+
+describe('player-owned accepted evidence progression', () => {
   it('advances an ordinary player-owned scene only after accepted direct evidence', async () => {
     const evidenceReady = acceptedEvidenceReadyState();
     const slotId = stableId.saveSlot('slot.player-owned.accepted');

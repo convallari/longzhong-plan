@@ -22,8 +22,8 @@ export function campaignHookHasPlayerResolution(
   state: WorldState,
   hook: CampaignSceneHookDefinition,
 ): boolean {
-  return state.campaign.actionEvidence.some(
-    (evidence) => evidence.opportunityId === hook.hookId && evidence.dutyRelevance !== 'supporting',
+  return state.campaign.actionResolutions.some(
+    (resolution) => resolution.opportunityId === hook.hookId,
   );
 }
 

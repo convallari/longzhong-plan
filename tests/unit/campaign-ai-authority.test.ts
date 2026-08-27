@@ -53,16 +53,24 @@ function interactionRequest(
 }
 
 function proposal(request: AiWorldEvolutionRequest, overrides: Record<string, unknown> = {}) {
+  const action =
+    request.allowedActions.find(
+      (candidate) => candidate.actionTag === 'world-action.campaign.respond-to-player',
+    ) ?? request.allowedActions[0]!;
+  const required = action.completion === 'required';
   return parseAiWorldEvolutionResponse({
     contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
     requestId: request.requestId,
     basedOnRevision: request.worldRevision,
-    actionTag: 'world-action.campaign.respond-to-player',
-    resolution: { kind: 'scene_response', status: 'success' },
+    actionTag: action.actionTag,
+    resolution: {
+      kind: required ? 'world_action_result' : 'scene_response',
+      status: 'success',
+    },
     beats: [
       {
         kind: 'dialogue',
-        phase: 'current_scene',
+        phase: required ? 'action_result' : 'current_scene',
         speakerId: request.actor.characterId,
         addressedCharacterIds: ['player'],
         text: '这条回报尚需与旗号记录相互印证，先不要作结论。',
@@ -92,15 +100,15 @@ function repeatedSpeechProposal(request: AiWorldEvolutionRequest) {
     beats: [
       {
         kind: 'dialogue',
-        phase: 'current_scene',
+        phase: 'action_result',
         speakerId: request.actor.characterId,
         addressedCharacterIds: ['player'],
         text: '你先说亲眼所见，不必急下定论。',
       },
-      { kind: 'stage_direction', phase: 'current_scene', text: '徐庶转向刘备，展开阵图。' },
+      { kind: 'stage_direction', phase: 'action_result', text: '徐庶转向刘备，展开阵图。' },
       {
         kind: 'dialogue',
-        phase: 'current_scene',
+        phase: 'action_result',
         speakerId: request.actor.characterId,
         addressedCharacterIds: ['liu-bei'],
         text: '主公，待两处旗号相互印证，再定接应次序。',
@@ -173,9 +181,113 @@ function acceptDirectEvidence(interaction: ReturnType<typeof interactionRequest>
   });
 }
 
+function acceptNoEffect(interaction: ReturnType<typeof interactionRequest>, suffix: string) {
+  const interactionId = interaction.state.activeInteraction!.interactionId;
+  const responded = applyCampaignWorldProposal(
+    interaction.state,
+    interaction.request,
+    proposal(interaction.request),
+  );
+  const request = buildCampaignEvidenceAssessmentRequest(
+    responded,
+    `request.campaign.ai.${suffix}.evidence`,
+    interactionId,
+  );
+  return commitCampaignEvidenceAssessment(responded, request, {
+    contractVersion: CAMPAIGN_EVIDENCE_ASSESSMENT_CONTRACT_VERSION,
+    requestId: request.requestId,
+    basedOnRevision: request.worldRevision,
+    interactionId: request.interactionId,
+    claims: [],
+    noClaimReason: '这次交流没有形成可计入当前职责的行动证据。',
+  });
+}
+
 // The authority matrix intentionally keeps allowed and rejected structural effects together.
 // eslint-disable-next-line max-lines-per-function
 describe('campaign AI open-scene authority', () => {
+  it('hands a resolved no-effect interaction to one required NPC action without granting credit', () => {
+    const initial = createCampaignWorldInitialState();
+    const interaction = interactionRequest(initial, 'no-effect-handoff', '我不知道。');
+    const resolved = acceptNoEffect(interaction, 'no-effect-handoff');
+
+    expect(resolved.campaign.actionResolutions.at(-1)).toMatchObject({
+      opportunityId: 'opportunity.act1.verify-approach',
+      status: 'no_effect',
+      evidenceId: null,
+    });
+    expect(resolved.campaign.completedOpportunityIds).not.toContain(
+      'opportunity.act1.verify-approach',
+    );
+    expect(resolved.campaign.actionEvidence).toEqual(initial.campaign.actionEvidence);
+    expect(resolved.campaign.metrics).toEqual(initial.campaign.metrics);
+
+    const takeover = buildCampaignWorldEvolutionRequest(
+      resolved,
+      'request.campaign.ai.no-effect-handoff.takeover',
+      nextCampaignOpenSceneActor(resolved)!,
+    );
+    expect(takeover.allowedActions).toEqual([
+      expect.objectContaining({
+        actionTag: 'world-action.campaign.resolve-active-hook',
+        completion: 'required',
+        description: expect.stringContaining('不得再次向亲卫提问'),
+      }),
+    ]);
+
+    const completed = applyCampaignWorldProposal(
+      resolved,
+      takeover,
+      completionProposal(takeover, '徐庶派出游骑试探营门，依据回报改变了进军部署。'),
+    );
+    expect(completed.campaign.completedOpportunityIds).toContain(
+      'opportunity.act1.verify-approach',
+    );
+    expect(completed.campaign.actionEvidence).toEqual(initial.campaign.actionEvidence);
+    expect(completed.campaign.metrics).toEqual(initial.campaign.metrics);
+  });
+
+  it('answers a follow-up inside the required takeover instead of reopening the same question', () => {
+    const resolved = acceptNoEffect(
+      interactionRequest(createCampaignWorldInitialState(), 'follow-up-takeover', '没注意。'),
+      'follow-up-takeover',
+    );
+    const recorded = recordPlayerWorldInput(
+      resolved,
+      'command.campaign.ai.follow-up-takeover.second',
+      '那现在怎么办？',
+    );
+    const arbitration = buildCampaignSceneArbitrationRequest(
+      recorded,
+      'request.campaign.ai.follow-up-takeover.arbitration',
+    );
+    const interactive = commitCampaignSceneArbitration(recorded, arbitration, {
+      contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
+      requestId: arbitration.requestId,
+      basedOnRevision: arbitration.worldRevision,
+      speechAct: 'question',
+      responseNeed: 'required',
+      sceneContinuation: 'hold',
+      continuationEventId: null,
+      silenceReason: null,
+      turns: [{ actorId: 'xu-shu', role: 'primary', reason: 'expertise' }],
+    });
+    const request = buildCampaignWorldEvolutionRequest(
+      interactive,
+      'request.campaign.ai.follow-up-takeover.response',
+      'xu-shu',
+      '那现在怎么办？',
+    );
+
+    expect(request.allowedActions).toEqual([
+      expect.objectContaining({
+        actionTag: 'world-action.campaign.resolve-active-hook',
+        completion: 'required',
+        description: expect.stringContaining('先直接回应'),
+      }),
+    ]);
+  });
+
   it('binds player-owned hook resolution to evidence and validates history independently', () => {
     const initial = createCampaignWorldInitialState();
     const autonomous = buildCampaignWorldEvolutionRequest(
@@ -343,7 +455,6 @@ describe('campaign AI open-scene authority', () => {
           },
           { kind: 'stage_direction', phase: 'action_result', text },
         ],
-        actionTag: 'world-action.campaign.observe-current-scene',
         resolution: { kind: 'world_action_result', status: 'success' },
       });
 

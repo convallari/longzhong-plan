@@ -117,5 +117,9 @@ describe('DeepSeek explicit player action result', () => {
     expect(body).toContain('必须使用playerActionResult');
     expect(body).toContain('playerActionResult.result全部属于亲卫行动结果');
     expect(body).toContain('不得让人物反问亲卫');
+    expect(body).toContain('暂定信念');
+    expect(body).toContain('待核事项');
+    expect(body).toContain('下一步核验意图');
+    expect(body).toContain('不得写入信任证据、知识、承诺或关系态度');
   });
 });

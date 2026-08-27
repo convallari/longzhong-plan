@@ -302,8 +302,25 @@ function commitNoEffect(
 ): WorldState {
   const reason = response.noClaimReason!;
   const result = appendAssessmentResult(state, request, reason);
+  const hook = currentHook(state, request.sceneId);
   return parseWorldState({
     ...result.state,
+    characterStates:
+      hook.participation === 'player_owned'
+        ? result.state.characterStates.map((character) =>
+            character.characterId === hook.ownerCharacterId &&
+            character.present &&
+            character.locationId === result.state.playerState.locationId
+              ? {
+                  ...character,
+                  nextDecisionAtMs: Math.min(
+                    character.nextDecisionAtMs,
+                    result.state.simulationTimeMs,
+                  ),
+                }
+              : character,
+          )
+        : result.state.characterStates,
     campaign: {
       ...result.state.campaign,
       actionResolutions: [
@@ -311,7 +328,7 @@ function commitNoEffect(
         {
           resolutionId: `action-resolution.campaign.${result.state.revision}`,
           actId: state.actId,
-          opportunityId: currentHook(state, request.sceneId).hookId,
+          opportunityId: hook.hookId,
           interactionId: request.interactionId,
           requestId: request.requestId,
           status: 'no_effect',

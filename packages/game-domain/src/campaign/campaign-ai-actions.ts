@@ -12,6 +12,7 @@ export const CAMPAIGN_ADVANCE_ATTRACTOR_ACTION_TAG =
   'world-action.campaign.advance-current-attractor';
 export const CAMPAIGN_PLAYER_ACTION_RESULT_TAG =
   'world-action.campaign.present-player-action-result';
+export const CAMPAIGN_RESPOND_TO_PLAYER_ACTION_TAG = 'world-action.campaign.respond-to-player';
 export const CAMPAIGN_ENTER_ACTIVE_HOOK_ACTION_TAG = 'world-action.campaign.enter-active-hook';
 export const CAMPAIGN_START_HOOK_ENCOUNTER_ACTION_TAG =
   'world-action.campaign.start-hook-encounter';
@@ -20,6 +21,20 @@ export type CampaignHookActionStage =
   | { readonly kind: 'enter'; readonly locationLabel: string }
   | { readonly kind: 'start_encounter' }
   | null;
+
+interface CampaignActionSelectionInput {
+  readonly canReply: boolean;
+  readonly mode: 'observer_reaction' | 'npc_reply' | 'player_reply' | 'story_advance';
+  readonly sceneContinuation: 'hold' | 'may' | 'continue';
+  readonly playerInteractionResolved: boolean;
+  readonly inactivityCount: number;
+  readonly hook: CampaignSceneHookDefinition | null;
+  readonly current: AiWorldCurrentAttractorContext | null;
+  readonly mayAdvanceAttractor: boolean;
+  readonly playerActionRequested: boolean;
+  readonly openScene: boolean;
+  readonly hookStage: CampaignHookActionStage;
+}
 
 function playerActionResult(): AiWorldAllowedAction {
   return {
@@ -40,27 +55,30 @@ function requestPlayerResponse(): AiWorldAllowedAction {
     presentation: 'dialogue',
     completion: 'open',
     description:
-      '由当前人物把眼前冲突变成一个面向亲卫的具体问题、委托或介入机会，不预设答案，不替亲卫行动。使用sceneResponse，并让最后一项characterDialogue明确面对player；现场确实停下来等待时声明playerResponseExpectation=requested，职责要求立即回应时才声明duty_required。',
+      '由当前人物只根据已建立事实，把眼前冲突变成一个面向亲卫的具体问题、委托或介入机会；不得让任何人物补充新的具体观察，不预设答案，不替亲卫行动。只邀请亲卫现在表达或行动，不把未记录行为写成其过去经历。使用sceneResponse，最后一项characterDialogue明确面对player，并按是否属于职责声明requested或duty_required。',
     allowedLocationIds: [],
     requiredFollowupCharacterIds: [],
     interactionObligationKind: null,
   };
 }
 
+function respondToPlayer(completion: 'open' | 'required'): AiWorldAllowedAction {
+  return {
+    actionTag: CAMPAIGN_RESPOND_TO_PLAYER_ACTION_TAG,
+    kind: 'speak',
+    presentation: 'dialogue',
+    completion,
+    description:
+      completion === 'required'
+        ? '闭合回应亲卫这一次的原话，只回答其当前表达所需的层次；不得重新建立玩家等待，不得追加新的问题、委托或观察要求。若现有依据不足，明确仍未知并结束，不补造证据，不替亲卫行动，也不宣告数值或结算。使用worldActionResult，before留空，result写已完成的回应。'
+        : '回应亲卫在当前现场的原话，不替亲卫行动，也不宣告数值或结算',
+    allowedLocationIds: [],
+  };
+}
+
 function openActions(canReply: boolean): readonly AiWorldAllowedAction[] {
   return [
-    ...(canReply
-      ? [
-          {
-            actionTag: 'world-action.campaign.respond-to-player',
-            kind: 'speak' as const,
-            presentation: 'dialogue' as const,
-            completion: 'open' as const,
-            description: '回应亲卫在当前现场的原话，不替亲卫行动，也不宣告数值或结算',
-            allowedLocationIds: [],
-          },
-        ]
-      : []),
+    ...(canReply ? [respondToPlayer('open')] : []),
     {
       actionTag: 'world-action.campaign.act-in-current-scene',
       kind: 'act',
@@ -94,7 +112,7 @@ function resolveHookAction(hook: CampaignSceneHookDefinition): AiWorldAllowedAct
     kind: 'act',
     presentation: 'stage_direction',
     completion: 'required',
-    description: `让当前冲突形成一项新的、可见且可追溯的变化。张力：${hook.tension} 风险：${hook.stakes.join('；')} 权限边界：${hook.authorityBoundary} 必须承接visibleEvents中玩家已经造成的事实、人物记忆、承诺和代价；不规定玩家采用哪种办法，也不得把玩家介入还原成默认过程。`,
+    description: `当前玩家机会已结束，由actor自行形成一项新变化。张力：${hook.tension} 风险：${hook.stakes.join('；')} 权限边界：${hook.authorityBoundary} 不得再次向亲卫提问、要求观察判断或等待回答。若有新replyToEvent，before先直接回应所需层次；result随即展示验证、试探、决断或处置。依据不足时不补造旧线索，用本轮行动形成新观察或在不确定性下处置。`,
     allowedLocationIds: [],
   };
 }
@@ -148,6 +166,8 @@ export function campaignActions(
   playerActionRequested = false,
   openScene = false,
   hookStage: CampaignHookActionStage = null,
+  mustResolvePlayerOwned = false,
+  mustOnlyReply = false,
 ): readonly AiWorldAllowedAction[] {
   if (playerActionRequested) return [playerActionResult()];
   if (hook !== null && hookStage?.kind === 'enter') {
@@ -155,6 +175,12 @@ export function campaignActions(
   }
   if (hook !== null && hookStage?.kind === 'start_encounter') {
     return [startHookEncounterAction(hook)];
+  }
+  if (hook !== null && mustResolvePlayerOwned) {
+    return [resolveHookAction(hook)];
+  }
+  if (mustOnlyReply) {
+    if (canReply) return [respondToPlayer('required')];
   }
   if (
     autonomous &&
@@ -177,4 +203,33 @@ export function campaignActions(
   if (!autonomous) return [...open, ...resolution, ...progression];
   const required = [...resolution, ...progression];
   return required.length > 0 ? required : open;
+}
+
+export function selectCampaignActions(input: CampaignActionSelectionInput) {
+  const playerOwned = input.hook?.participation === 'player_owned';
+  const canCompletePlayerOwned =
+    (input.mode === 'player_reply' || input.mode === 'story_advance') &&
+    playerOwned &&
+    (input.playerInteractionResolved ||
+      (input.sceneContinuation !== 'hold' && input.inactivityCount >= 1));
+  const mustResolvePlayerOwned =
+    input.mode === 'player_reply' && playerOwned && input.playerInteractionResolved;
+  const mustOnlyReply =
+    !input.playerActionRequested &&
+    !mustResolvePlayerOwned &&
+    input.mode === 'player_reply' &&
+    playerOwned === true;
+  return campaignActions(
+    input.canReply,
+    input.mode === 'story_advance',
+    canCompletePlayerOwned,
+    input.hook,
+    input.current,
+    input.mayAdvanceAttractor,
+    input.playerActionRequested,
+    input.openScene,
+    input.hookStage,
+    mustResolvePlayerOwned,
+    mustOnlyReply,
+  );
 }

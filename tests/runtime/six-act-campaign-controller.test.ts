@@ -488,8 +488,7 @@ describe('campaign player-owned wait', () => {
     );
     await controller.startNew(stableId.saveSlot('slot.controller.player-silence'));
 
-    const interaction = await controller.recordPlayerInput('请军师明确我此刻应当回报哪一项。');
-    const waiting = await controller.runInteraction(interaction.arbitrationRequest);
+    const waiting = (await controller.openAct()).view;
     expect(waiting.action).toMatchObject({
       awaitingPlayerResponse: true,
       automaticAdvanceDelayMs: 25_000,

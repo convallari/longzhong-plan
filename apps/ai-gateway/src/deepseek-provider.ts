@@ -45,6 +45,28 @@ function worldTurnInstruction(request: AiWorldEvolutionRequest): string {
   if (request.replyToEvent?.kind === 'player_action') {
     return `本轮不是回答一句话，而是呈现replyToEvent中亲卫已经选择的行动。先用action_result旁白写出动作开始后当前世界确实支持的可感知结果、受阻原因或能完成的部分；人物若有反应，只能放在结果之后。不得先反问亲卫在做什么，不得把行动改写成台词。${oneBeat}`;
   }
+  if (
+    request.turnMode === 'player_reply' &&
+    request.replyToEvent?.actorId === 'player' &&
+    request.allowedActions.every(
+      (action) => action.completion === 'required' && action.kind === 'speak',
+    )
+  ) {
+    return `本轮只完成批准人物对replyToEvent的闭合回应。直接回应玩家这一次实际表达所需的层次；不得提出新的问题、委托或观察要求，不得重新等待玩家，也不得顺带执行观察、验证或处置。现有依据不能回答的部分仍保持未知。${oneBeat}`;
+  }
+  if (
+    request.turnMode === 'story_advance' &&
+    request.replyToEvent === null &&
+    request.allowedActions.length > 0 &&
+    request.allowedActions.every(
+      (action) => action.completion === 'open' && action.kind === 'speak',
+    )
+  ) {
+    return `本轮只把已经建立的冲突转成一次玩家介入邀请，并在明确等待亲卫回应处停止。只能使用constraints列出的已建立事实与已支持推断；只询问亲卫现在可以表达或采取的选择，不能把未记录的行为改写成亲卫过去已经做过的事。不得让任何人物补充新的具体观察，或在邀请前自行完成验证与处置。${oneBeat}`;
+  }
+  if (request.allowedActions.every((action) => action.completion === 'required')) {
+    return `本轮必须由批准人物自行完成唯一required动作并展示可见结果。不得向亲卫提问、要求亲卫观察判断或等待亲卫回答；人物需要的信息由本轮自己的验证、试探或处置取得，无法确定时在不确定性下作出可信决定。${oneBeat}`;
+  }
   if (request.turnMode === 'observer_reaction') {
     return `本轮只作观察者的即时反应，不移动场景、不完成历史节点，也不替任何人承诺。${oneBeat}`;
   }
@@ -63,7 +85,7 @@ function worldTurnInstruction(request: AiWorldEvolutionRequest): string {
         : '玩家这一次的表达不要求专门回应，不要为了礼貌复述它。';
   const continuation =
     request.sceneContinuation === 'hold'
-      ? '回应结束即可停下；不要为了场景目标另作总结或推进下一步。'
+      ? '回应结束即可停下；不要为了场景目标另作总结或推进下一步。不得在这一回应里执行新的观察、验证或处置，也不得用旁白或台词新增现场证据；现有来源不能回答的部分仍然未知，只说明未知与所需条件。'
       : request.sceneContinuation === 'may'
         ? '只有回应本身自然引发即时行动、反应或后果时才顺势写出；不必强行推进。'
         : '处理必要回应后，从当前未决现场自然推进一个可感知节拍。';
@@ -177,7 +199,7 @@ function worldMessages(request: AiWorldEvolutionRequest) {
         '4.1. 不得提前排定“明日、后日再来”或第二次、第三次拜访；只有当前未遇已经发生后，人物才能基于该结果决定下一步。',
         '5. 以visibleEvents和结构化状态为准，不得把已经完成的行动再次宣称为本轮新结果。最近的visibleEvents已经展示给玩家：不得概括、改写或换一种说法复述其中的动作、结果、环境变化或台词，也不得用上一段结论开头再讲一遍。一轮只承担一个主要现场功能；scene槽中的每一项应承担清楚的现场功能，例如回答、附和、拒绝、情绪反应、命令、行动、观察或过渡，尽量给玩家增加新的可感知信息。必要的短确认、停顿或情绪回应本身也可以构成完整一轮。',
         '5.1. 同一现场节拍里已有其他人物先回应时，当前人物必须承接那句公开回应带来的新局面，形成自己的判断或行动；不得覆盖前一个人物已经形成的结果。',
-        '6. 玩家有新输入时按triggerEvent.kind、replyToEvent.kind与turnInstruction处理当下意图：player_utterance只作为公开发言，不能因措辞像行动就替玩家执行；player_action已经是玩家选择的行动，必须先呈现其实际结果，不能降格成一句需要NPC追问的含糊发言。由你根据人物与世界选择status：success表示完整达成；partial表示只形成部分结果；failed表示尝试发生但未达目的；refused表示人物明确拒绝；blocked表示能力、环境、职责或权限阻止结果；needs_clarification表示关键条件确实不足。拒绝、失败和受阻都必须在玩家可见的戏内现场成立，不能只改结构字段。不得替玩家虚构理由、态度、承诺、职责或已经完成的行动，也不得因此产生evidence或beliefUpdates。',
+        '6. 玩家有新输入时按triggerEvent.kind、replyToEvent.kind与turnInstruction处理当下意图：player_utterance只作为公开发言，不能因措辞像行动就替玩家执行；player_action已经是玩家选择的行动，必须先呈现其实际结果，不能降格成一句需要NPC追问的含糊发言。由你根据人物与世界选择status：success表示完整达成；partial表示只形成部分结果；failed表示尝试发生但未达目的；refused表示人物明确拒绝；blocked表示能力、环境、职责或权限阻止结果；needs_clarification表示关键条件确实不足。拒绝、失败和受阻都必须在玩家可见的戏内现场成立，不能只改结构字段。不得替玩家虚构理由、态度、承诺、职责或已经完成的行动。player_action只有在可见结果确实提供相关新观察时，才可按allowedEffects保存人物的暂定信念、待核事项或下一步核验意图，并必须区分已观察结果、受支持推断与仍未知部分；没有相关新信息时对应数组留空。不得写入信任证据、知识、承诺或关系态度，也不得把人物认知当作职责证据、世界结算或既定事实。',
         '7. 玩家角色是刘备帐下没有留名的亲卫。称谓必须结合baseRelationToPlayer、relationshipAttitude和已记录证据；任何称谓都不是禁词，但称谓本身不能建立关系。叙述只能称“你”或“亲卫”，绝不能出现“玩家”这个开发词。',
         '7.1. 原因、原理或专业判断应直接给出所问层次需要的机制、条件或可核验办法；现场依据不足时区分已知与推断，不复述题面，也不为显得高明而补造决定性证据。',
         '7.4. playerResponseExpectation只能是none、requested、duty_required。只有批准人物在本轮scene槽最后一个剧本项中用characterDialogue明确面对player，并且现场在此停下来等亲卫回答时才使用requested；职责明确要求立即答复或行动时才使用duty_required。声明等待后不能再写动作、旁白、他人台词或结果。普通称呼、修辞问句、可选邀请、已经能自行继续的安排或仅仅提到亲卫都用none。它不能与NPC跟进、worldActionResult或playerActionResult并存。',
@@ -220,10 +242,24 @@ function worldResponse(request: AiWorldEvolutionRequest, content: Record<string,
     selectedAction?.interactionObligationKind !== undefined
       ? selectedAction.interactionObligationKind
       : (content.interactionObligationKind ?? null);
-  const scene = normalizeProviderWorldScene(content.scene, [
-    request.actor.characterId,
-    ...(request.supportingActors ?? []).map((supporting) => supporting.actor.characterId),
-  ]);
+  const expectedSceneSlot =
+    selectedAction?.kind === 'player_action_result'
+      ? 'playerActionResult'
+      : selectedAction?.completion === 'required'
+        ? 'worldActionResult'
+        : selectedAction?.kind === 'speak'
+          ? 'sceneResponse'
+          : selectedAction === undefined
+            ? undefined
+            : 'worldActionResult';
+  const scene = normalizeProviderWorldScene(
+    content.scene,
+    [
+      request.actor.characterId,
+      ...(request.supportingActors ?? []).map((supporting) => supporting.actor.characterId),
+    ],
+    expectedSceneSlot,
+  );
   const beats = scene.beats;
   return {
     contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
@@ -330,6 +366,14 @@ async function arbitrateScene(
     result = arbitrationResponse(request, content);
   } catch (error) {
     captureContractFailure(config, initialCapture, content, error);
+    const validContinuationEventIds = request.visibleEvents
+      .map((event) => event.eventId)
+      .filter((eventId) => eventId !== request.triggerEvent.eventId);
+    const continuationInstruction = `continuationEventId只能是null${
+      validContinuationEventIds.length === 0
+        ? ''
+        : `或以下既有可见事件ID之一：${validContinuationEventIds.join(',')}`
+    }，不能引用triggerEvent自身或自行编造事件ID。`;
     const repairCapture = providerFailureCaptureContext(
       request.requestId,
       'arbitration',
@@ -346,7 +390,7 @@ async function arbitrateScene(
             request.triggerEvent.kind === 'player_action'
               ? '这是显式player_action：speechAct必须为action，responseNeed只能是optional或required，silenceReason必须为null，并至少选择一名primary来承载可见行动结果。'
               : ''
-          }重新阅读triggerEvent与visibleEvents，修正交际功能、回应必要性、现场继续意图、承接事件、沉默依据、候选人、数量、角色、次序或理由，重新返回完整JSON。`,
+          }${continuationInstruction}重新阅读triggerEvent与visibleEvents，修正交际功能、回应必要性、现场继续意图、承接事件、沉默依据、候选人、数量、角色、次序或理由，重新返回完整JSON。`,
         },
       ],
       signal,

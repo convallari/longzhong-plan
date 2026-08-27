@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createDeepSeekProvider } from '../../apps/ai-gateway/src/deepseek-provider';
-import { parseAiWorldEvolutionRequest } from '../../packages/contracts/src/index';
+import {
+  parseAiWorldEvolutionRequest,
+  parseAiWorldEvolutionResponse,
+} from '../../packages/contracts/src/index';
 import {
   buildCampaignWorldEvolutionRequest,
   createCampaignWorldInitialState,
@@ -98,6 +101,76 @@ describe('DeepSeek provider equivalent screenplay shapes', () => {
         { kind: 'dialogue', phase: 'action_result', speakerId: 'xu-shu' },
       ],
     });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('DeepSeek provider legacy equivalent scene shapes', () => {
+  it.each([
+    [
+      'legacy-generic-screenplay',
+      (proposal: ReturnType<typeof bareBeforeWorldProposal>) => ({
+        status: 'success',
+        screenplay: proposal.scene.worldActionResult.result,
+      }),
+    ],
+    [
+      'duplicated-outer-status',
+      (proposal: ReturnType<typeof bareBeforeWorldProposal>) => ({
+        status: 'success',
+        worldActionResult: proposal.scene.worldActionResult,
+      }),
+    ],
+    [
+      'legacy-flat-world-action-result',
+      (proposal: ReturnType<typeof bareBeforeWorldProposal>) => proposal.scene.worldActionResult,
+    ],
+  ])('normalizes %s by the selected action without a repair call', async (_label, sceneFor) => {
+    const baseRequest = buildCampaignWorldEvolutionRequest(
+      createCampaignWorldInitialState(),
+      `request.deepseek.world.equivalent-${_label}`,
+      'xu-shu',
+    );
+    const request = parseAiWorldEvolutionRequest({
+      ...baseRequest,
+      allowedActions: [
+        {
+          actionTag: 'world-action.test.observe-equivalent-scene',
+          kind: 'observe',
+          presentation: 'stage_direction',
+          completion: 'open',
+          description: '形成一个可见的现场观察结果。',
+          allowedLocationIds: [],
+        },
+      ],
+    });
+    const action = request.allowedActions[0]!;
+    const proposal = bareBeforeWorldProposal(action.actionTag);
+    const fetcher = vi.fn(async () => response({ ...proposal, scene: sceneFor(proposal) }));
+    const provider = createDeepSeekProvider({
+      baseUrl: 'https://api.example.test/v1',
+      apiKey: 'secret-key',
+      model: 'world-model',
+      fetcher,
+    });
+
+    const result = parseAiWorldEvolutionResponse(
+      await provider.evolveWorld(request, new AbortController().signal),
+    );
+    expect(result).toMatchObject({
+      actionTag: action.actionTag,
+      resolution: { kind: 'world_action_result', status: 'success' },
+    });
+    expect(result.beats).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: 'stage_direction', phase: 'action_result' }),
+        expect.objectContaining({
+          kind: 'dialogue',
+          phase: 'action_result',
+          speakerId: 'xu-shu',
+        }),
+      ]),
+    );
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 });
