@@ -31,6 +31,7 @@ import {
 } from '../world/world-request-context';
 import { campaignActions } from './campaign-ai-actions';
 import { validateCampaignAuthority } from './campaign-ai-authority';
+import { fitCampaignWorldRequestToBodyBudget } from './campaign-ai-request-budget';
 import { campaignPlayerInactivityCount } from './campaign-autonomy';
 import { currentCampaignHook, nextCampaignMilestone } from './campaign-ai-context';
 import { campaignHookHasPlayerResolution } from './campaign-hook-progress';
@@ -341,41 +342,43 @@ export function buildCampaignWorldEvolutionRequest(
     state.activeInteraction === null,
     hookStage,
   );
-  return parseAiWorldEvolutionRequest({
-    contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
-    requestId,
-    chapterId: state.chapterId,
-    actId: state.actId,
-    sceneId: state.sceneId,
-    worldRevision: state.revision,
-    simulationTimeMs: state.simulationTimeMs,
-    turnMode: mode,
-    sceneContinuation: state.activeInteraction?.sceneContinuation ?? 'continue',
-    interaction: campaignInteractionContext(state, actorId),
-    followup: campaignFollowup(state, actor, actions),
-    actor: buildAiWorldActorContext(state, actor),
-    supportingActors: supporting.contexts,
-    requiredSceneSpeakerIds: supporting.requiredSceneSpeakerIds,
-    presentCharacters: buildAiWorldPresentCharacters(state, actor),
-    encounterableCharacters: campaignEncounterableCharacters(state, actor, hook, hookStage),
-    visibleEvents: campaignVisibleEvents(state, actor),
-    replyToEvent: campaignReplyToEvent(state),
-    responseExpectation: expectation,
-    currentAttractor: requestAttractor,
-    mayAdvanceAttractor: enteringHook ? false : mayAdvanceAttractor,
-    allowedActions: actions,
-    allowedEffects,
-    continuityCreationIds: buildContinuityCreationIds(actor, state.revision + 1, allowedEffects),
-    constraints: campaignRequestConstraints(
-      state,
-      hook,
-      currentAttractor,
-      playerActionRequested,
-      enteringHook,
-    ),
-    ...(playerInput === undefined ? {} : { playerInput }),
-    repairOfRequestId: null,
-  });
+  return fitCampaignWorldRequestToBodyBudget(
+    parseAiWorldEvolutionRequest({
+      contractVersion: AI_WORLD_EVOLUTION_CONTRACT_VERSION,
+      requestId,
+      chapterId: state.chapterId,
+      actId: state.actId,
+      sceneId: state.sceneId,
+      worldRevision: state.revision,
+      simulationTimeMs: state.simulationTimeMs,
+      turnMode: mode,
+      sceneContinuation: state.activeInteraction?.sceneContinuation ?? 'continue',
+      interaction: campaignInteractionContext(state, actorId),
+      followup: campaignFollowup(state, actor, actions),
+      actor: buildAiWorldActorContext(state, actor),
+      supportingActors: supporting.contexts,
+      requiredSceneSpeakerIds: supporting.requiredSceneSpeakerIds,
+      presentCharacters: buildAiWorldPresentCharacters(state, actor),
+      encounterableCharacters: campaignEncounterableCharacters(state, actor, hook, hookStage),
+      visibleEvents: campaignVisibleEvents(state, actor),
+      replyToEvent: campaignReplyToEvent(state),
+      responseExpectation: expectation,
+      currentAttractor: requestAttractor,
+      mayAdvanceAttractor: enteringHook ? false : mayAdvanceAttractor,
+      allowedActions: actions,
+      allowedEffects,
+      continuityCreationIds: buildContinuityCreationIds(actor, state.revision + 1, allowedEffects),
+      constraints: campaignRequestConstraints(
+        state,
+        hook,
+        currentAttractor,
+        playerActionRequested,
+        enteringHook,
+      ),
+      ...(playerInput === undefined ? {} : { playerInput }),
+      repairOfRequestId: null,
+    }),
+  );
 }
 
 function updateAttractors(
