@@ -76,6 +76,13 @@ export interface CampaignWorldScenePresentation {
   };
 }
 
+export interface CampaignWorldPortraitView {
+  readonly assetId: string;
+  readonly src: string;
+  readonly alt: string;
+  readonly objectPosition: string;
+}
+
 export interface CampaignWorldRelationshipView {
   readonly characterId: CharacterId;
   readonly characterName: string;
@@ -84,10 +91,28 @@ export interface CampaignWorldRelationshipView {
   readonly baseRelationToPlayer: string;
   readonly attitude: string;
   readonly manifestedRecognition: string;
+  readonly portrait: CampaignWorldPortraitView | null;
   readonly recentEvidence: readonly {
     readonly summary: string;
   }[];
   readonly visibleOpenMatters: readonly string[];
+}
+
+export interface CampaignWorldJournalEntryView {
+  readonly entryId: string;
+  readonly kind: 'allusion' | 'artifact';
+  readonly title: string;
+  readonly category: string;
+  readonly summary: string;
+  readonly context: string;
+  readonly significance: string;
+  readonly sourceLabel: string;
+  readonly knowledgeBoundary: string | null;
+  readonly relatedCharacters: readonly {
+    readonly characterId: CharacterId;
+    readonly characterName: string;
+    readonly portrait: CampaignWorldPortraitView | null;
+  }[];
 }
 
 export interface CampaignWorldDutyView {
@@ -217,6 +242,7 @@ export interface CampaignWorldRuntimeView {
   readonly events: readonly CampaignWorldEventView[];
   readonly relationships: readonly CampaignWorldRelationshipView[];
   readonly historyEntries: readonly CampaignWorldHistoryEntryView[];
+  readonly journalEntries: readonly CampaignWorldJournalEntryView[];
   readonly originalTextEntries: readonly CampaignWorldOriginalTextView[];
   readonly duties: readonly CampaignWorldDutyView[];
   readonly scenePresentation: CampaignWorldScenePresentation;

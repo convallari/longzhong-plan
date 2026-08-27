@@ -217,7 +217,11 @@ export function projectAct3WorldView(state: WorldState): Act3WorldRuntimeView {
       description: location.description,
     },
     events,
-    relationships: projectRelationships(state, actorName),
+    relationships: projectRelationships(state, actorName).map((relationship) => ({
+      ...relationship,
+      portrait: null,
+    })),
+    journalEntries: [],
     historyEntries: state.attractors
       .filter((item) => item.status === 'satisfied')
       .map((item) => ({

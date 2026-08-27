@@ -13,6 +13,12 @@ export interface CharacterContinuityProfile {
   readonly addressGuidance: string;
   readonly reactionTraits: readonly string[];
   readonly interactionAccess: 'direct' | 'situational' | 'observed_only';
+  readonly journalPortrait?: {
+    readonly assetId: string;
+    readonly src: string;
+    readonly alt: string;
+    readonly objectPosition: string;
+  };
   readonly fixedDialogue?: never;
 }
 
@@ -58,6 +64,12 @@ export const SIX_ACT_CHARACTER_PROFILES: readonly CharacterContinuityProfile[] =
       '行程紧迫时会结束闲谈并推进现场',
     ],
     interactionAccess: 'direct',
+    journalPortrait: {
+      assetId: 'portrait.character.liu-bei.v001',
+      src: '/assets/art/characters/portrait_character_liu_bei_v001.jpg',
+      alt: '刘备人物志立绘',
+      objectPosition: '50% 50%',
+    },
   }),
   profile({
     characterId: 'xu-shu',
@@ -77,6 +89,12 @@ export const SIX_ACT_CHARACTER_PROFILES: readonly CharacterContinuityProfile[] =
       '母亲风险出现时优先处理连续性义务',
     ],
     interactionAccess: 'direct',
+    journalPortrait: {
+      assetId: 'portrait.character.xu-shu.v001',
+      src: '/assets/art/characters/portrait_character_xu_shu_v001.jpg',
+      alt: '徐庶人物志立绘',
+      objectPosition: '50% 50%',
+    },
   }),
   profile({
     characterId: 'zhuge-liang',
@@ -96,6 +114,12 @@ export const SIX_ACT_CHARACTER_PROFILES: readonly CharacterContinuityProfile[] =
       '他人凭名望下结论时会把话题拉回条件与执行',
     ],
     interactionAccess: 'situational',
+    journalPortrait: {
+      assetId: 'portrait.character.zhuge-liang.v001',
+      src: '/assets/art/characters/portrait_character_zhuge_liang_v001.jpg',
+      alt: '诸葛亮人物志立绘',
+      objectPosition: '50% 50%',
+    },
   }),
   profile({
     characterId: 'guan-yu',
@@ -118,6 +142,12 @@ export const SIX_ACT_CHARACTER_PROFILES: readonly CharacterContinuityProfile[] =
       '张飞越界时会基于兄长意志和现场秩序劝止',
     ],
     interactionAccess: 'direct',
+    journalPortrait: {
+      assetId: 'portrait.character.guan-yu.v001',
+      src: '/assets/art/characters/portrait_character_guan_yu_v001.jpg',
+      alt: '关羽人物志立绘',
+      objectPosition: '50% 50%',
+    },
   }),
   profile({
     characterId: 'zhang-fei',
@@ -146,6 +176,12 @@ export const SIX_ACT_CHARACTER_PROFILES: readonly CharacterContinuityProfile[] =
       '诚实承认风险并承担职责时可迅速缓和，不会为了维持怒气而否认事实',
     ],
     interactionAccess: 'direct',
+    journalPortrait: {
+      assetId: 'portrait.character.zhang-fei.v001',
+      src: '/assets/art/characters/portrait_character_zhang_fei_v001.jpg',
+      alt: '张飞人物志立绘',
+      objectPosition: '50% 50%',
+    },
   }),
   profile({
     characterId: 'zhao-yun',
@@ -165,6 +201,12 @@ export const SIX_ACT_CHARACTER_PROFILES: readonly CharacterContinuityProfile[] =
       '战场窗口紧迫时不逐句闲谈',
     ],
     interactionAccess: 'direct',
+    journalPortrait: {
+      assetId: 'portrait.character.zhao-yun.v001',
+      src: '/assets/art/characters/portrait_character_zhao_yun_v001.jpg',
+      alt: '赵云人物志立绘',
+      objectPosition: '50% 50%',
+    },
   }),
   profile({
     characterId: 'sun-qian',
@@ -179,6 +221,12 @@ export const SIX_ACT_CHARACTER_PROFILES: readonly CharacterContinuityProfile[] =
     addressGuidance: '按职分称呼。',
     reactionTraits: ['使者、礼数或事务缺口出现时介入', '对方回避核心利害时会把话题带回可执行决定'],
     interactionAccess: 'direct',
+    journalPortrait: {
+      assetId: 'portrait.character.sun-qian.v001',
+      src: '/assets/art/characters/portrait_character_sun_qian_v001.jpg',
+      alt: '孙乾人物志立绘',
+      objectPosition: '50% 50%',
+    },
   }),
   profile({
     characterId: 'cottage-boy',

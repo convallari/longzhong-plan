@@ -1,6 +1,7 @@
 import {
   CAMPAIGN_ORIGINAL_TEXTS,
   SIX_ACT_CAMPAIGN_DEFINITIONS,
+  SIX_ACT_CAMPAIGN_JOURNAL,
   SIX_ACT_HISTORY_ATTRACTORS,
   characterContinuityProfile,
   type CampaignActDefinition,
@@ -32,6 +33,12 @@ const ATTITUDE_LABELS: Readonly<Record<string, string>> = {
 };
 
 const DUTY_LABELS: Readonly<Record<string, string>> = {
+  'duty.act1.field-verification': '前线核验：分清亲见与推断，将可靠军情带回',
+  'duty.act2.messenger-and-escort': '使者核验与护送：核实书信来路，照应徐庶离营',
+  'duty.act3.retinue-preparation': '随从整备：照料人马，约束声息，留意求贤行程',
+  'duty.act4.outer-arrangements': '草庐外候命：照料人马，守住内外知识边界',
+  'duty.act5.order-verification': '军令核验：复诵对象、信号、时序与备用方案',
+  'duty.act6.assigned': '博望备战：等待军师按既有表现分派具体职责',
   'duty.act6.signal': '信号：守住约定信号与备用回路',
   'duty.act6.liaison': '联络：核实并传递敌情与路线证据',
   'duty.act6.fire-support': '点火支援：核验风向与引火条件',
@@ -43,6 +50,74 @@ function actorName(actorId: string): string {
   if (actorId === 'player') return '亲卫';
   if (actorId === 'environment') return '现场';
   return characterContinuityProfile(actorId)?.displayName ?? '在场人物';
+}
+
+function portraitView(characterId: string) {
+  return characterContinuityProfile(characterId)?.journalPortrait ?? null;
+}
+
+function journalEntryUnlocked(
+  state: WorldState,
+  definition: (typeof SIX_ACT_CAMPAIGN_JOURNAL)[number],
+): boolean {
+  const unlock = definition.unlock;
+  if (unlock.kind === 'fact') return state.facts[unlock.factId] === true;
+  return state.attractors.some(
+    (attractor) => attractor.attractorId === unlock.attractorId && attractor.status === 'satisfied',
+  );
+}
+
+function journalEntryViews(state: WorldState) {
+  return SIX_ACT_CAMPAIGN_JOURNAL.filter((definition) =>
+    journalEntryUnlocked(state, definition),
+  ).map((definition) => ({
+    entryId: definition.entryId,
+    kind: definition.kind,
+    title: definition.title,
+    category: definition.category,
+    summary: definition.summary,
+    context: definition.context,
+    significance: definition.significance,
+    sourceLabel: definition.sourceLabel,
+    knowledgeBoundary: definition.knowledgeBoundary ?? null,
+    relatedCharacters: definition.relatedCharacterIds.map((characterId) => ({
+      characterId: characterId as WorldState['characterStates'][number]['characterId'],
+      characterName: actorName(characterId),
+      portrait: portraitView(characterId),
+    })),
+  }));
+}
+
+function journalVisibleCharacterIds(
+  state: WorldState,
+  entries: ReturnType<typeof journalEntryViews>,
+): ReadonlySet<string> {
+  const currentOrdinal = SIX_ACT_WORLD_ADAPTERS.get(state.actId).definition.ordinal;
+  const visible = new Set(
+    SIX_ACT_CAMPAIGN_DEFINITIONS.filter(
+      (definition) => definition.ordinal <= currentOrdinal,
+    ).flatMap((definition) => definition.participantCharacterIds),
+  );
+  for (const entry of entries) {
+    for (const character of entry.relatedCharacters) visible.add(character.characterId);
+  }
+  for (const character of state.characterStates) {
+    if (
+      character.present ||
+      character.memoryEventIds.length > 0 ||
+      character.trustEvidence.length > 0 ||
+      character.unresolvedMatters.some((matter) => matter.playerVisible)
+    ) {
+      visible.add(character.characterId);
+    }
+  }
+  for (const event of state.eventLog) {
+    if (event.actorId !== 'player' && event.actorId !== 'environment') visible.add(event.actorId);
+    for (const beat of event.beats) {
+      if (beat.kind === 'dialogue') visible.add(beat.speakerId);
+    }
+  }
+  return visible;
 }
 
 function projectedBeatKind(event: WorldEvent, beat: WorldEvent['beats'][number]) {
@@ -201,24 +276,33 @@ function eventView(
   };
 }
 
-function relationshipViews(state: WorldState, locationId: string) {
-  return state.characterStates.map((character) => {
-    const profile = characterContinuityProfile(character.characterId);
-    return {
-      characterId: character.characterId,
-      characterName: actorName(character.characterId),
-      present: character.present && character.locationId === locationId,
-      publicRole: profile?.publicRole ?? '现场人物',
-      baseRelationToPlayer: profile?.baseRelationToPlayer ?? '关系尚未明确。',
-      attitude: ATTITUDE_LABELS[character.relationshipToPlayer.attitude] ?? '态度尚不明确',
-      manifestedRecognition:
-        character.trustEvidence.at(-1)?.summary ?? '目前只按公开身份和职分相待。',
-      recentEvidence: character.trustEvidence.slice(-5).map((item) => ({ summary: item.summary })),
-      visibleOpenMatters: character.unresolvedMatters
-        .filter((matter) => matter.playerVisible && matter.status === 'open')
-        .map((matter) => matter.summary),
-    };
-  });
+function relationshipViews(
+  state: WorldState,
+  locationId: string,
+  visibleCharacterIds: ReadonlySet<string>,
+) {
+  return state.characterStates
+    .filter((character) => visibleCharacterIds.has(character.characterId))
+    .map((character) => {
+      const profile = characterContinuityProfile(character.characterId);
+      return {
+        characterId: character.characterId,
+        characterName: actorName(character.characterId),
+        present: character.present && character.locationId === locationId,
+        publicRole: profile?.publicRole ?? '现场人物',
+        baseRelationToPlayer: profile?.baseRelationToPlayer ?? '关系尚未明确。',
+        attitude: ATTITUDE_LABELS[character.relationshipToPlayer.attitude] ?? '态度尚不明确',
+        manifestedRecognition:
+          character.trustEvidence.at(-1)?.summary ?? '目前只按公开身份和职分相待。',
+        portrait: portraitView(character.characterId),
+        recentEvidence: character.trustEvidence
+          .slice(-5)
+          .map((item) => ({ summary: item.summary })),
+        visibleOpenMatters: character.unresolvedMatters
+          .filter((matter) => matter.playerVisible && matter.status === 'open')
+          .map((matter) => matter.summary),
+      };
+    });
 }
 
 function recapViews(state: WorldState) {
@@ -350,6 +434,8 @@ export function projectCampaignWorldView(state: WorldState): CampaignWorldRuntim
   const events = state.eventLog.map((event) => eventView(state, event));
   const recaps = recapViews(state);
   const pages = buildCampaignBookPages(state, events, recaps, scenePresentation);
+  const journalEntries = journalEntryViews(state);
+  const visibleCharacterIds = journalVisibleCharacterIds(state, journalEntries);
   const currentMedia = [...pages]
     .reverse()
     .find((page) => page.kind === 'media' && page.actId === definition.actId);
@@ -366,8 +452,9 @@ export function projectCampaignWorldView(state: WorldState): CampaignWorldRuntim
       description: location.description,
     },
     events,
-    relationships: relationshipViews(state, location.locationId),
+    relationships: relationshipViews(state, location.locationId, visibleCharacterIds),
     historyEntries: historyViews(state),
+    journalEntries,
     originalTextEntries: originalTextViews(state),
     duties: dutyViews(state),
     scenePresentation: scene,

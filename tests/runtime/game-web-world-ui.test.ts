@@ -24,8 +24,17 @@ describe('six-act world UI', () => {
     expect(drawers).toContain('entry.scopeNote');
     expect(drawers).not.toContain('<blockquote>{entry.excerpt}</blockquote>');
     expect(drawers).toContain('function JournalDrawer');
+    expect(drawers).toContain("label: '典故志'");
+    expect(drawers).toContain("label: '名物志'");
     expect(drawers).toContain('人物志');
     expect(drawers).toContain('亲历与幕记');
+    expect(drawers).toContain('<HistoryJournal view={view} />');
+    expect(drawers.indexOf('亲历与幕记')).toBeLessThan(
+      drawers.indexOf('export function JournalDrawer'),
+    );
+    expect(drawers).toContain('view.journalEntries.filter');
+    expect(drawers).toContain('relationship.portrait');
+    expect(drawers).toContain('initialJournalSection(view)');
     expect(app).toContain("page.kind === 'media' && page.role === 'act_intro'");
     expect(app).toContain('previousPageIds.current.size === 0');
   });
