@@ -280,6 +280,7 @@ function dutyViews(state: WorldState) {
 }
 
 function unresolvedEvidenceInteraction(state: WorldState) {
+  if (state.activeInteraction !== null) return null;
   const resolved = new Set(state.campaign.actionResolutions.map((item) => item.interactionId));
   return (
     [...state.eventLog]

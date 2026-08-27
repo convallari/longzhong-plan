@@ -193,8 +193,13 @@ function assertSceneSpeakers(
   }
   const actualSpeakerIds = new Set(dialogues.map((dialogue) => dialogue.speakerId));
   const requiredSpeakerIds = request.requiredSceneSpeakerIds ?? [];
-  if (requiredSpeakerIds.some((speakerId) => !actualSpeakerIds.has(speakerId))) {
-    throw new TypeError('AI world response is missing a required scene speaker');
+  const missingRequiredSpeakerIds = requiredSpeakerIds.filter(
+    (speakerId) => !actualSpeakerIds.has(speakerId),
+  );
+  if (missingRequiredSpeakerIds.length > 0) {
+    throw new TypeError(
+      `AI world response is missing required scene speakers: ${missingRequiredSpeakerIds.join(',')}`,
+    );
   }
   const updates = response.supportingActorUpdates ?? [];
   if (new Set(updates.map((update) => update.actorId)).size !== updates.length) {

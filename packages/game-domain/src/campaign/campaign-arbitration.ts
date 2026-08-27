@@ -122,6 +122,7 @@ export function commitCampaignSceneArbitration(
             ...state.activeInteraction,
             stage: 'awaiting_reactions',
             plannedTurns,
+            completedActorIds: [],
             sceneActionCommitted: true,
             playerActionRequested: request.triggerEvent.kind === 'player_action',
             responseNeed: response.responseNeed,

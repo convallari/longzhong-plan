@@ -293,7 +293,7 @@ describe('AI screenplay participant rejections', () => {
     });
 
     expect(() => assertAiWorldEvolutionResponseMatchesRequest(required, response())).toThrow(
-      /required.*speaker|speaker.*required/i,
+      /required.*speaker.*guan-yu|guan-yu.*required.*speaker/i,
     );
   });
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { SIX_ACT_HISTORY_ATTRACTORS } from '../../packages/chapter-content/src/index';
 import {
+  AI_SCENE_ARBITRATION_CONTRACT_VERSION,
   AI_WORLD_EVOLUTION_CONTRACT_VERSION,
   parseAiWorldEvolutionRequest,
   parseAiWorldEvolutionResponse,
@@ -399,5 +400,73 @@ describe('third act campaign runtime compatibility', () => {
     expect(saved.activeInteraction?.stage).toBe('awaiting_arbitration');
     expect(saved.campaign).toEqual(act3.campaign);
     expect(await runtime.reconsiderSilentInteractionForRetry()).toBe(false);
+  });
+});
+
+describe('campaign exhausted interaction recovery', () => {
+  it('reopens an exhausted reaction stage and clears old responders from its replacement plan', async () => {
+    const act3 = completeAndEnterNext(completeAndEnterNext());
+    const savePort = new MemoryWorldSavePort();
+    const runtime = new CampaignWorldRuntime({ savePort, clock: { nowMs: () => 50_000 } });
+    const slotId = stableId.saveSlot('slot.act3.adapter.exhausted-retry');
+    await runtime.startNew(slotId);
+    const envelope = (await savePort.read(slotId))!;
+    await savePort.write({ ...envelope, state: act3 });
+    await runtime.load(slotId);
+    const submitted = await runtime.submitPlayerInput(
+      'command.act3.adapter.exhausted-retry',
+      '主公，我已经把能核验的地方逐项看过。',
+      'request.act3.adapter.exhausted-original',
+    );
+    const actorId = submitted.arbitrationRequest.candidates[0]!.characterId;
+    await runtime.commitArbitration(submitted.arbitrationRequest, {
+      contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
+      requestId: submitted.arbitrationRequest.requestId,
+      basedOnRevision: submitted.arbitrationRequest.worldRevision,
+      speechAct: 'statement',
+      responseNeed: 'optional',
+      sceneContinuation: 'may',
+      continuationEventId: null,
+      silenceReason: null,
+      turns: [{ actorId, role: 'primary', reason: 'authority_duty' }],
+    });
+    const planned = (await savePort.read(slotId))!;
+    await savePort.write({
+      ...planned,
+      state: parseWorldState({
+        ...planned.state,
+        activeInteraction: {
+          ...planned.state.activeInteraction!,
+          stage: 'awaiting_reactions',
+          completedActorIds: [actorId],
+          sceneActionCommitted: false,
+        },
+      }),
+    });
+    await runtime.load(slotId);
+
+    expect(await runtime.reconsiderSilentInteractionForRetry()).toBe(true);
+    const replacement = runtime.arbitrationFor('request.act3.adapter.exhausted-retry');
+    expect(
+      replacement.candidates.find((candidate) => candidate.characterId === actorId),
+    ).toMatchObject({ alreadyResponded: true });
+    const replacementActorId = replacement.candidates.find(
+      (candidate) => !candidate.alreadyResponded,
+    )!.characterId;
+    await runtime.commitArbitration(replacement, {
+      contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
+      requestId: replacement.requestId,
+      basedOnRevision: replacement.worldRevision,
+      speechAct: 'statement',
+      responseNeed: 'optional',
+      sceneContinuation: 'may',
+      continuationEventId: null,
+      silenceReason: null,
+      turns: [{ actorId: replacementActorId, role: 'primary', reason: 'authority_duty' }],
+    });
+    expect((await savePort.read(slotId))!.state.activeInteraction).toMatchObject({
+      stage: 'awaiting_reactions',
+      completedActorIds: [],
+    });
   });
 });

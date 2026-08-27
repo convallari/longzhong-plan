@@ -54,7 +54,7 @@
 
 ## 玩家行动质性证据评估端口
 
-`CampaignActionEvidencePort.assess()`是独立于现场仲裁、人物世界演化和叙事总结的供应商中立端口。它用于理解自由输入在当前职责现场实际提供了什么质性证据，而不是替玩家从预写选项中选答案。
+`CampaignActionEvidencePort.assess()`是独立于现场仲裁、人物世界演化和叙事总结的供应商中立端口。它用于理解自由输入在当前职责现场实际提供了什么质性证据，而不是替玩家从预写选项中选答案。只有对应`activeInteraction`已经完整结束后，投影才能暴露`pendingEvidenceInteractionId`并调用此端口；只保存了玩家行动表达、但行动结果或人物回应仍未提交时不得提前评估。
 
 请求绑定请求ID、世界修订、互动ID、幕/场景、玩家原话事件、相关可见事件的稳定ID/行动者/文本、当前职责、现场目标、职责边界和可选补救引用。不得发送未来吸引子、隐藏阈值、其他人物秘密、完整存档、候选路线或现场允许类别表。
 
@@ -162,7 +162,7 @@ campaign子状态继续以`completedOpportunityIds`和证据中的`opportunityId
 
 v7六幕存档可以迁移：`observation / preparation / communication / restraint`证据分别重算为洞察、身手、协同、信义；旧`standing`公开评价和现实超时不变成信义；缺少可追溯类别或无法证明补救来源时明确拒绝迁移。浏览器从v8命名空间读取优先，缺失时只读迁移v7；首次写入另存v8且保留v7原件。旧v6第三幕试玩档以及更旧`Save / draft-005`仍只显示为不兼容记录。
 
-关闭页面、返回目录和暂停会冻结已载入世界；重新打开时从最后一次有效修订恢复，不按现实离线时长补算。关闭会话不得把已经持久化的`ai_failure`等暂停原因覆盖为普通玩家暂停，否则重载后会丢失原失败原因和对应重试入口。若存档仍有活动节拍，界面提供“继续未完成节拍”，只有玩家点击后才从已保存阶段续接。若活动节拍此前得到空仲裁且场景行动随后失败，明确重试会保留根玩家事件与节拍 ID 并重新仲裁；已持久化的玩家事件不得重复。
+关闭页面、返回目录和暂停会冻结已载入世界；重新打开时从最后一次有效修订恢复，不按现实离线时长补算。关闭会话不得把已经持久化的`ai_failure`等暂停原因覆盖为普通玩家暂停，否则重载后会丢失原失败原因和对应重试入口。玩家在目录明确选择“继续存档”后，若存档未暂停但仍有`awaiting_arbitration / awaiting_reactions / awaiting_scene_action`活动节拍，会话立即从该已保存阶段接续一次，不再要求第二次点击，也不重复已持久化玩家事件或人物回应；持久化`ai_failure`不使用这条自动接续，仍保留明确重试入口。六幕运行时的`awaiting_scene_action`没有直接执行分支，恢复时统一保留根玩家事件与`completedActorIds`重新仲裁；仲裁请求用旧完成标记排除已经回应的人物，提交新的`plannedTurns`时把`completedActorIds`重置为空，避免新计划被旧标记立即过滤。
 
 ## 运行时与浏览器会话
 
@@ -172,7 +172,7 @@ v7六幕存档可以迁移：`observation / preparation / communication / restra
 - 玩家事件先写盘并开启活动节拍，再请求独立现场仲裁；
 - 仲裁结果写盘后，按顺序生成0—2次人物回合，并把`sceneContinuation`原样传入每次世界生成；`hold`不主动推进现场，`may`允许自然承接，`continue`要求在必要回应后继续。`responseNeed=none + sceneContinuation=continue`时只追加一次`scene_lead`回合，不再机械生成第二份正文高度重叠的现场行动请求；
 - 人物响应另以`playerResponseExpectation: none / requested / duty_required`声明是否明确等待玩家；非`none`必须有直接面向`player`的台词，且不得与NPC跟进或必需动作并存。等待状态同时保存当前钩子的`ambient / player_owned`所有权；`duty_required`还必须绑定当前互动钩子和活动职责；
-- 玩家自由输入涉及职责判断或行动时，在相关人物/现场事件接受后请求独立质性证据评估；只有本地验证和固定映射完成后，证据、指标与职责进展才写盘；
+- 玩家自由输入涉及职责判断或行动时，先完成同一`activeInteraction`中的行动结果与相关人物回应；活动交互关闭后才投影`pendingEvidenceInteractionId`并请求独立质性证据评估。中断恢复遵循相同顺序，不能先评估尚未执行的表达；只有本地验证和固定映射完成后，证据、指标与职责进展才写盘；
 - AI提案通过领域校验并写盘后才发布新视图；
 - 写盘失败不发布未持久化状态；
 - 暂停会作废在途请求，迟到响应无法提交；
@@ -189,7 +189,7 @@ v7六幕存档可以迁移：`observation / preparation / communication / restra
 
 网关错误响应使用`{ error: { code, message, diagnostic? } }`，供应商边界必须保留可恢复类别：`provider_timeout`、`provider_rate_limited`、`provider_access_denied`、`provider_unavailable`和`invalid_provider_response`。浏览器只将这些类别翻译为玩家可执行的说明，不展示供应商名称、HTTP状态或上游响应体。供应商修复后仍不符合结构化契约属于`invalid_provider_response`，不得误报为“服务不可用”。可选`diagnostic`只允许`stage`、`repairAttempted`、`initialIssue`和`finalIssue`四项有界信息；错误原因来自本地契约异常的安全化文本，不得包含模型输出、玩家原话、提示词、密钥或上游异常详情。普通结构化日志携带同一诊断与`requestId`；开发检查栏可显示最近一次诊断，但不得写入游戏存档或玩家书页。
 
-世界响应的集合解析错误保留人物路径：配角字段以`supportingActorUpdates[index].<field>[index]`报告，不能误标成顶层字段。世界契约修复请求附当前请求的一份逐人状态权限矩阵，明确`actor(characterId)`与每名`supportingActor(characterId)`各自的`allowedEffects`。修复模型必须清空未授权的对应效果字段；网关不因错误看似附带信息就静默删除已发言人物的越权状态，最终提案仍走完整契约与领域权限校验。
+世界响应的集合解析错误保留人物路径：配角字段以`supportingActorUpdates[index].<field>[index]`报告，不能误标成顶层字段；缺失必需回应时，错误列出实际缺少的稳定人物ID。世界契约修复请求附当前请求的一份逐人状态权限矩阵，明确`actor(characterId)`与每名`supportingActor(characterId)`各自的`allowedEffects`，并原样重申完整`requiredSceneSpeakerIds`。修复模型必须清空未授权的对应效果字段，并让每名必需人物通过自己的`characterDialogue.speakerId`具名开口；网关不静默删除已发言人物的越权状态，也不以旁白或他人转述补齐必需回应，最终提案仍走完整契约与领域权限校验。
 
 本地执行`npm run dev:campaign-live`时，AI网关把隐私安全结构化事件追加到仓库内`.runtime/logs/ai-gateway.ndjson`；`.runtime/`不进入Git。普通日志每行包含`loggedAt`、路由、状态、错误类别、请求ID、尝试次数、缓存结果和有界诊断，不记录提示词、玩家文本、模型响应、密钥、上游响应体或原始网络异常。上游非成功HTTP只以`provider_http`和数字状态记录，传输失败只以`provider_transport`和通用说明记录。
 

@@ -278,9 +278,8 @@ export class CampaignWorldRuntime {
       const interaction = state.activeInteraction;
       if (
         interaction === null ||
-        interaction.stage !== 'awaiting_scene_action' ||
-        interaction.plannedTurns.length > 0 ||
-        interaction.completedActorIds.length > 0
+        interaction.stage === 'awaiting_arbitration' ||
+        (interaction.stage === 'awaiting_reactions' && nextCampaignInteractionTurn(state) !== null)
       ) {
         return false;
       }

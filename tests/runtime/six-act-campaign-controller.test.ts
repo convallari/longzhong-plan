@@ -59,6 +59,18 @@ class NetworkUnavailableCampaignWorldAi extends AcceptingWorldAi {
   }
 }
 
+class RecoveringCampaignWorldAi extends AcceptingWorldAi {
+  available = false;
+
+  override evolveWorld(request: AiWorldEvolutionRequest): Promise<AiWorldEvolutionResponse> {
+    if (!this.available && request.playerInput !== undefined) {
+      return Promise.reject(new TypeError('Failed to fetch'));
+    }
+    const action = request.allowedActions[0]!;
+    return Promise.resolve({ ...acceptingResponse(request, action), evidence: [] });
+  }
+}
+
 class NetworkUnavailableArbitrationAi extends AcceptingWorldAi {
   failedRequestCount = 0;
 
@@ -115,9 +127,12 @@ class CommitRejectedSummaryPort implements NarrativeSummaryPort {
 }
 
 class DeterministicEvidencePort implements CampaignActionEvidencePort {
+  readonly requests: CampaignEvidenceAssessmentRequest[] = [];
+
   constructor(private readonly mode: 'reliable' | 'no_effect' = 'reliable') {}
 
   assess(request: CampaignEvidenceAssessmentRequest) {
+    this.requests.push(request);
     return Promise.resolve(
       parseCampaignEvidenceAssessmentResponse(request, {
         contractVersion: 1,
@@ -142,6 +157,33 @@ class DeterministicEvidencePort implements CampaignActionEvidencePort {
     );
   }
 }
+
+describe('campaign interrupted action recovery', () => {
+  it('finishes the active interaction before assessing its player-action evidence', async () => {
+    const ai = new RecoveringCampaignWorldAi();
+    const evidence = new DeterministicEvidencePort();
+    const controller = controllerWith(evidence, new DeterministicSummaryPort(), ai);
+    await controller.startNew(stableId.saveSlot('slot.controller.recover-player-action'));
+    await controller.openAct();
+    const interaction = await controller.recordPlayerInput('我去传令。', 'action');
+    await expect(controller.runInteraction(interaction.arbitrationRequest)).rejects.toThrow(
+      'Failed to fetch',
+    );
+    expect(controller.snapshot()).toMatchObject({
+      paused: true,
+      interactionStage: 'awaiting_reactions',
+      action: { pendingEvidenceInteractionId: null },
+    });
+
+    ai.available = true;
+    await expect(controller.retryEvolution()).resolves.toMatchObject({
+      paused: false,
+      interactionStage: null,
+      action: { pendingEvidenceInteractionId: null },
+    });
+    expect(evidence.requests).toHaveLength(1);
+  });
+});
 
 function controllerWith(
   evidencePort: CampaignActionEvidencePort = new DeterministicEvidencePort(),

@@ -409,43 +409,6 @@ describe('Act3WorldSessionModel narrative continuation', () => {
 });
 
 describe('Act3WorldSessionModel interrupted beat recovery', () => {
-  it('waits for an explicit player click after reload, then resumes the saved stage', async () => {
-    const worldSavePort = new MemoryWorldSavePort();
-    const runtime = createAct3WorldRuntime({
-      savePort: worldSavePort,
-      clock: { nowMs: () => 100 },
-    });
-    const slotId = stableId.saveSlot('slot.world-session.reload-interaction');
-    await runtime.startNew(slotId);
-    const submitted = await runtime.submitPlayerInput(
-      'command.world-session.reload-interaction',
-      '主公，此事还请继续说完。',
-      'request.world-session.reload-arbitration',
-    );
-    await runtime.commitArbitration(submitted.arbitrationRequest, {
-      contractVersion: AI_SCENE_ARBITRATION_CONTRACT_VERSION,
-      requestId: submitted.arbitrationRequest.requestId,
-      basedOnRevision: submitted.arbitrationRequest.worldRevision,
-      speechAct: 'request',
-      responseNeed: 'required',
-      sceneContinuation: 'may',
-      continuationEventId: null,
-      silenceReason: null,
-      turns: [{ actorId: 'liu-bei', role: 'primary', reason: 'addressed' }],
-    });
-
-    const { session } = testSession(new AcceptingWorldAi(), true, worldSavePort);
-    await session.boot();
-    expect(await session.load(slotId)).toBe(true);
-    expect(session.getSnapshot().view?.interactionStage).toBe('awaiting_reactions');
-
-    expect(await session.retryEvolution()).toBe(true);
-    expect(session.getSnapshot().view?.interactionStage).toBeNull();
-    expect(
-      session.getSnapshot().view?.events.filter((event) => event.actorId === 'player'),
-    ).toHaveLength(1);
-  });
-
   it('reconsiders a previously silent arbitration after its scene action fails', async () => {
     const ai = new ReconsideringSilentWorldAi();
     const { session } = testSession(ai);

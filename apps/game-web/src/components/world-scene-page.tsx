@@ -95,7 +95,10 @@ function SceneStatus({
   readonly message: string | null;
   readonly onRetry: () => void;
 }) {
-  const interrupted = !busy && !view.paused && view.interactionStage !== null;
+  const interrupted =
+    !busy &&
+    !view.paused &&
+    (view.interactionStage !== null || view.action.pendingEvidenceInteractionId !== null);
   if (!view.paused && message === null && !view.completed && !interrupted) return null;
   const failedBeat = view.pauseReason === 'ai_failure';
   const title = view.completed
@@ -110,7 +113,7 @@ function SceneStatus({
   const detail = view.completed
     ? '本幕现场已经收束，接下来进入必经幕记。'
     : interrupted
-      ? '不会自动追赶；继续后将从未完成阶段接续。'
+      ? (message ?? '不会自动追赶；继续后将从未完成阶段接续。')
       : (message ??
         (view.pauseReason === 'player'
           ? '现场和后台推进均已冻结。'

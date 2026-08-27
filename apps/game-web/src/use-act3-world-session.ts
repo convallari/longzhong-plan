@@ -2,10 +2,11 @@ import type { SaveSlotId } from '@longzhong/contracts';
 
 import {
   INITIAL_ACT3_WORLD_SESSION_SNAPSHOT,
+  LIVE_AI_REQUIRED_MESSAGE,
   type Act3WorldDeleteTarget,
   type Act3WorldSessionSnapshot,
 } from './act3-world-session-types';
-import { bootstrapGameWeb, type GameWebBootstrapResult, type GameWebResources } from './bootstrap';
+import { bootstrapGameWeb, type GameWebResources } from './bootstrap';
 import { createBrowserWorldSlotId } from './controller';
 import type { CampaignAudioCue } from './audio';
 import { AiGatewayRequestError } from './ai/http-world-ai-port';
@@ -15,19 +16,12 @@ import {
   canInterruptAutomaticEvolution,
   canScheduleAutomaticEvolution,
   canStartPlayerSubmission,
+  shouldResumeInterruptedBeat,
 } from './world-session-automatic-evolution';
-
-type BootstrapGameWeb = (
-  target: Window,
-  onExternalChange: () => void,
-) => Promise<GameWebBootstrapResult>;
 
 type PresentationPause = (durationMs: number) => Promise<void>;
 const EVENT_PRESENTATION_PAUSE_MS = 2_000;
 const BEAT_REVEAL_PAUSE_MS = 2_000;
-
-const LIVE_AI_REQUIRED_MESSAGE =
-  '六幕战役的人物互动与幕记必须连接真实 AI 网关。当前不会用模板剧情代替，也不会创建或载入世界记录。';
 
 export class Act3WorldSessionModel {
   private resources: GameWebResources | null = null;
@@ -40,7 +34,7 @@ export class Act3WorldSessionModel {
 
   constructor(
     private readonly target: Window,
-    private readonly bootstrap: BootstrapGameWeb = bootstrapGameWeb,
+    private readonly bootstrap: typeof bootstrapGameWeb = bootstrapGameWeb,
     private readonly presentationPause: PresentationPause = (durationMs) =>
       new Promise((resolve) => target.setTimeout(resolve, durationMs)),
   ) {
@@ -352,8 +346,8 @@ export class Act3WorldSessionModel {
     try {
       const view = await this.controller().load(slotId);
       this.hasLoadedWorld = true;
-      await this.openVisibleAct(view);
-      return true;
+      const opened = await this.openVisibleAct(view);
+      return shouldResumeInterruptedBeat(opened) ? this.retryEvolution() : true;
     } catch (error) {
       this.updateFailure(error, { busy: false });
       return false;
@@ -452,7 +446,8 @@ export class Act3WorldSessionModel {
       return true;
     } catch (error) {
       this.aiAbort = null;
-      this.updateFailure(error, { busy: false, busyStage: null });
+      const view = this.controller().snapshot();
+      this.updateFailure(error, { view, busy: false, busyStage: null });
       return false;
     }
   };
@@ -463,7 +458,8 @@ export class Act3WorldSessionModel {
       !this.hasLoadedWorld ||
       this.snapshot.busy ||
       (this.snapshot.view?.pauseReason !== 'ai_failure' &&
-        this.snapshot.view?.interactionStage === null)
+        this.snapshot.view?.interactionStage === null &&
+        this.snapshot.view?.action.pendingEvidenceInteractionId === null)
     ) {
       return false;
     }

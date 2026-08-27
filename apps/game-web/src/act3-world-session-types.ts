@@ -7,6 +7,8 @@ import type { CampaignAudioSettings } from './audio';
 import type { AiGatewayDiagnostic } from './ai/http-world-ai-port';
 
 export type Act3WorldSessionPhase = 'booting' | 'blocked' | 'directory' | 'playing';
+export const LIVE_AI_REQUIRED_MESSAGE =
+  '六幕战役的人物互动与幕记必须连接真实 AI 网关。当前不会用模板剧情代替，也不会创建或载入世界记录。';
 
 export type Act3WorldDirectorySlot =
   | ({ readonly kind: 'world-v7' } & CampaignWorldSaveSlotSummary)

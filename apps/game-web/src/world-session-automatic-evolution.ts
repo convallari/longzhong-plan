@@ -1,5 +1,14 @@
 import type { Act3WorldSessionSnapshot } from './act3-world-session-types';
 
+export function shouldResumeInterruptedBeat(
+  view: NonNullable<Act3WorldSessionSnapshot['view']>,
+): boolean {
+  return (
+    !view.paused &&
+    (view.interactionStage !== null || view.action.pendingEvidenceInteractionId !== null)
+  );
+}
+
 export function canScheduleAutomaticEvolution(
   snapshot: Act3WorldSessionSnapshot,
   resourcesReady: boolean,

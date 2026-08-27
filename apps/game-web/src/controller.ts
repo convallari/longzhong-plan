@@ -260,7 +260,13 @@ export class CampaignWorldController {
     if (view.interactionStage === 'awaiting_arbitration') {
       return this.runInteraction(this.runtime.arbitrationFor(this.requestId()), onProgress, signal);
     }
-    if (view.interactionStage !== null) return this.continueInteraction(onProgress, signal);
+    if (view.interactionStage !== null) {
+      const continued = await this.continueInteraction(onProgress, signal);
+      const interactionId = continued.action.pendingEvidenceInteractionId;
+      return interactionId === null
+        ? continued
+        : this.assessInteraction(interactionId, onProgress, signal);
+    }
     const opening = await this.runtime.openAct(this.requestId());
     if (opening.request !== null) {
       return this.evolveAndContinue(opening.request, onProgress, signal);
