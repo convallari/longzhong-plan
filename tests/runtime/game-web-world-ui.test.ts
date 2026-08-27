@@ -37,7 +37,10 @@ describe('six-act world UI', () => {
     expect(drawers).toContain('relationship.portrait');
     expect(drawers).toContain('initialJournalSection(view)');
     expect(components).toMatch(
-      /\.overlay-panel\s*\{[^}]*width:\s*clamp\(520px,\s*42vw,\s*680px\);/s,
+      /\.overlay-panel\s*\{[^}]*width:\s*clamp\(720px,\s*62vw,\s*960px\);/s,
+    );
+    expect(components).toMatch(
+      /\.overlay-backdrop--drawer\s*\{[^}]*padding-block:\s*var\(--book-screen-top-reserve\)[^}]*var\(--book-screen-bottom-reserve\)/s,
     );
     expect(components).toMatch(
       /\.character-journal-card\s*\{[^}]*grid-template-columns:\s*minmax\(150px,\s*36%\)/s,
