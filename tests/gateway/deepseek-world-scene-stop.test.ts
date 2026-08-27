@@ -66,7 +66,12 @@ describe('DeepSeek multi-character stop', () => {
     if (action === undefined || supporting === undefined) {
       throw new Error('Expected one action and one supporting actor');
     }
-    const opening = { stageDirection: { text: '众人查看阵前旗号。' } };
+    const opening = {
+      stageDirection: {
+        depictedCharacterIds: [request.actor.characterId, supporting.actor.characterId],
+        text: '众人查看阵前旗号。',
+      },
+    };
     const closedBySupportingActor = [
       opening,
       characterDialogue(
@@ -134,7 +139,12 @@ describe('DeepSeek closed multi-character screenplay', () => {
       throw new Error('Expected one action and one supporting actor');
     }
     const screenplay = [
-      { stageDirection: { text: '众人转向阵门核验旗号。' } },
+      {
+        stageDirection: {
+          depictedCharacterIds: [request.actor.characterId, supporting.actor.characterId],
+          text: '众人转向阵门核验旗号。',
+        },
+      },
       characterDialogue(request.actor.characterId, [supporting.actor.characterId], '末将请命。'),
       characterDialogue(supporting.actor.characterId, [request.actor.characterId], '我来指引。'),
       characterDialogue(request.actor.characterId, [supporting.actor.characterId], '依旗号同行。'),

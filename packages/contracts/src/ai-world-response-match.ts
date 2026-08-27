@@ -386,8 +386,26 @@ export function assertAiWorldEvolutionResponseMatchesRequest(
   const scene = assertSceneSpeakers(request, response, action);
   const addressedCharacterIds = assertOutcomeShape(request, response, action, scene.dialogues);
   assertPlayerActionResult(request, response, action);
-  if (addressedCharacterIds.some((characterId) => !visibleCharacterIds.has(characterId))) {
-    throw new TypeError('AI world addressed character is not present');
+  const unavailableAddressedIds = [
+    ...new Set(
+      addressedCharacterIds.filter((characterId) => !visibleCharacterIds.has(characterId)),
+    ),
+  ];
+  if (unavailableAddressedIds.length > 0) {
+    throw new TypeError(
+      `AI world addressed character IDs not present: [${unavailableAddressedIds.join(',')}]; present IDs: [${[...visibleCharacterIds].join(',')}]`,
+    );
+  }
+  const depictedCharacterIds = response.beats.flatMap((beat) =>
+    beat.kind === 'stage_direction' ? (beat.depictedCharacterIds ?? []) : [],
+  );
+  const unavailableDepictedIds = [
+    ...new Set(depictedCharacterIds.filter((characterId) => !visibleCharacterIds.has(characterId))),
+  ];
+  if (unavailableDepictedIds.length > 0) {
+    throw new TypeError(
+      `AI world stage direction depicts character IDs not present: [${unavailableDepictedIds.join(',')}]; present IDs: [${[...visibleCharacterIds].join(',')}]`,
+    );
   }
   assertObligationResolution(request, response);
   if (

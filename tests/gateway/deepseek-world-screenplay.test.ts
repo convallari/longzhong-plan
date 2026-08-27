@@ -54,7 +54,7 @@ function proposal(actionTag: string, emotionalState: string, screenplay: readonl
 function validStageDirection() {
   return [
     {
-      stageDirection: { text: '刘备核对了随行准备。' },
+      stageDirection: { depictedCharacterIds: ['liu-bei'], text: '刘备核对了随行准备。' },
     },
   ];
 }
@@ -88,6 +88,7 @@ function providerWith(
 const SEMANTIC_SCREENPLAY = [
   {
     stageDirection: {
+      depictedCharacterIds: ['liu-bei', 'player'],
       text: '刘备勒马转向亲卫，抬手示意。',
     },
     characterDialogue: null,
@@ -102,6 +103,7 @@ const SEMANTIC_SCREENPLAY = [
   },
   {
     stageDirection: {
+      depictedCharacterIds: [],
       text: '军旗上写着“刘”字，旗面下垂：风势正弱。',
     },
   },
@@ -117,6 +119,7 @@ const EXPECTED_SEMANTIC_BEATS = [
   {
     kind: 'stage_direction',
     phase: 'action_result',
+    depictedCharacterIds: ['liu-bei', 'player'],
     text: '刘备勒马转向亲卫，抬手示意。',
   },
   {
@@ -129,6 +132,7 @@ const EXPECTED_SEMANTIC_BEATS = [
   {
     kind: 'stage_direction',
     phase: 'action_result',
+    depictedCharacterIds: [],
     text: '军旗上写着“刘”字，旗面下垂：风势正弱。',
   },
   {
@@ -155,36 +159,6 @@ describe('DeepSeek semantic screenplay slots', () => {
     });
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
-
-  it('accepts a text-only object as an unambiguous stage direction without repair', async () => {
-    const { request, action } = worldCase('text-only-stage-direction-object');
-    const baseProposal = proposal(
-      action.actionTag,
-      request.actor.emotionalState,
-      validStageDirection(),
-    );
-    const fetcher = vi.fn(async () =>
-      response({
-        ...baseProposal,
-        scene: {
-          worldActionResult: {
-            ...baseProposal.scene.worldActionResult,
-            before: [{ text: '刘备驻马回望阵前未动的辎重。' }],
-          },
-        },
-      }),
-    );
-
-    const result = parseAiWorldEvolutionResponse(
-      await providerWith(fetcher).evolveWorld(request, new AbortController().signal),
-    );
-
-    expect(result.beats).toMatchObject([
-      { kind: 'stage_direction', phase: 'current_scene' },
-      { kind: 'stage_direction', phase: 'action_result' },
-    ]);
-    expect(fetcher).toHaveBeenCalledTimes(1);
-  });
 });
 
 describe('DeepSeek supporting actor update normalization', () => {
@@ -195,6 +169,7 @@ describe('DeepSeek supporting actor update normalization', () => {
     const screenplay = [
       {
         stageDirection: {
+          depictedCharacterIds: [request.actor.characterId, supporting.actor.characterId],
           text: '两人一同转向阵门核验旗号。',
         },
       },
@@ -466,6 +441,7 @@ describe('DeepSeek supporting actor update safety', () => {
         ...proposal(action.actionTag, request.actor.emotionalState, [
           {
             stageDirection: {
+              depictedCharacterIds: [request.actor.characterId, supporting.actor.characterId],
               text: '两人一同转向阵门核验旗号。',
             },
           },

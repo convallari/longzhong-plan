@@ -1,6 +1,6 @@
 ﻿# 公共接口契约 v0.5
 
-> 现行基线：六幕WorldState/Save v8、AiSceneArbitration v3、AiWorldEvolution v13、CampaignActionEvidence v1与NarrativeSummary v1。历史接口版本及其取代关系保留在ADR中，不在现行标题继续沿用旧版本号。
+> 现行基线：六幕WorldState/Save v8、AiSceneArbitration v3、AiWorldEvolution v14、CampaignActionEvidence v1与NarrativeSummary v1。历史接口版本及其取代关系保留在ADR中，不在现行标题继续沿用旧版本号。
 
 ## 原则
 
@@ -81,7 +81,7 @@
 
 ## AI世界演化端口
 
-`WorldAiPort.evolveWorld()`接收严格解析的`AiWorldEvolutionRequest v13`。v12请求继续按严格版本策略拒绝；Save v8形状不变，运行时只重新构造v13请求：
+`WorldAiPort.evolveWorld()`接收严格解析的`AiWorldEvolutionRequest v14`。v13请求继续按严格版本策略拒绝；Save v8形状不变，运行时只重新构造v14请求：
 
 - 当前章节、幕、场景、世界修订和叙事进度；
 - `visibleEvents`与`replyToEvent`中每个规范事件的`kind`；`player_utterance`按公开发言承接，`player_action`按可观察环境行动承接，不得互相改写；仲裁器对前者不得返回`action`，对后者必须返回`action`并安排可见结果回合；
@@ -100,15 +100,15 @@
 - `continuityCreationIds`提供本轮每类至多一个精确的新建ID，模型不得自行拼接权威ID；
 - 可选的修复来源请求ID。
 
-响应`AiWorldEvolutionResponse v13`只是一项结构化提案：动作标签、互斥的`resolution.kind`、`resolution.status`、有类型的有序公开`beats`、叙事时间推进、主责人物连续性候选、实际发言配角各自的`supportingActorUpdates`和目的地。结果类型只允许`scene_response / world_action_result / player_action_result`；状态只允许`success / partial / failed / refused / blocked / needs_clarification`。开放发言必须是`scene_response`，普通人物行动必须是`world_action_result`，专用玩家行动必须是`player_action_result`；非玩家`completion=required`动作只有`world_action_result / success`合法。响应不再包含完成标签或吸引子ID，领域层只从经过验证的动作、结果和稳定钩子/吸引子映射派生完成。它不会直接修改数值、胜负、职责等级或最终结算。除`player_action_result`外，多名批准人物可在一个有界微场景中按顺序开口，但动作、目的地、钩子解决和历史推进仍只属于主责人物。`player_action_result`的行动所有者是玩家：第一拍必须是`action_result`阶段的`stage_direction`，人物台词只能随后反应；响应不得移动、解决互动钩子、推进吸引子、要求玩家立刻再输入或提交人物连续性效果。事件受众是各段明确受众按出现顺序去重后的并集；每个人物的新承诺必须由自己的具名台词建立。`nextDecisionInMs`只作为兼容字段存在，运行时不接受AI返回值控制调度。
+响应`AiWorldEvolutionResponse v14`只是一项结构化提案：动作标签、互斥的`resolution.kind`、`resolution.status`、有类型的有序公开`beats`、叙事时间推进、主责人物连续性候选、实际发言配角各自的`supportingActorUpdates`和目的地。结果类型只允许`scene_response / world_action_result / player_action_result`；状态只允许`success / partial / failed / refused / blocked / needs_clarification`。开放发言必须是`scene_response`，普通人物行动必须是`world_action_result`，专用玩家行动必须是`player_action_result`；非玩家`completion=required`动作只有`world_action_result / success`合法。响应不再包含完成标签或吸引子ID，领域层只从经过验证的动作、结果和稳定钩子/吸引子映射派生完成。它不会直接修改数值、胜负、职责等级或最终结算。除`player_action_result`外，多名批准人物可在一个有界微场景中按顺序开口，但动作、目的地、钩子解决和历史推进仍只属于主责人物。`player_action_result`的行动所有者是玩家：第一拍必须是`action_result`阶段的`stage_direction`，人物台词只能随后反应；响应不得移动、解决互动钩子、推进吸引子、要求玩家立刻再输入或提交人物连续性效果。每项`stage_direction`必须携带`depictedCharacterIds`，列出本拍实际可见、正在行动、被观察或处于具体位置的人物；合法值只来自当前在场、`player`和本轮结构化建立人物。旧存档缺失该字段时按空清单读取，不从自由文字反推人物身份。事件受众是各段明确受众按出现顺序去重后的并集；每个人物的新承诺必须由自己的具名台词建立。`nextDecisionInMs`只作为兼容字段存在，运行时不接受AI返回值控制调度。
 
-多人微场景不锁定开口或收束次序。主责`actor`拥有本轮行动、目的地、历史推进和主要效果，但任一批准人物都可以成为最后发言者；本地不会从说话人顺序推断场景是否已经自然结束。声明`playerResponseExpectation=requested / duty_required`时，最后一项仍必须由任一批准人物明确面对`player`，之后不得再有节拍。既有NPC交互义务继续依据稳定`interaction.obligationId`与解决枚举验证。该调整不改变AiWorldEvolution v13或Save v8形状。
+多人微场景不锁定开口或收束次序。主责`actor`拥有本轮行动、目的地、历史推进和主要效果，但任一批准人物都可以成为最后发言者；本地不会从说话人顺序推断场景是否已经自然结束。声明`playerResponseExpectation=requested / duty_required`时，最后一项仍必须由任一批准人物明确面对`player`，之后不得再有节拍。既有NPC交互义务继续依据稳定`interaction.obligationId`与解决枚举验证。该调整不改变Save v8形状。
 
 生成提示要求每个scene剧本项承担清楚的现场功能，例如回答、附和、拒绝、情绪反应、命令、行动、观察或过渡，并尽量给玩家增加新的可感知信息；必要的短确认仍可成立。节拍数量、简短`delivery`、承接近期事件和避免冗余字段属于软质量目标，不是剧情提交门禁。供应商边界允许最多24个节拍、每段2000字及80字状态备注的资源安全范围；超过该范围才按异常体量拒绝。硬门禁只用于会改变状态所有权或破坏一致性的内容：互斥结果槽、结果类型与状态、请求与修订、批准说话人、必需回应者、在场与受众、允许动作和目的地、互动交棒、知识与连续性来源、读者过场隔离、互动钩子单次解决、职责/指标/历史结算权限及可复算存档引用。`story_advance`依靠最新世界状态、当前吸引子、合法钩子与必需动作结果继续演化，不依靠固定机会顺序；本地不比较剧情文本、相似度、引号、冒号、关键词或正则。人物自然措辞、自由旁白、分段数量、语气备注、相邻事件文字相同和轻微长度偏差不得单独造成剧情暂停。
 
 `allowedAction.kind`描述本轮允许提交的世界行动语义，`allowedAction.presentation`声明响应必须包含的主要剧本节拍类型；二者不能互相推断。普通动作属于主责人物，专用`player_action_result`属于玩家。`beats`按数组顺序保存并公开，允许`dialogue / stage_direction / ambient_voice`。批准人物可以有多段台词，台词节拍显式携带`speakerId + addressedCharacterIds + text`，并可选携带简短`delivery`；人物一旦开口，完整台词应进入自己的`dialogue.text`。`stage_direction`保留动作、神态、环境、可见文字、时间与结果等自由旁白。玩家是当前现场的正式参与者，人物确实对玩家本人说话时，`addressedCharacterIds`使用保留值`player`；声明等待玩家时，最后一个节拍必须是该具名台词，之后不得继续。每个节拍以`current_scene / action_result`绑定来源或结果现场；进入结果阶段后不得返回来源阶段。本地依赖节拍类型和结构化效果验证，不从中文引号、问号、称谓或动作词猜测声音。
 
-供应商私有响应不必直接复刻公开`beats`。当前DeepSeek适配器要求同一次生成在`scene`中只返回`sceneResponse / worldActionResult / playerActionResult`一个槽；`sceneResponse.screenplay`只属于当前现场，`worldActionResult.before / result`分别属于行动结果之前与已经形成的结果，`playerActionResult.result`全部属于玩家行动结果。私有剧本项不返回`phase`，并从`stageDirection / characterDialogue / ambientVoice`中选择且只选择一个语义槽位；`characterDialogue`必须显式携带请求批准的`speakerId`。网关由结果槽确定性规范化公开阶段与`beats`，不检查中文内容、标点、称谓或句式，也不增加成功路径AI调用；Save v8无需改变形状。
+供应商私有响应不必直接复刻公开`beats`。当前DeepSeek适配器要求同一次生成在`scene`中只返回`sceneResponse / worldActionResult / playerActionResult`一个槽；`sceneResponse.screenplay`只属于当前现场，`worldActionResult.before / result`分别属于行动结果之前与已经形成的结果，`playerActionResult.result`全部属于玩家行动结果。私有剧本项不返回`phase`，并从`stageDirection / characterDialogue / ambientVoice`中选择且只选择一个语义槽位；`characterDialogue`必须显式携带请求批准的`speakerId`，`stageDirection`必须显式携带`depictedCharacterIds`与`text`，不接受会丢失人物身份的裸字符串或仅含`text`对象。网关由结果槽确定性规范化公开阶段与`beats`，不检查中文内容、标点、称谓或句式，也不增加成功路径AI调用；Save v8无需改变形状。
 
 人物知识账本约束具体世界事实的来源与归属，不充当模型一般知识的逐条白名单。供应商可以在符合人物`authority`、档案能力和历史语境时，把专业领域一般知识用于`characterDialogue`中的解释、判断或条件性推断；把通识应用到眼前特定现象但缺少人物知识、信念或可见事件依据时，必须区分已知与推断，不能宣称为确定事实。此类台词本身不授权`knowledgeUpdates`、证据、承诺、世界修订、数值或结算；状态变化仍只接受请求中的结构化来源、允许效果和本地验证。玩家询问原因、原理或专业判断时，响应应提供新的机制、条件或可核验线索，不以改写问题或复述现象代替回答。该边界不增加本地中文关键词审查或额外AI调用。
 

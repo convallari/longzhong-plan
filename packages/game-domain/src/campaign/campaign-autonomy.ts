@@ -94,7 +94,14 @@ export function recordCampaignPlayerInactivity(state: WorldState): WorldState {
         actorId: 'environment',
         audienceCharacterIds: [],
         actionTag: campaignPlayerInactivityActionTag(hook.hookId),
-        beats: [{ kind: 'stage_direction', phase: 'current_scene', text }],
+        beats: [
+          {
+            kind: 'stage_direction',
+            phase: 'current_scene',
+            depictedCharacterIds: ['player'],
+            text,
+          },
+        ],
         sceneContext: {
           actId: state.actId,
           sceneId: state.sceneId,

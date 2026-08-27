@@ -56,6 +56,7 @@ export function responseFor(
           {
             kind: 'stage_direction' as const,
             phase,
+            depictedCharacterIds: [request.actor.characterId],
             text: '眼前的人依照当前所知作出可观察行动。',
           },
           ...dialogueBeats,
@@ -65,6 +66,7 @@ export function responseFor(
           {
             kind: 'stage_direction' as const,
             phase,
+            depictedCharacterIds: [request.actor.characterId],
             text: '他的行动发生在当前地点，没有替任何人越权。',
           },
         ];

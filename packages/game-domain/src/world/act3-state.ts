@@ -336,7 +336,12 @@ export function upgradeAct3WorldContent(state: WorldState): WorldState {
         audienceCharacterIds: [],
         beats: event.beats.map((beat) =>
           beat.kind === 'dialogue'
-            ? { kind: 'stage_direction' as const, phase: beat.phase, text: beat.text }
+            ? {
+                kind: 'stage_direction' as const,
+                phase: beat.phase,
+                depictedCharacterIds: [beat.speakerId],
+                text: beat.text,
+              }
             : beat,
         ),
       };

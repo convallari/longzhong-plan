@@ -48,6 +48,7 @@ describe('WorldState v5 to screenplay migration', () => {
       {
         kind: 'stage_direction',
         phase: 'current_scene',
+        depictedCharacterIds: [],
         text: '刘备谢过农人，回身接过缰绳。',
       },
       {
@@ -60,6 +61,7 @@ describe('WorldState v5 to screenplay migration', () => {
       {
         kind: 'stage_direction',
         phase: 'action_result',
+        depictedCharacterIds: [],
         text: '众人抵达草庐外。',
       },
     ]);

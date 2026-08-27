@@ -81,6 +81,40 @@ describe('WorldState v8 campaign continuity', () => {
     });
   });
 
+  it('persists stable depicted-character IDs on accepted stage directions', () => {
+    const state = createAct3WorldInitialState('campaign-six-act-001');
+    const event = {
+      eventId: 'event.stage.with-depicted-characters',
+      revision: 1,
+      occurredAtMs: 1_000,
+      kind: 'npc_action' as const,
+      visibility: 'character_experience' as const,
+      actorId: 'liu-bei',
+      audienceCharacterIds: [],
+      actionTag: 'world-action.stage.with-depicted-characters',
+      beats: [
+        {
+          kind: 'stage_direction' as const,
+          phase: 'current_scene' as const,
+          depictedCharacterIds: ['liu-bei', 'guan-yu'],
+          text: '刘备与关羽一同查看眼前行装。',
+        },
+      ],
+      destinationLocationId: null,
+      establishedCharacterIds: [],
+      interactionId: null,
+      rootEventId: null,
+      turnRole: 'autonomous' as const,
+    };
+
+    const parsed = parseWorldState({ ...state, revision: 1, eventLog: [event] });
+
+    expect(parsed.eventLog[0]?.beats[0]).toMatchObject({
+      kind: 'stage_direction',
+      depictedCharacterIds: ['liu-bei', 'guan-yu'],
+    });
+  });
+
   it('rejects character knowledge sourced only from a reader interlude', () => {
     const state = createAct3WorldInitialState();
     const event = {

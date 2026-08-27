@@ -5,6 +5,10 @@ import { stableId } from '../../packages/contracts/src/index';
 
 const xuShuId = stableId.character('xu-shu');
 
+function stageDirection(depictedCharacterIds: readonly string[], text: string) {
+  return { stageDirection: { depictedCharacterIds, text } };
+}
+
 describe('provider world scene resolution', () => {
   it('derives current-scene phases from one scene-response slot', () => {
     const result = normalizeProviderWorldScene(
@@ -45,13 +49,7 @@ describe('provider world scene resolution', () => {
               },
             },
           ],
-          result: [
-            {
-              stageDirection: {
-                text: '中军号令传出，原本不动的重兵终于开始换位。',
-              },
-            },
-          ],
+          result: [stageDirection([], '中军号令传出，原本不动的重兵终于开始换位。')],
         },
       },
       [xuShuId],
@@ -68,16 +66,14 @@ describe('provider world scene resolution', () => {
 });
 
 describe('provider world action singleton normalization', () => {
-  it('canonicalizes a single provider screenplay item without treating it as a semantic failure', () => {
+  it('canonicalizes a single structured provider screenplay item', () => {
     const result = normalizeProviderWorldScene(
       {
         worldActionResult: {
           status: 'success',
-          before: '徐庶勒住马缰，重新审视未动的中军大旗。',
+          before: stageDirection(['xu-shu'], '徐庶勒住马缰，重新审视未动的中军大旗。'),
           result: [
-            {
-              stageDirection: '他抬鞭指向中军所在。',
-            },
+            stageDirection(['xu-shu'], '他抬鞭指向中军所在。'),
             {
               characterDialogue: {
                 speakerId: 'xu-shu',
@@ -101,30 +97,27 @@ describe('provider world action singleton normalization', () => {
     });
   });
 
-  it('canonicalizes a text-only screenplay object as stage direction', () => {
-    const result = normalizeProviderWorldScene(
-      {
-        worldActionResult: {
-          status: 'success',
-          before: [{ text: '徐庶勒住马缰，重新审视未动的中军大旗。' }],
-          result: [
-            {
-              characterDialogue: {
-                speakerId: 'xu-shu',
-                addressedCharacterIds: ['player'],
-                text: '轻兵虽已换位，主力尚未显露。',
+  it('rejects a text-only screenplay object that cannot declare depicted characters', () => {
+    expect(() =>
+      normalizeProviderWorldScene(
+        {
+          worldActionResult: {
+            status: 'success',
+            before: [{ text: '徐庶勒住马缰，重新审视未动的中军大旗。' }],
+            result: [
+              {
+                characterDialogue: {
+                  speakerId: 'xu-shu',
+                  addressedCharacterIds: ['player'],
+                  text: '轻兵虽已换位，主力尚未显露。',
+                },
               },
-            },
-          ],
+            ],
+          },
         },
-      },
-      [xuShuId],
-    );
-
-    expect(result.beats).toMatchObject([
-      { kind: 'stage_direction', phase: 'current_scene' },
-      { kind: 'dialogue', phase: 'action_result', speakerId: 'xu-shu' },
-    ]);
+        [xuShuId],
+      ),
+    ).toThrow('must contain exactly one semantic slot');
   });
 
   it('canonicalizes a blank optional before screenplay as no current-scene beats', () => {
@@ -133,7 +126,7 @@ describe('provider world action singleton normalization', () => {
         worldActionResult: {
           status: 'success',
           before: '   ',
-          result: [{ stageDirection: { text: '徐庶策马向前，重新观察两处营门。' } }],
+          result: [stageDirection(['xu-shu'], '徐庶策马向前，重新观察两处营门。')],
         },
       },
       [xuShuId],
@@ -143,6 +136,7 @@ describe('provider world action singleton normalization', () => {
       {
         kind: 'stage_direction',
         phase: 'action_result',
+        depictedCharacterIds: ['xu-shu'],
         text: '徐庶策马向前，重新观察两处营门。',
       },
     ]);
@@ -170,7 +164,7 @@ describe('provider world scene singleton normalization', () => {
       {
         playerActionResult: {
           status: 'blocked',
-          result: '你刚靠近阵前，便被交错巡骑逼回原处。',
+          result: stageDirection(['player'], '你刚靠近阵前，便被交错巡骑逼回原处。'),
         },
       },
       [xuShuId],
@@ -255,6 +249,6 @@ describe('provider world scene normalization boundaries', () => {
         },
         [xuShuId],
       ),
-    ).toThrow('must contain 1-2000 safe characters');
+    ).toThrow('must be an object');
   });
 });

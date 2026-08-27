@@ -20,7 +20,14 @@ function invalidProposal(actionTag: string, emotionalState: string) {
       worldActionResult: {
         status: 'success',
         before: [],
-        result: [{ stageDirection: { text: '刘备核对了随行准备。' } }],
+        result: [
+          {
+            stageDirection: {
+              depictedCharacterIds: ['liu-bei'],
+              text: '刘备核对了随行准备。',
+            },
+          },
+        ],
       },
     },
     timeAdvanceMs: 1_000,

@@ -10,6 +10,16 @@ export function worldRepairInstruction(
   const selectedAction = request.allowedActions.find(
     (action) => action.actionTag === content.actionTag,
   );
+  const presentIds = [
+    ...new Set([
+      ...request.presentCharacters.map((character) => character.characterId),
+      ...(selectedAction?.establishCharacterIds ?? []),
+      'player',
+    ]),
+  ];
+  const presenceInstruction = `本轮权威可见人物ID=[${presentIds.join(',')}]。characterDialogue.addressedCharacterIds只能使用这些ID；每个stageDirection必须返回depictedCharacterIds，逐项列出该拍中实际在行动、被观察或被置于现场的人物稳定ID，且只能使用这些ID。仅谈到缺席者时不要把其ID写入depictedCharacterIds，也不得把缺席者写成正在眼前行动或回应。即使旧visibleEvents的自由文字暗示其他人物在场，也以本列表为准，不得承接该矛盾。`;
+  const screenplayShapeInstruction =
+    'sceneResponse.screenplay、worldActionResult.before、worldActionResult.result、playerActionResult.result必须是JSON数组，即使只有一项也必须使用数组；空before写[]，绝不能直接填写字符串或单个剧本项对象。每个数组项必须是{stageDirection:{depictedCharacterIds:[稳定ID],text:"..."}}、{characterDialogue:{speakerId,addressedCharacterIds,text}}或{ambientVoice:{sourceLabel,text}}之一。';
   const destinationInstruction =
     selectedAction?.allowedLocationIds.length === 1
       ? `所选动作的唯一合法目的地是${selectedAction.allowedLocationIds[0]}，destinationLocationId必须返回这个完整ID。`
@@ -48,5 +58,5 @@ export function worldRepairInstruction(
   ].join('；');
   const effectInstruction = `状态权限矩阵逐人独立：${effectPermissions}。某人物的allowedEffects未包含对应类型时，该人物的evidence、beliefUpdates、knowledgeUpdates、intentionUpdates、commitmentUpdates、matterUpdates必须在对应字段返回空数组，relationshipAttitudeUpdate必须返回null；不得为了保留上一版附带状态而改写成另一种未授权状态。`;
   const effectContract = worldEffectContractRepairInstruction(feedback);
-  return `上一个提案未通过本地契约校验：${feedback}。${destinationInstruction}${completionInstruction}${playerWaitInstruction}${obligationInstruction}${requiredSpeakerInstruction}${effectInstruction}${effectContract}scene必须且只能填写sceneResponse、worldActionResult、playerActionResult中的一个；剧本项不得返回phase。批准人物的发言必须留在对应speakerId的characterDialogue.text，必要的短状态只放characterDialogue.delivery，stageDirection不得承载人物台词；每项只能填写一个语义槽位。不得返回completedActionTag或progressionAttractorId。supportingActorUpdates每项只能含actorId,interactionObligationResolution,evidence,beliefUpdates,knowledgeUpdates,intentionUpdates,commitmentUpdates,matterUpdates,relationshipAttitudeUpdate,emotionalState。只修正非法字段，保持人物、玩家原话和现场连续性，重新返回完整JSON。`;
+  return `上一个提案未通过本地契约校验：${feedback}。${presenceInstruction}${screenplayShapeInstruction}${destinationInstruction}${completionInstruction}${playerWaitInstruction}${obligationInstruction}${requiredSpeakerInstruction}${effectInstruction}${effectContract}scene必须且只能填写sceneResponse、worldActionResult、playerActionResult中的一个；剧本项不得返回phase。批准人物的发言必须留在对应speakerId的characterDialogue.text，必要的短状态只放characterDialogue.delivery，stageDirection不得承载人物台词；每项只能填写一个语义槽位。不得返回completedActionTag或progressionAttractorId。supportingActorUpdates每项只能含actorId,interactionObligationResolution,evidence,beliefUpdates,knowledgeUpdates,intentionUpdates,commitmentUpdates,matterUpdates,relationshipAttitudeUpdate,emotionalState。只修正非法字段，保持人物、玩家原话和现场连续性，重新返回完整JSON。`;
 }

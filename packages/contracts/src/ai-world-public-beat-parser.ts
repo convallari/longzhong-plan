@@ -47,6 +47,17 @@ export function parseAiWorldPublicBeats(value: unknown): readonly AiWorldPublicB
         text,
       };
     }
-    return { kind, phase, text };
+    return {
+      kind,
+      phase,
+      depictedCharacterIds: readArray(
+        beat.depictedCharacterIds ?? [],
+        `${beatContext}.depictedCharacterIds`,
+        { maxLength: 20 },
+      ).map((characterId) =>
+        characterId === 'player' ? 'player' : stableId.character(characterId),
+      ),
+      text,
+    };
   });
 }

@@ -46,6 +46,7 @@ function appendReaderInterlude(state: WorldState, hook: CampaignSceneHookDefinit
         beats: interlude.beats.map((text) => ({
           kind: 'stage_direction' as const,
           phase: 'current_scene' as const,
+          depictedCharacterIds: [],
           text,
         })),
         sceneContext: {

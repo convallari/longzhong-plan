@@ -32,6 +32,20 @@ export function validateCampaignAudience(
       throw new TypeError('World proposal addresses an unavailable character');
     }
   }
+  const depicted = response.beats.flatMap((beat) =>
+    beat.kind === 'stage_direction' ? (beat.depictedCharacterIds ?? []) : [],
+  );
+  for (const characterId of depicted) {
+    if (characterId === 'player') continue;
+    const character = state.characterStates.find((item) => item.characterId === characterId);
+    if (
+      character === undefined ||
+      (!character.present && !establishedIds.has(characterId)) ||
+      (!establishedIds.has(characterId) && character.locationId !== actor.locationId)
+    ) {
+      throw new TypeError(`World proposal depicts unavailable character ID: ${characterId}`);
+    }
+  }
 }
 
 function moveCampaignParticipants(state: WorldState, destinationLocationId: string | null) {

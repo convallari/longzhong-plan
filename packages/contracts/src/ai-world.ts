@@ -71,7 +71,7 @@ import {
   readString,
 } from './validation';
 
-export const AI_WORLD_EVOLUTION_CONTRACT_VERSION = 13 as const;
+export const AI_WORLD_EVOLUTION_CONTRACT_VERSION = 14 as const;
 export const AI_WORLD_ACTION_KINDS = [
   'speak',
   'act',

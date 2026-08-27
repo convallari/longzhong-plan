@@ -21,18 +21,16 @@ function stageDirection(
   phase: AiWorldBeatPhase,
   context: string,
 ): AiWorldPublicBeat {
-  if (typeof value === 'string') {
-    return {
-      kind: 'stage_direction',
-      phase,
-      text: readString(value, context, { minLength: 1, maxLength: 2_000 }),
-    };
-  }
   const slot = readObject(value, context);
-  assertExactKeys(slot, ['text'], context);
+  assertExactKeys(slot, ['depictedCharacterIds', 'text'], context);
   return {
     kind: 'stage_direction',
     phase,
+    depictedCharacterIds: readArray(slot.depictedCharacterIds, `${context}.depictedCharacterIds`, {
+      maxLength: 20,
+    }).map((characterId) =>
+      characterId === 'player' ? 'player' : stableId.character(characterId),
+    ),
     text: readString(slot.text, `${context}.text`, { minLength: 1, maxLength: 2_000 }),
   };
 }
@@ -98,13 +96,7 @@ export function normalizeProviderWorldScreenplay(
   });
   return screenplay.map((value, index) => {
     const itemContext = `${context}[${index}]`;
-    if (typeof value === 'string') {
-      return stageDirection(value, phase, itemContext);
-    }
     const item = readObject(value, itemContext);
-    if (Object.keys(item).length === 1 && item.text !== undefined) {
-      return stageDirection(item, phase, itemContext);
-    }
     const populatedSlots = SCREENPLAY_SLOT_KEYS.filter(
       (key) => item[key] !== undefined && item[key] !== null,
     );

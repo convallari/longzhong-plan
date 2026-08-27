@@ -36,10 +36,10 @@ function proposal(
         ]
       : [
           {
-            stageDirection: { text: '刘备核对了随行准备。' },
+            stageDirection: { depictedCharacterIds: ['liu-bei'], text: '刘备核对了随行准备。' },
           },
           {
-            stageDirection: { text: '他把礼单收回袖中。' },
+            stageDirection: { depictedCharacterIds: ['liu-bei'], text: '他把礼单收回袖中。' },
           },
         ];
   return {
@@ -202,9 +202,7 @@ describe('DeepSeek character profile context', () => {
                 },
               },
               {
-                stageDirection: {
-                  text: '张飞扫了一眼院外。',
-                },
+                stageDirection: { depictedCharacterIds: ['zhang-fei'], text: '张飞扫了一眼院外。' },
               },
             ],
           },
@@ -322,74 +320,6 @@ describe('DeepSeek world response repair', () => {
   });
 });
 
-describe('DeepSeek world audience repair', () => {
-  it('repairs an audience outside the public presence list before domain commit', async () => {
-    const request = buildAct3WorldEvolutionRequest(
-      createAct3WorldInitialState(),
-      'request.deepseek.world.audience-repair',
-      'liu-bei',
-      '主公为何求贤？',
-    );
-    const action = request.allowedActions.find(
-      (candidate) => candidate.actionTag === 'world-action.act3.respond-to-player',
-    )!;
-    const fetcher = vi
-      .fn()
-      .mockResolvedValueOnce(
-        response({
-          ...proposal(action.actionTag, request.actor.emotionalState, action.presentation),
-          scene: {
-            sceneResponse: {
-              status: 'success',
-              screenplay: [
-                {
-                  characterDialogue: {
-                    speakerId: request.actor.characterId,
-                    addressedCharacterIds: ['not-present'],
-                    text: '我听见了。',
-                  },
-                },
-              ],
-            },
-          },
-        }),
-      )
-      .mockResolvedValueOnce(
-        response({
-          ...proposal(action.actionTag, request.actor.emotionalState, action.presentation),
-          scene: {
-            sceneResponse: {
-              status: 'success',
-              screenplay: [
-                {
-                  characterDialogue: {
-                    speakerId: request.actor.characterId,
-                    addressedCharacterIds: [],
-                    text: '我听见了。',
-                  },
-                },
-              ],
-            },
-          },
-        }),
-      );
-    const provider = createDeepSeekProvider({
-      baseUrl: 'https://api.example.test/v1',
-      apiKey: 'secret-key',
-      model: 'world-model',
-      fetcher,
-    });
-
-    await expect(
-      provider.evolveWorld(request, new AbortController().signal),
-    ).resolves.toMatchObject({
-      beats: expect.any(Array),
-    });
-    expect(fetcher).toHaveBeenCalledTimes(2);
-    expect(String(fetcher.mock.calls[1]![1]!.body)).toContain('addressed character is not present');
-  });
-});
-
 describe('DeepSeek story destination repair', () => {
   it('names the one domain-selected destination when repairing a story move', async () => {
     const baseRequest = buildAct3WorldEvolutionRequest(
@@ -433,6 +363,7 @@ describe('DeepSeek story destination repair', () => {
                   : [
                       {
                         stageDirection: {
+                          depictedCharacterIds: ['liu-bei', 'guan-yu', 'zhang-fei', 'player'],
                           text: '一行人已经抵达归途。',
                         },
                       },

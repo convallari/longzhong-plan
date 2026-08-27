@@ -111,6 +111,7 @@ function kongmingEncounterResponse(request: AiWorldEvolutionRequest) {
       {
         kind: 'stage_direction',
         phase: 'action_result',
+        depictedCharacterIds: ['liu-bei', 'zhuge-liang'],
         text: '草堂门扉轻启，诸葛亮已经醒来并出现在阶前。',
       },
       {

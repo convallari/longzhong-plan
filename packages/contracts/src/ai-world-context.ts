@@ -152,6 +152,8 @@ export interface AiWorldVisibleEvent {
 export interface AiWorldStageDirectionBeat {
   readonly kind: 'stage_direction';
   readonly phase: AiWorldBeatPhase;
+  /** Every character visibly acting, being observed, or physically positioned in this beat. */
+  readonly depictedCharacterIds: readonly (CharacterId | 'player')[];
   readonly text: string;
 }
 

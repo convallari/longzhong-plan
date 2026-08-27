@@ -90,6 +90,9 @@ function acceptingScene(
           {
             kind: 'stage_direction' as const,
             phase,
+            depictedCharacterIds: playerActionResult
+              ? (['player'] as const)
+              : [request.actor.characterId],
             text: playerActionResult
               ? '你依照刚才的行动意图开始与眼前环境互动，并得到当前条件允许的直接反馈。'
               : request.playerInput === undefined
@@ -106,6 +109,7 @@ function acceptingConclusion(
   resolutionKind: AiWorldEvolutionResponse['resolution']['kind'],
   destination: string | null,
   requestsPlayer: boolean,
+  actorId: AiWorldEvolutionRequest['actor']['characterId'],
 ) {
   if (requestsPlayer) return [];
   return [
@@ -115,6 +119,7 @@ function acceptingConclusion(
         resolutionKind === 'scene_response'
           ? ('current_scene' as const)
           : ('action_result' as const),
+      depictedCharacterIds: [actorId],
       text:
         destination === null
           ? '人物只依据自己知道的事作出可观察回应。'
@@ -151,7 +156,15 @@ export function acceptingResponse(
     basedOnRevision: request.worldRevision,
     actionTag: action.actionTag,
     resolution: { kind: resolutionKind, status: 'success' },
-    beats: [...scene.beats, ...acceptingConclusion(resolutionKind, destination, requestsPlayer)],
+    beats: [
+      ...scene.beats,
+      ...acceptingConclusion(
+        resolutionKind,
+        destination,
+        requestsPlayer,
+        request.actor.characterId,
+      ),
+    ],
     establishedCharacterIds,
     responseRequiredFromCharacterIds,
     playerResponseExpectation: requestsPlayer ? 'requested' : 'none',

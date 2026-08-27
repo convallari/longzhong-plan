@@ -64,6 +64,7 @@ function proposal(
         result: [
           {
             stageDirection: {
+              depictedCharacterIds: ['player'],
               text: '你近前查看营门，只能确认轻兵仍在轮换，暂时不足以断定主力所在。',
             },
           },

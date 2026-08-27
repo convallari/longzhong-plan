@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import type {
-  AiWorldEvolutionRequest,
-  AiWorldEvolutionResponse,
+import {
+  stableId,
+  type AiWorldEvolutionRequest,
+  type AiWorldEvolutionResponse,
 } from '../../packages/contracts/src/index';
 import { AcceptingWorldAi, testSession } from './support/game-web-world-session-support';
 
@@ -11,7 +12,12 @@ class ThreeBeatOpeningWorldAi extends AcceptingWorldAi {
     return super.evolveWorld(request).then((response) => ({
       ...response,
       beats: [
-        { kind: 'stage_direction', phase: 'current_scene', text: '案前一时安静下来。' },
+        {
+          kind: 'stage_direction',
+          phase: 'current_scene',
+          depictedCharacterIds: [],
+          text: '案前一时安静下来。',
+        },
         {
           kind: 'dialogue',
           phase: 'current_scene',
@@ -19,7 +25,12 @@ class ThreeBeatOpeningWorldAi extends AcceptingWorldAi {
           addressedCharacterIds: [],
           text: '今日便把行装备齐。',
         },
-        { kind: 'stage_direction', phase: 'action_result', text: '刘备将礼单交给随行亲卫核对。' },
+        {
+          kind: 'stage_direction',
+          phase: 'action_result',
+          depictedCharacterIds: [stableId.character('liu-bei'), 'player'],
+          text: '刘备将礼单交给随行亲卫核对。',
+        },
       ],
     }));
   }

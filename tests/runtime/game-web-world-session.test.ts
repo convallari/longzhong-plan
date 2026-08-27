@@ -117,6 +117,7 @@ class RelayingWorldAi extends AcceptingWorldAi {
         {
           kind: 'stage_direction',
           phase: 'current_scene',
+          depictedCharacterIds: [request.actor.characterId],
           text:
             request.turnMode === 'npc_reply'
               ? '张飞朝东边山道一指，把自己见到的情形说清。'

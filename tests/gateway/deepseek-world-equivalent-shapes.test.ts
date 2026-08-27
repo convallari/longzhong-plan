@@ -19,7 +19,14 @@ function response(content: Record<string, unknown>): Response {
 
 function bareBeforeWorldProposal(
   actionTag: string,
-  before: unknown = '新野城外，曹仁军阵横列于前。轻兵与小旗刚刚换过位置，中军大旗却纹丝不动。',
+  before: unknown = [
+    {
+      stageDirection: {
+        depictedCharacterIds: [],
+        text: '新野城外，曹仁军阵横列于前。轻兵与小旗刚刚换过位置，中军大旗却纹丝不动。',
+      },
+    },
+  ],
 ) {
   return {
     actionTag,
@@ -30,6 +37,7 @@ function bareBeforeWorldProposal(
         result: [
           {
             stageDirection: {
+              depictedCharacterIds: ['xu-shu'],
               text: '徐庶勒马，先看中军大旗，又看粮车重辙，最后落回两处营门。',
             },
           },
@@ -62,7 +70,7 @@ function bareBeforeWorldProposal(
 }
 
 describe('DeepSeek provider equivalent screenplay shapes', () => {
-  it('accepts the complete real-response shape with a bare-text before scene in one call', async () => {
+  it('accepts the complete response shape with structured depiction in one call', async () => {
     const baseRequest = buildCampaignWorldEvolutionRequest(
       createCampaignWorldInitialState(),
       'request.deepseek.world.bare-before',

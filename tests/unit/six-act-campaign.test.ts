@@ -42,6 +42,7 @@ function progressionResponse(request: AiWorldEvolutionRequest): AiWorldEvolution
       {
         kind: 'stage_direction',
         phase: 'action_result',
+        depictedCharacterIds: [request.actor.characterId],
         text: '人物依据现场已经形成的事实，自然完成了当前历史节点。',
       },
     ],
@@ -82,6 +83,7 @@ function actReadyForSettlement() {
         {
           kind: 'stage_direction' as const,
           phase: 'action_result' as const,
+          depictedCharacterIds: [definition.ownerCharacterId],
           text: definition.label,
         },
       ],
@@ -161,6 +163,7 @@ function playerActionResultResponse(request: AiWorldEvolutionRequest): AiWorldEv
       {
         kind: 'stage_direction',
         phase: 'action_result',
+        depictedCharacterIds: ['player'],
         text: '你伏低身形，从当前阵前位置开始核对营门、旗号与车辙的对应变化。',
       },
       {
@@ -299,6 +302,7 @@ describe('explicit player action execution', () => {
         {
           kind: 'stage_direction' as const,
           phase: 'action_result' as const,
+          depictedCharacterIds: ['player'] as const,
           text: '你才靠近阵前拒马，便被密集守军与壕沟挡住，无法凭一人推倒整座敌营。',
         },
         base.beats[1]!,

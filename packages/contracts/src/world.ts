@@ -249,6 +249,8 @@ export interface WorldEventDialogueBeat extends WorldEventTextBeat {
 
 export interface WorldEventStageDirectionBeat extends WorldEventTextBeat {
   readonly kind: 'stage_direction';
+  /** Missing only on legacy saves accepted before structured depiction tracking. */
+  readonly depictedCharacterIds?: readonly (CharacterId | 'player')[];
 }
 
 export interface WorldEventAmbientVoiceBeat extends WorldEventTextBeat {

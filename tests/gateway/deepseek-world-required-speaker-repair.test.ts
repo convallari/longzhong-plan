@@ -68,10 +68,11 @@ it('names every required speaker when repairing an incomplete multi-character re
   const supportingActorUpdates = [
     neutralSupportingUpdate(supporting.actor.characterId, supporting.actor.emotionalState),
   ];
-  let repairPrompt = '';
-  const fetcher = vi.fn(async (_input: string | URL | Request, init?: RequestInit) => {
+  const depictedIds = request.presentCharacters.map(({ characterId }) => characterId);
+  const fetcher = vi.fn(async (...args: Parameters<typeof fetch>) => {
+    void args;
     const screenplay = [
-      { stageDirection: { text: '军令传达后，众人各自领命。' } },
+      { stageDirection: { depictedCharacterIds: depictedIds, text: '军令传达后，众人各自领命。' } },
       ...(fetcher.mock.calls.length === 1
         ? []
         : [
@@ -85,12 +86,6 @@ it('names every required speaker when repairing an incomplete multi-character re
           ]),
       supportingDialogue,
     ];
-    if (fetcher.mock.calls.length > 1) {
-      const body = JSON.parse(String(init?.body)) as {
-        messages: readonly { readonly content: string }[];
-      };
-      repairPrompt = body.messages.at(-1)?.content ?? '';
-    }
     return providerResponse({
       ...common,
       scene: { worldActionResult: { status: 'success', before: [], result: screenplay } },
@@ -106,6 +101,10 @@ it('names every required speaker when repairing an incomplete multi-character re
 
   await provider.evolveWorld(request, new AbortController().signal);
 
+  const body = JSON.parse(String(fetcher.mock.calls[1]![1]!.body)) as {
+    messages: readonly { readonly content: string }[];
+  };
+  const repairPrompt = body.messages.at(-1)?.content ?? '';
   expect(repairPrompt).toContain(
     `requiredSceneSpeakerIds=[${base.actor.characterId},${supporting.actor.characterId}]`,
   );

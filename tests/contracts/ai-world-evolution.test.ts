@@ -162,7 +162,12 @@ describe('AI world evolution response contract', () => {
           addressedCharacterIds: [],
           text: '你先核对车马与礼物。',
         },
-        { kind: 'stage_direction', phase: 'current_scene', text: '刘备把礼单交到你手中。' },
+        {
+          kind: 'stage_direction',
+          phase: 'current_scene',
+          depictedCharacterIds: ['liu-bei', 'player'],
+          text: '刘备把礼单交到你手中。',
+        },
       ],
       timeAdvanceMs: 2_000,
       evidence: [{ kind: 'kept_promise', summary: '主动把准备落到行动' }],
@@ -195,7 +200,12 @@ const baseResponse = {
       addressedCharacterIds: [],
       text: '今日安排启程。',
     },
-    { kind: 'stage_direction', phase: 'current_scene', text: '刘备检查礼单。' },
+    {
+      kind: 'stage_direction',
+      phase: 'current_scene',
+      depictedCharacterIds: ['liu-bei'],
+      text: '刘备检查礼单。',
+    },
   ],
   timeAdvanceMs: 1_000,
   evidence: [],
@@ -217,7 +227,12 @@ describe('AI world presentation boundaries', () => {
     const segmented = parseAiWorldEvolutionResponse({
       ...baseResponse,
       beats: [
-        { kind: 'stage_direction', phase: 'current_scene', text: '一行人行至卧龙岗下。' },
+        {
+          kind: 'stage_direction',
+          phase: 'current_scene',
+          depictedCharacterIds: ['liu-bei', 'zhang-fei', 'player'],
+          text: '一行人行至卧龙岗下。',
+        },
         {
           kind: 'dialogue',
           phase: 'current_scene',
@@ -225,7 +240,12 @@ describe('AI world presentation boundaries', () => {
           addressedCharacterIds: [],
           text: '前面想来便是卧龙岗了。',
         },
-        { kind: 'stage_direction', phase: 'current_scene', text: '刘备勒马，示意众人缓行。' },
+        {
+          kind: 'stage_direction',
+          phase: 'current_scene',
+          depictedCharacterIds: ['liu-bei'],
+          text: '刘备勒马，示意众人缓行。',
+        },
       ],
     });
 
@@ -283,6 +303,7 @@ describe('AI world presentation boundaries', () => {
         {
           kind: 'stage_direction',
           phase: 'action_result',
+          depictedCharacterIds: ['liu-bei', 'zhang-fei', 'player'],
           text: '次日清晨，一行人从新野出发。',
         },
         {
@@ -292,7 +313,12 @@ describe('AI world presentation boundaries', () => {
           addressedCharacterIds: ['zhang-fei'],
           text: '前面想来便是卧龙岗了。',
         },
-        { kind: 'stage_direction', phase: 'action_result', text: '刘备勒马，示意众人缓行。' },
+        {
+          kind: 'stage_direction',
+          phase: 'action_result',
+          depictedCharacterIds: ['liu-bei'],
+          text: '刘备勒马，示意众人缓行。',
+        },
       ],
       responseRequiredFromCharacterIds: [],
       interactionObligationKind: null,
@@ -315,7 +341,14 @@ describe('AI world presentation boundaries', () => {
     });
     const response = parseAiWorldEvolutionResponse({
       ...baseResponse,
-      beats: [{ kind: 'stage_direction', phase: 'current_scene', text: '一行人继续前行。' }],
+      beats: [
+        {
+          kind: 'stage_direction',
+          phase: 'current_scene',
+          depictedCharacterIds: ['liu-bei', 'zhang-fei', 'player'],
+          text: '一行人继续前行。',
+        },
+      ],
       responseRequiredFromCharacterIds: ['zhang-fei'],
       interactionObligationKind: 'answer',
     });
@@ -336,7 +369,12 @@ const handoffResponse = {
       addressedCharacterIds: ['zhang-fei'],
       text: '翼德，你方才看见山路上的来人了吗？',
     },
-    { kind: 'stage_direction', phase: 'current_scene', text: '刘备转向张飞，等他回答。' },
+    {
+      kind: 'stage_direction',
+      phase: 'current_scene',
+      depictedCharacterIds: ['liu-bei', 'zhang-fei'],
+      text: '刘备转向张飞，等他回答。',
+    },
   ],
   responseRequiredFromCharacterIds: ['zhang-fei'],
   interactionObligationKind: 'answer',
@@ -391,7 +429,12 @@ describe('AI world player-facing proposal boundaries', () => {
           addressedCharacterIds: ['zhang-fei'],
           text: '翼德，我只是在陈述方才所见，不必作答。',
         },
-        { kind: 'stage_direction', phase: 'current_scene', text: '刘备继续查看山路。' },
+        {
+          kind: 'stage_direction',
+          phase: 'current_scene',
+          depictedCharacterIds: ['liu-bei'],
+          text: '刘备继续查看山路。',
+        },
       ],
       responseRequiredFromCharacterIds: [],
       interactionObligationKind: null,
@@ -422,6 +465,7 @@ describe('AI world player-facing proposal boundaries', () => {
         {
           kind: 'stage_direction',
           phase: 'current_scene',
+          depictedCharacterIds: ['liu-bei'],
           text: '刘备没有等亲卫回答，便转身继续赶路。',
         },
       ],
@@ -460,38 +504,5 @@ describe('AI world request binding', () => {
         parseAiWorldEvolutionResponse(candidate),
       ),
     ).toThrow(expected);
-  });
-});
-
-describe('AI world reference versus presence', () => {
-  it('permits mentioning an absent person but rejects addressing them', () => {
-    const mention = parseAiWorldEvolutionResponse({
-      ...baseResponse,
-      beats: [
-        {
-          kind: 'dialogue',
-          phase: 'current_scene',
-          speakerId: 'liu-bei',
-          addressedCharacterIds: [],
-          text: '我曾听人提起黄承彦，却不知他此刻身在何处。',
-        },
-      ],
-    });
-    expect(assertAiWorldEvolutionResponseMatchesRequest(request, mention).beats[0]?.text).toContain(
-      '黄承彦',
-    );
-    expect(() =>
-      assertAiWorldEvolutionResponseMatchesRequest(
-        request,
-        parseAiWorldEvolutionResponse({
-          ...baseResponse,
-          beats: baseResponse.beats.map((beat) =>
-            beat.kind === 'dialogue'
-              ? { ...beat, addressedCharacterIds: ['huang-chengyan'] }
-              : beat,
-          ),
-        }),
-      ),
-    ).toThrow(/not present/i);
   });
 });

@@ -51,7 +51,14 @@ describe('DeepSeek current-location normalization', () => {
             status: 'success',
             before: [],
             result: [
-              { stageDirection: { text: '众人仍在原处核对眼前情形。' } },
+              {
+                stageDirection: {
+                  depictedCharacterIds: request.presentCharacters.map(
+                    (character) => character.characterId,
+                  ),
+                  text: '众人仍在原处核对眼前情形。',
+                },
+              },
               ...requiredDialogues,
               ...actorClose,
             ],

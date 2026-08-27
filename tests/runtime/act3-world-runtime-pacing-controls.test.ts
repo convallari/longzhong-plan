@@ -15,7 +15,14 @@ function observationResponse(request: AiWorldEvolutionRequest): AiWorldEvolution
     basedOnRevision: request.worldRevision,
     actionTag: 'world-action.act3.observe-situation',
     resolution: { kind: 'world_action_result', status: 'success' },
-    beats: [{ kind: 'stage_direction', phase: 'action_result', text: '刘备观察眼前现场。' }],
+    beats: [
+      {
+        kind: 'stage_direction',
+        phase: 'action_result',
+        depictedCharacterIds: [stableId.character('liu-bei')],
+        text: '刘备观察眼前现场。',
+      },
+    ],
     responseRequiredFromCharacterIds: [],
     timeAdvanceMs: 1_000,
     evidence: [],

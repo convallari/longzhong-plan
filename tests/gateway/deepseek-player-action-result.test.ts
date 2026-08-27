@@ -56,6 +56,7 @@ function actionProposal(actionTag: string, emotionalState: string) {
         result: [
           {
             stageDirection: {
+              depictedCharacterIds: ['player'],
               text: '你从阵前当前可见的位置开始逐项核对旗号、营门与车辙。',
             },
           },

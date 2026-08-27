@@ -39,7 +39,12 @@ class AlwaysIllegalWorldAi implements WorldAiPort {
           addressedCharacterIds: [],
           text: '跳过眼前过程。',
         },
-        { kind: 'stage_direction', phase: 'current_scene', text: '一个不合法的事件试图写入。' },
+        {
+          kind: 'stage_direction',
+          phase: 'current_scene',
+          depictedCharacterIds: [],
+          text: '一个不合法的事件试图写入。',
+        },
       ],
       responseRequiredFromCharacterIds: [],
       timeAdvanceMs: 0,

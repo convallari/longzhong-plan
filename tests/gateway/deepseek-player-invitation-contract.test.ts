@@ -140,7 +140,14 @@ describe('DeepSeek player invitation contract', () => {
       worldActionResult: {
         status: 'open',
         before: [],
-        result: [{ stageDirection: { text: '刘备仍在核对随行准备。' } }],
+        result: [
+          {
+            stageDirection: {
+              depictedCharacterIds: ['liu-bei'],
+              text: '刘备仍在核对随行准备。',
+            },
+          },
+        ],
       },
     });
     const fetcher = vi.fn(async () => response(invalid));

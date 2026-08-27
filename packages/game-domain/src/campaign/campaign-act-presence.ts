@@ -34,8 +34,10 @@ function eventIncludesCharacter(event: WorldEvent, characterId: CharacterId): bo
     event.establishedCharacterIds.includes(characterId) ||
     event.beats.some(
       (beat) =>
-        beat.kind === 'dialogue' &&
-        (beat.speakerId === characterId || beat.addressedCharacterIds.includes(characterId)),
+        (beat.kind === 'dialogue' &&
+          (beat.speakerId === characterId || beat.addressedCharacterIds.includes(characterId))) ||
+        (beat.kind === 'stage_direction' &&
+          beat.depictedCharacterIds?.includes(characterId) === true),
     )
   );
 }

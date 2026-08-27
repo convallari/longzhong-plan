@@ -419,7 +419,9 @@ describe('campaign AI open-scene authority', () => {
       secondRequest,
       completionProposal(secondRequest, repeatedBeats[0]!.text),
     );
-    expect(next.eventLog.at(-1)?.beats.at(-1)).toEqual(repeatedBeats[0]);
+    const lastBeat = next.eventLog.at(-1)?.beats.at(-1);
+    expect(lastBeat?.text).toBe(repeatedBeats[0]!.text);
+    expect(lastBeat).toMatchObject({ depictedCharacterIds: [] });
   });
 
   it('never offers knowledge as a six-act AI effect and rejects a forged knowledge update', () => {

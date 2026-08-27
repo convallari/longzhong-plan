@@ -58,6 +58,11 @@ function openingQuestion(request: AiWorldEvolutionRequest): AiWorldEvolutionResp
       {
         kind: 'stage_direction',
         phase: response.resolution.kind === 'scene_response' ? 'current_scene' : 'action_result',
+        depictedCharacterIds: [
+          stableId.character('liu-bei'),
+          stableId.character('guan-yu'),
+          stableId.character('zhang-fei'),
+        ],
         text: '刘备看向关羽与张飞，等二人回答。',
       },
     ],
@@ -88,6 +93,7 @@ function npcReply(request: AiWorldEvolutionRequest): AiWorldEvolutionResponse {
       {
         kind: 'stage_direction',
         phase: 'current_scene',
+        depictedCharacterIds: [request.actor.characterId],
         text: `${request.actor.displayName}${supportingActor === undefined ? '' : `与${supportingActor.displayName}`}当面答复刘备。`,
       },
       ...(supportingActor === undefined

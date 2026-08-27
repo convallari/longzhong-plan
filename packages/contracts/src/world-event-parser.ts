@@ -85,6 +85,20 @@ function parseBeat(value: unknown, beatContext: string): WorldEvent['beats'][num
       text,
     };
   }
+  if (kind === 'stage_direction') {
+    assertExactKeys(beat, ['kind', 'phase', 'depictedCharacterIds', 'text'], beatContext);
+    return {
+      kind,
+      phase,
+      depictedCharacterIds: (beat.depictedCharacterIds === undefined
+        ? []
+        : stringIds(beat.depictedCharacterIds, `${beatContext}.depictedCharacterIds`, 20)
+      ).map((characterId) =>
+        characterId === 'player' ? 'player' : stableId.character(characterId),
+      ),
+      text,
+    };
+  }
   assertExactKeys(beat, ['kind', 'phase', 'text'], beatContext);
   return { kind, phase, text };
 }

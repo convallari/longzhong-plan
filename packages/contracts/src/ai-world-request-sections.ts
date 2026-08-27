@@ -245,6 +245,21 @@ function parseVisibleBeats(value: unknown, context: string): readonly AiWorldVis
         text,
       };
     }
+    if (kind === 'stage_direction') {
+      assertExactKeys(beat, ['kind', 'phase', 'depictedCharacterIds', 'text'], beatContext);
+      return {
+        kind,
+        phase,
+        depictedCharacterIds: readArray(
+          beat.depictedCharacterIds ?? [],
+          `${beatContext}.depictedCharacterIds`,
+          { maxLength: 20 },
+        ).map((characterId) =>
+          characterId === 'player' ? 'player' : stableId.character(characterId),
+        ),
+        text,
+      };
+    }
     assertExactKeys(beat, ['kind', 'phase', 'text'], beatContext);
     return { kind, phase, text };
   });
