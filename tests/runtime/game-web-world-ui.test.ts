@@ -70,7 +70,10 @@ describe('six-act world UI', () => {
     expect(scene).toContain('className="scene-visual-region"');
     expect(media).toContain("props.page.role === 'act_intro'");
     expect(media).toContain('进入{props.page.actLabel}');
-    expect(media).toContain('上幕亲历');
+    expect(media).toContain('历史节点');
+    expect(media).toContain('真实影响');
+    expect(media).toContain('新幕局势');
+    expect(media).not.toContain('prior.text');
     expect(sceneVisual).toContain("visual.kind === 'placeholder'");
     expect(sceneVisual).toContain('scene-visual-placeholder');
     expect(layout).toMatch(
@@ -79,6 +82,18 @@ describe('six-act world UI', () => {
     expect(layout).toMatch(
       /\.campaign-media-spread \.scene-title\s*\{[^}]*white-space:\s*nowrap;/s,
     );
+  });
+
+  it('turns the recap spread into a structured settlement and carry-over record', () => {
+    const recap = source('apps/game-web/src/components/campaign-recap-page.tsx');
+    const components = source('apps/game-web/src/styles/components.css');
+    expect(recap).toContain('关键节点');
+    expect(recap).toContain('亲卫所为');
+    expect(recap).toContain('人物与补救');
+    expect(recap).toContain('带入下一幕');
+    expect(recap).toContain('item.actId === page.actId');
+    expect(components).toContain('.recap-detail-grid');
+    expect(components).toContain('.recap-detail-card');
   });
 });
 

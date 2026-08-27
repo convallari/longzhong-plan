@@ -246,7 +246,7 @@ export interface CampaignWorldRuntimeView {
   readonly originalTextEntries: readonly CampaignWorldOriginalTextView[];
   readonly duties: readonly CampaignWorldDutyView[];
   readonly scenePresentation: CampaignWorldScenePresentation;
-  /** Stable, append-only reading order for scene, illustration and settlement leaves. */
+  /** Stable reading order for act introductions, dialogue workbenches and settlement leaves. */
   readonly bookPages: readonly CampaignBookPageView[];
   readonly act: {
     readonly actId: string;

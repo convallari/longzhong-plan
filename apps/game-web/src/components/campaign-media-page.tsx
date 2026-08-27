@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { CampaignBookPageView } from '@longzhong/game-runtime';
+import type { CampaignBookPageView, CampaignWorldRecapView } from '@longzhong/game-runtime';
 
 import { BookFrame } from './book-frame';
 import { BookPageTurner } from './book-page-turner';
@@ -18,7 +18,45 @@ interface CampaignMediaPageProps {
   readonly onNext: () => void;
 }
 
-function PriorActBridge({ page }: { readonly page: MediaPage }) {
+const HARD_NODE_CATEGORIES = ['hard_node', 'milestone'] as const;
+const DYNAMIC_IMPACT_CATEGORIES = [
+  'player_contribution',
+  'duty_result',
+  'remediation',
+  'public_evaluation',
+  'cost',
+  'metric_change',
+] as const;
+
+function factsByPriority(
+  recap: CampaignWorldRecapView,
+  categories: readonly string[],
+  limit: number,
+) {
+  return categories
+    .flatMap((category) => recap.facts.filter((fact) => fact.category === category))
+    .filter((fact, index, facts) => facts.findIndex((item) => item.text === fact.text) === index)
+    .slice(0, limit);
+}
+
+function TransitionFactList({
+  facts,
+  fallback,
+}: {
+  readonly facts: ReturnType<typeof factsByPriority>;
+  readonly fallback: string;
+}) {
+  if (facts.length === 0) return <p>{fallback}</p>;
+  return (
+    <ul className="act-transition-facts">
+      {facts.map((fact) => (
+        <li key={fact.sourceId}>{fact.text}</li>
+      ))}
+    </ul>
+  );
+}
+
+function ActTransitionBridge({ page }: { readonly page: MediaPage }) {
   const prior = page.priorRecap;
   if (prior === null) {
     return (
@@ -29,25 +67,39 @@ function PriorActBridge({ page }: { readonly page: MediaPage }) {
       </section>
     );
   }
-  const fallback = prior.facts.map((fact) => fact.text).join('；');
+  const hardNodes = factsByPriority(prior, HARD_NODE_CATEGORIES, 2);
+  const dynamicImpacts = factsByPriority(prior, DYNAMIC_IMPACT_CATEGORIES, 3);
   return (
     <section className="act-intro-bridge">
-      <p className="eyebrow">上幕亲历</p>
       <h2>
         {prior.actLabel} · {prior.actTitle}
       </h2>
-      <p>{prior.text ?? fallback}</p>
+      <article className="act-transition-section act-transition-section--hard">
+        <p className="eyebrow">历史节点</p>
+        <TransitionFactList
+          facts={hardNodes}
+          fallback="上一幕的确定性结算已经冻结，并将继续约束此后的历史。"
+        />
+      </article>
+      <article className="act-transition-section act-transition-section--impact">
+        <p className="eyebrow">真实影响</p>
+        <TransitionFactList
+          facts={dynamicImpacts}
+          fallback="上一幕没有产生需要另行提示的动态影响。"
+        />
+      </article>
     </section>
   );
 }
 
-function MediaNarrative({ page }: { readonly page: MediaPage }) {
+function NewActSituation({ page }: { readonly page: MediaPage }) {
   return (
-    <div className="campaign-media-copy">
+    <section className="campaign-media-copy act-transition-section act-transition-section--situation">
+      <p className="eyebrow">新幕局势</p>
       {page.media.narrative.map((paragraph, index) => (
         <p key={`${page.media.mediaId}.narrative.${index}`}>{paragraph}</p>
       ))}
-    </div>
+    </section>
   );
 }
 
@@ -75,8 +127,8 @@ export function CampaignMediaPage(props: CampaignMediaPageProps) {
           <CampaignSceneVisual visual={props.page.media} />
         </div>
         <div className="campaign-media-reading">
-          {isActIntro && <PriorActBridge page={props.page} />}
-          <MediaNarrative page={props.page} />
+          {isActIntro && <ActTransitionBridge page={props.page} />}
+          <NewActSituation page={props.page} />
           {isActIntro && (
             <button
               className="primary-button act-intro-enter"

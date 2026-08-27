@@ -287,10 +287,9 @@ function expectSettledAct(view: CampaignWorldRuntimeView) {
   expect(view.bookPages.at(-1)).toEqual(
     expect.objectContaining({ kind: 'recap', actId: view.act.actId }),
   );
-  for (const [pageIndex, page] of view.bookPages.entries()) {
-    if (page.kind !== 'media' || page.actId !== view.act.actId) continue;
-    expect(view.bookPages[pageIndex + 1]?.kind).toMatch(/scene|recap/);
-  }
+  const actPages = view.bookPages.filter((page) => page.actId === view.act.actId);
+  expect(actPages.map((page) => page.kind)).toEqual(['media', 'scene', 'recap']);
+  expect(actPages[0]).toEqual(expect.objectContaining({ role: 'act_intro' }));
   expect(view.events.at(-1)?.beats).toEqual([expect.objectContaining({ kind: 'system' })]);
 }
 

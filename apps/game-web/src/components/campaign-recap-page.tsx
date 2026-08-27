@@ -42,8 +42,14 @@ function RecapText({ recap }: { readonly recap: CampaignWorldRecapView }) {
   );
 }
 
-function MetricLedger({ view }: { readonly view: CampaignWorldRuntimeView }) {
-  const actEvidence = view.recentMetricEvidence.filter((item) => item.actId === view.act.actId);
+function MetricLedger({
+  view,
+  actId,
+}: {
+  readonly view: CampaignWorldRuntimeView;
+  readonly actId: string;
+}) {
+  const actEvidence = view.recentMetricEvidence.filter((item) => item.actId === actId);
   return (
     <section className="recap-metrics" aria-label="四项指标结算">
       {view.metrics.map((metric) => (
@@ -103,6 +109,9 @@ function RecapLeftPage({
 }) {
   const dutyResult = page.recap.facts.find((fact) => fact.category === 'duty_result');
   const cost = page.recap.facts.find((fact) => fact.category === 'cost');
+  const metricEvidence = view.recentMetricEvidence
+    .filter((item) => item.actId === page.actId)
+    .slice(-6);
   return (
     <section className="recap-page recap-page--left">
       <p className="chapter-number">
@@ -122,9 +131,9 @@ function RecapLeftPage({
       </section>
       {page.current && (
         <>
-          <MetricLedger view={view} />
+          <MetricLedger view={view} actId={page.actId} />
           <ul className="metric-evidence-list">
-            {view.recentMetricEvidence.slice(-6).map((item) => (
+            {metricEvidence.map((item) => (
               <li key={item.evidenceId}>
                 <strong>
                   {item.metricLabel} {item.delta > 0 ? '+' : ''}
@@ -142,21 +151,84 @@ function RecapLeftPage({
   );
 }
 
-export function CampaignRecapPage(props: CampaignRecapPageProps) {
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    headingRef.current?.focus();
-  }, [props.page.pageId, props.view.biography.status]);
-  const finalAct = props.page.actOrdinal === props.view.act.total;
-  const recapFailed = props.page.recap.status === 'failed';
-  const spreadClassName = `recap-spread recap-spread--reading-${props.side}`;
-  const rightPage = !props.page.current ? (
-    <section className="recap-history-note">
-      <p className="eyebrow">已经收入史页</p>
-      <h2>这一页的内容不会随当前幕重排</h2>
-      <p>继续向后翻可回到后来发生的现场；翻到全书末页后才会恢复当前操作。</p>
+function recapFactTexts(recap: CampaignWorldRecapView, categories: readonly string[], limit = 2) {
+  return categories
+    .flatMap((category) => recap.facts.filter((fact) => fact.category === category))
+    .map((fact) => fact.text)
+    .filter((text, index, texts) => texts.indexOf(text) === index)
+    .slice(0, limit);
+}
+
+function RecapDetailCard({
+  title,
+  items,
+  fallback,
+}: {
+  readonly title: string;
+  readonly items: readonly string[];
+  readonly fallback: string;
+}) {
+  return (
+    <article className="recap-detail-card">
+      <h3>{title}</h3>
+      {items.length === 0 ? (
+        <p>{fallback}</p>
+      ) : (
+        <ul>
+          {items.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      )}
+    </article>
+  );
+}
+
+function RecapDetailGrid({
+  view,
+  page,
+}: {
+  readonly view: CampaignWorldRuntimeView;
+  readonly page: RecapBookPage;
+}) {
+  const openMatters = page.current
+    ? view.relationships
+        .flatMap((relationship) => relationship.visibleOpenMatters)
+        .filter((item, index, items) => items.indexOf(item) === index)
+        .slice(0, 2)
+    : [];
+  const carryOver = openMatters.length > 0 ? openMatters : recapFactTexts(page.recap, ['cost'], 2);
+  return (
+    <section className="recap-detail-grid" aria-label="幕记事实分类">
+      <RecapDetailCard
+        title="关键节点"
+        items={recapFactTexts(page.recap, ['hard_node', 'milestone'])}
+        fallback="本幕没有新增历史硬节点。"
+      />
+      <RecapDetailCard
+        title="亲卫所为"
+        items={recapFactTexts(page.recap, ['player_contribution', 'duty_result'])}
+        fallback="本幕未形成额外的亲卫贡献记录。"
+      />
+      <RecapDetailCard
+        title="人物与补救"
+        items={recapFactTexts(page.recap, ['public_evaluation', 'remediation'])}
+        fallback="本幕没有新增人物评定或补救记录。"
+      />
+      <RecapDetailCard title="带入下一幕" items={carryOver} fallback="没有尚待处理的公开事项。" />
     </section>
-  ) : finalAct ? (
+  );
+}
+
+function RecapRightPage(props: CampaignRecapPageProps & { readonly finalAct: boolean }) {
+  const recapFailed = props.page.recap.status === 'failed';
+  const content = !props.page.current ? (
+    <>
+      <p className="eyebrow">已经收入史页</p>
+      <RecapDetailGrid view={props.view} page={props.page} />
+      <p className="recap-history-note">这一幕的结算已经冻结，不会随当前幕重排。</p>
+    </>
+  ) : props.finalAct ? (
     <>
       <section className="six-act-review">
         <p className="eyebrow">六幕回顾</p>
@@ -171,9 +243,12 @@ export function CampaignRecapPage(props: CampaignRecapPageProps) {
     </>
   ) : (
     <>
-      <p className="eyebrow">职责已经兑现</p>
+      <p className="eyebrow">结算明细</p>
       <h2>历史向前，人物记得过程</h2>
-      <p>原有疏漏和已经发生的代价不会被补救抹去；下一幕会带着这些事实继续。</p>
+      <RecapDetailGrid view={props.view} page={props.page} />
+      <p className="recap-carryover-note">
+        原有疏漏和已经发生的代价不会被补救抹去；下一幕只会承接这些已确认事实。
+      </p>
       <div className="recap-actions">
         {recapFailed && (
           <button
@@ -197,19 +272,31 @@ export function CampaignRecapPage(props: CampaignRecapPageProps) {
     </>
   );
   return (
+    <section className="recap-page recap-page--right">
+      {content}
+      {props.page.current && props.message !== null && (
+        <p className="status-message status-message--error" role="alert">
+          {props.message}
+        </p>
+      )}
+    </section>
+  );
+}
+
+export function CampaignRecapPage(props: CampaignRecapPageProps) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, [props.page.pageId, props.view.biography.status]);
+  const finalAct = props.page.actOrdinal === props.view.act.total;
+  const spreadClassName = `recap-spread recap-spread--reading-${props.side}`;
+  return (
     <BookFrame label={`${props.page.actLabel}幕记`} className={spreadClassName}>
       <h1 className="sr-only" ref={headingRef} tabIndex={-1}>
         {finalAct ? '博望战后评定与无名亲卫小传' : `${props.page.actLabel}幕记`}
       </h1>
       <RecapLeftPage view={props.view} page={props.page} finalAct={finalAct} />
-      <section className="recap-page recap-page--right">
-        {rightPage}
-        {props.page.current && props.message !== null && (
-          <p className="status-message status-message--error" role="alert">
-            {props.message}
-          </p>
-        )}
-      </section>
+      <RecapRightPage {...props} finalAct={finalAct} />
       <BookPageTurner
         folio={props.page.folio}
         singlePage={props.singlePage}

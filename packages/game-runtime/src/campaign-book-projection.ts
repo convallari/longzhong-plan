@@ -159,13 +159,12 @@ function scenePage(
   definition: CampaignActDefinition,
   scene: ScenePageDraft,
   events: CampaignWorldRuntimeView['events'],
-  suffix: string,
   interactive: boolean,
   visual: CampaignMediaDefinition,
 ): PageWithoutFolio {
   return {
     ...actMeta(definition),
-    pageId: `scene-page.${scene.boundaryKey}${suffix}`,
+    pageId: `scene-page.${scene.boundaryKey}`,
     kind: 'scene',
     presentation: interactive
       ? scene.presentation
@@ -212,38 +211,12 @@ function pagesForScene(
   initialVisual: CampaignMediaDefinition,
 ): readonly PageWithoutFolio[] {
   const current = !hasRecap && state.actId === definition.actId;
-  const breaks = media
+  const latestVisual = media
     .map((item) => mediaBreak(state, scene, item))
     .filter((item): item is MediaBreak => item !== null)
-    .sort((left, right) => left.position - right.position || left.priority - right.priority);
-  const pages: PageWithoutFolio[] = [];
-  let eventCursor = 0;
-  let suffix = '';
-  let visual = initialVisual;
-  for (const item of breaks) {
-    if (item.position > eventCursor) {
-      pages.push(
-        scenePage(
-          definition,
-          scene,
-          scene.events.slice(eventCursor, item.position),
-          suffix,
-          false,
-          visual,
-        ),
-      );
-    }
-    pages.push(mediaPage(definition, item.item));
-    eventCursor = item.position;
-    suffix = `.after.${item.item.pageId}`;
-    visual = item.item;
-  }
-  if (current || eventCursor < scene.events.length || pages.length === 0) {
-    pages.push(
-      scenePage(definition, scene, scene.events.slice(eventCursor), suffix, current, visual),
-    );
-  }
-  return pages;
+    .sort((left, right) => left.position - right.position || left.priority - right.priority)
+    .at(-1)?.item;
+  return [scenePage(definition, scene, scene.events, current, latestVisual ?? initialVisual)];
 }
 
 function pagesForAct(
@@ -272,12 +245,6 @@ function pagesForAct(
   for (const scene of scenes) {
     pages.push(...pagesForScene(state, definition, scene, media, recap !== undefined, intro));
   }
-  const placedIds = new Set(pages.map((page) => page.pageId));
-  pages.push(
-    ...media
-      .filter((item) => !placedIds.has(item.pageId))
-      .map((item) => mediaPage(definition, item)),
-  );
   if (recap !== undefined) {
     pages.push({
       ...actMeta(definition),
