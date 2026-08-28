@@ -361,7 +361,16 @@ h2,
 }
 
 .scene-spread--visual-wide-10-3 .left-page--workbench::after {
-  display: none;
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: clamp(28px, 2.4vw, 40px);
+  height: clamp(22px, 2vw, 34px);
+  border-radius: 70% 0 16px;
+  content: '';
+  pointer-events: none;
+  background: linear-gradient(138deg, transparent 48%, rgb(196 163 116 / 28%) 50%, #f0dec0 54%);
+  filter: drop-shadow(-2px -2px 2px rgb(87 56 31 / 7%));
 }
 
 .right-page--workbench > .action-dock {
@@ -1035,13 +1044,15 @@ h2,
 }
 
 .scene-sidebar {
-  border: 0;
-  background: none;
+  border-right: 0;
+  background:
+    var(--hand-rule-vertical) right 7px / 6px 180px repeat-y,
+    linear-gradient(90deg, rgb(244 185 72 / 10%), transparent 76%);
 }
 
 .scene-sidebar__section {
-  border: 0;
-  background: none;
+  border-top: 0;
+  background: var(--hand-rule-horizontal) left top / 180px 6px repeat-x;
 }
 
 .scene-sidebar__section:first-of-type {

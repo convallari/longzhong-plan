@@ -16,10 +16,10 @@ function StrategyRoute() {
 
 export function CampaignSceneVisual({
   visual,
-  scenePlate = false,
+  background = false,
 }: {
   readonly visual: CampaignWorldMediaView;
-  readonly scenePlate?: boolean;
+  readonly background?: boolean;
 }) {
   const layoutClass = `scene-visual-figure--${visual.layout}`;
   if (visual.kind === 'image') {
@@ -28,7 +28,7 @@ export function CampaignSceneVisual({
         <img
           src={visual.src}
           alt={visual.alt}
-          style={{ objectPosition: scenePlate ? 'center top' : visual.objectPosition }}
+          style={{ objectPosition: background ? 'center top' : visual.objectPosition }}
         />
         <figcaption>{visual.caption}</figcaption>
       </figure>
