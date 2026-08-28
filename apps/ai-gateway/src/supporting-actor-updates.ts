@@ -49,6 +49,7 @@ export function normalizeProviderSupportingActorUpdates(
   const speakerIds = new Set(supportingSpeakerIds);
   const aligned = normalized.filter((item) => {
     const actorId = itemActorId(item);
+    if (actorId === request.actor.characterId) return false;
     if (actorId === null || speakerIds.has(actorId)) return true;
     const approvedSilentActor = (request.supportingActors ?? []).some(
       (candidate) => candidate.actor.characterId === actorId,

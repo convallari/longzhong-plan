@@ -240,6 +240,25 @@ describe('DeepSeek supporting actor update normalization', () => {
 });
 
 describe('DeepSeek supporting actor update speaker alignment', () => {
+  it('drops a primary actor update duplicated into the supporting actor array', async () => {
+    const { request, action } = worldCase('primary-update-in-supporting-array');
+    const fetcher = vi.fn(async () =>
+      response({
+        ...proposal(action.actionTag, request.actor.emotionalState, validStageDirection()),
+        supportingActorUpdates: [
+          neutralSupportingUpdate(request.actor.characterId, request.actor.emotionalState),
+        ],
+      }),
+    );
+
+    const result = parseAiWorldEvolutionResponse(
+      await providerWith(fetcher).evolveWorld(request, new AbortController().signal),
+    );
+
+    expect(result.supportingActorUpdates).toEqual([]);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
   it('drops a state update for an approved supporting actor who did not speak', async () => {
     const { request, action } = worldCase('silent-supporting-update');
     const supporting = request.supportingActors?.[0];
