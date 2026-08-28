@@ -277,6 +277,16 @@
   justify-self: end;
 }
 
+.directory-spread--fresh .directory-primary-action {
+  grid-row: 3;
+  align-self: center;
+}
+
+.directory-spread--fresh .directory-saves {
+  align-self: start;
+  grid-row: 4;
+}
+
 .scene-spread {
   --scene-toolbar-safe-top: clamp(110px, 14vh, 220px);
 
@@ -971,7 +981,7 @@
   min-height: clamp(82px, 7.4vw, 112px);
   padding: 0.8em 0.18em;
   border: 2px solid rgb(91 53 28 / 76%);
-  border-radius: clamp(16px, 1.3vw, 21px);
+  border-radius: clamp(7px, 0.7vw, 11px);
   color: #49392d;
   background: #ffd775;
   box-shadow: 0 5px 9px rgb(105 67 34 / 12%);
@@ -1232,6 +1242,8 @@
   .directory-hero,
   .directory-intro,
   .directory-saves,
+  .directory-spread--fresh .directory-saves,
+  .directory-spread--fresh .directory-primary-action,
   .directory-actions {
     grid-column: 1;
     grid-row: auto;
@@ -1444,6 +1456,7 @@
 
   .book-tab {
     min-height: 82px;
+    border-radius: 8px;
     font-size: 22px;
   }
 

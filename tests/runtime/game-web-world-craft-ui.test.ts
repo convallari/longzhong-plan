@@ -89,6 +89,33 @@ describe('handmade game-book craft contract', () => {
       /\.centered-spread\s*>\s*:\s*not\(\.book-decorations\)\s*\{[^}]*grid-column:\s*1;/s,
     );
   });
+});
+
+describe('handmade game-book control and state contract', () => {
+  it('uses dyed cloth bookmarks, pressed seals, and hard-paper mode controls', () => {
+    const tokens = source('apps/game-web/src/styles/tokens.css');
+    const components = source('apps/game-web/src/styles/components.css');
+    const theme = source('apps/game-web/src/styles/v3-theme.css');
+
+    expect(tokens).toContain('--control-seal-face:');
+    expect(tokens).toContain('--control-seal-edge:');
+    expect(tokens).toContain('--control-paper-edge:');
+    expect(tokens).toContain('--tab-binding-cloth:');
+    expect(theme).toContain('--tab-rest-x: 6px;');
+    expect(theme).toMatch(
+      /\.book-tab-rail::before\s*\{[^}]*var\(--tab-binding-cloth\)[^}]*repeating-linear-gradient\(\s*135deg,/s,
+    );
+    expect(theme).toMatch(
+      /\.primary-button\s*\{[^}]*var\(--control-seal-face\)[^}]*var\(--control-seal-edge\)/s,
+    );
+    expect(theme).not.toContain('radial-gradient(circle at 72% 14%');
+    expect(theme).toContain(
+      ".book-tab-rail:has(.book-tab[aria-pressed='true']) .book-tab:not([aria-pressed='true'])",
+    );
+    expect(components).toMatch(
+      /\.input-mode-switch__button\[aria-pressed='true'\]\s*\{[^}]*var\(--control-paper-edge\)/s,
+    );
+  });
 
   it('distinguishes paused, interrupted, recoverable failure, and completed notes', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');

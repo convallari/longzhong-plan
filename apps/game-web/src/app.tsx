@@ -206,8 +206,8 @@ function SystemDrawer({ session, draft }: { readonly session: Session; readonly 
         <h3>人物回应</h3>
         <p>
           {session.aiMode === 'live'
-            ? '人物回应已经就绪。你说出或尝试的行动会先被现场接住；只有符合人物所知、所能与眼前情势的内容才会写入亲历。'
-            : '眼下人物无法回应，因此暂不能开始或续写亲历；本书不会用预先写好的对白冒充现场。'}
+            ? '你说出或尝试的事会先留在现场；人物只按亲眼所见、所知与职责回应。'
+            : '眼下人物无法回应，亲历会停在最后一笔；人物重新能够回应后再继续。'}
         </p>
       </section>
       <section className="system-ledger-section system-ledger-section--audio">
@@ -265,7 +265,7 @@ function BookDrawer({
     <Overlay title={title} onClose={onClose}>
       {tab === 'original' && <OriginalTextDrawer view={session.view} />}
       {tab === 'goals' && <GoalDrawer view={session.view} />}
-      {tab === 'journal' && <JournalDrawer view={session.view} />}
+      {tab === 'journal' && <JournalDrawer view={session.view} onReturnToBook={onClose} />}
       {tab === 'system' && <SystemDrawer session={session} draft={draft} />}
     </Overlay>
   );

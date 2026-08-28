@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import type { RefObject } from 'react';
 import type { SaveSlotId } from '@longzhong/contracts';
 
 import type { Act3WorldDeleteTarget, Act3WorldDirectorySlot } from '../act3-world-session-types';
@@ -189,25 +190,29 @@ export function WorldChapterDirectory({
 }: WorldChapterDirectoryProps) {
   const saveListHeading = useRef<HTMLHeadingElement>(null);
   const preferredSlot = slots.find((slot) => slot.kind === 'world-v8' && slot.compatible)?.slotId;
+  const directoryMode = slots.length === 0 ? 'fresh' : 'returning';
   useEffect(() => {
     if (focusSaveListVersion > 0) saveListHeading.current?.focus();
   }, [focusSaveListVersion]);
   return (
-    <BookFrame label="六幕连续章：隆中对" className="directory-spread">
+    <BookFrame
+      label="六幕连续章：隆中对"
+      className={`directory-spread directory-spread--${directoryMode}`}
+    >
       <header className="directory-toolbar">
         <span>六幕连续章</span>
-        <strong>新野试锋 · 临岐荐贤 · 两顾三顾 · 火照博望</strong>
+        <strong>自新野落笔，至博望成卷</strong>
       </header>
       <figure
         className="directory-hero media-slot campaign-art campaign-art--opening"
         aria-label="隆中对题字"
       >
         <img src="/assets/art/lz_chapter_start_title_v001.png" alt="水墨题字隆中对" />
-        <figcaption>你已经适应军中生活，将以刘备帐下无名亲卫的身份走完六幕。</figcaption>
+        <figcaption>以刘备帐下无名亲卫的身份，从新野写到博望。</figcaption>
       </figure>
 
       <section className="directory-intro">
-        <p className="chapter-number">第一幕至第六幕</p>
+        <p className="chapter-number">刘备帐下 · 无名亲卫</p>
         <h1 id="chapterTitle">无名亲卫的六幕亲历</h1>
         <p className="lead-copy">
           你不替谋士定策，也不夺名将之功；核验、传令、守责和补救会被人物记住，并最终写成《无名亲卫小传》。
@@ -222,32 +227,64 @@ export function WorldChapterDirectory({
         onStart={onStart}
         onLoad={onLoad}
       />
-
-      <section className="directory-saves" aria-label="亲历记录">
-        <header>
-          <p className="eyebrow">已有亲历</p>
-          <h2 ref={saveListHeading} tabIndex={-1}>
-            继续上次亲历
-          </h2>
-        </header>
-        <div className="slot-list">
-          {slots.length === 0 ? (
-            <p className="empty-state empty-state--record">尚未落笔。新的亲历会收在这里。</p>
-          ) : (
-            slots.map((slot) => (
-              <SlotCard
-                key={`${slot.kind}.${slot.slotId}`}
-                slot={slot}
-                busy={busy}
-                liveAiAvailable={liveAiAvailable}
-                primary={slot.slotId === preferredSlot}
-                onLoad={onLoad}
-                onDelete={onDelete}
-              />
-            ))
-          )}
-        </div>
-      </section>
+      <DirectorySaveIndex
+        slots={slots}
+        headingRef={saveListHeading}
+        busy={busy}
+        liveAiAvailable={liveAiAvailable}
+        preferredSlot={preferredSlot}
+        onLoad={onLoad}
+        onDelete={onDelete}
+      />
     </BookFrame>
+  );
+}
+
+function DirectorySaveIndex({
+  slots,
+  headingRef,
+  busy,
+  liveAiAvailable,
+  preferredSlot,
+  onLoad,
+  onDelete,
+}: Pick<
+  WorldChapterDirectoryProps,
+  'slots' | 'busy' | 'liveAiAvailable' | 'onLoad' | 'onDelete'
+> & {
+  readonly headingRef: RefObject<HTMLHeadingElement | null>;
+  readonly preferredSlot: SaveSlotId | undefined;
+}) {
+  return (
+    <section
+      className={slots.length === 0 ? 'directory-saves directory-saves--empty' : 'directory-saves'}
+      aria-label="亲历记录"
+    >
+      <header>
+        <p className="eyebrow">{slots.length === 0 ? '卷首索引' : '已有亲历'}</p>
+        <h2 ref={headingRef} tabIndex={-1}>
+          {slots.length === 0 ? '第一笔之后，亲历会收在这里' : '继续上次亲历'}
+        </h2>
+      </header>
+      <div className="slot-list">
+        {slots.length === 0 ? (
+          <p className="empty-state empty-state--record">
+            进入第一幕后，你写下的第一笔会收在这里。
+          </p>
+        ) : (
+          slots.map((slot) => (
+            <SlotCard
+              key={`${slot.kind}.${slot.slotId}`}
+              slot={slot}
+              busy={busy}
+              liveAiAvailable={liveAiAvailable}
+              primary={slot.slotId === preferredSlot}
+              onLoad={onLoad}
+              onDelete={onDelete}
+            />
+          ))
+        )}
+      </div>
+    </section>
   );
 }

@@ -1824,12 +1824,13 @@ button:disabled {
 
 .input-mode-switch__button[aria-pressed='true'] {
   border-width: 2px;
+  border-color: var(--control-paper-edge);
   color: var(--ink);
-  background: #fff4c8;
+  background: var(--paper-role-current);
   box-shadow:
-    inset 3px 0 0 var(--action),
-    0 1px 0 rgb(96 70 49 / 24%);
-  transform: translateY(1px);
+    inset 0 -2px 0 rgb(142 92 46 / 12%),
+    0 3px 0 var(--control-paper-edge);
+  transform: translateY(-1px) rotate(-0.25deg);
 }
 
 .input-mode-switch__button:disabled {
@@ -2250,6 +2251,58 @@ button:disabled {
   overflow-x: clip;
 }
 
+.journal-drawer--empty {
+  place-items: center;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.journal-empty-state {
+  display: grid;
+  width: min(100%, 650px);
+  padding: clamp(28px, 4vw, 54px);
+  place-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.journal-empty-state__mark {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  margin: 0 0 4px;
+  place-items: center;
+  border: 2px solid var(--control-seal-edge);
+  border-radius: 48% 44% 46% 42%;
+  color: var(--control-seal-edge);
+  font-family: var(--font-display);
+  font-size: var(--type-action);
+  letter-spacing: 0.08em;
+  transform: rotate(-5deg);
+}
+
+.journal-empty-state h3,
+.journal-empty-state__copy {
+  margin: 0;
+}
+
+.journal-empty-state h3 {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 2.4vw, 40px);
+  font-weight: 400;
+}
+
+.journal-empty-state__copy {
+  max-width: 32em;
+  color: var(--muted);
+  font-size: var(--type-narration);
+  line-height: 1.75;
+}
+
+.journal-empty-state__action {
+  min-width: min(100%, 220px);
+  margin-top: 10px;
+}
+
 .goal-section {
   padding-top: 16px;
   border-top: 1px solid rgb(117 80 45 / 20%);
@@ -2325,6 +2378,21 @@ button:disabled {
   border: 1px solid rgb(112 76 45 / 20%);
   border-radius: 18px 14px 20px 12px;
   background: rgb(255 250 238 / 72%);
+}
+
+.journal-entry-browser--empty {
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+}
+
+.journal-entry-empty {
+  max-width: 34em;
+  margin: 0;
+  padding: clamp(24px, 4vw, 48px);
+  color: var(--muted);
+  font-size: var(--type-narration);
+  line-height: 1.75;
+  text-align: center;
 }
 
 .journal-entry-index {
@@ -2604,6 +2672,18 @@ button:disabled {
 
   .journal-entry-browser {
     grid-template-columns: minmax(68px, 28%) minmax(0, 1fr);
+  }
+
+  .journal-entry-browser--empty {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .journal-empty-state {
+    padding: 24px 16px;
+  }
+
+  .journal-empty-state__action {
+    width: 100%;
   }
 
   .journal-entry-index {

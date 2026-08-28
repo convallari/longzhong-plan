@@ -336,7 +336,109 @@ function initialJournalSection(view: Act3WorldRuntimeView | null): JournalSectio
   return 'people';
 }
 
-export function JournalDrawer({ view }: BookDrawerContentProps) {
+function FreshJournal({ onReturnToBook }: { readonly onReturnToBook: () => void }) {
+  return (
+    <div className="journal-drawer journal-drawer--empty">
+      <article className="journal-empty-state">
+        <span className="journal-empty-state__mark" aria-hidden="true">
+          待录
+        </span>
+        <div className="journal-empty-state__copy">
+          <h3>第一笔之后，志册才真正展开</h3>
+          <p>进入第一幕后，亲眼见过的人物才会入志；亲历中实际见证的典故与名物，也会逐页收录。</p>
+        </div>
+        <button
+          className="primary-button journal-empty-state__action"
+          type="button"
+          onClick={onReturnToBook}
+        >
+          合上，去写第一笔
+        </button>
+      </article>
+    </div>
+  );
+}
+
+function EmptyJournalEntries({
+  section,
+  label,
+}: {
+  readonly section: JournalSection;
+  readonly label: string;
+}) {
+  const explanation =
+    section === 'people'
+      ? '亲眼见过并发生真实互动后，人物才会留在这里。'
+      : section === 'allusions'
+        ? '亲历中真正发生并被你见证的典故，才会收入这一页。'
+        : '亲历中真正见到并了解的名物，才会收入这一页。';
+  return (
+    <div className="journal-entry-browser journal-entry-browser--empty">
+      <div className="journal-entry-empty">
+        <span aria-hidden="true">未录</span>
+        <h3>{label}尚待入册</h3>
+        <p>{explanation}</p>
+      </div>
+    </div>
+  );
+}
+
+function JournalEntryBrowser({
+  view,
+  section,
+  items,
+  selectedId,
+  onSelect,
+}: {
+  readonly view: Act3WorldRuntimeView;
+  readonly section: JournalSection;
+  readonly items: readonly JournalIndexItem[];
+  readonly selectedId: string | null;
+  readonly onSelect: (itemId: string) => void;
+}) {
+  const label = journalTabs.find((tab) => tab.id === section)!.label;
+  if (items.length === 0) return <EmptyJournalEntries section={section} label={label} />;
+  return (
+    <div className="journal-entry-browser">
+      <nav className="journal-entry-index" aria-label={`${label}条目目录`}>
+        <p className="journal-entry-index__count">已收录 {items.length} 条</p>
+        <ul>
+          {items.map((item) => (
+            <li key={item.id}>
+              <button
+                id={`journal-entry-button-${item.id}`}
+                className="journal-entry-index__button"
+                type="button"
+                aria-current={selectedId === item.id ? 'page' : undefined}
+                onClick={() => onSelect(item.id)}
+              >
+                <strong>{item.label}</strong>
+                <span>{item.meta}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div
+        className="journal-entry-view"
+        aria-labelledby={selectedId === null ? undefined : `journal-entry-button-${selectedId}`}
+      >
+        {section === 'allusions' && (
+          <EntryJournal view={view} kind="allusion" selectedEntryId={selectedId} />
+        )}
+        {section === 'artifacts' && (
+          <EntryJournal view={view} kind="artifact" selectedEntryId={selectedId} />
+        )}
+        {section === 'people' && <PeopleJournal view={view} selectedCharacterId={selectedId} />}
+      </div>
+    </div>
+  );
+}
+
+export function JournalDrawer({
+  view,
+  onReturnToBook,
+}: BookDrawerContentProps & { readonly onReturnToBook: () => void }) {
   const [section, setSection] = useState<JournalSection>(() => initialJournalSection(view));
   const [selectedIds, setSelectedIds] = useState<Partial<Record<JournalSection, string>>>({});
   const items = journalIndexItems(view, section);
@@ -344,7 +446,7 @@ export function JournalDrawer({ view }: BookDrawerContentProps) {
   const selectedId = items.some((item) => item.id === storedSelectedId)
     ? (storedSelectedId ?? null)
     : (items[0]?.id ?? null);
-  const currentTab = journalTabs.find((tab) => tab.id === section)!;
+  if (view === null) return <FreshJournal onReturnToBook={onReturnToBook} />;
   return (
     <div className="journal-drawer">
       <header className="journal-drawer__intro">
@@ -371,45 +473,13 @@ export function JournalDrawer({ view }: BookDrawerContentProps) {
         role="tabpanel"
         aria-labelledby={`journal-tab-${section}`}
       >
-        <div className="journal-entry-browser">
-          <nav className="journal-entry-index" aria-label={`${currentTab.label}条目目录`}>
-            <p className="journal-entry-index__count">已收录 {items.length} 条</p>
-            {items.length === 0 ? (
-              <p className="empty-state">尚无可查看条目。</p>
-            ) : (
-              <ul>
-                {items.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      id={`journal-entry-button-${item.id}`}
-                      className="journal-entry-index__button"
-                      type="button"
-                      aria-current={selectedId === item.id ? 'page' : undefined}
-                      onClick={() =>
-                        setSelectedIds((current) => ({ ...current, [section]: item.id }))
-                      }
-                    >
-                      <strong>{item.label}</strong>
-                      <span>{item.meta}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </nav>
-          <div
-            className="journal-entry-view"
-            aria-labelledby={selectedId === null ? undefined : `journal-entry-button-${selectedId}`}
-          >
-            {section === 'allusions' && (
-              <EntryJournal view={view} kind="allusion" selectedEntryId={selectedId} />
-            )}
-            {section === 'artifacts' && (
-              <EntryJournal view={view} kind="artifact" selectedEntryId={selectedId} />
-            )}
-            {section === 'people' && <PeopleJournal view={view} selectedCharacterId={selectedId} />}
-          </div>
-        </div>
+        <JournalEntryBrowser
+          view={view}
+          section={section}
+          items={items}
+          selectedId={selectedId}
+          onSelect={(itemId) => setSelectedIds((current) => ({ ...current, [section]: itemId }))}
+        />
       </section>
     </div>
   );
