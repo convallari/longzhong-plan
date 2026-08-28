@@ -74,26 +74,6 @@ export const SIX_ACT_CAMPAIGN_MEDIA: readonly CampaignMediaDefinition[] = [
     ],
   },
   {
-    pageId: 'media-page.act1.bamen-formation',
-    mediaId: 'art.act1.bamen-formation',
-    actId: 'act1.xinye-trial',
-    role: 'story_illustration',
-    kind: 'image',
-    layout: 'wide-10-3',
-    placement: {
-      kind: 'scene_entry',
-      sceneId: 'scene.act1.verify-formation',
-    },
-    src: '/assets/art/lz_act01_bamen_formation_v001.png',
-    alt: '曹军八面营垒相互扣合，轻兵、小旗与中央主阵层次分明',
-    caption: '阵形闭合如环，细部正在变动；眼下更重要的是先把所见核实清楚。',
-    narrative: [
-      '曹军阵脚严整，八面营垒彼此照应。轻兵与小旗偶有调动，中央主阵、车辙与营门却没有跟着变化。',
-      '这只是可供核验的现场，不等于已经找到破阵办法。',
-    ],
-    objectPosition: '50% 50%',
-  },
-  {
     pageId: 'media-page.act1.zhaoyun-break-formation',
     mediaId: 'art.act1.zhaoyun-break-formation',
     actId: 'act1.xinye-trial',

@@ -10,7 +10,6 @@
 | `art.ui.chapter-start-title`     | 六幕目录开屏水墨题字，4200×1800 PNG        | Web已接入 | 完整显示题字，不使用场景图的封面裁切规则；发行前复核权利                                 | `apps/game-web/public/assets/art/lz_chapter_start_title_v001.png` |
 | `art.first-batch.20260807`       | 新野序言、徐庶送别、卧龙岗晴/雪四张成品图  | 已交付    | 已并入七图运行时验收，不再单独委托                                                       | `docs/art/SIX_ACT_RUNTIME_ASSET_ACCEPTANCE_2026-08-13.md`         |
 | `art.chapter.minimum-seven`      | 首批六幕叙事成品图7张；全部已经交付        | Web已接入 | 发行前复核权利与最终包；作为后续页面优先复用基线                                         | `docs/art/SIX_ACT_RUNTIME_ASSET_ACCEPTANCE_2026-08-13.md`         |
-| `art.act1.bamen-formation`       | 第一幕验阵：完整八门阵势与可核验现场       | Web已接入 | 开发版使用本次明确授权的AI衍生图；不得标注或暗示正确入口，发行前复核书页观感、内容与权利 | `docs/art/AI_DERIVED_FORMATION_ASSET_PROCESSING_2026-08-28.md`    |
 | `art.act6.bowang.environment`    | 第六幕入幕：战前林道、芦苇、伏击与退路空间 | Web已接入 | 开发版使用本次明确授权的AI生成图；发行前由负责人复核实际书页观感、内容与权利             | `docs/art/AI_DERIVED_ASSET_PROCESSING_2026-08-28.md`              |
 | `act.scene.backgrounds`          | 旧六幕场景背景候选包                       | 已收敛    | 按本轮页面逐项判断；不得从旧候选包批量恢复                                               | `docs/art/SIX_ACT_MINIMUM_ART_PLAN.md`                            |
 | `act.key.illustrations`          | 旧历史节点、情感高潮和回报插图候选包       | 已收敛    | 仅不可替代页面可另立稳定ID；不恢复分支图和结果变体                                       | `docs/art/SIX_ACT_MINIMUM_ART_PLAN.md`                            |
@@ -30,7 +29,7 @@
 
 ## 首批成品委托规则
 
-当前六幕优先复用`art.chapter.minimum-seven`冻结的7张成品。第三幕使用卧龙岗晴/雪，第四幕复用晴图并在孔明出山时使用唯一人物事件图；张飞、关羽、童子、刘备的直接台词由书页排版和说话人标记承担，不制作专属半身图，也不为每段旁白、每次AI回复或每个小状况新增图片。七张不再是全章硬上限；页面缺少不可替代画面时，先登记稳定ID并保留明确占位，版式和内容全部冻结后才另立制作单。`art.act1.bamen-formation`与`art.act6.bowang.environment`已根据负责人在各自任务中的明确补图要求，以可追踪的AI衍生与画幅处理流程补齐并接入开发运行时；这两项不把其它外部美术任务改成AI制作，也不自动取得发行终稿状态。
+当前六幕优先复用`art.chapter.minimum-seven`冻结的7张成品。第三幕使用卧龙岗晴/雪，第四幕复用晴图并在孔明出山时使用唯一人物事件图；张飞、关羽、童子、刘备的直接台词由书页排版和说话人标记承担，不制作专属半身图，也不为每段旁白、每次AI回复或每个小状况新增图片。七张不再是全章硬上限；页面缺少不可替代画面时，先登记稳定ID并保留明确占位，版式和内容全部冻结后才另立制作单。`art.act6.bowang.environment`已根据负责人本次明确补图要求，以可追踪的AI生成与画幅处理流程补齐并接入开发运行时；这一项不把其它外部美术任务改成AI制作，也不自动取得发行终稿状态。
 
 七张成品均已到达原始交付目录。博望运行时只使用无后缀金色暮景文件；`(2)`版本保留原件但不进入运行时。各文件实际像素、裁切和截图门禁见`SIX_ACT_RUNTIME_ASSET_ACCEPTANCE_2026-08-13.md`。
 
