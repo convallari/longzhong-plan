@@ -49,6 +49,22 @@ describe('browser campaign audio port', () => {
     expect(play).not.toHaveBeenCalled();
   });
 
+  it('becomes available synchronously inside the first user gesture', async () => {
+    let finishResume: () => void = () => undefined;
+    const port = new BrowserCampaignAudioPort({
+      settings: () => DEFAULT_CAMPAIGN_AUDIO_SETTINGS,
+      resumeAudio: () =>
+        new Promise<void>((resolve) => {
+          finishResume = resolve;
+        }),
+    });
+
+    const unlocking = port.unlock();
+    expect(port.isUnlocked()).toBe(true);
+    finishResume();
+    await unlocking;
+  });
+
   it('applies master volume, cooldown, and mute without throwing', async () => {
     let now = 1_000;
     let muted = false;
@@ -84,7 +100,7 @@ describe('browser campaign audio port', () => {
     expect(await port.playCue('uiConfirm')).toBe('played');
     expect(elements[0]).toEqual({
       source: '/assets/audio/ui-click-soft.wav',
-      volume: 0.46 * 0.7,
+      volume: 0.42 * 0.7,
       loop: false,
     });
     expect(await port.play('audio.ui.click.soft.v1')).toBe('cooldown');
@@ -93,7 +109,7 @@ describe('browser campaign audio port', () => {
     expect(await port.play('audio.ui.click.soft.v1')).toBe('disabled');
   });
 
-  it('plays delivered ambience once and degrades silently on playback rejection', async () => {
+  it('stops active one-shots and degrades silently on playback rejection', async () => {
     const pause = vi.fn();
     const port = new BrowserCampaignAudioPort({
       settings: () => DEFAULT_CAMPAIGN_AUDIO_SETTINGS,
@@ -108,10 +124,10 @@ describe('browser campaign audio port', () => {
     });
     await port.unlock();
 
-    expect(await port.play('audio.weather.rain.1.v1')).toBe('played');
-    expect(await port.play('audio.weather.rain.1.v1')).toBe('cooldown');
-    port.stop('audio.weather.rain.1.v1');
-    expect(pause).not.toHaveBeenCalled();
+    expect(await port.play('audio.narrative.hoof.1.v1')).toBe('played');
+    expect(await port.play('audio.narrative.hoof.1.v1')).toBe('cooldown');
+    port.stop('audio.narrative.hoof.1.v1');
+    expect(pause).toHaveBeenCalledOnce();
 
     const unavailable = new BrowserCampaignAudioPort({
       settings: () => DEFAULT_CAMPAIGN_AUDIO_SETTINGS,

@@ -8,6 +8,7 @@ export interface CampaignAudioElement {
   volume: number;
   loop: boolean;
   currentTime: number;
+  onended?: ((event: Event) => void) | null;
   play(): Promise<void>;
   pause(): void;
 }
@@ -23,8 +24,9 @@ export interface BrowserAudioPortOptions {
 /** Browser-only playback state. It is intentionally absent from domain saves. */
 export class BrowserCampaignAudioPort {
   private unlocked = false;
+  private unlockInFlight: Promise<void> | null = null;
   private readonly lastPlayedAt = new Map<CampaignAudioId, number>();
-  private readonly activeLoops = new Map<CampaignAudioId, CampaignAudioElement>();
+  private readonly activeElements = new Map<CampaignAudioId, Set<CampaignAudioElement>>();
   private readonly createElement: (source: string) => CampaignAudioElement;
   private readonly resumeAudio: () => Promise<void>;
   private readonly now: () => number;
@@ -38,12 +40,22 @@ export class BrowserCampaignAudioPort {
   }
 
   /** Call synchronously from the first click/keyboard gesture. */
-  public async unlock(): Promise<void> {
-    if (this.unlocked) {
-      return;
-    }
-    await this.resumeAudio();
+  public unlock(): Promise<void> {
+    if (this.unlocked) return this.unlockInFlight ?? Promise.resolve();
     this.unlocked = true;
+    try {
+      this.unlockInFlight = this.resumeAudio()
+        .catch(() => {
+          this.unlocked = false;
+        })
+        .finally(() => {
+          this.unlockInFlight = null;
+        });
+    } catch {
+      this.unlocked = false;
+      this.unlockInFlight = null;
+    }
+    return this.unlockInFlight ?? Promise.resolve();
   }
 
   public isUnlocked(): boolean {
@@ -59,7 +71,7 @@ export class BrowserCampaignAudioPort {
       return 'disabled';
     }
     const asset = getCampaignAudioAsset(id);
-    if (asset.loop && this.activeLoops.has(id)) {
+    if (asset.loop && (this.activeElements.get(id)?.size ?? 0) > 0) {
       return 'cooldown';
     }
     const now = this.now();
@@ -70,14 +82,13 @@ export class BrowserCampaignAudioPort {
     const element = this.createElement(`${this.assetRoot}/${asset.fileName}`);
     element.volume = Math.min(1, asset.volume * settings.effectsVolume);
     element.loop = asset.loop;
+    this.track(id, element);
     try {
       await element.play();
       this.lastPlayedAt.set(id, now);
-      if (asset.loop) {
-        this.activeLoops.set(id, element);
-      }
       return 'played';
     } catch {
+      this.untrack(id, element);
       return 'unavailable';
     }
   }
@@ -87,13 +98,13 @@ export class BrowserCampaignAudioPort {
   }
 
   public stop(id: CampaignAudioId): void {
-    const element = this.activeLoops.get(id);
-    if (element === undefined) {
-      return;
+    const elements = this.activeElements.get(id);
+    if (elements === undefined) return;
+    for (const element of elements) {
+      element.pause();
+      element.currentTime = 0;
     }
-    element.pause();
-    element.currentTime = 0;
-    this.activeLoops.delete(id);
+    this.activeElements.delete(id);
   }
 
   public stopCue(cue: CampaignAudioCue, variation = 0): void {
@@ -101,9 +112,23 @@ export class BrowserCampaignAudioPort {
   }
 
   public stopAll(): void {
-    for (const id of [...this.activeLoops.keys()]) {
+    for (const id of [...this.activeElements.keys()]) {
       this.stop(id);
     }
+  }
+
+  private track(id: CampaignAudioId, element: CampaignAudioElement): void {
+    const elements = this.activeElements.get(id) ?? new Set<CampaignAudioElement>();
+    elements.add(element);
+    this.activeElements.set(id, elements);
+    element.onended = () => this.untrack(id, element);
+  }
+
+  private untrack(id: CampaignAudioId, element: CampaignAudioElement): void {
+    const elements = this.activeElements.get(id);
+    if (elements === undefined) return;
+    elements.delete(element);
+    if (elements.size === 0) this.activeElements.delete(id);
   }
 }
 

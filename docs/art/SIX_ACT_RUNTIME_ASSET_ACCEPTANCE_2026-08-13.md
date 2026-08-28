@@ -1,6 +1,6 @@
 # 六幕Web运行时资产接入与验收登记（2026-08-13）
 
-- 状态：运行时接入完成；发行级音频权利与响度风险仍按原初检关闭
+- 状态：保留2026-08-13历史接入证据；2026-08-28运行时精选与纠错见第4节
 - 范围：七张已交付叙事插图、批准来源中的36个有效WAV
 - 原则：原件不修改；运行时副本与清单可追溯；资产不承载领域规则或唯一信息
 
@@ -82,3 +82,38 @@
 - 浏览器验收截图位于不提交的`output/playwright/`：`directory-1280x720.png`、`act1-1280x720.png`、`final-biography-1280x720.png`，以及既有同UI基线的`ai-scene-directory-1920x1080.png`、`ai-scene-directory-2560x1080.png`、`ai-scene-directory-fullscreen-1920x1040.png`。截图检查了目录、新野现场、博望战后评定、传记待写状态、书脊安全区、滚动容器与主操作可见性。
 
 以上是当前Web试玩版的运行时验收，不替代Steam发行前的商业授权、数字削波、响度、16-bit来源和尾音复核。
+
+## 4. 2026-08-28运行时纠错与叙事音效精选
+
+后续哈希与实际调用路径审计推翻了“36项均为有效运行时音频且均已接通”的旧结论：
+
+- 运行时`book-page.wav`与原件`14雨声4.wav`哈希完全一致，雨声被错误登记为普通翻页；
+- 已在初检确认削波的`07翻开人物志+玉佩轻响.wav`仍进入人物志随机路由；
+- 重大行动、保存、军情、普通转场与雷雨等6组、18项素材只有清单和端口，没有生产触发调用；
+- 同组变体按世界修订号轮换，忽略强度和约10—20 dB响度差异，不能视为已经完成听感选版。
+
+本次不修改交付原件，只把玩家运行时目录收束为17项：首批精选12项，第二批重分类5项。所有文件保持`loop: false`；音量、冷却和静默降级以`CAMPAIGN_AUDIO_CATALOG`为唯一运行时清单。
+
+| 稳定ID                                 | 来源原件                        | 唯一允许语义                           |
+| -------------------------------------- | ------------------------------- | -------------------------------------- |
+| `audio.ui.click.soft.v1`               | `01按钮.wav`                    | 可操作控件确认、输入模式切换           |
+| `audio.command.confirmed.v1`           | `02重大选择-鼓点1.wav`          | 博望部署或将领服令的已提交历史节点     |
+| `audio.book.page.heavy.v1`             | `03翻书-沉重.wav`               | 玩家实际翻页或跨幕翻页                 |
+| `audio.book.open.v1`                   | `04打开书卷2.wav`               | 新记录成功建立后开卷                   |
+| `audio.record.brush.v1`                | `05保存-毛笔收峰.wav`           | 玩家原话成功写入存档、刘备留书节点     |
+| `audio.intel.received.v1`              | `06获得军情.wav`                | 伪书、来敌、阵势或荐贤等已提交军情节点 |
+| `audio.character.open.jade.v1`         | `07翻开人物志-玉佩轻响.wav`     | 打开原文/志册附页                      |
+| `audio.achievement.unlock.v1`          | `08功业解锁.wav`                | 孔明出山或小传完成等明确公开成就       |
+| `audio.judgment.favorable.v1`          | `09判断有利.wav`                | 幕结算成功成文                         |
+| `audio.judgment.unfavorable.v1`        | `10判断不利.wav`                | 幕结算未能正常成文；运行时音量单独降低 |
+| `audio.transition.wind.v1`             | `11普通场景转场-风声.wav`       | 同幕地点实际变化且没有更强历史事件音   |
+| `audio.transition.important.v1`        | `12重要场景转场1.wav`           | 第六幕等明确重要跨幕                   |
+| `audio.narrative.hoof.1.v1`            | `battle-step-hoof-01.wav`       | 徐庶离营、刘备下马、博望诱敌           |
+| `audio.narrative.ranged.1.v1`          | `battle-attack-ranged-01.wav`   | 博望伏击与火攻历史节点                 |
+| `audio.narrative.thrust.2.v1`          | `battle-attack-thrust-02.wav`   | 赵云破阵历史节点                       |
+| `audio.narrative.impact.standard.2.v1` | `battle-impact-standard-02.wav` | 曹仁受挫历史节点                       |
+| `audio.narrative.progress.1.v1`        | `battle-event-progress-01.wav`  | 博望公开首胜历史节点                   |
+
+首次指针或键盘操作同步解锁音频；提交先给轻确认，只有原话实际写盘后才响毛笔。运行时比较前后`locationId / historyEntries[].attractorId`，一次世界提交至多选择一个声音；读档、跨幕基线和重复投影不重播历史。暂停、静音、返回目录和关闭资源会停止仍在播放的短音。
+
+第二批23项均为48 kHz、16-bit、立体声、1秒且含C2PA。9项触及0 dBFS，5项尾部50毫秒仍高于-30 dBFS；本次5项精选避开这两组已识别风险，但程序测量不能替代人工听感、真峰和商业授权验收。两批均没有可验收的无缝环境循环或章节配乐，故本次不增加空设置、不循环短音，也不宣称完整沉浸音景已经完成。

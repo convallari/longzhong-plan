@@ -4,7 +4,16 @@ import type { GameWebResources } from './bootstrap';
 function play(resources: GameWebResources | null, cue: CampaignAudioCue, variation = 0): void {
   const port = resources?.audioPort;
   if (port === undefined) return;
-  void port.unlock().then(() => port.playCue(cue, variation));
+  void port.playCue(cue, variation);
+}
+
+export function unlockWorldSessionAudio(resources: GameWebResources | null): void {
+  if (resources === null) return;
+  void resources.audioPort.unlock();
+}
+
+export function stopWorldSessionAudio(resources: GameWebResources | null): void {
+  resources?.audioPort.stopAll();
 }
 
 export function playWorldSessionAudioCue(
@@ -20,9 +29,9 @@ export function setWorldSessionAudioMuted(
   muted: boolean,
 ): CampaignAudioSettings | null {
   if (resources === null) return null;
-  if (!muted) play(resources, 'uiConfirm');
   const settings = resources.audioSettingsStore.setMuted(muted);
   if (muted) resources.audioPort.stopAll();
+  else play(resources, 'uiConfirm');
   return settings;
 }
 

@@ -8,7 +8,7 @@ import {
 } from './act3-world-session-types';
 import { bootstrapGameWeb, type GameWebResources } from './bootstrap';
 import { createBrowserWorldSlotId } from './controller';
-import type { CampaignAudioCue } from './audio';
+import { planCampaignAudioTransition, type CampaignAudioCue } from './audio';
 import type { PlayerInputMode } from './player-input-mode';
 import { PlayerCompositionAutonomy } from './player-composition-activity';
 import { safeWorldErrorMessage, worldResponseDiagnostic } from './world-error-message';
@@ -16,6 +16,8 @@ import {
   playWorldSessionAudioCue,
   setWorldSessionAudioMuted,
   setWorldSessionEffectsVolume,
+  stopWorldSessionAudio,
+  unlockWorldSessionAudio,
 } from './world-session-audio';
 import {
   canInterruptAutomaticEvolution,
@@ -73,7 +75,11 @@ export class Act3WorldSessionModel {
   readonly getSnapshot = (): Act3WorldSessionSnapshot => this.snapshot;
 
   private update(change: Partial<Act3WorldSessionSnapshot>): void {
+    const previousView = this.snapshot.view;
     this.snapshot = { ...this.snapshot, ...change };
+    for (const cue of planCampaignAudioTransition(previousView, this.snapshot.view)) {
+      this.sound(cue, this.snapshot.view?.revision ?? 0);
+    }
     this.listeners.forEach((listener) => listener());
     this.playerCompositionAutonomy.schedule();
   }
@@ -137,6 +143,8 @@ export class Act3WorldSessionModel {
   readonly playAudioCue = (cue: CampaignAudioCue): void => {
     playWorldSessionAudioCue(this.resources, cue, this.snapshot.view?.revision ?? 0);
   };
+
+  readonly unlockAudio = (): void => unlockWorldSessionAudio(this.resources);
 
   readonly setAudioMuted = (muted: boolean): void => {
     const audioSettings = setWorldSessionAudioMuted(this.resources, muted);
@@ -286,6 +294,7 @@ export class Act3WorldSessionModel {
       this.update({ message: LIVE_AI_REQUIRED_MESSAGE });
       return false;
     }
+    this.unlockAudio();
     this.resetPlayerCompositionActivity();
     this.update({ busy: true, message: null, lastAiDiagnostic: null });
     try {
@@ -309,6 +318,7 @@ export class Act3WorldSessionModel {
       this.update({ message: LIVE_AI_REQUIRED_MESSAGE });
       return false;
     }
+    this.unlockAudio();
     this.resetPlayerCompositionActivity();
     this.update({ busy: true, busyStage: 'arbitrating', message: null });
     try {
@@ -331,6 +341,8 @@ export class Act3WorldSessionModel {
     if (!canStartPlayerSubmission(this.snapshot, this.resources !== null)) return false;
     const text = playerText.trim();
     if (text.length === 0) return false;
+    this.unlockAudio();
+    this.sound('uiConfirm');
     if (interruptingAutomation) this.aiAbort?.abort();
     this.update({ busy: true, message: null });
     const abort = new AbortController();
@@ -338,6 +350,7 @@ export class Act3WorldSessionModel {
     try {
       const step = await this.controller().recordPlayerInput(text, inputMode);
       this.update({ view: step.view, busy: true, busyStage: 'arbitrating' });
+      this.sound('recordCommitted');
       onPlayerRecorded?.();
       this.resetPlayerCompositionActivity();
       const view = await this.controller().runInteraction(
@@ -391,6 +404,7 @@ export class Act3WorldSessionModel {
     try {
       const view = await this.controller().pause();
       this.update({ view, busy: false, busyStage: null, message: null });
+      stopWorldSessionAudio(this.resources);
       return true;
     } catch (error) {
       this.updateFailure(error, { busy: false });

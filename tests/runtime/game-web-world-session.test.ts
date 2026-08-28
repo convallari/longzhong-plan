@@ -227,6 +227,20 @@ describe('Act3WorldSessionModel', () => {
   });
 });
 
+describe('Act3WorldSessionModel audio', () => {
+  it('unlocks from direct player controls and confirms only committed records', async () => {
+    const { session, playedAudioSources } = testSession();
+    await session.boot();
+
+    expect(await session.startNew()).toBe(true);
+    expect(playedAudioSources).toContain('/assets/audio/book-open.wav');
+
+    expect(await session.submit('我先记下眼前阵势。')).toBe(true);
+    expect(playedAudioSources).toContain('/assets/audio/ui-click-soft.wav');
+    expect(playedAudioSources).toContain('/assets/audio/record-brush.wav');
+  });
+});
+
 describe('Act3WorldSessionModel world play', () => {
   it('does not create or load a third-act world without a real AI gateway', async () => {
     const { session, worldSavePort } = testSession(new AcceptingWorldAi(), false);

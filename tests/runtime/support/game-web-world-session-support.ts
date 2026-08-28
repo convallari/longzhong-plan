@@ -257,6 +257,7 @@ export function testSession(
   let commandSequence = 0;
   let requestSequence = 0;
   const audioStorage = new Map<string, string>();
+  const playedAudioSources: string[] = [];
   const audioSettingsStore = new CampaignAudioSettingsStore({
     getItem: (key) => audioStorage.get(key) ?? null,
     setItem: (key, value) => {
@@ -266,11 +267,13 @@ export function testSession(
   const audioPort = new BrowserCampaignAudioPort({
     settings: () => audioSettingsStore.read(),
     resumeAudio: async () => undefined,
-    createElement: () => ({
+    createElement: (source) => ({
       volume: 0,
       loop: false,
       currentTime: 0,
-      play: async () => undefined,
+      play: async () => {
+        playedAudioSources.push(source);
+      },
       pause: () => undefined,
     }),
   });
@@ -300,5 +303,5 @@ export function testSession(
     }),
     presentationPause,
   );
-  return { session, worldSavePort };
+  return { session, worldSavePort, playedAudioSources };
 }

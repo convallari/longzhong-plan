@@ -303,6 +303,15 @@ interface CampaignReadingViewProps {
   readonly onOpenGoals: () => void;
 }
 
+function selectInputMode(
+  session: Pick<Session, 'playAudioCue'>,
+  setInputMode: (mode: PlayerInputMode) => void,
+  mode: PlayerInputMode,
+): void {
+  session.playAudioCue('uiConfirm');
+  setInputMode(mode);
+}
+
 function CampaignReadingView({
   session,
   page,
@@ -364,7 +373,7 @@ function CampaignReadingView({
         draft={draft}
         inputMode={inputMode}
         onDraftChange={setDraft}
-        onInputModeChange={setInputMode}
+        onInputModeChange={(mode) => selectInputMode(session, setInputMode, mode)}
         onSubmit={() => {
           const submittedDraft = draft;
           void session.submit(submittedDraft, inputMode, () => setDraft(''));
@@ -435,7 +444,11 @@ export function App() {
     );
   } else page = <LoadingBook />;
   return (
-    <div className={bookShellClassName(session)}>
+    <div
+      className={bookShellClassName(session)}
+      onPointerDownCapture={session.unlockAudio}
+      onKeyDownCapture={session.unlockAudio}
+    >
       {page}
       <DevelopmentEvidence session={session} />
       <TabRail activeTab={activeTab} onOpenTab={openTab} />

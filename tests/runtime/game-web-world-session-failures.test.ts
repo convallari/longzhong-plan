@@ -107,6 +107,13 @@ function settlementView(
   return {
     paused: false,
     completed,
+    act: {
+      actId: 'act1.xinye-trial',
+    },
+    location: {
+      locationId: 'location.act1.xinye-field',
+    },
+    historyEntries: [],
     action: {
       canSettle: automaticAdvanceDelayMs === 0,
       automaticAdvanceDelayMs,
@@ -145,7 +152,7 @@ function settlementFailureSession() {
     config: createGameWebConfig('preview', 'https://gateway.example.invalid'),
     worldController,
     narrativeSummaryPort: { summarize: async () => Promise.reject(new Error('unused')) },
-    audioPort: { stopAll: () => undefined },
+    audioPort: { unlock: async () => undefined, stopAll: () => undefined },
     audioSettingsStore: {
       read: () => ({ enabled: true, effectsVolume: 0.7, muted: false }),
     },
