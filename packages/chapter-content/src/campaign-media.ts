@@ -200,6 +200,26 @@ export const SIX_ACT_CAMPAIGN_MEDIA: readonly CampaignMediaDefinition[] = [
     ],
   },
   {
+    pageId: 'media-page.act5.bowang-deployment',
+    mediaId: 'art.act5.bowang-deployment',
+    actId: 'act5.new-command',
+    role: 'story_illustration',
+    kind: 'image',
+    layout: 'wide-10-3',
+    placement: {
+      kind: 'attractor',
+      attractorId: 'attractor.act5.kongming-deploys-bowang',
+    },
+    src: '/assets/art/lz_act05_bowang_deployment_v001.png',
+    alt: '博望坡战前部署俯瞰：主路诱敌队、两翼伏兵、信号位、引火物与撤路彼此照应',
+    caption: '军令已经落到地形与人手：诱敌、伏击、引火、信号与撤路各有承接。',
+    narrative: [
+      '博望部署已经成形，但阵图只说明职责如何相接；引火物、风向、信号和撤路仍要在出战前逐项核验。',
+      '真正的战果尚未发生，任何一处失真都可能把风险传给别处。',
+    ],
+    objectPosition: '50% 50%',
+  },
+  {
     pageId: 'media-page.act6.bowang-march',
     mediaId: 'art.act6.bowang.environment',
     actId: 'act6.bowang',
