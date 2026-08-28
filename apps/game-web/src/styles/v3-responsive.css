@@ -145,7 +145,12 @@
     border-radius: 17px;
   }
 
-  .overlay-panel,
+  .overlay-panel--drawer {
+    border-right: 1px solid var(--edge-paper);
+    border-radius: 22px 16px 18px 24px;
+    transform: none;
+  }
+
   .overlay-panel--modal {
     border-right: 0;
     border-radius: 22px 0 0 18px;

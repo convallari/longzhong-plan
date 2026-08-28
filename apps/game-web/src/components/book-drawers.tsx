@@ -3,6 +3,7 @@ import type {
   Act3WorldRuntimeView,
   CampaignWorldJournalEntryView,
   CampaignWorldPortraitView,
+  CampaignWorldRelationshipView,
 } from '@longzhong/game-runtime';
 
 interface BookDrawerContentProps {
@@ -143,53 +144,67 @@ function Portrait({
   );
 }
 
-function PeopleJournal({ view }: BookDrawerContentProps) {
-  if (view === null) return <p className="empty-state">人物见过你之后，可信证据会留在这里。</p>;
+function CharacterJournalCard({
+  relationship,
+}: {
+  readonly relationship: CampaignWorldRelationshipView;
+}) {
   return (
-    <div className="people-journal-grid">
-      {view.relationships.map((relationship) => (
-        <article className="character-journal-card" key={relationship.characterId}>
-          <figure className="character-journal-card__portrait">
-            <Portrait
-              portrait={relationship.portrait}
-              name={relationship.characterName}
-              className="character-journal-card__image"
-            />
-          </figure>
-          <div className="character-journal-card__body">
-            <header>
-              <div>
-                <p className="eyebrow">{relationship.present ? '正在现场' : '已经入志'}</p>
-                <h3>{relationship.characterName}</h3>
-                <p>{relationship.publicRole}</p>
-              </div>
-              <strong className="relationship-attitude">{relationship.attitude}</strong>
-            </header>
-            <p>{relationship.baseRelationToPlayer}</p>
-            <blockquote>{relationship.manifestedRecognition}</blockquote>
-            {relationship.recentEvidence.length === 0 ? (
-              <p className="empty-state">还没有新的可见关系依据。</p>
-            ) : (
-              <ul>
-                {relationship.recentEvidence.map((evidence, index) => (
-                  <li key={`${relationship.characterId}.${index}`}>{evidence.summary}</li>
-                ))}
-              </ul>
-            )}
-            {relationship.visibleOpenMatters.length > 0 && (
-              <div className="character-journal-card__matters">
-                <strong>尚待回收</strong>
-                <ul>
-                  {relationship.visibleOpenMatters.map((matter) => (
-                    <li key={matter}>{matter}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
+    <article className="character-journal-card">
+      <figure className="character-journal-card__portrait">
+        <Portrait
+          portrait={relationship.portrait}
+          name={relationship.characterName}
+          className="character-journal-card__image"
+        />
+      </figure>
+      <div className="character-journal-card__body">
+        <header>
+          <div>
+            <p className="eyebrow">{relationship.present ? '正在现场' : '已经入志'}</p>
+            <h3>{relationship.characterName}</h3>
+            <p>{relationship.publicRole}</p>
           </div>
-        </article>
-      ))}
-    </div>
+          <strong className="relationship-attitude">{relationship.attitude}</strong>
+        </header>
+        <p>{relationship.baseRelationToPlayer}</p>
+        <blockquote>{relationship.manifestedRecognition}</blockquote>
+        {relationship.recentEvidence.length === 0 ? (
+          <p className="empty-state">还没有新的可见关系依据。</p>
+        ) : (
+          <ul>
+            {relationship.recentEvidence.map((evidence, index) => (
+              <li key={`${relationship.characterId}.${index}`}>{evidence.summary}</li>
+            ))}
+          </ul>
+        )}
+        {relationship.visibleOpenMatters.length > 0 && (
+          <div className="character-journal-card__matters">
+            <strong>尚待回收</strong>
+            <ul>
+              {relationship.visibleOpenMatters.map((matter) => (
+                <li key={matter}>{matter}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function PeopleJournal({
+  view,
+  selectedCharacterId,
+}: BookDrawerContentProps & { readonly selectedCharacterId: string | null }) {
+  if (view === null) return <p className="empty-state">人物见过你之后，可信证据会留在这里。</p>;
+  const selectedRelationship =
+    view.relationships.find((relationship) => relationship.characterId === selectedCharacterId) ??
+    view.relationships[0];
+  return selectedRelationship === undefined ? (
+    <p className="empty-state">尚无已经进入亲历的人物。</p>
+  ) : (
+    <CharacterJournalCard relationship={selectedRelationship} />
   );
 }
 
@@ -262,7 +277,11 @@ function JournalEntryCard({ entry }: { readonly entry: CampaignWorldJournalEntry
 function EntryJournal({
   view,
   kind,
-}: BookDrawerContentProps & { readonly kind: CampaignWorldJournalEntryView['kind'] }) {
+  selectedEntryId,
+}: BookDrawerContentProps & {
+  readonly kind: CampaignWorldJournalEntryView['kind'];
+  readonly selectedEntryId: string | null;
+}) {
   if (view === null) return <p className="empty-state">进入亲历后，已经见证的条目会收入这里。</p>;
   const entries = view.journalEntries.filter((entry) => entry.kind === kind);
   if (entries.length === 0) {
@@ -272,16 +291,41 @@ function EntryJournal({
       </p>
     );
   }
-  return (
-    <div className="codex-entry-list">
-      {entries.map((entry) => (
-        <JournalEntryCard entry={entry} key={entry.entryId} />
-      ))}
-    </div>
-  );
+  const selectedEntry = entries.find((entry) => entry.entryId === selectedEntryId) ?? entries[0]!;
+  return <JournalEntryCard entry={selectedEntry} />;
 }
 
 type JournalSection = 'allusions' | 'artifacts' | 'people';
+
+interface JournalIndexItem {
+  readonly id: string;
+  readonly label: string;
+  readonly meta: string;
+}
+
+const journalTabs: readonly { readonly id: JournalSection; readonly label: string }[] = [
+  { id: 'allusions', label: '典故志' },
+  { id: 'artifacts', label: '名物志' },
+  { id: 'people', label: '人物志' },
+];
+
+function journalIndexItems(
+  view: Act3WorldRuntimeView | null,
+  section: JournalSection,
+): readonly JournalIndexItem[] {
+  if (view === null) return [];
+  if (section === 'people') {
+    return view.relationships.map((relationship) => ({
+      id: relationship.characterId,
+      label: relationship.characterName,
+      meta: relationship.publicRole,
+    }));
+  }
+  const kind = section === 'allusions' ? 'allusion' : 'artifact';
+  return view.journalEntries
+    .filter((entry) => entry.kind === kind)
+    .map((entry) => ({ id: entry.entryId, label: entry.title, meta: entry.category }));
+}
 
 function initialJournalSection(view: Act3WorldRuntimeView | null): JournalSection {
   if (view?.journalEntries.some((entry) => entry.kind === 'allusion')) return 'allusions';
@@ -291,11 +335,13 @@ function initialJournalSection(view: Act3WorldRuntimeView | null): JournalSectio
 
 export function JournalDrawer({ view }: BookDrawerContentProps) {
   const [section, setSection] = useState<JournalSection>(() => initialJournalSection(view));
-  const tabs: readonly { readonly id: JournalSection; readonly label: string }[] = [
-    { id: 'allusions', label: '典故志' },
-    { id: 'artifacts', label: '名物志' },
-    { id: 'people', label: '人物志' },
-  ];
+  const [selectedIds, setSelectedIds] = useState<Partial<Record<JournalSection, string>>>({});
+  const items = journalIndexItems(view, section);
+  const storedSelectedId = selectedIds[section];
+  const selectedId = items.some((item) => item.id === storedSelectedId)
+    ? (storedSelectedId ?? null)
+    : (items[0]?.id ?? null);
+  const currentTab = journalTabs.find((tab) => tab.id === section)!;
   return (
     <div className="journal-drawer">
       <header className="journal-drawer__intro">
@@ -303,7 +349,7 @@ export function JournalDrawer({ view }: BookDrawerContentProps) {
         <p>只展示已经见证的人、物与典故；后来之事不会提前揭开。</p>
       </header>
       <div className="journal-subtabs" role="tablist" aria-label="志册分类">
-        {tabs.map((tab) => (
+        {journalTabs.map((tab) => (
           <button
             id={`journal-tab-${tab.id}`}
             type="button"
@@ -323,9 +369,45 @@ export function JournalDrawer({ view }: BookDrawerContentProps) {
         role="tabpanel"
         aria-labelledby={`journal-tab-${section}`}
       >
-        {section === 'allusions' && <EntryJournal view={view} kind="allusion" />}
-        {section === 'artifacts' && <EntryJournal view={view} kind="artifact" />}
-        {section === 'people' && <PeopleJournal view={view} />}
+        <div className="journal-entry-browser">
+          <nav className="journal-entry-index" aria-label={`${currentTab.label}条目目录`}>
+            <p className="journal-entry-index__count">已收录 {items.length} 条</p>
+            {items.length === 0 ? (
+              <p className="empty-state">尚无可查看条目。</p>
+            ) : (
+              <ul>
+                {items.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      id={`journal-entry-button-${item.id}`}
+                      className="journal-entry-index__button"
+                      type="button"
+                      aria-current={selectedId === item.id ? 'page' : undefined}
+                      onClick={() =>
+                        setSelectedIds((current) => ({ ...current, [section]: item.id }))
+                      }
+                    >
+                      <strong>{item.label}</strong>
+                      <span>{item.meta}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </nav>
+          <div
+            className="journal-entry-view"
+            aria-labelledby={selectedId === null ? undefined : `journal-entry-button-${selectedId}`}
+          >
+            {section === 'allusions' && (
+              <EntryJournal view={view} kind="allusion" selectedEntryId={selectedId} />
+            )}
+            {section === 'artifacts' && (
+              <EntryJournal view={view} kind="artifact" selectedEntryId={selectedId} />
+            )}
+            {section === 'people' && <PeopleJournal view={view} selectedCharacterId={selectedId} />}
+          </div>
+        </div>
       </section>
     </div>
   );

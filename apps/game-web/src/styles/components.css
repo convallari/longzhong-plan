@@ -757,19 +757,20 @@ button:disabled {
 }
 
 .overlay-backdrop--drawer {
-  padding-block: var(--book-screen-top-reserve)
-    calc(var(--book-screen-bottom-reserve) + env(safe-area-inset-bottom, 0px));
+  padding: var(--book-screen-top-reserve) var(--book-right-reserve)
+    calc(var(--book-screen-bottom-reserve) + env(safe-area-inset-bottom, 0px))
+    var(--book-screen-left-reserve);
+  place-items: stretch;
 }
 
 .overlay-panel {
   display: flex;
   flex-direction: column;
-  width: clamp(720px, 62vw, 960px);
+  width: 100%;
   height: 100%;
   padding: 24px;
   border: 3px solid #e2b978;
-  border-right: 0;
-  border-radius: 24px 0 0 24px;
+  border-radius: 24px;
   background: #fffaf0;
   box-shadow:
     -18px 0 50px rgb(100 65 33 / 28%),
@@ -778,6 +779,7 @@ button:disabled {
 
 .overlay-panel--drawer {
   align-self: stretch;
+  justify-self: stretch;
   min-height: 0;
   max-height: 100dvh;
 }
@@ -857,11 +859,16 @@ button:disabled {
 }
 
 .overlay-body {
+  flex: 1;
   min-height: 0;
   padding-top: 18px;
   overflow-x: hidden;
   overflow-y: auto;
   line-height: 1.65;
+}
+
+.overlay-body:has(> .journal-drawer) {
+  overflow: hidden;
 }
 
 .drawer-list {
@@ -1802,11 +1809,22 @@ button:disabled {
   align-self: end;
 }
 
-.original-text-list,
-.journal-drawer,
-.journal-section {
+.original-text-list {
   display: grid;
   gap: 16px;
+}
+
+.journal-drawer {
+  display: grid;
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 14px;
+}
+
+.journal-section {
+  min-height: 0;
+  overflow: hidden;
 }
 
 .original-text-entry {
@@ -1882,15 +1900,12 @@ button:disabled {
 }
 
 .goal-drawer,
-.goal-section,
-.codex-entry-list,
-.people-journal-grid {
+.goal-section {
   display: grid;
   gap: 16px;
 }
 
-.journal-drawer,
-.people-journal-grid {
+.journal-drawer {
   min-width: 0;
   overflow-x: clip;
 }
@@ -1956,9 +1971,96 @@ button:disabled {
   box-shadow: 0 3px 0 rgb(102 55 32 / 20%);
 }
 
+.journal-entry-browser {
+  display: grid;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  grid-template-columns: clamp(210px, 20vw, 300px) minmax(0, 1fr);
+  border: 1px solid rgb(112 76 45 / 20%);
+  border-radius: 18px 14px 20px 12px;
+  background: rgb(255 250 238 / 72%);
+}
+
+.journal-entry-index {
+  min-width: 0;
+  min-height: 0;
+  padding: 16px 14px;
+  overflow-y: auto;
+  border-right: 1px solid rgb(112 76 45 / 20%);
+  background: rgb(238 218 177 / 42%);
+  scrollbar-gutter: stable;
+}
+
+.journal-entry-index__count {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 14px;
+  letter-spacing: 0.06em;
+}
+
+.journal-entry-index ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: 8px;
+}
+
+.journal-entry-index__button {
+  display: grid;
+  width: 100%;
+  min-height: 58px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px 14px 9px 12px;
+  color: #60422f;
+  background: rgb(255 249 229 / 52%);
+  gap: 3px;
+  text-align: left;
+}
+
+.journal-entry-index__button strong {
+  font-family: var(--font-display);
+  font-size: clamp(16px, 1.06vw, 19px);
+  font-weight: 400;
+}
+
+.journal-entry-index__button span {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.journal-entry-index__button:hover {
+  border-color: rgb(124 70 43 / 28%);
+  background: rgb(255 248 218 / 90%);
+}
+
+.journal-entry-index__button[aria-current='page'] {
+  border-color: rgb(124 70 43 / 42%);
+  color: #fffaf0;
+  background: var(--action);
+  box-shadow: 0 3px 0 rgb(102 55 32 / 18%);
+}
+
+.journal-entry-index__button[aria-current='page'] span {
+  color: rgb(255 250 240 / 82%);
+}
+
+.journal-entry-view {
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(14px, 1.4vw, 24px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-behavior: auto;
+  scrollbar-gutter: stable;
+}
+
 .character-journal-card {
   display: grid;
-  grid-template-columns: minmax(150px, 36%) minmax(0, 1fr);
+  grid-template-columns: minmax(240px, 36%) minmax(0, 1fr);
   overflow: hidden;
   border: 1px solid rgb(127 87 51 / 24%);
   border-radius: 18px 13px 21px 12px;
@@ -1968,7 +2070,8 @@ button:disabled {
 
 .character-journal-card__portrait {
   display: grid;
-  align-content: start;
+  align-content: center;
+  justify-items: center;
   margin: 0;
   padding: 8px;
   background: linear-gradient(145deg, #ead7b1, #f8ebcc);
@@ -1977,7 +2080,9 @@ button:disabled {
 .character-journal-card__image {
   display: grid;
   width: 100%;
+  max-width: 440px;
   height: auto;
+  max-height: min(64vh, 680px);
   aspect-ratio: 2 / 3;
   object-fit: contain;
   overflow: hidden;
@@ -2137,6 +2242,57 @@ button:disabled {
 }
 
 @media (max-width: 620px) {
+  .journal-drawer {
+    gap: 10px;
+  }
+
+  .journal-drawer__intro > p:last-child {
+    display: none;
+  }
+
+  .journal-subtabs {
+    padding: 3px;
+    gap: 3px;
+  }
+
+  .journal-subtabs button {
+    min-height: 44px;
+    padding: 6px 4px;
+    letter-spacing: 0.03em;
+  }
+
+  .journal-entry-browser {
+    grid-template-columns: minmax(68px, 28%) minmax(0, 1fr);
+  }
+
+  .journal-entry-index {
+    padding: 9px 7px;
+    scrollbar-gutter: auto;
+  }
+
+  .journal-entry-index__count {
+    margin-bottom: 7px;
+    font-size: 13px;
+  }
+
+  .journal-entry-index__button {
+    min-height: 52px;
+    padding: 8px 7px;
+  }
+
+  .journal-entry-index__button strong {
+    font-size: 15px;
+  }
+
+  .journal-entry-index__button span {
+    display: none;
+  }
+
+  .journal-entry-view {
+    padding: 7px;
+    scrollbar-gutter: auto;
+  }
+
   .character-journal-card {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2147,7 +2303,8 @@ button:disabled {
   }
 
   .character-journal-card__image {
-    width: 112px;
+    width: min(100%, 220px);
+    max-height: 44vh;
   }
 
   .character-journal-card__body header {
@@ -2505,7 +2662,13 @@ button:disabled {
     font-size: 17px;
   }
 
-  .overlay-panel,
+  .overlay-panel--drawer {
+    width: 100%;
+    height: 100%;
+    padding: 8px;
+    border-radius: 18px;
+  }
+
   .overlay-panel--modal {
     width: min(100%, 520px);
     height: 100%;

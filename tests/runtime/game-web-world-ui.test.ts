@@ -48,14 +48,24 @@ describe('six-act world UI', () => {
     expect(drawers).toContain('view.journalEntries.filter');
     expect(drawers).toContain('relationship.portrait');
     expect(drawers).toContain('initialJournalSection(view)');
+    expect(drawers).toContain('function journalIndexItems');
+    expect(drawers).toContain('className="journal-entry-index"');
+    expect(drawers).toContain("aria-current={selectedId === item.id ? 'page' : undefined}");
+    expect(drawers).toContain('return <JournalEntryCard entry={selectedEntry} />');
+    expect(drawers).toContain('<CharacterJournalCard relationship={selectedRelationship} />');
+    expect(drawers).not.toContain('people-journal-grid');
+    expect(components).toMatch(/\.overlay-panel--drawer\s*\{[^}]*justify-self:\s*stretch;/s);
     expect(components).toMatch(
-      /\.overlay-panel\s*\{[^}]*width:\s*clamp\(720px,\s*62vw,\s*960px\);/s,
+      /\.overlay-backdrop--drawer\s*\{[^}]*padding:\s*var\(--book-screen-top-reserve\)\s+var\(--book-right-reserve\)[^}]*var\(--book-screen-left-reserve\);/s,
     );
     expect(components).toMatch(
-      /\.overlay-backdrop--drawer\s*\{[^}]*padding-block:\s*var\(--book-screen-top-reserve\)[^}]*var\(--book-screen-bottom-reserve\)/s,
+      /\.journal-entry-browser\s*\{[^}]*grid-template-columns:\s*clamp\(210px,\s*20vw,\s*300px\)\s+minmax\(0,\s*1fr\);/s,
     );
     expect(components).toMatch(
-      /\.character-journal-card\s*\{[^}]*grid-template-columns:\s*minmax\(150px,\s*36%\)/s,
+      /\.journal-entry-view\s*\{[^}]*overflow-y:\s*auto;[^}]*scroll-behavior:\s*auto;/s,
+    );
+    expect(components).toMatch(
+      /\.character-journal-card\s*\{[^}]*grid-template-columns:\s*minmax\(240px,\s*36%\)/s,
     );
     expect(app).toContain("page.kind === 'media' && page.role === 'act_intro'");
     expect(app).toContain('previousPageIds.current.size === 0');
@@ -380,7 +390,7 @@ describe('third-act world UI style contract', () => {
     expect(layout).toMatch(/\.book-tab-rail\s*{[^}]*width:\s*var\(--book-tab-width\);/s);
     expect(overlay).toContain('overlay-backdrop--${kind}');
     expect(theme).toMatch(
-      /\.overlay-backdrop--drawer\s*{[^}]*padding-right:\s*calc\([^}]*var\(--book-right-reserve\)[^}]*var\(--book-tab-active-inset\)[^}]*\+ 4px[^}]*\);/s,
+      /\.overlay-backdrop--drawer\s*{[^}]*padding-right:\s*var\(--book-right-reserve\);/s,
     );
     expect(tokens).toContain("font-family: 'LXGW Marker Gothic Bookmark';");
     expect(tokens).toContain("url('../assets/fonts/LXGWMarkerGothic-Bookmark.woff2')");

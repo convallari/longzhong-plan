@@ -855,19 +855,18 @@ h2,
 }
 
 .overlay-backdrop--drawer {
-  padding-right: calc(var(--book-right-reserve) + var(--book-tab-active-inset) + 4px);
+  padding-right: var(--book-right-reserve);
 }
 
 .overlay-panel {
   position: relative;
   border: 1px solid var(--edge-paper);
-  border-right: 0;
-  border-radius: 28px 0 0 20px;
+  border-radius: 28px 20px 24px 31px;
   background:
     repeating-linear-gradient(0deg, transparent 0 31px, rgb(113 80 48 / 5%) 32px), #fff7e7;
   box-shadow:
-    -16px 0 0 #e0a257,
-    -25px 0 48px rgb(64 42 28 / 32%);
+    0 7px 0 #e0a257,
+    0 18px 48px rgb(64 42 28 / 32%);
 }
 
 .overlay-panel--modal {
@@ -887,6 +886,26 @@ h2,
 .overlay-heading h2 {
   margin: 0;
   font-size: clamp(27px, 2vw, 38px);
+}
+
+.journal-entry-browser {
+  border: 0;
+  background:
+    var(--hand-rule-horizontal) 12px 0 / 180px 6px repeat-x,
+    var(--hand-rule-horizontal) 34px 100% / 180px 6px repeat-x,
+    var(--hand-rule-vertical) 0 14px / 6px 180px repeat-y,
+    var(--hand-rule-vertical) 100% 38px / 6px 180px repeat-y,
+    rgb(255 250 238 / 72%);
+  box-shadow:
+    3px 4px 0 #f1dcae,
+    7px 9px 0 rgb(210 154 84 / 14%);
+}
+
+.journal-entry-index {
+  border-right-color: rgb(112 76 45 / 16%);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 31px, rgb(113 80 48 / 4%) 32px),
+    rgb(238 218 177 / 42%);
 }
 
 .status-message {
