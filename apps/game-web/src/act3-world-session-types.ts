@@ -2,6 +2,7 @@ import type {
   CampaignWorldRuntimeView,
   CampaignWorldSaveSlotSummary,
 } from '@longzhong/game-runtime';
+import type { SaveSlotId } from '@longzhong/contracts';
 import type { CampaignAudioSettings } from './audio';
 import type { WorldResponseDiagnostic } from './world-error-message';
 
@@ -20,6 +21,7 @@ export type Act3WorldDeleteTarget = Pick<Act3WorldDirectorySlot, 'kind' | 'slotI
 export interface Act3WorldSessionSnapshot {
   readonly phase: Act3WorldSessionPhase;
   readonly slots: readonly Act3WorldDirectorySlot[];
+  readonly activeSlotId: SaveSlotId | null;
   readonly view: CampaignWorldRuntimeView | null;
   readonly busy: boolean;
   readonly busyStage: 'arbitrating' | 'reacting' | 'advancing' | 'autonomous' | null;
@@ -35,6 +37,7 @@ export interface Act3WorldSessionSnapshot {
 export const INITIAL_ACT3_WORLD_SESSION_SNAPSHOT: Act3WorldSessionSnapshot = {
   phase: 'booting',
   slots: [],
+  activeSlotId: null,
   view: null,
   busy: false,
   busyStage: null,
@@ -45,3 +48,9 @@ export const INITIAL_ACT3_WORLD_SESSION_SNAPSHOT: Act3WorldSessionSnapshot = {
   debugEnabled: false,
   audioSettings: { enabled: true, effectsVolume: 0.7, muted: false },
 };
+
+export function act3WorldDirectoryState(
+  slots: readonly Act3WorldDirectorySlot[],
+): Partial<Act3WorldSessionSnapshot> {
+  return { phase: 'directory', slots, activeSlotId: null, view: null, busy: false, message: null };
+}

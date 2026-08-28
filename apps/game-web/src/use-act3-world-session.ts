@@ -1,6 +1,7 @@
 import type { SaveSlotId } from '@longzhong/contracts';
 
 import {
+  act3WorldDirectoryState,
   INITIAL_ACT3_WORLD_SESSION_SNAPSHOT,
   LIVE_AI_REQUIRED_MESSAGE,
   type Act3WorldDeleteTarget,
@@ -25,7 +26,7 @@ import {
   canStartPlayerSubmission,
   shouldResumeInterruptedBeat,
 } from './world-session-automatic-evolution';
-import { listWorldDirectorySlots } from './world-session-directory';
+import { listWorldDirectorySlots, refreshWorldDirectorySlots } from './world-session-directory';
 import {
   createWorldSessionProgressPresenter,
   type PresentationPause,
@@ -73,7 +74,6 @@ export class Act3WorldSessionModel {
   };
 
   readonly getSnapshot = (): Act3WorldSessionSnapshot => this.snapshot;
-
   private update(change: Partial<Act3WorldSessionSnapshot>): void {
     const previousView = this.snapshot.view;
     this.snapshot = { ...this.snapshot, ...change };
@@ -83,7 +83,6 @@ export class Act3WorldSessionModel {
     this.listeners.forEach((listener) => listener());
     this.playerCompositionAutonomy.schedule();
   }
-
   private updateFailure(error: unknown, change: Partial<Act3WorldSessionSnapshot>): void {
     this.update({
       ...change,
@@ -193,6 +192,7 @@ export class Act3WorldSessionModel {
       this.update({
         phase: 'directory',
         slots,
+        activeSlotId: null,
         view: null,
         busy: false,
         message: result.resources.config.ai.mode === 'live' ? null : LIVE_AI_REQUIRED_MESSAGE,
@@ -298,9 +298,16 @@ export class Act3WorldSessionModel {
     this.resetPlayerCompositionActivity();
     this.update({ busy: true, message: null, lastAiDiagnostic: null });
     try {
-      const view = await this.controller().startNew(createBrowserWorldSlotId(Date.now()));
+      const slotId = createBrowserWorldSlotId(Date.now());
+      const view = await this.controller().startNew(slotId);
       this.hasLoadedWorld = true;
-      this.update({ phase: 'playing', view, busy: true, busyStage: 'advancing' });
+      this.update({
+        phase: 'playing',
+        activeSlotId: slotId,
+        view,
+        busy: true,
+        busyStage: 'advancing',
+      });
       this.sound('bookOpen');
       await this.openVisibleAct(view);
       return true;
@@ -324,6 +331,7 @@ export class Act3WorldSessionModel {
     try {
       const view = await this.controller().load(slotId);
       this.hasLoadedWorld = true;
+      this.update({ activeSlotId: slotId });
       const opened = await this.openVisibleAct(view);
       return shouldResumeInterruptedBeat(opened) ? this.retryEvolution() : true;
     } catch (error) {
@@ -472,19 +480,18 @@ export class Act3WorldSessionModel {
     if (this.resources === null) return false;
     if (this.hasLoadedWorld) await this.pause();
     this.resetPlayerCompositionActivity();
-    try {
-      const slots = await listWorldDirectorySlots(this.resources);
-      this.hasLoadedWorld = false;
-      this.update({ phase: 'directory', slots, view: null, busy: false, message: null });
-      return true;
-    } catch (error) {
-      this.updateFailure(error, { busy: false });
-      return false;
-    }
+    if (!(await this.refreshSlots())) return false;
+    this.hasLoadedWorld = false;
+    this.update(act3WorldDirectoryState(this.snapshot.slots));
+    return true;
   };
 
   readonly deleteSlot = async (target: Act3WorldDeleteTarget): Promise<boolean> => {
     if (this.resources === null || this.snapshot.busy) return false;
+    if (target.slotId === this.snapshot.activeSlotId) {
+      this.update({ message: '当前亲历正停在这一页。请先返回开篇首页，再删除这卷记录。' });
+      return false;
+    }
     this.update({ busy: true, message: null });
     try {
       await this.controller().deleteSlot(target.slotId);
@@ -496,6 +503,13 @@ export class Act3WorldSessionModel {
       return false;
     }
   };
+
+  readonly refreshSlots = (): Promise<boolean> =>
+    refreshWorldDirectorySlots(
+      this.resources,
+      (slots) => this.update({ slots }),
+      (error) => this.updateFailure(error, { busy: false }),
+    );
 
   readonly close = async (): Promise<void> => {
     this.stopEvolution();

@@ -10,6 +10,11 @@ import { WorldDevelopmentInspector } from './components/world-development-inspec
 import { WorldScenePage } from './components/world-scene-page';
 import { CampaignRecapPage } from './components/campaign-recap-page';
 import { CampaignMediaPage } from './components/campaign-media-page';
+import { SystemDrawer } from './components/system-drawer';
+import {
+  SystemDrawerLifecycle,
+  type SystemDrawerPauseState,
+} from './components/system-drawer-lifecycle';
 import { useSinglePageMode } from './components/world-reading-position';
 import { useBookPageTurn } from './components/use-book-page-turn';
 import {
@@ -17,7 +22,6 @@ import {
   type WorldReadingSide,
 } from './components/world-reading-flow-policy';
 import { useAct3WorldSession } from './use-campaign-world-session';
-import type { Act3WorldDeleteTarget } from './act3-world-session-types';
 import type { PlayerInputMode } from './player-input-mode';
 
 type Session = ReturnType<typeof useAct3WorldSession>;
@@ -147,103 +151,14 @@ function DirectoryView({
   readonly session: Session;
   readonly focusOnMount: boolean;
 }) {
-  const [deleteTarget, setDeleteTarget] = useState<Act3WorldDeleteTarget | null>(null);
-  const [focusSaveListVersion, setFocusSaveListVersion] = useState(focusOnMount ? 1 : 0);
-  const closeDelete = useCallback(() => setDeleteTarget(null), []);
-  const confirmDelete = useCallback(async () => {
-    if (deleteTarget === null) return;
-    if (await session.deleteSlot(deleteTarget)) {
-      setDeleteTarget(null);
-      setFocusSaveListVersion((version) => version + 1);
-    }
-  }, [deleteTarget, session]);
   return (
-    <>
-      <WorldChapterDirectory
-        slots={session.slots}
-        busy={session.busy}
-        message={session.message}
-        focusSaveListVersion={focusSaveListVersion}
-        liveAiAvailable={session.aiMode === 'live'}
-        onStart={() => void session.startNew()}
-        onLoad={(slotId) => void session.load(slotId)}
-        onDelete={setDeleteTarget}
-      />
-      {deleteTarget !== null && (
-        <Overlay title="删除这段记录" kind="modal" onClose={closeDelete}>
-          <p>删除后无法恢复，其他记录不会受到影响。</p>
-          <div className="modal-actions">
-            <button className="text-button" type="button" onClick={closeDelete}>
-              取消
-            </button>
-            <button
-              className="danger-button"
-              type="button"
-              disabled={session.busy}
-              onClick={() => void confirmDelete()}
-            >
-              确认删除
-            </button>
-          </div>
-        </Overlay>
-      )}
-    </>
-  );
-}
-
-function SystemDrawer({ session, draft }: { readonly session: Session; readonly draft: string }) {
-  const playing = session.phase === 'playing' && session.view !== null;
-  return (
-    <div className="system-drawer">
-      <section className="system-ledger-section">
-        <h3>现场与草稿</h3>
-        <p>暂停后，眼前的现场会留在原处；返回目录或合上页面，也不会替你继续推进。</p>
-        {draft.length > 0 && (
-          <p className="warning-note">未提交的草稿保留在输入框中，暂停不会清空它。</p>
-        )}
-      </section>
-      <section className="system-ledger-section">
-        <h3>人物回应</h3>
-        <p>
-          {session.aiMode === 'live'
-            ? '你说出或尝试的事会先留在现场；人物只按亲眼所见、所知与职责回应。'
-            : '眼下人物无法回应，亲历会停在最后一笔；人物重新能够回应后再继续。'}
-        </p>
-      </section>
-      <section className="system-ledger-section system-ledger-section--audio">
-        <h3>效果音</h3>
-        <p>音效只响应当下操作，不写入剧情存档，也不会在重载时重播历史。</p>
-        <label className="audio-setting">
-          <span>效果音量 {Math.round(session.audioSettings.effectsVolume * 100)}%</span>
-          <input
-            type="range"
-            min="0"
-            max="100"
-            value={Math.round(session.audioSettings.effectsVolume * 100)}
-            onChange={(event) => session.setEffectsVolume(Number(event.target.value) / 100)}
-          />
-        </label>
-        <button
-          className="secondary-button"
-          type="button"
-          onClick={() => session.setAudioMuted(!session.audioSettings.muted)}
-        >
-          {session.audioSettings.muted ? '恢复效果音' : '一键静音'}
-        </button>
-      </section>
-      {playing && (
-        <div className="modal-actions">
-          <button
-            className="primary-button"
-            type="button"
-            disabled={session.busy}
-            onClick={() => void session.returnToDirectory()}
-          >
-            返回章节目录
-          </button>
-        </div>
-      )}
-    </div>
+    <WorldChapterDirectory
+      busy={session.busy}
+      message={session.message}
+      focusOnMount={focusOnMount}
+      liveAiAvailable={session.aiMode === 'live'}
+      onStart={() => void session.startNew()}
+    />
   );
 }
 
@@ -251,12 +166,18 @@ function BookDrawer({
   tab,
   session,
   draft,
+  systemPauseState,
   onClose,
+  onSystemWorldChanged,
+  onRetrySystemPause,
 }: {
   readonly tab: BookTab | null;
   readonly session: Session;
   readonly draft: string;
+  readonly systemPauseState: SystemDrawerPauseState;
   readonly onClose: () => void;
+  readonly onSystemWorldChanged: () => void;
+  readonly onRetrySystemPause: () => void;
 }) {
   if (tab === null) return null;
   const title =
@@ -266,25 +187,76 @@ function BookDrawer({
       {tab === 'original' && <OriginalTextDrawer view={session.view} />}
       {tab === 'goals' && <GoalDrawer view={session.view} />}
       {tab === 'journal' && <JournalDrawer view={session.view} onReturnToBook={onClose} />}
-      {tab === 'system' && <SystemDrawer session={session} draft={draft} />}
+      {tab === 'system' && (
+        <SystemDrawer
+          session={session}
+          draft={draft}
+          pauseState={systemPauseState}
+          onClose={onClose}
+          onWorldChanged={onSystemWorldChanged}
+          onRetryPause={onRetrySystemPause}
+        />
+      )}
     </Overlay>
   );
 }
 
 function useBookTab(session: Session) {
   const [activeTab, setActiveTab] = useState<BookTab | null>(null);
+  const [systemPauseState, setSystemPauseState] =
+    useState<SystemDrawerPauseState>('not-applicable');
+  const systemLifecycle = useRef(new SystemDrawerLifecycle()).current;
+
+  const closeTab = useCallback(() => {
+    if (activeTab === 'system') {
+      setSystemPauseState('not-applicable');
+      void systemLifecycle.close(session);
+    }
+    setActiveTab(null);
+  }, [activeTab, session, systemLifecycle]);
+
+  const closeSystemWithoutResume = useCallback(() => {
+    setActiveTab(null);
+    setSystemPauseState('not-applicable');
+    void systemLifecycle.close(session, false);
+  }, [session, systemLifecycle]);
+
+  const openSystem = useCallback(() => {
+    setActiveTab('system');
+    void systemLifecycle.open(session, setSystemPauseState);
+  }, [session, systemLifecycle]);
+
+  const retrySystemPause = useCallback(() => {
+    void systemLifecycle.open(session, setSystemPauseState);
+  }, [session, systemLifecycle]);
+
   const openTab = useCallback(
     (tab: BookTab) => {
-      if (activeTab !== tab) {
-        session.playAudioCue(
-          tab === 'original' || tab === 'journal' ? 'characterRecordOpen' : 'uiConfirm',
-        );
+      if (activeTab === tab) {
+        closeTab();
+        return;
       }
-      setActiveTab((current) => (current === tab ? null : tab));
+      session.playAudioCue(
+        tab === 'original' || tab === 'journal' ? 'characterRecordOpen' : 'uiConfirm',
+      );
+      if (tab === 'system') {
+        openSystem();
+        return;
+      }
+      if (activeTab === 'system') void systemLifecycle.close(session);
+      setSystemPauseState('not-applicable');
+      setActiveTab(tab);
     },
-    [activeTab, session],
+    [activeTab, closeTab, openSystem, session, systemLifecycle],
   );
-  return { activeTab, setActiveTab, openTab };
+  return {
+    activeTab,
+    systemPauseState,
+    openTab,
+    closeTab,
+    closeSystemWithoutResume,
+    retrySystemPause,
+  };
 }
 
 interface CampaignReadingViewProps {
@@ -397,7 +369,14 @@ export function App() {
   const session = useAct3WorldSession(window);
   const singlePage = useSinglePageMode();
   const book = useCampaignBookPosition(session.view, singlePage);
-  const { activeTab, setActiveTab, openTab } = useBookTab(session);
+  const {
+    activeTab,
+    systemPauseState,
+    openTab,
+    closeTab,
+    closeSystemWithoutResume,
+    retrySystemPause,
+  } = useBookTab(session);
   const [draft, setDraft] = useState('');
   const [inputMode, setInputMode] = useState<PlayerInputMode>('speech');
   const previousPhase = useRef(session.phase);
@@ -409,15 +388,6 @@ export function App() {
       setInputMode('speech');
     }
   }, [session.phase]);
-  useEffect(() => {
-    const keydown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.isComposing) return;
-      event.preventDefault();
-      setActiveTab((current) => (current === null ? 'system' : null));
-    };
-    window.addEventListener('keydown', keydown);
-    return () => window.removeEventListener('keydown', keydown);
-  }, []);
   let page;
   if (session.phase === 'booting') page = <LoadingBook />;
   else if (session.phase === 'blocked') {
@@ -456,7 +426,10 @@ export function App() {
         tab={activeTab}
         session={session}
         draft={draft}
-        onClose={() => setActiveTab(null)}
+        systemPauseState={systemPauseState}
+        onClose={closeTab}
+        onSystemWorldChanged={closeSystemWithoutResume}
+        onRetrySystemPause={retrySystemPause}
       />
     </div>
   );

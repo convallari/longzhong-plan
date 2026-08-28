@@ -510,3 +510,23 @@ describe('Act3WorldSessionModel direct narrative controls', () => {
     expect(session.getSnapshot()).toMatchObject({ phase: 'directory', view: null });
   });
 });
+
+describe('Act3WorldSessionModel system records', () => {
+  it('refreshes records and protects the active record from deletion', async () => {
+    const { session } = testSession();
+    await session.boot();
+    await session.startNew();
+    const activeSlotId = session.getSnapshot().activeSlotId;
+
+    expect(activeSlotId).not.toBeNull();
+    expect(await session.pause()).toBe(true);
+    expect(await session.refreshSlots()).toBe(true);
+    expect(session.getSnapshot().slots.map((slot) => slot.slotId)).toContain(activeSlotId);
+    expect(await session.deleteSlot({ kind: 'world-v8', slotId: activeSlotId! })).toBe(false);
+    expect(session.getSnapshot().message).toContain('当前亲历');
+
+    expect(await session.returnToDirectory()).toBe(true);
+    expect(session.getSnapshot().activeSlotId).toBeNull();
+    expect(await session.deleteSlot({ kind: 'world-v8', slotId: activeSlotId! })).toBe(true);
+  });
+});

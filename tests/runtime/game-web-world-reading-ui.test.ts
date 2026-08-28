@@ -33,31 +33,24 @@ describe('six-act reading and recap UI', () => {
 });
 
 describe('player-first handbook entry and reference UI', () => {
-  it('lets a fresh player act before the compact empty record index', () => {
+  it('keeps the chapter home identical and moves every saved record into system', () => {
     const directory = source('apps/game-web/src/components/world-chapter-directory.tsx');
+    const system = source('apps/game-web/src/components/system-drawer.tsx');
     const layout = source('apps/game-web/src/styles/layout.css');
-    const responsive = source('apps/game-web/src/styles/v3-responsive.css');
     expect(directory).toContain('className="directory-primary-action"');
-    expect(directory.indexOf('className="directory-primary-action"')).toBeLessThan(
-      directory.indexOf("slots.length === 0 ? 'directory-saves directory-saves--empty'"),
-    );
-    expect(directory).toMatch(
-      /preferredSlot === undefined\s*\? '从新野试锋开始'\s*: '续写最近亲历'/s,
-    );
-    expect(directory).toContain("slots.length === 0 ? 'fresh' : 'returning'");
-    expect(directory).toContain("slots.length === 0 ? 'directory-saves directory-saves--empty'");
-    expect(directory).toContain('进入第一幕后，你写下的第一笔会收在这里。');
+    expect(directory).toContain('从新野试锋开始');
+    expect(directory).not.toContain('preferredSlot');
+    expect(directory).not.toContain('DirectorySaveIndex');
+    expect(directory).not.toContain('slot-list');
+    expect(system).toContain('<h3>亲历记录</h3>');
+    expect(system).toContain('<WorldSaveRecords');
+    expect(system).toContain('activeSlotId={session.activeSlotId}');
+    expect(system).toContain('id="system-response-status"');
+    expect(system).toContain('暂时不能开始或续写亲历');
     expect(layout).toMatch(
-      /\.directory-primary-action\s*\{[^}]*grid-column:\s*2;[^}]*grid-row:\s*4;[^}]*justify-self:\s*end;/s,
+      /\.directory-primary-action\s*\{[^}]*grid-column:\s*2;[^}]*grid-row:\s*3;[^}]*justify-self:\s*end;/s,
     );
-    expect(layout).toMatch(/\.directory-saves\s*\{[^}]*grid-column:\s*2;[^}]*grid-row:\s*3;/s);
-    expect(layout).toMatch(
-      /\.directory-spread--fresh \.directory-primary-action\s*\{[^}]*grid-row:\s*3;[^}]*align-self:\s*center;/s,
-    );
-    expect(layout).toMatch(/\.directory-spread--fresh \.directory-saves\s*\{[^}]*grid-row:\s*4;/s);
-    expect(responsive).toMatch(
-      /\.directory-primary-action\s*\{[^}]*grid-column:\s*1;[^}]*grid-row:\s*auto;/s,
-    );
+    expect(layout).not.toContain('.directory-spread--fresh');
   });
 
   it('composes the act introduction as a balanced page without an inner text scroller', () => {
@@ -91,9 +84,12 @@ describe('player-first handbook entry and reference UI', () => {
     const errors = source('apps/game-web/src/world-error-message.ts');
     const playerCopy = [app, directory, sessionTypes, errors].join('\n');
     expect(playerCopy).not.toMatch(/真实\s*AI|AI\s*网关|人物推演|后台世界推进|网络或服务/u);
-    expect(app).toContain('<h3>人物回应</h3>');
-    expect(app).toContain('你说出或尝试的事会先留在现场；人物只按亲眼所见、所知与职责回应。');
+    expect(app).toContain('<SystemDrawer');
+    expect(source('apps/game-web/src/components/system-drawer.tsx')).toContain(
+      '<summary>人物如何回应</summary>',
+    );
     expect(app).not.toContain('只有符合人物所知、所能与眼前情势的内容才会写入亲历');
+    expect(app).not.toContain('音效只响应当下操作，不写入剧情存档，也不会在重载时重播历史。');
     expect(sessionTypes).toContain('眼下人物无法回应');
     expect(errors).toContain('眼下暂时收不到人物回应');
     expect(app).toContain("checking ? '正在核对…' : '重新检查'");

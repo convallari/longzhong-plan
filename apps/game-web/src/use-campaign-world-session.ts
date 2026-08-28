@@ -26,6 +26,12 @@ export function useAct3WorldSession(target: Window) {
     retryEvolution: model.retryEvolution,
     returnToDirectory: model.returnToDirectory,
     deleteSlot: model.deleteSlot,
+    refreshSlots: model.refreshSlots,
+    getSystemLifecycleSnapshot: () => ({
+      phase: snapshot.phase,
+      hasWorld: snapshot.phase === 'playing' && snapshot.view !== null,
+      paused: snapshot.view?.paused ?? false,
+    }),
     setAudioMuted: model.setAudioMuted,
     setEffectsVolume: model.setEffectsVolume,
     playAudioCue: model.playAudioCue,
