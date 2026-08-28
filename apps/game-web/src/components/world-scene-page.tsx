@@ -57,23 +57,28 @@ function EventList({
 
 function SceneSidebar({ presentation }: { readonly presentation: Act3WorldScenePresentation }) {
   const people = presentation.presentCharacterNames.join('、');
+  const hasSceneFacts = people.length > 0 || presentation.dutyLabel !== null;
   return (
     <aside className="scene-sidebar" aria-label="当前现场摘要">
       <section className="scene-sidebar__section">
         <p className="eyebrow">此刻所见</p>
         <p>{presentation.observation}</p>
       </section>
-      {people.length > 0 && (
-        <section className="scene-sidebar__section scene-sidebar__person">
-          <span>正在现场</span>
-          <strong>{people}</strong>
-        </section>
-      )}
-      {presentation.dutyLabel !== null && (
-        <section className="scene-sidebar__section scene-sidebar__duty">
-          <span>职责边界</span>
-          <strong>{presentation.dutyLabel}</strong>
-        </section>
+      {hasSceneFacts && (
+        <div className="scene-sidebar__facts">
+          {people.length > 0 && (
+            <section className="scene-sidebar__section scene-sidebar__person">
+              <span>正在现场</span>
+              <strong>{people}</strong>
+            </section>
+          )}
+          {presentation.dutyLabel !== null && (
+            <section className="scene-sidebar__section scene-sidebar__duty">
+              <span>职责边界</span>
+              <strong>{presentation.dutyLabel}</strong>
+            </section>
+          )}
+        </div>
       )}
     </aside>
   );

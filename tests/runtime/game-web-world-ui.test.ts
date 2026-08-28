@@ -236,7 +236,7 @@ describe('scene toolbar safe area', () => {
   it('keeps the scene content below the toolbar divider on tall viewports', () => {
     const layout = source('apps/game-web/src/styles/layout.css');
     expect(layout).toMatch(
-      /\.scene-spread\s*\{[^}]*--scene-toolbar-safe-top:\s*clamp\(120px,\s*16vh,\s*260px\);[^}]*padding:\s*var\(--scene-toolbar-safe-top\)/s,
+      /\.scene-spread\s*\{[^}]*--scene-toolbar-safe-top:\s*clamp\(110px,\s*14vh,\s*220px\);[^}]*padding:\s*var\(--scene-toolbar-safe-top\)/s,
     );
   });
 });
@@ -249,6 +249,7 @@ describe('third-act world UI style contract', () => {
     const layout = source('apps/game-web/src/styles/layout.css');
     const components = source('apps/game-web/src/styles/components.css');
     expect(scene).toContain('className="scene-sidebar"');
+    expect(scene).toContain('className="scene-sidebar__facts"');
     expect(scene).not.toContain('scene-sidebar__position');
     expect(scene).not.toContain('scene-sidebar__progress');
     expect(scene).toContain('此刻所见');
@@ -273,12 +274,18 @@ describe('third-act world UI style contract', () => {
     );
     expect(layout).not.toMatch(/\.scene-workbench \.story-scroll\s*\{[^}]*overflow-y:\s*hidden;/s);
     expect(layout).toMatch(
-      /\.left-page--workbench\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);[^}]*grid-template-rows:\s*minmax\(170px,\s*52%\) minmax\(0,\s*1fr\);/s,
+      /\.left-page--workbench\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);[^}]*grid-template-rows:\s*minmax\(154px,\s*44%\) minmax\(0,\s*1fr\);/s,
     );
     expect(layout).toMatch(
       /\.scene-left-reading\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/s,
     );
     expect(components).toContain('.scene-sidebar__section');
+    expect(components).toMatch(
+      /\.scene-sidebar__facts\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/s,
+    );
+    expect(components).toMatch(
+      /\.scene-visual-figure figcaption\s*\{[^}]*position:\s*static;[^}]*border-top:/s,
+    );
     expect(components).toContain('.scene-line');
     expect(components).not.toContain('.scene-note');
     expect(components).not.toContain('.scene-event');

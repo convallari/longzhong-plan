@@ -803,6 +803,11 @@ h2,
   background: none;
 }
 
+.scene-sidebar__facts,
+.scene-sidebar__facts .scene-sidebar__section {
+  background: none;
+}
+
 .live-scene-turn {
   border-top: 0;
   background: var(--hand-rule-horizontal) left top / 180px 6px repeat-x;
