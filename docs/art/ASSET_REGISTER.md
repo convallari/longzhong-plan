@@ -4,26 +4,26 @@
 
 ## 当前登记
 
-| 需求包ID                         | 范围                                       | 当前状态   | 进入“可制作”的前置条件                                                                     | 现有参考                                                          |
-| -------------------------------- | ------------------------------------------ | ---------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| `ui.core.visual-system`          | 书册/翻页意象、颜色、字体、图标、纹理      | V3已接入   | 四视口实机验收与项目负责人主观确认                                                         | `docs/design/UI_VISUAL_TOKENS_V3.md`                              |
-| `art.ui.chapter-start-title`     | 六幕目录开屏水墨题字，4200×1800 PNG        | Web已接入  | 完整显示题字，不使用场景图的封面裁切规则；发行前复核权利                                   | `apps/game-web/public/assets/art/lz_chapter_start_title_v001.png` |
-| `art.first-batch.20260807`       | 新野序言、徐庶送别、卧龙岗晴/雪四张成品图  | 已交付     | 已并入七图运行时验收，不再单独委托                                                         | `docs/art/SIX_ACT_RUNTIME_ASSET_ACCEPTANCE_2026-08-13.md`         |
-| `art.chapter.minimum-seven`      | 首批六幕叙事成品图7张；全部已经交付        | Web已接入  | 发行前复核权利与最终包；作为后续页面优先复用基线                                           | `docs/art/SIX_ACT_RUNTIME_ASSET_ACCEPTANCE_2026-08-13.md`         |
-| `art.act6.bowang.environment`    | 第六幕入幕：战前林道、芦苇、伏击与退路空间 | 占位已接入 | 先完成四视口版式验收，再冻结像素、裁切和画面内容后外发                                     | `docs/design/UI_CONTENT_ARCHITECTURE_V1.md`                       |
-| `act.scene.backgrounds`          | 旧六幕场景背景候选包                       | 已收敛     | 按本轮页面逐项判断；不得从旧候选包批量恢复                                                 | `docs/art/SIX_ACT_MINIMUM_ART_PLAN.md`                            |
-| `act.key.illustrations`          | 旧历史节点、情感高潮和回报插图候选包       | 已收敛     | 仅不可替代页面可另立稳定ID；不恢复分支图和结果变体                                         | `docs/art/SIX_ACT_MINIMUM_ART_PLAN.md`                            |
-| `character.portraits`            | 人物志人物卡肖像                           | Web已接入  | 首批接入刘备、徐庶、诸葛亮、关羽、张飞、赵云、孙乾；其余人物使用姓名占位，发行前复核权利   | `docs/art/CHARACTER_PORTRAIT_RUNTIME_INTAKE_2026-08-27.md`        |
-| `art.first-slice.third-visit`    | 旧第三顾切片隆中外景与张飞半身候选         | 已撤销     | 当前第三幕复用卧龙岗晴/雪；不制作张飞专属半身图                                            | `docs/art/SIX_ACT_MINIMUM_ART_PLAN.md`                            |
-| `transition.animation`           | 推衍、转场和关键过场动画                   | 暂不制作   | 当前静态图与程序转场足够；未来重开须单独冻结范围                                           | `materials/art/animation/`仅作参考                                |
-| `minigame.combat.visuals`        | 未来小游戏单位、场景、VFX与反馈            | 本轮退出   | 当前六幕Web版无小游戏入口、占位或资产；未来须重新立项                                      | ADR-0014                                                          |
-| `audio.delivery.20260807`        | UI、书册、判断、转场与雷雨音效36项原件     | 已归档     | 12项进入当前Web精选集；其余保留原件，发行前继续关闭授权、16-bit来源与听感风险              | `docs/art/SIX_ACT_RUNTIME_ASSET_ACCEPTANCE_2026-08-13.md`         |
-| `audio.ui.core`                  | UI确认、书册、写盘、判断和人物志反馈       | Web已接入  | 17项运行时清单统一冷却、停止与静默降级；错误/重试专用音仍待后续交付                        | 同上                                                              |
-| `audio.world.ambience`           | 六幕环境、场景转换与空间氛围               | 缺持续层   | 逐场冻结45—90秒无缝循环、淡入淡出和ducking；当前只有一次性风声转场，不用雨声冒充翻页或循环 | `materials/audio/deliveries/2026-08-07_sfx-delivery/`             |
-| `audio.narrative.foley.20260817` | 马蹄、箭矢、突刺、命中与战况推进5项叙事音  | Web已接入  | 只绑定已提交历史吸引子；发行前补商业授权与人工听感验收                                     | `materials/audio/deliveries/2026-08-17_sfx-delivery/`             |
-| `audio.combat.layers`            | 未来小游戏动作、命中、技能、清屏和结算音效 | 本轮退出   | 除上述5项已重分类叙事副本外，其余战斗素材不进入玩家构建；未来小游戏重新立项后另行冻结      | `materials/audio/deliveries/2026-08-17_sfx-delivery/`             |
-| `audio.music.chapter`            | 章节主题、人物、危机和高潮音乐             | 仅列需求   | 曲目表、情绪弧线、循环与过场同步确认                                                       | 首个切片可不制作                                                  |
-| `audio.voice.chapter`            | 旁白或角色配音                             | 暂不制作   | 后续重新确认配音范围、字幕与预算                                                           | 保留台词ID和字幕接口                                              |
+| 需求包ID                         | 范围                                       | 当前状态   | 进入“可制作”的前置条件                                                                   | 现有参考                                                          |
+| -------------------------------- | ------------------------------------------ | ---------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `ui.core.visual-system`          | 书册/翻页意象、颜色、字体、图标、纹理      | V3已接入   | 四视口实机验收与项目负责人主观确认                                                       | `docs/design/UI_VISUAL_TOKENS_V3.md`                              |
+| `art.ui.chapter-start-title`     | 六幕目录开屏水墨题字，4200×1800 PNG        | Web已接入  | 完整显示题字，不使用场景图的封面裁切规则；发行前复核权利                                 | `apps/game-web/public/assets/art/lz_chapter_start_title_v001.png` |
+| `art.first-batch.20260807`       | 新野序言、徐庶送别、卧龙岗晴/雪四张成品图  | 已交付     | 已并入七图运行时验收，不再单独委托                                                       | `docs/art/SIX_ACT_RUNTIME_ASSET_ACCEPTANCE_2026-08-13.md`         |
+| `art.chapter.minimum-seven`      | 首批六幕叙事成品图7张；全部已经交付        | Web已接入  | 发行前复核权利与最终包；作为后续页面优先复用基线                                         | `docs/art/SIX_ACT_RUNTIME_ASSET_ACCEPTANCE_2026-08-13.md`         |
+| `art.act6.bowang.environment`    | 第六幕入幕：战前林道、芦苇、伏击与退路空间 | 占位已接入 | 先完成四视口版式验收，再冻结像素、裁切和画面内容后外发                                   | `docs/design/UI_CONTENT_ARCHITECTURE_V1.md`                       |
+| `act.scene.backgrounds`          | 旧六幕场景背景候选包                       | 已收敛     | 按本轮页面逐项判断；不得从旧候选包批量恢复                                               | `docs/art/SIX_ACT_MINIMUM_ART_PLAN.md`                            |
+| `act.key.illustrations`          | 旧历史节点、情感高潮和回报插图候选包       | 已收敛     | 仅不可替代页面可另立稳定ID；不恢复分支图和结果变体                                       | `docs/art/SIX_ACT_MINIMUM_ART_PLAN.md`                            |
+| `character.portraits`            | 人物志人物卡肖像                           | Web已接入  | 首批接入刘备、徐庶、诸葛亮、关羽、张飞、赵云、孙乾；其余人物使用姓名占位，发行前复核权利 | `docs/art/CHARACTER_PORTRAIT_RUNTIME_INTAKE_2026-08-27.md`        |
+| `art.first-slice.third-visit`    | 旧第三顾切片隆中外景与张飞半身候选         | 已撤销     | 当前第三幕复用卧龙岗晴/雪；不制作张飞专属半身图                                          | `docs/art/SIX_ACT_MINIMUM_ART_PLAN.md`                            |
+| `transition.animation`           | 推衍、转场和关键过场动画                   | 暂不制作   | 当前静态图与程序转场足够；未来重开须单独冻结范围                                         | `materials/art/animation/`仅作参考                                |
+| `minigame.combat.visuals`        | 未来小游戏单位、场景、VFX与反馈            | 本轮退出   | 当前六幕Web版无小游戏入口、占位或资产；未来须重新立项                                    | ADR-0014                                                          |
+| `audio.delivery.20260807`        | UI、书册、判断、转场与雷雨音效36项原件     | 已归档     | 12项进入当前Web精选集；其余保留原件，发行前继续关闭授权、16-bit来源与听感风险            | `docs/art/SIX_ACT_RUNTIME_ASSET_ACCEPTANCE_2026-08-13.md`         |
+| `audio.ui.core`                  | UI确认、书册、写盘、判断和人物志反馈       | Web已接入  | 17项运行时清单统一冷却、停止与静默降级；错误/重试专用音仍待后续交付                      | 同上                                                              |
+| `audio.world.ambience`           | 六幕必要场景的一次性环境氛围落点           | Web已接入  | 只在二顾风雪、博望备战风向与第六幕入场触发；普通移动和安静等待留白，事件音优先且不叠加   | `materials/audio/deliveries/2026-08-07_sfx-delivery/`             |
+| `audio.narrative.foley.20260817` | 马蹄、箭矢、突刺、命中与战况推进5项叙事音  | Web已接入  | 只绑定已提交历史吸引子；发行前补商业授权与人工听感验收                                   | `materials/audio/deliveries/2026-08-17_sfx-delivery/`             |
+| `audio.combat.layers`            | 未来小游戏动作、命中、技能、清屏和结算音效 | 本轮退出   | 除上述5项已重分类叙事副本外，其余战斗素材不进入玩家构建；未来小游戏重新立项后另行冻结    | `materials/audio/deliveries/2026-08-17_sfx-delivery/`             |
+| `audio.music.chapter`            | 章节主题、人物、危机和高潮音乐             | 仅列需求   | 曲目表、情绪弧线、循环与过场同步确认                                                     | 首个切片可不制作                                                  |
+| `audio.voice.chapter`            | 旁白或角色配音                             | 暂不制作   | 后续重新确认配音范围、字幕与预算                                                         | 保留台词ID和字幕接口                                              |
 
 开屏题字接收记录：原始交付名为`【开始页面备用】.png`，4200×1800，SHA-256为`2EECA58BA9327146A9022AE073ED711058DFF3E1DB1C53FE9B93B4E96B03025C`；运行时文件保持原始像素与内容不变。
 

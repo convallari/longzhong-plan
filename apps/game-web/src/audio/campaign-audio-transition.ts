@@ -24,6 +24,17 @@ const ATTRACTOR_CUES: Readonly<Record<string, CampaignAudioCue>> = {
   'attractor.act6.bowang-victory': 'narrativeProgress',
 };
 
+const LOCATION_ATMOSPHERE_CUES: Readonly<
+  Record<string, Readonly<Record<string, CampaignAudioCue>>>
+> = {
+  'act3.two-visits': {
+    'location.act3.longzhong-village': 'sceneTransitionWind',
+  },
+  'act5.new-command': {
+    'location.act5.bowang-preparation': 'sceneTransitionWind',
+  },
+};
+
 /** At most one cue is emitted for one committed world transition. */
 export function planCampaignAudioTransition(
   previous: CampaignAudioTransitionView | null,
@@ -39,5 +50,7 @@ export function planCampaignAudioTransition(
     return [ATTRACTOR_CUES[latestAuthoredCue.attractorId] as CampaignAudioCue];
   }
 
-  return previous.location.locationId === next.location.locationId ? [] : ['sceneTransitionWind'];
+  if (previous.location.locationId === next.location.locationId) return [];
+  const atmosphereCue = LOCATION_ATMOSPHERE_CUES[next.act.actId]?.[next.location.locationId];
+  return atmosphereCue === undefined ? [] : [atmosphereCue];
 }

@@ -47,8 +47,50 @@ describe('campaign audio transition planning', () => {
 
     expect(planCampaignAudioTransition(previous, next)).toEqual(['narrativeHoof']);
   });
+});
 
-  it('uses the location transition only when no stronger authored moment was committed', () => {
+describe('campaign atmosphere punctuation', () => {
+  it('uses wind only for authored atmosphere locations', () => {
+    const commandTent = view({
+      actId: 'act5.new-command',
+      locationId: 'location.act5.command-tent',
+    });
+    const bowangPreparation = view({
+      actId: 'act5.new-command',
+      locationId: 'location.act5.bowang-preparation',
+    });
+    const beforeSnow = view({
+      actId: 'act3.two-visits',
+      locationId: 'location.act3.xinye-residence',
+    });
+    const snowVisit = view({
+      actId: 'act3.two-visits',
+      locationId: 'location.act3.longzhong-village',
+    });
+
+    expect(planCampaignAudioTransition(commandTent, bowangPreparation)).toEqual([
+      'sceneTransitionWind',
+    ]);
+    expect(planCampaignAudioTransition(beforeSnow, snowVisit)).toEqual(['sceneTransitionWind']);
+    expect(planCampaignAudioTransition(snowVisit, snowVisit)).toEqual([]);
+  });
+
+  it('keeps ordinary movement silent instead of filling every location change', () => {
+    expect(
+      planCampaignAudioTransition(
+        view({ actId: 'act3.two-visits', locationId: 'location.act3.xinye-residence' }),
+        view({ actId: 'act3.two-visits', locationId: 'location.act3.longzhong-road' }),
+      ),
+    ).toEqual([]);
+    expect(
+      planCampaignAudioTransition(
+        view({ actId: 'act4.third-visit', locationId: 'location.act4.cottage-road' }),
+        view({ actId: 'act4.third-visit', locationId: 'location.act4.cottage-outer-post' }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('lets a committed authored moment take priority over an atmosphere punctuation', () => {
     const previous = view({
       actId: 'act5.new-command',
       locationId: 'location.act5.command-tent',
@@ -56,10 +98,10 @@ describe('campaign audio transition planning', () => {
     const next = view({
       actId: 'act5.new-command',
       locationId: 'location.act5.bowang-preparation',
+      attractorIds: ['attractor.act5.xiahoudun-attacks'],
     });
 
-    expect(planCampaignAudioTransition(previous, next)).toEqual(['sceneTransitionWind']);
-    expect(planCampaignAudioTransition(next, next)).toEqual([]);
+    expect(planCampaignAudioTransition(previous, next)).toEqual(['intelReceived']);
   });
 
   it('uses the latest committed authored moment instead of stacking several sounds', () => {
