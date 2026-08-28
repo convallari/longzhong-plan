@@ -36,52 +36,22 @@ class MemoryStorage implements Storage {
 }
 
 describe('browser world save v8 namespace', () => {
-  it('deletes current and incompatible records independently even when their slot IDs match', async () => {
+  it('lists, reads and deletes only current v8 records', async () => {
     const storage = new MemoryStorage();
     const namespace = 'longzhong:development:game-web';
-    const slotId = stableId.saveSlot('slot.world.shared-id');
+    const slotId = stableId.saveSlot('slot.world.current');
     const port = new LocalStorageWorldSavePort(storage, namespace, () => undefined);
     const runtime = createCampaignWorldRuntime({ savePort: port, clock: { nowMs: () => 2 } });
     await runtime.startNew(slotId);
     const currentKey = `${namespace}:world-save-v8:${slotId}`;
-    const incompatibleKey = `${namespace}:world-save-v6:${slotId}`;
-    const currentSave = storage.getItem(currentKey)!;
-    storage.setItem(incompatibleKey, '{"contractVersion":6}');
-
-    await port.delete(slotId);
-
-    expect(storage.getItem(currentKey)).toBeNull();
-    expect(storage.getItem(incompatibleKey)).toBe('{"contractVersion":6}');
-
-    storage.setItem(currentKey, currentSave);
-    await port.deleteIncompatible(slotId);
-
-    expect(storage.getItem(currentKey)).toBe(currentSave);
-    expect(storage.getItem(incompatibleKey)).toBeNull();
-  });
-
-  it('keeps v6/v5 records visible as incompatible without migrating them', async () => {
-    const storage = new MemoryStorage();
-    const namespace = 'longzhong:development:game-web';
-    const slotId = stableId.saveSlot('slot.world.v5');
-    const state = createCampaignWorldInitialState();
-    const envelope = {
-      contractVersion: 5,
-      slotId,
-      contentVersion: state.contentVersion,
-      createdAtMs: 1,
-      updatedAtMs: 1,
-      state: { ...state, schemaVersion: 5, eventLog: [] },
-    };
-    storage.setItem(`${namespace}:world-save-v5:${slotId}`, JSON.stringify(envelope));
-    const port = new LocalStorageWorldSavePort(storage, namespace, () => undefined);
+    storage.setItem(`${namespace}:world-save-v7:${slotId}`, 'obsolete');
 
     expect(port.keyPrefix).toBe(`${namespace}:world-save-v8:`);
-    expect(await port.listSlots()).toEqual([]);
-    expect(await port.listIncompatibleSlots()).toEqual([slotId]);
-    expect(await port.read(slotId)).toBeNull();
-    expect(storage.getItem(`${namespace}:world-save-v8:${slotId}`)).toBeNull();
-    expect(storage.getItem(`${namespace}:world-save-v5:${slotId}`)).not.toBeNull();
+    expect(await port.listSlots()).toEqual([slotId]);
+    expect(await port.read(slotId)).not.toBeNull();
+    await port.delete(slotId);
+    expect(storage.getItem(currentKey)).toBeNull();
+    expect(storage.getItem(`${namespace}:world-save-v7:${slotId}`)).toBe('obsolete');
   });
 
   it('isolates a corrupt record so the directory stays usable and the record remains deletable', async () => {
@@ -141,51 +111,5 @@ describe('browser world save presence normalization', () => {
         (character) => character.characterId === 'zhuge-liang',
       ),
     ).toMatchObject({ present: false });
-  });
-});
-
-describe('browser world save v7 migration', () => {
-  it('reads v7 into v8 without deleting the recoverable original', async () => {
-    const storage = new MemoryStorage();
-    const namespace = 'longzhong:development:game-web';
-    const slotId = stableId.saveSlot('slot.world.v7-safe-migration');
-    const current = createCampaignWorldInitialState();
-    const legacy = {
-      contractVersion: 7,
-      slotId,
-      contentVersion: current.contentVersion,
-      createdAtMs: 1,
-      updatedAtMs: 1,
-      state: {
-        ...current,
-        schemaVersion: 7,
-        campaign: {
-          ...current.campaign,
-          metrics: { intelligence: 50, coordination: 50, readiness: 50, standing: 50 },
-          metricEvidence: [],
-          playerSilenceCount: 0,
-          timedOutDutyOpportunityIds: [],
-        },
-      },
-    };
-    const legacyKey = `${namespace}:world-save-v7:${slotId}`;
-    storage.setItem(legacyKey, JSON.stringify(legacy));
-    const port = new LocalStorageWorldSavePort(storage, namespace, () => undefined);
-
-    expect(await port.listSlots()).toEqual([slotId]);
-    const migrated = await port.read(slotId);
-    expect(migrated?.contractVersion).toBe(8);
-    expect(migrated?.state.campaign.metrics).toEqual({
-      insight: 50,
-      execution: 50,
-      coordination: 50,
-      integrity: 50,
-    });
-    expect(storage.getItem(legacyKey)).not.toBeNull();
-    expect(storage.getItem(`${namespace}:world-save-v8:${slotId}`)).toBeNull();
-
-    await port.write(migrated!);
-    expect(storage.getItem(`${namespace}:world-save-v8:${slotId}`)).not.toBeNull();
-    expect(storage.getItem(legacyKey)).not.toBeNull();
   });
 });

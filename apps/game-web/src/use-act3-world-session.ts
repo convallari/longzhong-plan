@@ -87,7 +87,7 @@ export class Act3WorldSessionModel {
   }
 
   private controller(resources = this.resources) {
-    if (resources === null) throw new Error('Campaign WorldState v7 controller is unavailable');
+    if (resources === null) throw new Error('Campaign WorldState v8 controller is unavailable');
     return resources.worldController;
   }
 
@@ -473,10 +473,7 @@ export class Act3WorldSessionModel {
     if (this.resources === null || this.snapshot.busy) return false;
     this.update({ busy: true, message: null });
     try {
-      if (target.kind === 'legacy') await this.resources.legacySavePort.delete(target.slotId);
-      else if (target.kind === 'old-world') {
-        await this.controller().deleteIncompatibleSlot(target.slotId);
-      } else await this.controller().deleteSlot(target.slotId);
+      await this.controller().deleteSlot(target.slotId);
       const slots = await listWorldDirectorySlots(this.resources);
       this.update({ slots, busy: false });
       return true;

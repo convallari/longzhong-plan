@@ -20,7 +20,6 @@ import { WorldCommitRejectedError } from './world-error-message';
 /** Sealed third-act controller retained as a regression baseline; production Web uses CampaignWorldController. */
 export class Act3WorldController {
   private readonly runtime;
-  private readonly savePort: WorldSavePort;
 
   constructor(
     savePort: WorldSavePort,
@@ -29,27 +28,11 @@ export class Act3WorldController {
     private readonly requestId: RequestIdFactory,
     private readonly aiPort: WorldAiPort,
   ) {
-    this.savePort = savePort;
     this.runtime = createAct3WorldRuntime({ savePort, clock });
   }
 
   listSlots(): Promise<readonly Act3WorldSaveSlotSummary[]> {
     return this.runtime.listSlots();
-  }
-  listIncompatibleSlots(): Promise<readonly SaveSlotId[]> {
-    const port = this.savePort as WorldSavePort & {
-      listIncompatibleSlots?: () => Promise<readonly SaveSlotId[]>;
-    };
-    return port.listIncompatibleSlots?.() ?? Promise.resolve([]);
-  }
-  deleteIncompatibleSlot(slotId: SaveSlotId): Promise<void> {
-    const port = this.savePort as WorldSavePort & {
-      deleteIncompatible?: (slotId: SaveSlotId) => Promise<void>;
-    };
-    if (port.deleteIncompatible === undefined) {
-      return Promise.reject(new Error('Incompatible save deletion is unavailable'));
-    }
-    return port.deleteIncompatible(slotId);
   }
   startNew(slotId: SaveSlotId) {
     return this.runtime.startNew(slotId);

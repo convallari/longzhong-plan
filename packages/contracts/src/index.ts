@@ -19,6 +19,3 @@ export * from './world';
 export * from './world-campaign';
 export * from './world-state';
 export * from './world-save';
-export * from './world-v4-migration';
-export * from './world-v5-migration';
-export * from './world-v7-migration';

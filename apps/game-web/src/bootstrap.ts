@@ -14,8 +14,8 @@ import {
 } from './controller';
 import { createGameWebConfig } from './config';
 import { BrowserSaveError } from './storage/browser-save-error';
-import { LocalStorageLegacySavePort } from './storage/local-storage-legacy-save-port';
 import { LocalStorageWorldSavePort } from './storage/local-storage-world-save-port';
+import { purgeObsoleteCampaignSaves } from './storage/purge-obsolete-campaign-saves';
 import {
   acquireWriterSession,
   watchNamespaceStorage,
@@ -32,8 +32,6 @@ export interface GameWebResources {
     | 'enterNextAct'
     | 'generateBiography'
     | 'listSlots'
-    | 'listIncompatibleSlots'
-    | 'deleteIncompatibleSlot'
     | 'startNew'
     | 'load'
     | 'deleteSlot'
@@ -46,7 +44,6 @@ export interface GameWebResources {
     | 'tick'
     | 'retryEvolution'
   >;
-  readonly legacySavePort: LocalStorageLegacySavePort;
   readonly narrativeSummaryPort: NarrativeSummaryPort;
   readonly audioPort: BrowserCampaignAudioPort;
   readonly audioSettingsStore: CampaignAudioSettingsStore;
@@ -78,6 +75,7 @@ function resourceBundle(
   session: WriterSession,
   onExternalChange: () => void,
 ): GameWebResources {
+  purgeObsoleteCampaignSaves(storage, config.saveNamespace, () => session.assertWritable());
   const audioSettingsStore = new CampaignAudioSettingsStore(storage);
   const audioPort = new BrowserCampaignAudioPort({ settings: () => audioSettingsStore.read() });
   const narrativeSummaryPort = createBrowserNarrativeSummaryPort(config, target.fetch.bind(target));
@@ -97,9 +95,6 @@ function resourceBundle(
   return {
     config,
     worldController,
-    legacySavePort: new LocalStorageLegacySavePort(storage, config.saveNamespace, () =>
-      session.assertWritable(),
-    ),
     narrativeSummaryPort,
     audioPort,
     audioSettingsStore,

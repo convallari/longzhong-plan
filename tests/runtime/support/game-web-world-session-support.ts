@@ -1,6 +1,5 @@
 ﻿import { createGameWebConfig } from '../../../apps/game-web/src/config';
 import { Act3WorldController } from '../../../apps/game-web/src/act3-world-controller';
-import type { LocalStorageLegacySavePort } from '../../../apps/game-web/src/storage/local-storage-legacy-save-port';
 import { Act3WorldSessionModel } from '../../../apps/game-web/src/use-act3-world-session';
 import {
   BrowserCampaignAudioPort,
@@ -284,10 +283,6 @@ export function testSession(
       () => stableId.request(`request.world-session.${++requestSequence}`),
       worldAi,
     ),
-    legacySavePort: {
-      listSlots: async () => [],
-      delete: async () => undefined,
-    } as unknown as LocalStorageLegacySavePort,
     narrativeSummaryPort: {
       summarize: async () => {
         throw new Error('Narrative summary test double is not configured');

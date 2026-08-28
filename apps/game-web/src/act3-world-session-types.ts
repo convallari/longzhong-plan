@@ -1,4 +1,3 @@
-import type { SaveSlotId } from '@longzhong/contracts';
 import type {
   CampaignWorldRuntimeView,
   CampaignWorldSaveSlotSummary,
@@ -12,16 +11,9 @@ export type Act3WorldSessionPhase = 'booting' | 'blocked' | 'directory' | 'playi
 export const LIVE_AI_REQUIRED_MESSAGE =
   '六幕战役的人物互动与幕记必须连接真实 AI 网关。当前不会用模板剧情代替，也不会创建或载入世界记录。';
 
-export type Act3WorldDirectorySlot =
-  | ({ readonly kind: 'world-v7' } & CampaignWorldSaveSlotSummary)
-  | {
-      readonly kind: 'old-world';
-      readonly slotId: SaveSlotId;
-    }
-  | {
-      readonly kind: 'legacy';
-      readonly slotId: SaveSlotId;
-    };
+export type Act3WorldDirectorySlot = {
+  readonly kind: 'world-v8';
+} & CampaignWorldSaveSlotSummary;
 
 export type Act3WorldDeleteTarget = Pick<Act3WorldDirectorySlot, 'kind' | 'slotId'>;
 

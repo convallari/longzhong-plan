@@ -63,18 +63,6 @@ function SlotCard({
   readonly onLoad: (slotId: SaveSlotId) => void;
   readonly onDelete: (target: Act3WorldDeleteTarget) => void;
 }) {
-  if (slot.kind !== 'world-v7') {
-    return (
-      <UnavailableSlotCard
-        kind={slot.kind}
-        slotId={slot.slotId}
-        title="旧试玩记录"
-        description="属于旧第三幕试玩或已移除流程；可保留或删除，但不会迁移成六幕经历。"
-        busy={busy}
-        onDelete={onDelete}
-      />
-    );
-  }
   const unavailable = !slot.readable
     ? {
         title: '无法读取的记录',
@@ -160,7 +148,7 @@ export function WorldChapterDirectory({
   onDelete,
 }: WorldChapterDirectoryProps) {
   const saveListHeading = useRef<HTMLHeadingElement>(null);
-  const preferredSlot = slots.find((slot) => slot.kind === 'world-v7' && slot.compatible)?.slotId;
+  const preferredSlot = slots.find((slot) => slot.kind === 'world-v8' && slot.compatible)?.slotId;
   useEffect(() => {
     if (focusSaveListVersion > 0) saveListHeading.current?.focus();
   }, [focusSaveListVersion]);

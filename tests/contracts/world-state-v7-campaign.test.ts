@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   WORLD_SAVE_CONTRACT_VERSION,
-  parseOrMigrateWorldSaveEnvelope,
+  parseWorldSaveEnvelope,
   parseWorldState,
 } from '../../packages/contracts/src/index';
 import { createAct3WorldInitialState } from '../../packages/game-domain/src/index';
@@ -206,7 +206,7 @@ describe('WorldState v8 campaign continuity', () => {
     ).toThrow(/reader interlude/i);
   });
 
-  it('does not auto-migrate old playtest envelopes into the six-act namespace', () => {
+  it('rejects old playtest envelopes from the v8-only namespace', () => {
     const state = createAct3WorldInitialState();
     const legacyEnvelope = {
       contractVersion: 6,
@@ -218,6 +218,6 @@ describe('WorldState v8 campaign continuity', () => {
     };
 
     expect(WORLD_SAVE_CONTRACT_VERSION).toBe(8);
-    expect(() => parseOrMigrateWorldSaveEnvelope(legacyEnvelope)).toThrow(/unsupported/i);
+    expect(() => parseWorldSaveEnvelope(legacyEnvelope)).toThrow(/unsupported/i);
   });
 });

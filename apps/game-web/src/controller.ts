@@ -30,7 +30,6 @@ export interface Act3WorldControllerResult {
 
 export class CampaignWorldController {
   private readonly runtime;
-  private readonly savePort: WorldSavePort;
 
   constructor(
     savePort: WorldSavePort,
@@ -41,7 +40,6 @@ export class CampaignWorldController {
     private readonly summaryPort?: NarrativeSummaryPort,
     private readonly evidencePort?: CampaignActionEvidencePort,
   ) {
-    this.savePort = savePort;
     this.runtime = createCampaignWorldRuntime({ savePort, clock });
   }
 
@@ -85,23 +83,6 @@ export class CampaignWorldController {
 
   listSlots(): Promise<readonly Act3WorldSaveSlotSummary[]> {
     return this.runtime.listSlots();
-  }
-
-  listIncompatibleSlots(): Promise<readonly SaveSlotId[]> {
-    const port = this.savePort as WorldSavePort & {
-      listIncompatibleSlots?: () => Promise<readonly SaveSlotId[]>;
-    };
-    return port.listIncompatibleSlots?.() ?? Promise.resolve([]);
-  }
-
-  deleteIncompatibleSlot(slotId: SaveSlotId): Promise<void> {
-    const port = this.savePort as WorldSavePort & {
-      deleteIncompatible?: (slotId: SaveSlotId) => Promise<void>;
-    };
-    if (port.deleteIncompatible === undefined) {
-      return Promise.reject(new Error('Incompatible save deletion is unavailable'));
-    }
-    return port.deleteIncompatible(slotId);
   }
 
   startNew(slotId: SaveSlotId): Promise<Act3WorldRuntimeView> {

@@ -131,7 +131,6 @@ function settlementFailureSession() {
   } as unknown as Window;
   const worldController = {
     listSlots: async () => [],
-    listIncompatibleSlots: async () => [],
     load: async () => currentView,
     openAct: async () => ({ view: currentView, evolved: false }),
     snapshot: () => currentView,
@@ -145,7 +144,6 @@ function settlementFailureSession() {
   const resources = {
     config: createGameWebConfig('preview', 'https://gateway.example.invalid'),
     worldController,
-    legacySavePort: { listSlots: async () => [] },
     narrativeSummaryPort: { summarize: async () => Promise.reject(new Error('unused')) },
     audioPort: { stopAll: () => undefined },
     audioSettingsStore: {

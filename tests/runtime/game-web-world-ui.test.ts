@@ -96,14 +96,17 @@ describe('six-act world UI', () => {
 });
 
 describe('six-act directory records', () => {
-  it('keeps the record kind attached to directory delete confirmations', () => {
+  it('keeps only current v8 records in directory delete confirmations', () => {
     const directory = source('apps/game-web/src/components/world-chapter-directory.tsx');
+    const types = source('apps/game-web/src/act3-world-session-types.ts');
     const app = source('apps/game-web/src/app.tsx');
     const session = source('apps/game-web/src/use-act3-world-session.ts');
     expect(directory).toContain('onDelete({ kind: slot.kind, slotId: slot.slotId })');
     expect(app).toContain('useState<Act3WorldDeleteTarget | null>');
-    expect(session).toContain("target.kind === 'old-world'");
-    expect(session).toContain('deleteIncompatibleSlot(target.slotId)');
+    expect(types).toContain("readonly kind: 'world-v8'");
+    expect(types).not.toContain("'old-world'");
+    expect(types).not.toContain("'legacy'");
+    expect(session).not.toContain('deleteIncompatibleSlot');
   });
 
   it('starts every new player record from the first act without a chapter shortcut', () => {
