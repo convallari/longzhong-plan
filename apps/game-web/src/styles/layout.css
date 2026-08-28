@@ -196,7 +196,7 @@
 }
 
 .directory-spread {
-  grid-template: 8% 58% minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr);
+  grid-template: 8% 54% minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr);
   padding: clamp(22px, 3vh, 34px) clamp(52px, 4.5vw, 76px) clamp(34px, 5.2vh, 56px);
   column-gap: var(--book-gutter);
 }
@@ -263,20 +263,17 @@
 
 .directory-saves {
   grid-column: 2;
-  grid-row: 3;
+  grid-row: 3 / 5;
   padding: 3% 0 2% 8%;
 }
 
-.directory-actions {
+.directory-primary-action {
   z-index: 2;
   align-self: end;
-  justify-self: end;
-  grid-column: 2;
+  justify-self: stretch;
+  grid-column: 1;
   grid-row: 4;
-  padding-bottom: 1%;
-  display: grid;
-  justify-items: end;
-  gap: 8px;
+  padding: 10px 5% 1% 0;
 }
 
 .scene-spread {
@@ -417,9 +414,19 @@
 
 .campaign-media-reading {
   display: grid;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: hidden;
+  padding: clamp(6px, 1vw, 14px) clamp(4px, 0.8vw, 12px);
+  gap: clamp(12px, 1.4vw, 22px);
+}
+
+.campaign-media-reading-scroll {
+  display: grid;
+  min-height: 0;
   align-content: center;
   overflow-y: auto;
-  padding: clamp(6px, 1vw, 14px) clamp(4px, 0.8vw, 12px);
+  padding-right: clamp(4px, 0.5vw, 8px);
   gap: clamp(12px, 1.4vw, 22px);
 }
 
@@ -444,6 +451,9 @@
 
 .campaign-media-spread--wide-10-3 .campaign-media-reading {
   grid-row: 2;
+}
+
+.campaign-media-spread--wide-10-3 .campaign-media-reading-scroll {
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr) auto;
   align-items: center;
 }
@@ -1231,12 +1241,12 @@
     overflow: visible;
   }
 
-  .directory-actions {
+  .directory-primary-action {
     position: static;
     justify-self: stretch;
   }
 
-  .directory-actions .start-button {
+  .directory-primary-action .start-button {
     width: 100%;
   }
 

@@ -30,16 +30,71 @@ describe('six-act reading and recap UI', () => {
     expect(playerStyles).not.toMatch(/font-size:\s*0\.\d+em;/);
     expect(playerStyles).not.toMatch(/font:\s*(?:10|11|12|13|14|15)px\//s);
   });
+});
 
-  it('reserves a separate desktop row for the enlarged directory action', () => {
+describe('player-first handbook entry and reference UI', () => {
+  it('puts the recommended directory action before the scrollable record list', () => {
+    const directory = source('apps/game-web/src/components/world-chapter-directory.tsx');
     const layout = source('apps/game-web/src/styles/layout.css');
-    expect(layout).toMatch(
-      /\.directory-spread\s*\{[^}]*grid-template:\s*8% 58% minmax\(0, 1fr\) auto\s*\/\s*minmax\(0, 1fr\) minmax\(0, 1fr\);/s,
+    const responsive = source('apps/game-web/src/styles/v3-responsive.css');
+    expect(directory).toContain('className="directory-primary-action"');
+    expect(directory.indexOf('className="directory-primary-action"')).toBeLessThan(
+      directory.indexOf('className="directory-saves"'),
     );
-    expect(layout).toMatch(/\.directory-actions\s*\{[^}]*grid-row:\s*4;/s);
-    expect(layout).toContain('.directory-actions {\n    position: static;');
+    expect(directory).toMatch(
+      /preferredSlot === undefined\s*\? '从新野试锋开始'\s*: '续写最近亲历'/s,
+    );
+    expect(layout).toMatch(
+      /\.directory-primary-action\s*\{[^}]*grid-column:\s*1;[^}]*grid-row:\s*4;/s,
+    );
+    expect(responsive).toMatch(
+      /\.directory-primary-action\s*\{[^}]*grid-column:\s*1;[^}]*grid-row:\s*auto;/s,
+    );
   });
 
+  it('keeps the act-entry action outside the scrollable introduction copy', () => {
+    const media = source('apps/game-web/src/components/campaign-media-page.tsx');
+    const layout = source('apps/game-web/src/styles/layout.css');
+    expect(media).toContain('className="campaign-media-reading-scroll"');
+    expect(media.indexOf('className="campaign-media-reading-scroll"')).toBeLessThan(
+      media.indexOf('className="primary-button act-intro-enter"'),
+    );
+    expect(layout).toMatch(
+      /\.campaign-media-reading\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\) auto;[^}]*overflow:\s*hidden;/s,
+    );
+    expect(layout).toMatch(
+      /\.campaign-media-reading-scroll\s*\{[^}]*min-height:\s*0;[^}]*overflow-y:\s*auto;/s,
+    );
+  });
+
+  it('keeps player-facing recovery and system copy inside the story world', () => {
+    const app = source('apps/game-web/src/app.tsx');
+    const directory = source('apps/game-web/src/components/world-chapter-directory.tsx');
+    const sessionTypes = source('apps/game-web/src/act3-world-session-types.ts');
+    const errors = source('apps/game-web/src/world-error-message.ts');
+    const playerCopy = [app, directory, sessionTypes, errors].join('\n');
+    expect(playerCopy).not.toMatch(/真实\s*AI|AI\s*网关|人物推演|后台世界推进|网络或服务/u);
+    expect(app).toContain('<h3>人物回应</h3>');
+    expect(sessionTypes).toContain('眼下人物无法回应');
+    expect(errors).toContain('眼下暂时收不到人物回应');
+    expect(app).toContain("checking ? '正在核对…' : '重新检查'");
+    expect(app).toContain('再次核对完成；现场仍保持冻结');
+    expect(app).not.toContain('合上书签');
+  });
+
+  it('keeps the full original text available without dumping it open by default', () => {
+    const drawers = source('apps/game-web/src/components/book-drawers.tsx');
+    const components = source('apps/game-web/src/styles/components.css');
+    expect(drawers).toContain('<details className="original-text-entry__transcript">');
+    expect(drawers).toContain('展开本回原文 · {entry.paragraphs.length} 段');
+    expect(components).toContain('.original-text-entry__transcript');
+    expect(components).toContain('.original-text-entry__transcript[open]');
+    expect(components).toContain('.overlay-panel--drawer:has(.system-drawer)');
+    expect(components).toContain('.overlay-panel--drawer:has(.overlay-body > .empty-state)');
+  });
+});
+
+describe('six-act recap UI', () => {
   it('turns the recap spread into a structured settlement without repeating settlement facts', () => {
     const recap = source('apps/game-web/src/components/campaign-recap-page.tsx');
     const components = source('apps/game-web/src/styles/components.css');

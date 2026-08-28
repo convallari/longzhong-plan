@@ -46,21 +46,21 @@ export function safeWorldErrorMessage(error: unknown): string {
     error instanceof TypeError &&
     /(?:Failed to fetch|NetworkError|Load failed|fetch failed)/iu.test(error.message)
   ) {
-    return '当前无法连接现场回应服务；请检查网络或服务是否仍在运行。';
+    return '眼下暂时收不到人物回应；现场已经停在这里，你可以稍后重新尝试这一步。';
   }
   if (error instanceof CampaignEvidenceRequestError && error.code === 'invalid_provider_response') {
     return '人物回应已经保存，但本次职责记录没有通过来源检查；可以重新尝试这项记录。';
   }
   if (error instanceof AiGatewayRequestError) {
     if (error.code === 'provider_timeout' || error.code === 'request_timeout')
-      return '这次等待回应超时了；可以直接重试，系统不会重复已经发生的内容。';
+      return '这次等待回应超时了；可以直接重试，不会重复已经发生的内容。';
     if (error.code === 'provider_rate_limited') return '当前请求较多；请稍等片刻再重试。';
     if (error.code === 'provider_access_denied')
-      return '现场回应服务还没有正确连接；请检查服务配置后再试。';
+      return '人物回应还没有准备好；现场已经停在这里，请稍后再试。';
     if (error.code === 'invalid_provider_response')
       return '这次人物回应没有通过现场一致性检查，剧情保持在上一刻。';
     if (error.code === 'provider_unavailable' || error.status >= 500)
-      return '现场回应服务暂时不可用；请稍后重试，若持续出现再检查网络或服务。';
+      return '眼下暂时收不到人物回应；现场已经停在这里，请稍后重新尝试这一步。';
   }
   if (error instanceof Error) {
     if (

@@ -23,24 +23,27 @@ export function OriginalTextDrawer({ view }: BookDrawerContentProps) {
             <h3>{entry.sourceChapterTitle}</h3>
             <p className="original-text-entry__scope">{entry.scopeNote}</p>
           </header>
-          <div className="original-text-entry__body">
-            {entry.paragraphs.map((paragraph, index) => (
-              <p
-                className={paragraph.includes('\n') ? 'original-text-entry__verse' : undefined}
-                key={`${entry.originalTextId}.${index}`}
-              >
-                {paragraph}
+          <details className="original-text-entry__transcript">
+            <summary>展开本回原文 · {entry.paragraphs.length} 段</summary>
+            <div className="original-text-entry__body">
+              {entry.paragraphs.map((paragraph, index) => (
+                <p
+                  className={paragraph.includes('\n') ? 'original-text-entry__verse' : undefined}
+                  key={`${entry.originalTextId}.${index}`}
+                >
+                  {paragraph}
+                </p>
+              ))}
+            </div>
+            <footer className="original-text-entry__source">
+              <p>
+                {entry.sourceWork} · {entry.sourceChapter} · {entry.sourceEdition}
               </p>
-            ))}
-          </div>
-          <footer className="original-text-entry__source">
-            <p>
-              {entry.sourceWork} · {entry.sourceChapter} · {entry.sourceEdition}
-            </p>
-            <a href={entry.sourceUrl} target="_blank" rel="noreferrer">
-              查看固定校本来源
-            </a>
-          </footer>
+              <a href={entry.sourceUrl} target="_blank" rel="noreferrer">
+                查看固定校本来源
+              </a>
+            </footer>
+          </details>
         </article>
       ))}
     </div>

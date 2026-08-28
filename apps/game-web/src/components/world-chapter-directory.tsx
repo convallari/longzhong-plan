@@ -104,6 +104,7 @@ function SlotCard({
           className={primary ? 'primary-button' : 'secondary-button'}
           type="button"
           disabled={busy || !liveAiAvailable}
+          aria-describedby={!liveAiAvailable ? 'directory-response-status' : undefined}
           onClick={() => onLoad(slot.slotId)}
         >
           继续
@@ -121,25 +122,58 @@ function SlotCard({
   );
 }
 
-function DirectoryActions({
+function DirectoryPrimaryAction({
   preferredSlot,
   busy,
+  message,
   liveAiAvailable,
   onStart,
-}: Pick<WorldChapterDirectoryProps, 'busy' | 'liveAiAvailable' | 'onStart'> & {
+  onLoad,
+}: Pick<
+  WorldChapterDirectoryProps,
+  'busy' | 'message' | 'liveAiAvailable' | 'onStart' | 'onLoad'
+> & {
   readonly preferredSlot: SaveSlotId | undefined;
 }) {
+  const continuing = preferredSlot !== undefined;
   return (
-    <div className="directory-actions">
-      <button
-        className={`${preferredSlot === undefined ? 'primary-button' : 'secondary-button'} start-button`}
-        type="button"
-        disabled={busy || !liveAiAvailable}
-        onClick={onStart}
-      >
-        {busy ? '正在进入…' : liveAiAvailable ? '从新野试锋开始' : '连接真实 AI 后开始'}
-      </button>
-    </div>
+    <section className="directory-primary-action" aria-label="落笔处">
+      <div className="directory-primary-action__copy">
+        <strong>{continuing ? '接续上次落笔' : '从第一笔开始'}</strong>
+        <p>{continuing ? '最近一卷已经停在可续写处。' : '从新野的第一份亲卫差事写起。'}</p>
+      </div>
+      {message !== null && (
+        <p
+          id="directory-response-status"
+          className="status-message status-message--error"
+          role="alert"
+        >
+          {message}
+        </p>
+      )}
+      <div className="directory-primary-action__buttons">
+        <button
+          className="primary-button start-button"
+          type="button"
+          disabled={busy || !liveAiAvailable}
+          aria-describedby={!liveAiAvailable ? 'directory-response-status' : undefined}
+          onClick={() => (preferredSlot === undefined ? onStart() : onLoad(preferredSlot))}
+        >
+          {busy ? '正在翻检…' : preferredSlot === undefined ? '从新野试锋开始' : '续写最近亲历'}
+        </button>
+        {continuing && (
+          <button
+            className="text-button"
+            type="button"
+            disabled={busy || !liveAiAvailable}
+            aria-describedby={!liveAiAvailable ? 'directory-response-status' : undefined}
+            onClick={onStart}
+          >
+            另起一卷
+          </button>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -180,6 +214,15 @@ export function WorldChapterDirectory({
         </p>
       </section>
 
+      <DirectoryPrimaryAction
+        preferredSlot={preferredSlot}
+        busy={busy}
+        message={message}
+        liveAiAvailable={liveAiAvailable}
+        onStart={onStart}
+        onLoad={onLoad}
+      />
+
       <section className="directory-saves" aria-label="亲历记录">
         <header>
           <p className="eyebrow">已有亲历</p>
@@ -187,11 +230,6 @@ export function WorldChapterDirectory({
             继续上次亲历
           </h2>
         </header>
-        {message !== null && (
-          <p className="status-message status-message--error" role="alert">
-            {message}
-          </p>
-        )}
         <div className="slot-list">
           {slots.length === 0 ? (
             <p className="empty-state empty-state--record">尚未落笔。新的亲历会收在这里。</p>
@@ -210,13 +248,6 @@ export function WorldChapterDirectory({
           )}
         </div>
       </section>
-
-      <DirectoryActions
-        preferredSlot={preferredSlot}
-        busy={busy}
-        liveAiAvailable={liveAiAvailable}
-        onStart={onStart}
-      />
     </BookFrame>
   );
 }

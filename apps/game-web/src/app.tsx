@@ -104,15 +104,38 @@ function BlockedBook({
   onRetry,
 }: {
   readonly message: string;
-  readonly onRetry: () => void;
+  readonly onRetry: () => Promise<void>;
 }) {
+  const [checking, setChecking] = useState(false);
+  const [retryNotice, setRetryNotice] = useState<string | null>(null);
+  const retry = async () => {
+    if (checking) return;
+    setChecking(true);
+    setRetryNotice(null);
+    try {
+      await onRetry();
+      setRetryNotice('再次核对完成；现场仍保持冻结。请按上方提示处理后再试。');
+    } finally {
+      setChecking(false);
+    }
+  };
   return (
     <BookFrame label="暂时不能进入" className="centered-spread centered-spread--blocked">
       <h1>现场已安全冻结</h1>
       <p className="lead-copy">{message}</p>
-      <button className="primary-button" type="button" onClick={onRetry}>
-        重新检查
+      <button
+        className="primary-button"
+        type="button"
+        disabled={checking}
+        onClick={() => void retry()}
+      >
+        {checking ? '正在核对…' : '重新检查'}
       </button>
+      {retryNotice !== null && (
+        <p className="retry-notice" role="status" aria-live="polite">
+          {retryNotice}
+        </p>
+      )}
     </BookFrame>
   );
 }
@@ -168,33 +191,23 @@ function DirectoryView({
   );
 }
 
-function SystemDrawer({
-  session,
-  draft,
-  onClose,
-}: {
-  readonly session: Session;
-  readonly draft: string;
-  readonly onClose: () => void;
-}) {
+function SystemDrawer({ session, draft }: { readonly session: Session; readonly draft: string }) {
   const playing = session.phase === 'playing' && session.view !== null;
   return (
     <div className="system-drawer">
       <section className="system-ledger-section">
-        <h3>世界状态</h3>
-        <p>
-          右上角“暂停游戏”会冻结剧情现场和后台世界推进；返回目录或关闭页面也不会在后台补算剧情。
-        </p>
+        <h3>现场与草稿</h3>
+        <p>暂停后，眼前的现场会留在原处；返回目录或合上页面，也不会替你继续推进。</p>
         {draft.length > 0 && (
           <p className="warning-note">未提交的草稿保留在输入框中，暂停不会清空它。</p>
         )}
       </section>
       <section className="system-ledger-section">
-        <h3>人物推演</h3>
+        <h3>人物回应</h3>
         <p>
           {session.aiMode === 'live'
-            ? '当前连接真实 AI。人物会提出对白和可观察行动；只有通过在场、知识、能力与历史边界校验后，事件才会进入记录。'
-            : '当前没有连接真实 AI。六幕人物互动与幕记不会用模板内容代替，因此不能开始或载入记录。'}
+            ? '人物回应已经就绪。你说出或尝试的行动会先被现场接住；只有符合人物所知、所能与眼前情势的内容才会写入亲历。'
+            : '眼下人物无法回应，因此暂不能开始或续写亲历；本书不会用预先写好的对白冒充现场。'}
         </p>
       </section>
       <section className="system-ledger-section system-ledger-section--audio">
@@ -218,23 +231,18 @@ function SystemDrawer({
           {session.audioSettings.muted ? '恢复效果音' : '一键静音'}
         </button>
       </section>
-      <div className="modal-actions">
-        <button className="text-button" type="button" onClick={onClose}>
-          合上书签
-        </button>
-        {playing && (
-          <>
-            <button
-              className="primary-button"
-              type="button"
-              disabled={session.busy}
-              onClick={() => void session.returnToDirectory()}
-            >
-              返回章节目录
-            </button>
-          </>
-        )}
-      </div>
+      {playing && (
+        <div className="modal-actions">
+          <button
+            className="primary-button"
+            type="button"
+            disabled={session.busy}
+            onClick={() => void session.returnToDirectory()}
+          >
+            返回章节目录
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -258,7 +266,7 @@ function BookDrawer({
       {tab === 'original' && <OriginalTextDrawer view={session.view} />}
       {tab === 'goals' && <GoalDrawer view={session.view} />}
       {tab === 'journal' && <JournalDrawer view={session.view} />}
-      {tab === 'system' && <SystemDrawer session={session} draft={draft} onClose={onClose} />}
+      {tab === 'system' && <SystemDrawer session={session} draft={draft} />}
     </Overlay>
   );
 }

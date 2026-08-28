@@ -9,7 +9,7 @@ export type { WorldResponseDiagnostic } from './world-error-message';
 
 export type Act3WorldSessionPhase = 'booting' | 'blocked' | 'directory' | 'playing';
 export const LIVE_AI_REQUIRED_MESSAGE =
-  '六幕战役的人物互动与幕记必须连接真实 AI 网关。当前不会用模板剧情代替，也不会创建或载入世界记录。';
+  '眼下人物无法回应，因此暂不能开始或续写亲历。本书不会用预先写好的对白冒充现场。';
 
 export type Act3WorldDirectorySlot = {
   readonly kind: 'world-v8';

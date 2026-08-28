@@ -140,8 +140,10 @@ export function CampaignMediaPage(props: CampaignMediaPageProps) {
           <CampaignSceneVisual visual={props.page.media} />
         </div>
         <div className="campaign-media-reading">
-          {isActIntro && <ActTransitionBridge page={props.page} />}
-          <NewActSituation page={props.page} />
+          <div className="campaign-media-reading-scroll">
+            {isActIntro && <ActTransitionBridge page={props.page} />}
+            <NewActSituation page={props.page} />
+          </div>
           {isActIntro && (
             <button
               className="primary-button act-intro-enter"

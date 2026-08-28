@@ -252,7 +252,7 @@ describe('Act3WorldSessionModel provider failure handling', () => {
       interactionStage: 'awaiting_reactions',
     });
     expect(session.getSnapshot().message).toBe(
-      '当前无法连接现场回应服务；请检查网络或服务是否仍在运行。',
+      '眼下暂时收不到人物回应；现场已经停在这里，你可以稍后重新尝试这一步。',
     );
     expect(ai.failedRequestCount).toBe(1);
   });

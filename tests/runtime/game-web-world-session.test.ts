@@ -239,7 +239,9 @@ describe('Act3WorldSessionModel world play', () => {
     });
     expect(await session.startNew()).toBe(false);
     expect(await worldSavePort.listSlots()).toEqual([]);
-    expect(session.getSnapshot().message).toMatch(/真实 AI|真实AI/u);
+    expect(session.getSnapshot().message).toBe(
+      '眼下人物无法回应，因此暂不能开始或续写亲历。本书不会用预先写好的对白冒充现场。',
+    );
   });
 
   it('renders the player words and the resulting reaction in one append-only现场记录', async () => {
