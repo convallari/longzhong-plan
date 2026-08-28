@@ -398,7 +398,7 @@ function WorldSceneBook(props: WorldScenePageProps) {
       />
       <div className="scene-workbench">
         <div className="scene-visual-region">
-          <CampaignSceneVisual visual={props.page.visual} background />
+          <CampaignSceneVisual visual={props.page.visual} scenePlate />
         </div>
         <section className="left-page left-page--workbench">
           <div className="scene-left-reading">

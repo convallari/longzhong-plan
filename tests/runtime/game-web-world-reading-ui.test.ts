@@ -147,9 +147,9 @@ describe('illustrated scene page composition', () => {
     const components = source('apps/game-web/src/styles/components.css');
     const layout = source('apps/game-web/src/styles/layout.css');
     expect(visual).toContain('scene-visual-figure--${visual.layout}');
-    expect(visual).toContain("background ? 'center top' : visual.objectPosition");
+    expect(visual).toContain("scenePlate ? 'center top' : visual.objectPosition");
     expect(scene).toContain('scene-spread--visual-${props.page.visual.layout}');
-    expect(scene).toContain('<CampaignSceneVisual visual={props.page.visual} background />');
+    expect(scene).toContain('<CampaignSceneVisual visual={props.page.visual} scenePlate />');
     expect(components).toMatch(/\.scene-visual-figure img\s*\{[^}]*object-fit:\s*contain;/s);
     expect(layout).toContain('.scene-spread--visual-wide-10-3 .scene-visual-region');
     expect(layout).toContain('.scene-spread--visual-portrait-2-3 .scene-visual-region');
@@ -167,33 +167,43 @@ describe('illustrated scene page composition', () => {
     );
   });
 
-  it('uses wide and portrait scene art as a clear background behind lower paper notes', () => {
+  it('uses wide art as an unobstructed foldout plate and portrait art beside a note rail', () => {
+    const components = source('apps/game-web/src/styles/components.css');
     const layout = source('apps/game-web/src/styles/layout.css');
+    const responsive = source('apps/game-web/src/styles/v3-responsive.css');
     expect(layout).toMatch(
-      /\.scene-spread--visual-wide-10-3 \.scene-workbench,[^{]+\.scene-spread--visual-portrait-2-3 \.scene-workbench\s*\{[^}]*position:\s*relative;[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\);/s,
+      /\.scene-spread--visual-wide-10-3 \.scene-workbench\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1\.64fr\) minmax\(360px,\s*1fr\);[^}]*grid-template-rows:\s*auto minmax\(0,\s*1fr\);/s,
     );
     expect(layout).toMatch(
-      /\.scene-spread--visual-wide-10-3 \.scene-visual-region\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0;[^}]*height:\s*100%;/s,
+      /\.scene-spread--visual-wide-10-3 \.scene-visual-region\s*\{[^}]*position:\s*relative;[^}]*grid-column:\s*1;[^}]*grid-row:\s*1;[^}]*height:\s*auto;/s,
     );
     expect(layout).toMatch(
-      /\.scene-spread--visual-portrait-2-3 \.scene-workbench\s*\{[^}]*position:\s*relative;[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\);/s,
+      /\.scene-spread--visual-wide-10-3 \.left-page--workbench\s*\{[^}]*grid-column:\s*1;[^}]*grid-row:\s*2;[^}]*border:\s*0;[^}]*background:\s*transparent;/s,
     );
     expect(layout).toMatch(
-      /\.scene-spread--visual-portrait-2-3 \.scene-visual-region\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0 auto 0 0;[^}]*height:\s*100%;/s,
+      /\.scene-spread--visual-wide-10-3 \.right-page--workbench\s*\{[^}]*grid-column:\s*2;[^}]*grid-row:\s*1 \/ 3;[^}]*border:\s*0;[^}]*background:\s*transparent;/s,
     );
     expect(layout).toMatch(
-      /\.scene-spread--visual-wide-10-3 \.scene-visual-figure img,[^{]+\.scene-spread--visual-portrait-2-3 \.scene-visual-figure img\s*\{[^}]*object-fit:\s*contain;[^}]*object-position:\s*center top;/s,
+      /\.scene-spread--visual-portrait-2-3 \.scene-workbench\s*\{[^}]*grid-template-columns:\s*minmax\(260px,\s*0\.34fr\)\s+minmax\(170px,\s*0\.16fr\)\s+var\(--book-gutter\)\s+minmax\(360px,\s*0\.5fr\);/s,
     );
     expect(layout).toMatch(
-      /\.scene-spread--visual-(?:wide-10-3|portrait-2-3) \.left-page--workbench,[^{]+\{[^}]*align-self:\s*end;/s,
-    );
-    expect(layout).not.toContain('opacity: 0.88;');
-    expect(layout).not.toContain('filter: saturate(0.9) contrast(0.96);');
-    expect(layout).toMatch(
-      /\.scene-spread--visual-wide-10-3 \.left-page--workbench,[\s\S]*?\.scene-spread--visual-portrait-2-3 \.right-page--workbench\s*\{[^}]*grid-row:\s*1;[^}]*background:/s,
+      /\.scene-spread--visual-portrait-2-3 \.scene-visual-region\s*\{[^}]*grid-column:\s*1;[^}]*grid-row:\s*1;[^}]*height:\s*100%;/s,
     );
     expect(layout).toMatch(
-      /\.scene-spread--visual-wide-10-3 \.left-page--workbench,[^{]+\.scene-spread--visual-portrait-2-3 \.left-page--workbench\s*\{[^}]*align-self:\s*end;[^}]*height:\s*fit-content;[^}]*max-height:\s*min\(52%,\s*430px\);/s,
+      /\.scene-spread--visual-portrait-2-3 \.left-page--workbench\s*\{[^}]*grid-column:\s*2;[^}]*grid-row:\s*1;[^}]*border:\s*0;[^}]*background:\s*transparent;/s,
+    );
+    expect(layout).toMatch(
+      /\.scene-spread--visual-portrait-2-3 \.right-page--workbench\s*\{[^}]*grid-column:\s*4;[^}]*grid-row:\s*1;[^}]*border:\s*0;[^}]*background:\s*transparent;/s,
+    );
+    expect(components).toMatch(/\.scene-sidebar\s*\{[^}]*border:\s*0;[^}]*background:\s*none;/s);
+    expect(components).toMatch(
+      /\.scene-sidebar__facts\s*\{[^}]*border:\s*0;[^}]*background:\s*none;/s,
+    );
+    expect(responsive).toMatch(
+      /\.scene-spread--reading-left\.scene-spread--visual-wide-10-3 \.scene-workbench,[^{]+\.scene-spread--reading-left\.scene-spread--visual-portrait-2-3 \.scene-workbench\s*\{[^}]*grid-template-rows:\s*auto minmax\(0,\s*1fr\);/s,
+    );
+    expect(responsive).not.toMatch(
+      /\.scene-spread--reading-left\.scene-spread--visual-(?:wide-10-3|portrait-2-3) \.scene-visual-region\s*\{[^}]*position:\s*absolute;/s,
     );
   });
 
