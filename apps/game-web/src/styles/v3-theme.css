@@ -869,6 +869,14 @@ h2,
     0 18px 48px rgb(64 42 28 / 32%);
 }
 
+.overlay-panel--drawer:not(:has(.journal-drawer)) {
+  border-right: 0;
+  border-radius: 28px 0 0 20px;
+  box-shadow:
+    -16px 0 0 #e0a257,
+    -25px 0 48px rgb(64 42 28 / 32%);
+}
+
 .overlay-panel--modal {
   border-right: 1px solid var(--edge-paper);
   border-radius: 13px 28px 16px 22px;

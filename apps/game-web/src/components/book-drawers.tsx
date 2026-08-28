@@ -346,7 +346,6 @@ export function JournalDrawer({ view }: BookDrawerContentProps) {
     <div className="journal-drawer">
       <header className="journal-drawer__intro">
         <p className="eyebrow">随亲历逐页收录</p>
-        <p>只展示已经见证的人、物与典故；后来之事不会提前揭开。</p>
       </header>
       <div className="journal-subtabs" role="tablist" aria-label="志册分类">
         {journalTabs.map((tab) => (
