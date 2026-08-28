@@ -23,6 +23,7 @@ export function canScheduleAutomaticEvolution(
   resourcesReady: boolean,
   hasLoadedWorld: boolean,
   pageVisible: boolean,
+  playerCompositionActive = false,
 ): boolean {
   const view = snapshot.view;
   return (
@@ -34,6 +35,7 @@ export function canScheduleAutomaticEvolution(
     !view.paused &&
     !view.completed &&
     pageVisible &&
+    !playerCompositionActive &&
     view.action.automaticAdvanceDelayMs !== null
   );
 }

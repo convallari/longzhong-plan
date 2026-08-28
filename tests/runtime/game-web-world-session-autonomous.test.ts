@@ -5,6 +5,7 @@ import type {
   AiWorldEvolutionResponse,
 } from '../../packages/contracts/src/index';
 import { canScheduleAutomaticEvolution } from '../../apps/game-web/src/world-session-automatic-evolution';
+import { MemoryWorldSavePort } from '../../packages/game-runtime/src/index';
 import {
   AcceptingWorldAi,
   acceptingResponse,
@@ -51,6 +52,36 @@ describe('Act3WorldSessionModel autonomous request priority', () => {
 
     expect(canScheduleAutomaticEvolution(snapshot, true, true, false)).toBe(false);
     expect(canScheduleAutomaticEvolution(snapshot, true, true, true)).toBe(true);
+    expect(canScheduleAutomaticEvolution(snapshot, true, true, true, true)).toBe(false);
+  });
+
+  it('holds the autonomous interval while the player is composing and restarts it in full', async () => {
+    vi.useFakeTimers();
+    try {
+      const ai = new AcceptingWorldAi();
+      const { session } = testSession(
+        ai,
+        true,
+        new MemoryWorldSavePort(),
+        async () => undefined,
+        true,
+      );
+      await session.boot();
+      await session.startNew();
+
+      session.setPlayerCompositionActive(true);
+      await vi.advanceTimersByTimeAsync(25_000);
+      expect(ai.requests).toHaveLength(1);
+      expect(vi.getTimerCount()).toBe(0);
+
+      session.setPlayerCompositionActive(false);
+      expect(vi.getTimerCount()).toBe(1);
+      await vi.advanceTimersByTimeAsync(24_999);
+      expect(ai.requests).toHaveLength(1);
+      expect(vi.getTimerCount()).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('lets player input interrupt an uncommitted autonomous request', async () => {
@@ -73,5 +104,22 @@ describe('Act3WorldSessionModel autonomous request priority', () => {
       .reverse()
       .find((event) => event.actorId === 'player');
     expect(playerEvent?.beats[0]?.text).toBe(playerText);
+  });
+
+  it('lets composition itself interrupt an uncommitted autonomous request', async () => {
+    const ai = new DelayedAutonomousWorldAi();
+    const { session } = testSession(ai);
+    await session.boot();
+    await session.startNew();
+
+    const automatic = session.tick(25_000);
+    await vi.waitFor(() => expect(ai.autonomousRequest).not.toBeNull());
+    expect(session.getSnapshot().busyStage).toBe('autonomous');
+
+    session.setPlayerCompositionActive(true);
+
+    await expect(automatic).resolves.toBe(false);
+    expect(session.getSnapshot()).toMatchObject({ busy: false, busyStage: null, message: null });
+    expect(session.getSnapshot().view?.paused).toBe(false);
   });
 });

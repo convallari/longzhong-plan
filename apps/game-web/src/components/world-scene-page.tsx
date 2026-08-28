@@ -219,6 +219,7 @@ function InputDock(props: InputDockProps) {
           </div>
           <textarea
             id="worldActionInput"
+            data-player-intent-input
             value={props.draft}
             maxLength={interaction.maxLength}
             disabled={!canIntervene}

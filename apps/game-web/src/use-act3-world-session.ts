@@ -10,18 +10,24 @@ import { bootstrapGameWeb, type GameWebResources } from './bootstrap';
 import { createBrowserWorldSlotId } from './controller';
 import type { CampaignAudioCue } from './audio';
 import type { PlayerInputMode } from './player-input-mode';
+import { PlayerCompositionAutonomy } from './player-composition-activity';
 import { safeWorldErrorMessage, worldResponseDiagnostic } from './world-error-message';
+import {
+  playWorldSessionAudioCue,
+  setWorldSessionAudioMuted,
+  setWorldSessionEffectsVolume,
+} from './world-session-audio';
 import {
   canInterruptAutomaticEvolution,
   canRetrySceneFailure,
-  canScheduleAutomaticEvolution,
   canStartPlayerSubmission,
   shouldResumeInterruptedBeat,
 } from './world-session-automatic-evolution';
-
-type PresentationPause = (durationMs: number) => Promise<void>;
-const EVENT_PRESENTATION_PAUSE_MS = 2_000;
-const BEAT_REVEAL_PAUSE_MS = 2_000;
+import { listWorldDirectorySlots } from './world-session-directory';
+import {
+  createWorldSessionProgressPresenter,
+  type PresentationPause,
+} from './world-session-presentation';
 
 export class Act3WorldSessionModel {
   private resources: GameWebResources | null = null;
@@ -29,8 +35,9 @@ export class Act3WorldSessionModel {
   private readonly listeners = new Set<() => void>();
   private generation = 0;
   private aiAbort: AbortController | null = null;
-  private automaticEvolutionTimer: number | null = null;
   private hasLoadedWorld = false;
+  private readonly playerCompositionAutonomy: PlayerCompositionAutonomy;
+  private readonly presentProgress;
 
   constructor(
     private readonly target: Window,
@@ -38,10 +45,25 @@ export class Act3WorldSessionModel {
     private readonly presentationPause: PresentationPause = (durationMs) =>
       new Promise((resolve) => target.setTimeout(resolve, durationMs)),
   ) {
-    this.target.document?.addEventListener('visibilitychange', this.visibilityChange);
+    this.presentProgress = createWorldSessionProgressPresenter(
+      () => this.snapshot,
+      (change) => this.update(change),
+      this.presentationPause,
+    );
+    this.playerCompositionAutonomy = new PlayerCompositionAutonomy(
+      target,
+      () => ({
+        snapshot: this.snapshot,
+        resourcesReady: this.resources !== null,
+        worldLoaded: this.hasLoadedWorld,
+      }),
+      (delay) => {
+        if (delay === 0) void this.settleAct();
+        else void this.tick(delay);
+      },
+      this.interruptAutomaticEvolution,
+    );
   }
-
-  private readonly visibilityChange = (): void => this.scheduleAutomaticEvolution();
 
   readonly subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -53,7 +75,7 @@ export class Act3WorldSessionModel {
   private update(change: Partial<Act3WorldSessionSnapshot>): void {
     this.snapshot = { ...this.snapshot, ...change };
     this.listeners.forEach((listener) => listener());
-    this.scheduleAutomaticEvolution();
+    this.playerCompositionAutonomy.schedule();
   }
 
   private updateFailure(error: unknown, change: Partial<Act3WorldSessionSnapshot>): void {
@@ -69,85 +91,35 @@ export class Act3WorldSessionModel {
     return resources.worldController;
   }
 
-  private readonly presentProgress = async (
-    view: NonNullable<Act3WorldSessionSnapshot['view']>,
-  ) => {
-    const previousRevision = this.snapshot.view?.revision ?? view.revision;
-    const acceptedEvent = view.events.at(-1);
-    const revealsBeats = view.revision > previousRevision && (acceptedEvent?.beats.length ?? 0) > 1;
-    this.update({
-      view,
-      busy: true,
-      busyStage: view.interactionStage === 'awaiting_reactions' ? 'reacting' : 'advancing',
-      concealedBeats: revealsBeats ? { eventId: acceptedEvent!.eventId, fromIndex: 1 } : null,
-    });
-    if (view.revision > previousRevision) {
-      if (revealsBeats && acceptedEvent !== undefined) {
-        for (let index = 1; index < acceptedEvent.beats.length; index += 1) {
-          await this.presentationPause(BEAT_REVEAL_PAUSE_MS);
-          this.update({
-            concealedBeats:
-              index + 1 < acceptedEvent.beats.length
-                ? { eventId: acceptedEvent.eventId, fromIndex: index + 1 }
-                : null,
-          });
-        }
-      }
-      await this.presentationPause(EVENT_PRESENTATION_PAUSE_MS);
-    }
-  };
-
-  private async directorySlots(resources = this.resources) {
-    if (resources === null) throw new Error('Campaign WorldState v7 resources are unavailable');
-    const [worldSlots, oldWorldSlots, legacySlotIds] = await Promise.all([
-      resources.worldController.listSlots(),
-      resources.worldController.listIncompatibleSlots(),
-      resources.legacySavePort.listSlots(),
-    ]);
-    return [
-      ...worldSlots.map((slot) => ({ ...slot, kind: 'world-v7' as const })),
-      ...oldWorldSlots.map((slotId) => ({ kind: 'old-world' as const, slotId })),
-      ...legacySlotIds.map((slotId) => ({ kind: 'legacy' as const, slotId })),
-    ];
+  private sound(cue: CampaignAudioCue, variation = 0): void {
+    playWorldSessionAudioCue(this.resources, cue, variation);
   }
 
   private stopEvolution(): void {
-    this.clearAutomaticEvolutionTimer();
+    this.playerCompositionAutonomy.clearTimer();
     this.aiAbort?.abort();
     this.aiAbort = null;
   }
 
-  private clearAutomaticEvolutionTimer(): void {
-    if (this.automaticEvolutionTimer === null) return;
-    this.target.clearTimeout(this.automaticEvolutionTimer);
-    this.automaticEvolutionTimer = null;
-  }
+  private readonly interruptAutomaticEvolution = (): void => {
+    if (!canInterruptAutomaticEvolution(this.snapshot)) return;
+    const abort = this.aiAbort;
+    this.aiAbort = null;
+    abort?.abort();
+    this.update({
+      view: this.hasLoadedWorld ? this.controller().snapshot() : this.snapshot.view,
+      busy: false,
+      busyStage: null,
+      concealedBeats: null,
+      message: null,
+    });
+  };
 
-  private scheduleAutomaticEvolution(): void {
-    const view = this.snapshot.view;
-    const delay = view?.action.automaticAdvanceDelayMs ?? null;
-    const eligible = canScheduleAutomaticEvolution(
-      this.snapshot,
-      this.resources !== null,
-      this.hasLoadedWorld,
-      (this.target.document?.visibilityState ?? 'visible') === 'visible',
-    );
-    if (!eligible || delay === null) {
-      this.clearAutomaticEvolutionTimer();
-      return;
-    }
-    if (this.automaticEvolutionTimer !== null) return;
-    this.automaticEvolutionTimer = this.target.setTimeout(() => {
-      this.automaticEvolutionTimer = null;
-      if (delay === 0) void this.settleAct();
-      else void this.tick(delay);
-    }, delay);
-  }
+  readonly setPlayerCompositionActive = (active: boolean): void =>
+    this.playerCompositionAutonomy.setActive(active);
 
-  private sound(cue: CampaignAudioCue, variation = 0): void {
-    const port = this.resources?.audioPort;
-    if (port === undefined) return;
-    void port.unlock().then(() => port.playCue(cue, variation));
+  private resetPlayerCompositionActivity(): void {
+    this.playerCompositionAutonomy.reset();
   }
 
   private async openVisibleAct(
@@ -163,23 +135,19 @@ export class Act3WorldSessionModel {
   }
 
   readonly playAudioCue = (cue: CampaignAudioCue): void => {
-    this.sound(cue, this.snapshot.view?.revision ?? 0);
+    playWorldSessionAudioCue(this.resources, cue, this.snapshot.view?.revision ?? 0);
   };
 
   readonly setAudioMuted = (muted: boolean): void => {
-    if (this.resources === null) return;
-    if (!muted) this.sound('uiConfirm');
-    const audioSettings = this.resources.audioSettingsStore.setMuted(muted);
-    if (muted) this.resources.audioPort.stopAll();
+    const audioSettings = setWorldSessionAudioMuted(this.resources, muted);
+    if (audioSettings === null) return;
     this.update({ audioSettings });
   };
 
   readonly setEffectsVolume = (effectsVolume: number): void => {
-    if (this.resources === null) return;
-    this.sound('uiConfirm');
-    this.update({
-      audioSettings: this.resources.audioSettingsStore.setEffectsVolume(effectsVolume),
-    });
+    const audioSettings = setWorldSessionEffectsVolume(this.resources, effectsVolume);
+    if (audioSettings === null) return;
+    this.update({ audioSettings });
   };
 
   readonly boot = async (): Promise<void> => {
@@ -213,7 +181,7 @@ export class Act3WorldSessionModel {
         return;
       }
       this.resources = result.resources;
-      const slots = await this.directorySlots(result.resources);
+      const slots = await listWorldDirectorySlots(result.resources);
       this.update({
         phase: 'directory',
         slots,
@@ -318,6 +286,7 @@ export class Act3WorldSessionModel {
       this.update({ message: LIVE_AI_REQUIRED_MESSAGE });
       return false;
     }
+    this.resetPlayerCompositionActivity();
     this.update({ busy: true, message: null, lastAiDiagnostic: null });
     try {
       const view = await this.controller().startNew(createBrowserWorldSlotId(Date.now()));
@@ -340,6 +309,7 @@ export class Act3WorldSessionModel {
       this.update({ message: LIVE_AI_REQUIRED_MESSAGE });
       return false;
     }
+    this.resetPlayerCompositionActivity();
     this.update({ busy: true, busyStage: 'arbitrating', message: null });
     try {
       const view = await this.controller().load(slotId);
@@ -369,6 +339,7 @@ export class Act3WorldSessionModel {
       const step = await this.controller().recordPlayerInput(text, inputMode);
       this.update({ view: step.view, busy: true, busyStage: 'arbitrating' });
       onPlayerRecorded?.();
+      this.resetPlayerCompositionActivity();
       const view = await this.controller().runInteraction(
         step.arbitrationRequest,
         this.presentProgress,
@@ -486,8 +457,9 @@ export class Act3WorldSessionModel {
   readonly returnToDirectory = async (): Promise<boolean> => {
     if (this.resources === null) return false;
     if (this.hasLoadedWorld) await this.pause();
+    this.resetPlayerCompositionActivity();
     try {
-      const slots = await this.directorySlots();
+      const slots = await listWorldDirectorySlots(this.resources);
       this.hasLoadedWorld = false;
       this.update({ phase: 'directory', slots, view: null, busy: false, message: null });
       return true;
@@ -505,7 +477,7 @@ export class Act3WorldSessionModel {
       else if (target.kind === 'old-world') {
         await this.controller().deleteIncompatibleSlot(target.slotId);
       } else await this.controller().deleteSlot(target.slotId);
-      const slots = await this.directorySlots();
+      const slots = await listWorldDirectorySlots(this.resources);
       this.update({ slots, busy: false });
       return true;
     } catch (error) {
@@ -516,7 +488,7 @@ export class Act3WorldSessionModel {
 
   readonly close = async (): Promise<void> => {
     this.stopEvolution();
-    this.target.document?.removeEventListener('visibilitychange', this.visibilityChange);
+    this.playerCompositionAutonomy.close();
     this.generation += 1;
     const current = this.resources;
     this.resources = null;

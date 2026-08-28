@@ -293,6 +293,8 @@ describe('third-act world UI style contract', () => {
     expect(runtime).toContain('CAMPAIGN_AUTONOMOUS_DELAY_MS');
     expect(runtime).not.toContain('CAMPAIGN_PLAYER_RESPONSE_DELAY_MS');
     expect(scene).toContain('props.busyLabel');
+    expect(scene).toContain('data-player-intent-input');
+    expect(app).not.toContain('data-player-intent-input');
     expect(app).toContain('正在判断谁会回应…');
     expect(app).toContain('在场人物正在回应…');
     expect(app).toContain('现场正在继续发展…');
