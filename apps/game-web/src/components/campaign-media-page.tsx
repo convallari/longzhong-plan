@@ -14,6 +14,7 @@ interface CampaignMediaPageProps {
   readonly singlePage: boolean;
   readonly canPrevious: boolean;
   readonly canNext: boolean;
+  readonly turning: boolean;
   readonly onPrevious: () => void;
   readonly onNext: () => void;
 }
@@ -133,7 +134,7 @@ export function CampaignMediaPage(props: CampaignMediaPageProps) {
             <button
               className="primary-button act-intro-enter"
               type="button"
-              disabled={!props.canNext}
+              disabled={!props.canNext || props.turning}
               onClick={props.onNext}
             >
               进入{props.page.actLabel}
@@ -147,6 +148,7 @@ export function CampaignMediaPage(props: CampaignMediaPageProps) {
         singleSide={props.side}
         canPrevious={props.canPrevious}
         canNext={props.canNext}
+        turning={props.turning}
         onPrevious={props.onPrevious}
         onNext={props.onNext}
       />

@@ -7,6 +7,7 @@ interface BookPageTurnerProps {
   readonly singleSide: WorldReadingSide;
   readonly canPrevious: boolean;
   readonly canNext: boolean;
+  readonly turning: boolean;
   readonly onPrevious: () => void;
   readonly onNext: () => void;
 }
@@ -17,18 +18,20 @@ export function BookPageTurner({
   singleSide,
   canPrevious,
   canNext,
+  turning,
   onPrevious,
   onNext,
 }: BookPageTurnerProps) {
   return (
-    <nav className="page-turner" aria-label="全书分页">
+    <nav className="page-turner" aria-label="全书分页" data-turning={turning || undefined}>
       <button
         className="page-turn page-turn--previous"
         type="button"
-        disabled={!canPrevious}
+        disabled={!canPrevious || turning}
         onClick={onPrevious}
       >
-        <span aria-hidden="true">←</span> 上一页
+        <span className="page-turn__direction" aria-hidden="true" />
+        <span>上一页</span>
       </button>
       {singlePage ? (
         <span
@@ -50,10 +53,11 @@ export function BookPageTurner({
       <button
         className="page-turn page-turn--next"
         type="button"
-        disabled={!canNext}
+        disabled={!canNext || turning}
         onClick={onNext}
       >
-        下一页 <span aria-hidden="true">→</span>
+        <span>下一页</span>
+        <span className="page-turn__direction" aria-hidden="true" />
       </button>
     </nav>
   );

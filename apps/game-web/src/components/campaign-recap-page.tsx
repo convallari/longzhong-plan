@@ -23,6 +23,7 @@ interface CampaignRecapPageProps {
   readonly onGenerateBiography: () => void;
   readonly canPrevious: boolean;
   readonly canNext: boolean;
+  readonly turning: boolean;
   readonly onPrevious: () => void;
   readonly onNext: () => void;
 }
@@ -307,6 +308,7 @@ export function CampaignRecapPage(props: CampaignRecapPageProps) {
         singleSide={props.side}
         canPrevious={props.canPrevious}
         canNext={props.canNext}
+        turning={props.turning}
         onPrevious={props.onPrevious}
         onNext={props.onNext}
       />

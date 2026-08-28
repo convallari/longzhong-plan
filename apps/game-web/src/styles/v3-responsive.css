@@ -38,6 +38,22 @@
       0 0 0 2px var(--edge-highlight);
   }
 
+  .campaign-reading-transition[data-page-turn]::before {
+    top: 1.5%;
+    bottom: 1.5%;
+    width: calc(100% - 3%);
+  }
+
+  .campaign-reading-transition[data-page-turn='next']::before {
+    right: 1.5%;
+    transform-origin: left center;
+  }
+
+  .campaign-reading-transition[data-page-turn='previous']::before {
+    left: 1.5%;
+    transform-origin: right center;
+  }
+
   .book-paper-corner {
     width: 54px;
     height: 30px;

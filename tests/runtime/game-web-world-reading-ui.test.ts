@@ -80,10 +80,24 @@ describe('third-act reading affordances', () => {
     expect(app).toContain('useCampaignBookPosition(session.view, singlePage)');
     expect(app).toContain('const next = moveWorldReadingPosition(');
     expect(app).toContain('pages.findIndex((page) => page.pageId === selectedPageId)');
-    expect(turner).toContain('disabled={!canPrevious}');
-    expect(turner).toContain('disabled={!canNext}');
+    expect(turner).toContain('disabled={!canPrevious || turning}');
+    expect(turner).toContain('disabled={!canNext || turning}');
     expect(turner).toContain('onClick={onPrevious}');
     expect(turner).toContain('onClick={onNext}');
     expect(turner).not.toContain('type="button" disabled>');
+  });
+
+  it('binds deliberate page turns to the book surface and respects reduced motion', () => {
+    const app = source('apps/game-web/src/app.tsx');
+    const turn = source('apps/game-web/src/components/use-book-page-turn.ts');
+    const layout = source('apps/game-web/src/styles/layout.css');
+    expect(app).toContain('pageTurn.previous(previous)');
+    expect(app).toContain('pageTurn.next(next)');
+    expect(app).toContain('className="campaign-reading-transition"');
+    expect(app).toContain('data-page-turn={pageTurn.direction ?? undefined}');
+    expect(turn).toContain("'(prefers-reduced-motion: reduce)'");
+    expect(turn).toContain('setTimeout(action, PAGE_TURN_COMMIT_MS)');
+    expect(layout).toContain(".campaign-reading-transition[data-page-turn='next']::before");
+    expect(layout).toContain(".campaign-reading-transition[data-page-turn='previous']::before");
   });
 });

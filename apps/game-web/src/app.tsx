@@ -11,6 +11,7 @@ import { WorldScenePage } from './components/world-scene-page';
 import { CampaignRecapPage } from './components/campaign-recap-page';
 import { CampaignMediaPage } from './components/campaign-media-page';
 import { useSinglePageMode } from './components/world-reading-position';
+import { useBookPageTurn } from './components/use-book-page-turn';
 import {
   moveWorldReadingPosition,
   type WorldReadingSide,
@@ -302,22 +303,21 @@ function CampaignReadingView({
   onOpenGoals,
 }: CampaignReadingViewProps) {
   const view = session.view;
+  const pageTurn = useBookPageTurn(() => session.playAudioCue('pageTurn'));
   if (view === null) return null;
-  const turn = (action: () => void) => {
-    session.playAudioCue('pageTurn');
-    action();
-  };
   const navigation = {
     side,
     singlePage,
     canPrevious,
     canNext,
-    onPrevious: () => turn(previous),
-    onNext: () => turn(next),
+    turning: pageTurn.turning,
+    onPrevious: () => pageTurn.previous(previous),
+    onNext: () => pageTurn.next(next),
   };
-  if (page.kind === 'media') return <CampaignMediaPage page={page} {...navigation} />;
-  if (page.kind === 'recap') {
-    return (
+  let content;
+  if (page.kind === 'media') content = <CampaignMediaPage page={page} {...navigation} />;
+  else if (page.kind === 'recap') {
+    content = (
       <CampaignRecapPage
         view={view}
         page={page}
@@ -329,36 +329,42 @@ function CampaignReadingView({
         {...navigation}
       />
     );
+  } else {
+    content = (
+      <WorldScenePage
+        view={view}
+        page={page}
+        busy={session.busy}
+        allowInputWhileBusy={session.busyStage === 'autonomous'}
+        concealedBeats={session.concealedBeats}
+        busyLabel={
+          session.busyStage === 'arbitrating'
+            ? '正在判断谁会回应…'
+            : session.busyStage === 'reacting'
+              ? '在场人物正在回应…'
+              : '现场正在继续发展…'
+        }
+        message={session.message}
+        draft={draft}
+        inputMode={inputMode}
+        onDraftChange={setDraft}
+        onInputModeChange={setInputMode}
+        onSubmit={() => {
+          const submittedDraft = draft;
+          void session.submit(submittedDraft, inputMode, () => setDraft(''));
+        }}
+        onPause={() => void session.pause()}
+        onResume={() => void session.resume()}
+        onRetry={() => void session.retryEvolution()}
+        onOpenGoals={onOpenGoals}
+        {...navigation}
+      />
+    );
   }
   return (
-    <WorldScenePage
-      view={view}
-      page={page}
-      busy={session.busy}
-      allowInputWhileBusy={session.busyStage === 'autonomous'}
-      concealedBeats={session.concealedBeats}
-      busyLabel={
-        session.busyStage === 'arbitrating'
-          ? '正在判断谁会回应…'
-          : session.busyStage === 'reacting'
-            ? '在场人物正在回应…'
-            : '现场正在继续发展…'
-      }
-      message={session.message}
-      draft={draft}
-      inputMode={inputMode}
-      onDraftChange={setDraft}
-      onInputModeChange={setInputMode}
-      onSubmit={() => {
-        const submittedDraft = draft;
-        void session.submit(submittedDraft, inputMode, () => setDraft(''));
-      }}
-      onPause={() => void session.pause()}
-      onResume={() => void session.resume()}
-      onRetry={() => void session.retryEvolution()}
-      onOpenGoals={onOpenGoals}
-      {...navigation}
-    />
+    <div className="campaign-reading-transition" data-page-turn={pageTurn.direction ?? undefined}>
+      {content}
+    </div>
   );
 }
 

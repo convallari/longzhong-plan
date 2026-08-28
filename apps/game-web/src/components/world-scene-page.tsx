@@ -351,6 +351,7 @@ interface WorldScenePageProps {
   readonly onOpenGoals: () => void;
   readonly canPrevious: boolean;
   readonly canNext: boolean;
+  readonly turning: boolean;
   readonly onPrevious: () => void;
   readonly onNext: () => void;
 }
@@ -437,6 +438,7 @@ function WorldSceneBook(props: WorldScenePageProps) {
         singleSide={props.side}
         canPrevious={props.canPrevious}
         canNext={props.canNext}
+        turning={props.turning}
         onPrevious={props.onPrevious}
         onNext={props.onNext}
       />
