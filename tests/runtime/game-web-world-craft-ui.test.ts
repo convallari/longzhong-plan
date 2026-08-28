@@ -117,4 +117,19 @@ describe('handmade game-book craft contract', () => {
       /\.scene-heading \.scene-title:focus-visible\s*\{[^}]*outline:\s*0;/s,
     );
   });
+
+  it('lets the brown scene summary surface fill the note with a narrow paper rim', () => {
+    const layout = source('apps/game-web/src/styles/layout.css');
+    const theme = source('apps/game-web/src/styles/v3-theme.css');
+
+    expect(layout).toMatch(
+      /\.scene-spread--visual-wide-10-3 \.left-page--workbench,[^{]+\.scene-spread--visual-portrait-2-3 \.left-page--workbench\s*\{[^}]*padding:\s*clamp\(10px,\s*0\.9vw,\s*14px\);/s,
+    );
+    expect(layout).toMatch(
+      /\.scene-sidebar\s*\{[^}]*padding:\s*clamp\(12px,\s*1\.1vw,\s*18px\);/s,
+    );
+    expect(theme).toMatch(
+      /\.scene-sidebar\s*\{[^}]*linear-gradient\(145deg,\s*rgb\(197 151 95 \/ 34%\),\s*rgb\(230 196 145 \/ 24%\)\)/s,
+    );
+  });
 });

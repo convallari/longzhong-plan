@@ -602,7 +602,7 @@
   width: min(94%, 680px);
   height: fit-content;
   max-height: min(52%, 430px);
-  padding: clamp(16px, 1.8vw, 28px);
+  padding: clamp(10px, 0.9vw, 14px);
   justify-self: start;
   overflow: hidden;
 }
@@ -632,7 +632,7 @@
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  padding: 2px clamp(18px, 2vw, 30px) 8px 0;
+  padding: clamp(12px, 1.1vw, 18px);
 }
 
 .right-page {

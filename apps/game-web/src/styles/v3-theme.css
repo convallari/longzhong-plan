@@ -1047,7 +1047,9 @@ h2,
   border-right: 0;
   background:
     var(--hand-rule-vertical) right 7px / 6px 180px repeat-y,
-    linear-gradient(90deg, rgb(244 185 72 / 10%), transparent 76%);
+    radial-gradient(circle at 17% 23%, rgb(255 248 221 / 22%) 0 1px, transparent 1.5px) 0 0 /
+      17px 15px,
+    linear-gradient(145deg, rgb(197 151 95 / 34%), rgb(230 196 145 / 24%));
 }
 
 .scene-sidebar__section {
