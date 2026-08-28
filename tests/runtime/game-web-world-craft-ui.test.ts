@@ -126,9 +126,7 @@ describe('handmade game-book craft contract', () => {
     expect(layout).toMatch(
       /\.scene-spread--visual-wide-10-3 \.left-page--workbench,[^{]+\.scene-spread--visual-portrait-2-3 \.left-page--workbench\s*\{[^}]*padding:\s*0;/s,
     );
-    expect(layout).toMatch(
-      /\.scene-sidebar\s*\{[^}]*padding:\s*clamp\(12px,\s*1\.1vw,\s*18px\);/s,
-    );
+    expect(layout).toMatch(/\.scene-sidebar\s*\{[^}]*padding:\s*clamp\(12px,\s*1\.1vw,\s*18px\);/s);
     expect(theme).toMatch(
       /\.scene-sidebar\s*\{[^}]*linear-gradient\(90deg,\s*rgb\(244 185 72 \/ 10%\),\s*transparent 76%\);/s,
     );
