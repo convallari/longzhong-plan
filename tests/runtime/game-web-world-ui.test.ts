@@ -139,6 +139,10 @@ describe('six-act metric toolbar', () => {
     expect(layout).toContain('.scene-toolbar-actions');
     expect(components).toContain('.scene-toolbar-metric');
     expect(components).toMatch(
+      /\.scene-toolbar-metrics\s*\{[^}]*border:[^}]*background:[^}]*box-shadow:/s,
+    );
+    expect(components).toContain('.scene-toolbar-metric + .scene-toolbar-metric');
+    expect(components).toMatch(
       /@media \(max-width: 900px\), \(orientation: portrait\)[^{]*\{[\s\S]*?\.scene-toolbar-metrics\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*auto\);/,
     );
   });
@@ -197,7 +201,8 @@ describe('six-act world UI evidence boundaries', () => {
     expect(app).toContain('session.debugEnabled && session.view !== null');
     expect(app).toContain('diagnostic={session.lastAiDiagnostic}');
     expect(inspector).toContain("beat.kind === 'system'");
-    expect(inspector).toContain('开发检查 · 系统记录');
+    expect(inspector).toContain('开发检查');
+    expect(inspector).toContain('development-evidence-inspector__summary-detail');
     expect(inspector).toContain('最近一次响应拒绝');
     expect(inspector).toContain('本地提交');
     expect(inspector).toContain('修复后仍未通过');
@@ -207,6 +212,7 @@ describe('six-act world UI evidence boundaries', () => {
     expect(components).toMatch(
       /\.development-evidence-inspector\s*\{[^}]*position:\s*fixed;[^}]*top:\s*var\(--book-screen-gap\);[^}]*right:\s*calc\(var\(--book-right-reserve\) \+ 4px\);/s,
     );
+    expect(components).toContain('.development-evidence-inspector:not(:has(details[open]))');
     expect(app).not.toContain('game-book-shell--debug');
     expect(components).not.toContain('.game-book-shell--debug');
     const drawerLayer = Number(
@@ -355,6 +361,8 @@ describe('third-act world UI style contract', () => {
       /\.intent-composer__input-row\s*\{[^}]*grid-template-columns:\s*auto minmax\(0,\s*1fr\);/s,
     );
     expect(components).toContain(".input-mode-switch__button[aria-pressed='true']");
+    expect(scene).toContain('className="intent-composer__legend"');
+    expect(scene).toContain('当前选择 · {selectedMode.hint}');
   });
 
   it('does not ship the deleted fixed-flow UI, styles, or mock adapter', () => {
@@ -407,6 +415,8 @@ describe('third-act world UI style contract', () => {
     expect(tokens).toContain("font-family: 'LXGW Marker Gothic Bookmark';");
     expect(tokens).toContain("url('../assets/fonts/LXGWMarkerGothic-Bookmark.woff2')");
     expect(tokens).toContain('--font-bookmark:');
+    expect(tokens).toContain('--paper-fiber:');
+    expect(tokens).toContain('--paper-float-shadow:');
     expect(main).toContain("import './styles/v3-theme.css';");
     expect(main).toContain("import './styles/v3-responsive.css';");
     expect(theme).toContain('.intent-composer::before');

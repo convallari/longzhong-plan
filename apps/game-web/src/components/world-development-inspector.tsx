@@ -31,7 +31,10 @@ export function WorldDevelopmentInspector({
     <aside className="development-evidence-inspector" aria-label="开发检查：系统记录">
       <details>
         <summary>
-          <span>开发检查 · 系统记录</span>
+          <span>
+            <span>开发检查</span>
+            <span className="development-evidence-inspector__summary-detail"> · 系统记录</span>
+          </span>
           <strong>{records.length}</strong>
         </summary>
         {diagnostic !== null && (

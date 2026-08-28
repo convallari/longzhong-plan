@@ -83,9 +83,20 @@ h2 {
 }
 
 .scene-toolbar-metrics {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(4, auto);
-  gap: clamp(3px, 0.35vw, 6px);
+  padding: 3px;
+  border: 1px solid rgb(139 96 57 / 24%);
+  border-radius: 11px 7px 12px 8px;
+  background:
+    radial-gradient(circle at 14% 24%, var(--paper-fiber) 0 1px, transparent 1.4px) 0 0 / 15px 13px,
+    rgb(255 249 229 / 82%);
+  box-shadow:
+    var(--paper-inset-shadow),
+    0 5px 14px rgb(83 50 27 / 8%);
+  gap: 0;
+  transform: rotate(-0.18deg);
 }
 
 .scene-toolbar-metric {
@@ -96,16 +107,19 @@ h2 {
   min-height: 44px;
   padding: 6px 8px;
   gap: 4px;
-  border: 1px solid rgb(157 116 72 / 28%);
-  border-radius: 9px 5px 8px 6px;
+  border: 0;
+  border-radius: 7px 4px 7px 5px;
   color: #6d543e;
   cursor: pointer;
-  background: rgb(255 249 229 / 72%);
+  background: transparent;
   font-family: var(--font-text);
   transition:
-    border-color 140ms ease,
     background-color 140ms ease,
     transform 140ms ease;
+}
+
+.scene-toolbar-metric + .scene-toolbar-metric {
+  border-left: 1px solid rgb(139 96 57 / 18%);
 }
 
 .scene-toolbar-metric span {
@@ -119,8 +133,7 @@ h2 {
 }
 
 .scene-toolbar-metric:hover {
-  border-color: rgb(157 116 72 / 54%);
-  background: rgb(255 244 208 / 88%);
+  background: rgb(250 218 146 / 32%);
 }
 
 .scene-toolbar-metric:active {
@@ -144,8 +157,22 @@ h2 {
 }
 
 .scene-toolbar-metric--changed {
-  border-color: #d98762;
-  background: #fff1d5;
+  background: #fff0cb;
+  animation: metric-stamp 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes metric-stamp {
+  from {
+    filter: saturate(1.28);
+    box-shadow: 0 7px 16px rgb(165 76 57 / 22%);
+    transform: translateY(-3px) scale(1.04);
+  }
+
+  to {
+    filter: none;
+    box-shadow: 0 2px 5px rgb(165 76 57 / 8%);
+    transform: none;
+  }
 }
 
 .primary-button,
@@ -1586,6 +1613,28 @@ button:disabled {
   font-weight: 700;
 }
 
+.intent-composer__legend {
+  display: flex;
+  align-items: baseline;
+  width: fit-content;
+  margin: 0;
+  gap: 0.58em;
+  color: #64452f;
+  font-size: var(--type-meta);
+}
+
+.intent-composer__legend strong {
+  color: var(--ink-strong);
+  font-family: var(--font-display);
+  font-size: var(--type-action);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+
+.intent-composer__legend span {
+  color: #7a6754;
+}
+
 .intent-composer__prompt {
   margin: -3px 0 2px;
   color: var(--muted);
@@ -1619,6 +1668,17 @@ button:disabled {
   background: rgb(255 254 246 / 72%);
   box-shadow: 0 2px 0 rgb(96 70 49 / 18%);
   gap: 1px;
+  transition:
+    color 140ms ease,
+    background-color 140ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
+}
+
+.input-mode-switch__button:not(:disabled):hover {
+  color: var(--ink);
+  background: rgb(255 247 214 / 92%);
+  transform: translateY(-1px);
 }
 
 .input-mode-switch__button strong {
@@ -1656,6 +1716,11 @@ button:disabled {
   color: var(--ink);
   background:
     repeating-linear-gradient(0deg, transparent 0 24px, rgb(193 152 103 / 10%) 25px), #fffef8;
+  caret-color: var(--action);
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    box-shadow 150ms ease;
 }
 
 .composer-action {
@@ -2788,14 +2853,19 @@ button:disabled {
   width: min(300px, calc(100vw - var(--book-right-reserve) - var(--book-screen-gap) * 2 - 4px));
   max-height: calc(100dvh - var(--book-screen-gap) * 2);
   overflow: auto;
-  border: 1px solid rgb(124 188 199 / 45%);
-  border-radius: 12px;
-  color: #e8f4f2;
-  background: rgb(21 34 39 / 94%);
-  box-shadow: 0 12px 34px rgb(15 25 31 / 28%);
+  border: 1px solid rgb(197 159 100 / 38%);
+  border-radius: 9px 13px 8px 11px;
+  color: #f5eddc;
+  background: rgb(37 44 42 / 96%);
+  box-shadow: 0 10px 26px rgb(30 26 20 / 24%);
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: var(--type-meta);
   line-height: 1.5;
+}
+
+.development-evidence-inspector:not(:has(details[open])) {
+  width: auto;
+  overflow: hidden;
 }
 
 .development-evidence-inspector summary {
@@ -2804,13 +2874,14 @@ button:disabled {
   cursor: pointer;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
 }
 
 .development-evidence-inspector summary strong {
   min-width: 24px;
   border-radius: 999px;
-  color: #14272b;
-  background: #9ed7d5;
+  color: #26312e;
+  background: #a9d7cf;
   text-align: center;
 }
 
@@ -2843,5 +2914,18 @@ button:disabled {
 @media (max-width: 900px), (orientation: portrait) {
   .development-evidence-inspector {
     width: min(280px, calc(100vw - var(--book-right-reserve) - 16px));
+  }
+
+  .development-evidence-inspector:not(:has(details[open])) {
+    width: auto;
+  }
+
+  .development-evidence-inspector:not(:has(details[open])) summary {
+    padding: 7px 9px;
+  }
+
+  .development-evidence-inspector:not(:has(details[open]))
+    .development-evidence-inspector__summary-detail {
+    display: none;
   }
 }

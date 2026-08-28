@@ -100,6 +100,9 @@ describe('third-act reading affordances', () => {
       /\.scene-spread--visual-wide-10-3 \.right-page--workbench\s*\{[^}]*grid-row:\s*1;[^}]*background:/s,
     );
     expect(layout).toMatch(
+      /\.scene-spread--visual-wide-10-3 \.left-page--workbench\s*\{[^}]*align-self:\s*start;[^}]*height:\s*fit-content;[^}]*max-height:\s*min\(52%,\s*430px\);/s,
+    );
+    expect(layout).toMatch(
       /\.right-page--workbench\s*\{[^}]*grid-template-rows:\s*auto minmax\(160px,\s*1fr\) auto;/s,
     );
     expect(layout).toMatch(

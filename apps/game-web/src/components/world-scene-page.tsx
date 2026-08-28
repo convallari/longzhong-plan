@@ -201,6 +201,10 @@ function InputDock(props: InputDockProps) {
       }}
     >
       <div className="intent-composer">
+        <p className="intent-composer__legend" aria-hidden="true">
+          <strong>直接介入</strong>
+          <span>当前选择 · {selectedMode.hint}</span>
+        </p>
         <label className="sr-only" htmlFor="worldActionInput">
           {interaction.label}，当前选择{selectedMode.hint}
         </label>
