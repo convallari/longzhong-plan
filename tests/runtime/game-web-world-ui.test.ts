@@ -90,7 +90,7 @@ describe('six-act world UI', () => {
       /\.campaign-media-spread \.book-toolbar\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/s,
     );
     expect(layout).toMatch(
-      /\.campaign-media-spread \.scene-title\s*\{[^}]*white-space:\s*nowrap;/s,
+      /\.campaign-media-spread \.scene-title\s*\{[^}]*max-width:\s*24ch;[^}]*white-space:\s*normal;/s,
     );
   });
 });
@@ -274,7 +274,7 @@ describe('third-act world UI style contract', () => {
     );
     expect(layout).not.toMatch(/\.scene-workbench \.story-scroll\s*\{[^}]*overflow-y:\s*hidden;/s);
     expect(layout).toMatch(
-      /\.left-page--workbench\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);[^}]*grid-template-rows:\s*minmax\(154px,\s*44%\) minmax\(0,\s*1fr\);/s,
+      /\.left-page--workbench\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\);/s,
     );
     expect(layout).toMatch(
       /\.scene-left-reading\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/s,
@@ -432,7 +432,7 @@ describe('third-act world UI style contract', () => {
     expect(layout).toMatch(/\.book-stage\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\);/s);
     expect(layout).toMatch(/\.book-spread\s*\{[^}]*min-height:\s*0;/s);
     expect(responsive).toMatch(
-      /\.scene-workbench\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\);/s,
+      /\.scene-workbench,[^{]+\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\) auto;/s,
     );
     expect(responsive).toContain(
       '.scene-spread--reading-left .scene-workbench .right-page--workbench',

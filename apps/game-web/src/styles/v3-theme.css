@@ -236,15 +236,22 @@ body {
 
 .scene-visual-region,
 .campaign-media-visual {
-  padding: 4px;
-  border: 1px solid rgb(126 83 49 / 52%);
-  border-radius: 26px 19px 28px 17px;
+  padding: clamp(4px, 0.45vw, 7px);
+  border: 1px solid rgb(126 83 49 / 42%);
+  border-radius: 18px 14px 20px 13px;
   background:
-    repeating-linear-gradient(90deg, rgb(89 59 35 / 5%) 0 1px, transparent 1px 9px), #fff5db;
+    repeating-linear-gradient(90deg, rgb(89 59 35 / 3%) 0 1px, transparent 1px 9px), #f4e4c8;
   box-shadow:
-    2px 3px 0 rgb(114 76 42 / 13%),
-    -1px -1px 0 rgb(255 255 255 / 72%);
+    inset 0 0 12px rgb(104 68 37 / 8%),
+    0 7px 16px rgb(86 53 29 / 12%);
   transform: rotate(-0.12deg);
+}
+
+.scene-spread--visual-wide-10-3 .scene-visual-region,
+.scene-spread--visual-strategy-map .scene-visual-region,
+.campaign-media-spread--wide-10-3 .campaign-media-visual {
+  border-radius: 14px 11px 16px 10px;
+  transform: none;
 }
 
 .scene-visual-region > .scene-visual-figure,
@@ -311,7 +318,7 @@ h2,
 
 .scene-heading .scene-title {
   font-family: var(--font-display);
-  font-size: clamp(38px, 4.1vw, 68px);
+  font-size: clamp(34px, 3.2vw, 52px);
   font-weight: 400;
   line-height: 1.06;
   letter-spacing: 0.03em;

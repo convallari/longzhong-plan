@@ -375,7 +375,7 @@ function WorldSceneBook(props: WorldScenePageProps) {
   return (
     <BookFrame
       label={`当前篇章：${props.page.presentation.chapterLabel}`}
-      className={`scene-spread scene-spread--reading-${props.side}`}
+      className={`scene-spread scene-spread--reading-${props.side} scene-spread--visual-${props.page.visual.layout}`}
     >
       <SceneToolbar
         view={props.view}
@@ -386,10 +386,10 @@ function WorldSceneBook(props: WorldScenePageProps) {
         onOpenGoals={props.onOpenGoals}
       />
       <div className="scene-workbench">
+        <div className="scene-visual-region">
+          <CampaignSceneVisual visual={props.page.visual} />
+        </div>
         <section className="left-page left-page--workbench">
-          <div className="scene-visual-region">
-            <CampaignSceneVisual visual={props.page.visual} />
-          </div>
           <div className="scene-left-reading">
             <SceneSidebar presentation={props.page.presentation} />
           </div>

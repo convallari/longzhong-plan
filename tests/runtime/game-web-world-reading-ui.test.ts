@@ -74,6 +74,21 @@ describe('third-act reading affordances', () => {
     expect(scene).not.toContain('{presentation.title}');
   });
 
+  it('keeps every approved illustration visible and selects a layout from its real aspect ratio', () => {
+    const visual = source('apps/game-web/src/components/campaign-scene-visual.tsx');
+    const scene = source('apps/game-web/src/components/world-scene-page.tsx');
+    const components = source('apps/game-web/src/styles/components.css');
+    const layout = source('apps/game-web/src/styles/layout.css');
+    expect(visual).toContain('scene-visual-figure--${visual.layout}');
+    expect(scene).toContain('scene-spread--visual-${props.page.visual.layout}');
+    expect(components).toMatch(/\.scene-visual-figure img\s*\{[^}]*object-fit:\s*contain;/s);
+    expect(layout).toContain('.scene-spread--visual-wide-10-3 .scene-visual-region');
+    expect(layout).toContain('.scene-spread--visual-portrait-2-3 .scene-visual-region');
+    expect(layout).toMatch(
+      /\.campaign-media-spread--wide-10-3 \.campaign-media-layout\s*\{[^}]*minmax\(200px,\s*64%\)/s,
+    );
+  });
+
   it('wires previous and next page buttons to actual reading spreads', () => {
     const app = source('apps/game-web/src/app.tsx');
     const turner = source('apps/game-web/src/components/book-page-turner.tsx');

@@ -15,9 +15,10 @@ function StrategyRoute() {
 }
 
 export function CampaignSceneVisual({ visual }: { readonly visual: CampaignWorldMediaView }) {
+  const layoutClass = `scene-visual-figure--${visual.layout}`;
   if (visual.kind === 'image') {
     return (
-      <figure className="scene-visual-figure">
+      <figure className={`scene-visual-figure ${layoutClass}`}>
         <img src={visual.src} alt={visual.alt} style={{ objectPosition: visual.objectPosition }} />
         <figcaption>{visual.caption}</figcaption>
       </figure>
@@ -25,7 +26,10 @@ export function CampaignSceneVisual({ visual }: { readonly visual: CampaignWorld
   }
   if (visual.kind === 'placeholder') {
     return (
-      <figure className="scene-visual-figure scene-visual-placeholder" aria-label={visual.alt}>
+      <figure
+        className={`scene-visual-figure scene-visual-placeholder ${layoutClass}`}
+        aria-label={visual.alt}
+      >
         <div className="scene-visual-placeholder__landscape" aria-hidden="true">
           <span className="scene-visual-placeholder__sun" />
           <span className="scene-visual-placeholder__ridge scene-visual-placeholder__ridge--far" />
@@ -36,7 +40,10 @@ export function CampaignSceneVisual({ visual }: { readonly visual: CampaignWorld
     );
   }
   return (
-    <figure className="scene-visual-figure scene-visual-figure--strategy" aria-label={visual.alt}>
+    <figure
+      className={`scene-visual-figure scene-visual-figure--strategy ${layoutClass}`}
+      aria-label={visual.alt}
+    >
       <StrategyRoute />
       <figcaption>{visual.caption}</figcaption>
     </figure>

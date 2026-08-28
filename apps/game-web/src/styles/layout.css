@@ -421,7 +421,8 @@
 }
 
 .campaign-media-spread .scene-title {
-  white-space: nowrap;
+  max-width: 24ch;
+  white-space: normal;
 }
 
 .campaign-media-layout {
@@ -454,12 +455,18 @@
 }
 
 .campaign-media-spread--wide-10-3 .campaign-media-layout {
-  grid-template-rows: minmax(150px, 57%) minmax(0, 1fr);
+  grid-template-rows: minmax(200px, 64%) minmax(0, 1fr);
 }
 
 .campaign-media-spread--wide-10-3 .campaign-media-visual,
 .campaign-media-spread--wide-10-3 .campaign-media-reading {
   grid-column: 1 / -1;
+}
+
+.campaign-media-spread--wide-10-3.campaign-media-spread--story .campaign-media-reading {
+  width: min(100%, 72ch);
+  grid-template-columns: minmax(0, 1fr);
+  justify-self: center;
 }
 
 .campaign-media-spread--wide-10-3 .campaign-media-visual {
@@ -489,6 +496,7 @@
 
 .scene-workbench {
   overflow: hidden;
+  grid-template-rows: minmax(0, 1fr) auto;
 }
 
 .left-page {
@@ -501,10 +509,13 @@
 }
 
 .left-page--workbench {
+  align-self: stretch;
+  grid-column: 1;
+  grid-row: 2;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(154px, 44%) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   padding-right: clamp(14px, 1.7vw, 26px);
-  gap: clamp(12px, 1.25vw, 20px);
+  gap: 0;
 }
 
 .scene-visual-region {
@@ -515,13 +526,35 @@
   grid-row: 1;
 }
 
+.scene-spread--visual-portrait-2-3 .scene-visual-region {
+  width: min(100%, 520px);
+  justify-self: center;
+}
+
+.scene-spread--visual-wide-10-3 .scene-workbench,
+.scene-spread--visual-strategy-map .scene-workbench {
+  grid-template-rows: minmax(200px, 58%) minmax(0, 1fr);
+}
+
+.scene-spread--visual-wide-10-3 .scene-visual-region,
+.scene-spread--visual-strategy-map .scene-visual-region {
+  grid-column: 1 / -1;
+}
+
+.scene-spread--visual-wide-10-3 .left-page--workbench,
+.scene-spread--visual-strategy-map .left-page--workbench,
+.scene-spread--visual-wide-10-3 .right-page--workbench,
+.scene-spread--visual-strategy-map .right-page--workbench {
+  grid-row: 2;
+}
+
 .scene-left-reading {
   display: grid;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
   grid-column: 1;
-  grid-row: 2;
+  grid-row: 1;
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -541,6 +574,8 @@
 }
 
 .right-page--workbench {
+  grid-column: 2;
+  grid-row: 1 / 3;
   grid-template-rows: auto minmax(72px, 1fr) auto;
   gap: clamp(6px, 0.7vw, 10px);
 }
@@ -970,6 +1005,11 @@
     grid-template-rows: minmax(130px, 50%) minmax(0, 1fr);
   }
 
+  .scene-spread--visual-wide-10-3 .scene-workbench,
+  .scene-spread--visual-strategy-map .scene-workbench {
+    grid-template-rows: minmax(160px, 48%) minmax(0, 1fr);
+  }
+
   .campaign-media-reading {
     padding-block: 3px;
     gap: 8px;
@@ -1045,9 +1085,9 @@
 
   .left-page--workbench {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(118px, 42%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     padding: 2% 14px 3% 0;
-    gap: 12px;
+    gap: 0;
   }
 
   .right-page {
@@ -1240,7 +1280,7 @@
   }
 
   .left-page--workbench {
-    grid-template-rows: minmax(116px, 48%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
   }
 
   .scene-left-reading {
