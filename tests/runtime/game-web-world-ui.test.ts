@@ -62,13 +62,13 @@ describe('six-act world UI', () => {
       /\.overlay-backdrop--drawer\s*\{[^}]*padding:\s*var\(--book-screen-top-reserve\)\s+var\(--book-right-reserve\)[^}]*var\(--book-screen-left-reserve\);/s,
     );
     expect(components).toMatch(
-      /\.journal-entry-browser\s*\{[^}]*grid-template-columns:\s*calc\(50%\s*-\s*26px\)\s+minmax\(0,\s*1fr\);/s,
+      /\.journal-entry-browser\s*\{[^}]*grid-template-columns:\s*clamp\(220px,\s*18vw,\s*300px\)\s+minmax\(0,\s*1fr\)\s+52px\s+minmax\(0,\s*calc\(50%\s*-\s*26px\)\);/s,
     );
     expect(components).toMatch(
       /\.journal-entry-view\s*\{[^}]*overflow-y:\s*auto;[^}]*scroll-behavior:\s*auto;/s,
     );
     expect(components).toMatch(
-      /\.character-journal-card\s*\{[^}]*grid-template-columns:\s*minmax\(240px,\s*36%\)/s,
+      /\.character-journal-card,\s*\.codex-entry-card\s*\{[^}]*grid-template-columns:\s*subgrid;/s,
     );
     expect(app).toContain("page.kind === 'media' && page.role === 'act_intro'");
     expect(app).toContain('previousPageIds.current.size === 0');
