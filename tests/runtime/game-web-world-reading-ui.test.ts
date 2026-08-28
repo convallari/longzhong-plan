@@ -90,6 +90,26 @@ describe('third-act reading affordances', () => {
     expect(components).toMatch(
       /\.scene-visual-figure--wide-10-3\s*\{[^}]*height:\s*auto;[^}]*grid-template-rows:\s*auto auto;/s,
     );
+    expect(layout).toMatch(
+      /\.scene-spread--visual-wide-10-3 \.scene-workbench\s*\{[^}]*position:\s*relative;[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\);/s,
+    );
+    expect(layout).toMatch(
+      /\.scene-spread--visual-wide-10-3 \.scene-visual-region\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0;[^}]*height:\s*100%;/s,
+    );
+    expect(layout).toMatch(
+      /\.scene-spread--visual-wide-10-3 \.right-page--workbench\s*\{[^}]*grid-row:\s*1;[^}]*background:/s,
+    );
+    expect(layout).toMatch(
+      /\.right-page--workbench\s*\{[^}]*grid-template-rows:\s*auto minmax\(160px,\s*1fr\) auto;/s,
+    );
+    expect(layout).toMatch(
+      /\.right-page--workbench > \.action-dock\s*\{[^}]*max-height:\s*min\(42%,\s*220px\);[^}]*overflow-y:\s*auto;/s,
+    );
+    expect(scene).toContain('!props.view.paused && !props.view.completed && (');
+    expect(scene).toContain('action-dock--status-only');
+    expect(layout).toMatch(
+      /\.right-page--workbench > \.action-dock--status-only\s*\{[^}]*max-height:\s*none;[^}]*overflow:\s*visible;/s,
+    );
   });
 
   it('wires previous and next page buttons to actual reading spreads', () => {

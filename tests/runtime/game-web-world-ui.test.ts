@@ -267,10 +267,13 @@ describe('third-act world UI style contract', () => {
     expect(layout).toMatch(/\.scene-sidebar\s*\{[^}]*overflow-y:\s*auto;/s);
     expect(layout).toMatch(/\.page-story--right\s*\{[^}]*overflow-y:\s*auto;/s);
     expect(layout).toMatch(
-      /\.right-page--workbench\s*\{[^}]*grid-template-rows:\s*auto minmax\(72px,\s*1fr\) auto;/s,
+      /\.right-page--workbench\s*\{[^}]*grid-template-rows:\s*auto minmax\(160px,\s*1fr\) auto;/s,
     );
     expect(layout).toMatch(
-      /\.right-page--workbench > \.action-dock\s*\{[^}]*max-height:\s*none;[^}]*overflow:\s*visible;/s,
+      /\.right-page--workbench > \.action-dock\s*\{[^}]*max-height:\s*min\(42%,\s*220px\);[^}]*overflow-y:\s*auto;/s,
+    );
+    expect(layout).toMatch(
+      /\.right-page--workbench > \.action-dock--status-only\s*\{[^}]*max-height:\s*none;[^}]*overflow:\s*visible;/s,
     );
     expect(layout).not.toMatch(/\.scene-workbench \.story-scroll\s*\{[^}]*overflow-y:\s*hidden;/s);
     expect(layout).toMatch(

@@ -411,23 +411,27 @@ function WorldSceneBook(props: WorldScenePageProps) {
             </div>
           </div>
           {props.page.interactive && (
-            <div className="action-dock">
+            <div
+              className={`action-dock ${props.view.paused || props.view.completed ? 'action-dock--status-only' : ''}`}
+            >
               <SceneStatus
                 view={props.view}
                 busy={props.busy}
                 message={props.message}
                 onRetry={props.onRetry}
               />
-              <InputDock
-                view={props.view}
-                busy={props.busy}
-                allowInputWhileBusy={props.allowInputWhileBusy}
-                draft={props.draft}
-                inputMode={props.inputMode}
-                onDraftChange={props.onDraftChange}
-                onInputModeChange={props.onInputModeChange}
-                onSubmit={props.onSubmit}
-              />
+              {!props.view.paused && !props.view.completed && (
+                <InputDock
+                  view={props.view}
+                  busy={props.busy}
+                  allowInputWhileBusy={props.allowInputWhileBusy}
+                  draft={props.draft}
+                  inputMode={props.inputMode}
+                  onDraftChange={props.onDraftChange}
+                  onInputModeChange={props.onInputModeChange}
+                  onSubmit={props.onSubmit}
+                />
+              )}
             </div>
           )}
         </section>
