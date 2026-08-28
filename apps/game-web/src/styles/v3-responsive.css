@@ -100,7 +100,12 @@
   }
 
   .directory-saves {
+    grid-row: auto;
     padding: 18px;
+  }
+
+  .directory-spread--fresh .directory-saves {
+    grid-row: auto;
   }
 
   .directory-primary-action {
@@ -108,6 +113,10 @@
     grid-row: auto;
     padding: 4px 0 0;
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .directory-spread--fresh .directory-primary-action {
+    grid-row: auto;
   }
 
   .directory-primary-action__buttons {
@@ -303,7 +312,7 @@
 
   .book-tab {
     min-height: 76px;
-    border-radius: 17px;
+    border-radius: 8px;
   }
 
   .overlay-panel--drawer {

@@ -37,6 +37,9 @@ describe('six-act world UI', () => {
     expect(drawers).toContain('entry.scopeNote');
     expect(drawers).not.toContain('<blockquote>{entry.excerpt}</blockquote>');
     expect(drawers).toContain('function JournalDrawer');
+    expect(drawers).toContain('journal-drawer journal-drawer--empty');
+    expect(drawers).toContain('合上，去写第一笔');
+    expect(drawers).toContain('进入第一幕后，亲眼见过的人物才会入志');
     expect(drawers).toContain("label: '典故志'");
     expect(drawers).toContain("label: '名物志'");
     expect(drawers).toContain('人物志');
@@ -153,7 +156,7 @@ describe('six-act world UI projection', () => {
     const directory = source('apps/game-web/src/components/world-chapter-directory.tsx');
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
     expect(directory.match(/<h1/g)).toHaveLength(1);
-    expect(directory).toContain('<p className="chapter-number">第一幕至第六幕</p>');
+    expect(directory).toContain('<p className="chapter-number">刘备帐下 · 无名亲卫</p>');
     expect(directory).toContain('className="directory-toolbar"');
     expect(directory).not.toContain('正式世界模拟样例');
     expect(scene.match(/<h1/g)).toHaveLength(1);

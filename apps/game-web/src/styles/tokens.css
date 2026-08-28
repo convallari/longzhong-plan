@@ -58,6 +58,11 @@
   --metal-mid: #958a80;
   --metal-dark: #554a42;
   --press-shadow: #9e3f35;
+  --control-seal-face: #cf5747;
+  --control-seal-face-light: #e36b57;
+  --control-seal-edge: #8f352f;
+  --control-paper-edge: #b57a43;
+  --tab-binding-cloth: #9f6845;
   --edge-paper: rgb(91 65 43 / 38%);
   --edge-paper-soft: rgb(122 89 55 / 20%);
   --edge-highlight: rgb(255 251 233 / 82%);
