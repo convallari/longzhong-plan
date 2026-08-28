@@ -9,6 +9,7 @@ import type {
 import { BookFrame } from './book-frame';
 import { BookPageTurner } from './book-page-turner';
 import { CampaignSceneVisual } from './campaign-scene-visual';
+import { GrowthFeedbackMoment, signedGrowthDelta } from './growth-feedback';
 import { useLatestStoryAutoScroll } from './world-reading-auto-scroll';
 import {
   splitPlayerWorldReadingEntries,
@@ -259,6 +260,65 @@ function InputDock(props: InputDockProps) {
   );
 }
 
+function MetricToolbar({
+  view,
+  onOpenGoals,
+}: {
+  readonly view: Act3WorldRuntimeView;
+  readonly onOpenGoals: () => void;
+}) {
+  const latestEvidence = view.recentMetricEvidence.at(-1) ?? null;
+  const latestEvidenceId = latestEvidence?.evidenceId ?? null;
+  const previousEvidenceId = useRef(latestEvidenceId);
+  const [visibleDeltaId, setVisibleDeltaId] = useState<string | null>(null);
+  useEffect(() => {
+    if (latestEvidenceId === null || previousEvidenceId.current === latestEvidenceId) {
+      return;
+    }
+    previousEvidenceId.current = latestEvidenceId;
+    setVisibleDeltaId(latestEvidenceId);
+    const timeoutId = window.setTimeout(() => setVisibleDeltaId(null), 3_600);
+    return () => window.clearTimeout(timeoutId);
+  }, [latestEvidenceId]);
+  const visibleEvidence =
+    latestEvidence !== null && latestEvidence.evidenceId === visibleDeltaId ? latestEvidence : null;
+  return (
+    <div className="scene-toolbar-growth-anchor">
+      <div className="scene-toolbar-metrics" aria-label="四项亲历指标">
+        {view.metrics.map((metric) => {
+          const changed = visibleEvidence?.metricId === metric.metricId;
+          return (
+            <button
+              className={`scene-toolbar-metric ${changed ? 'scene-toolbar-metric--changed' : ''}`}
+              data-metric={metric.metricId}
+              data-tone={
+                changed && visibleEvidence.delta < 0 ? 'cost' : changed ? 'advance' : undefined
+              }
+              type="button"
+              key={metric.metricId}
+              aria-label={`查看${metric.label} ${metric.value}的变化依据${
+                changed ? `，刚刚变化${signedGrowthDelta(visibleEvidence.delta)}` : ''
+              }`}
+              onClick={onOpenGoals}
+            >
+              <span>{metric.label}</span>
+              <strong>{metric.value}</strong>
+              {changed && (
+                <em className="scene-toolbar-metric__delta" aria-hidden="true">
+                  {signedGrowthDelta(visibleEvidence.delta)}
+                </em>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      {visibleEvidence !== null && (
+        <GrowthFeedbackMoment key={visibleEvidence.evidenceId} evidence={visibleEvidence} />
+      )}
+    </div>
+  );
+}
+
 function SceneToolbar({
   view,
   presentation,
@@ -274,47 +334,10 @@ function SceneToolbar({
   readonly onResume: () => void;
   readonly onOpenGoals: () => void;
 }) {
-  const latestEvidence = view.recentMetricEvidence.at(-1) ?? null;
-  const latestEvidenceId = latestEvidence?.evidenceId ?? null;
-  const previousEvidenceId = useRef(latestEvidenceId);
-  const [visibleDeltaId, setVisibleDeltaId] = useState<string | null>(null);
-  useEffect(() => {
-    if (latestEvidenceId === null || previousEvidenceId.current === latestEvidenceId) {
-      return;
-    }
-    previousEvidenceId.current = latestEvidenceId;
-    setVisibleDeltaId(latestEvidenceId);
-    const timeoutId = window.setTimeout(() => setVisibleDeltaId(null), 2_400);
-    return () => window.clearTimeout(timeoutId);
-  }, [latestEvidenceId]);
   return (
     <header className="book-toolbar">
       <div className="scene-toolbar-actions">
-        <div className="scene-toolbar-metrics" aria-label="四项亲历指标">
-          {view.metrics.map((metric) => {
-            const changed =
-              latestEvidence?.metricId === metric.metricId &&
-              latestEvidence.evidenceId === visibleDeltaId;
-            return (
-              <button
-                className={`scene-toolbar-metric ${changed ? 'scene-toolbar-metric--changed' : ''}`}
-                type="button"
-                key={metric.metricId}
-                aria-label={`查看${metric.label} ${metric.value}的变化依据`}
-                onClick={onOpenGoals}
-              >
-                <span>{metric.label}</span>
-                <strong>{metric.value}</strong>
-                {changed && (
-                  <em aria-live="polite">
-                    {latestEvidence.delta > 0 ? '+' : ''}
-                    {latestEvidence.delta}
-                  </em>
-                )}
-              </button>
-            );
-          })}
-        </div>
+        <MetricToolbar view={view} onOpenGoals={onOpenGoals} />
         <button
           className="toolbar-button toolbar-button--return"
           type="button"
