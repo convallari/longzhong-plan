@@ -411,9 +411,7 @@ function WorldSceneBook(props: WorldScenePageProps) {
             </div>
           </div>
           {props.page.interactive && (
-            <div
-              className={`action-dock ${props.view.paused || props.view.completed ? 'action-dock--status-only' : ''}`}
-            >
+            <div className="action-dock">
               <SceneStatus
                 view={props.view}
                 busy={props.busy}

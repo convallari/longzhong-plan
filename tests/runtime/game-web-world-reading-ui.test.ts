@@ -103,13 +103,10 @@ describe('third-act reading affordances', () => {
       /\.right-page--workbench\s*\{[^}]*grid-template-rows:\s*auto minmax\(160px,\s*1fr\) auto;/s,
     );
     expect(layout).toMatch(
-      /\.right-page--workbench > \.action-dock\s*\{[^}]*max-height:\s*min\(42%,\s*220px\);[^}]*overflow-y:\s*auto;/s,
+      /\.right-page--workbench > \.action-dock\s*\{[^}]*max-height:\s*none;[^}]*overflow:\s*visible;/s,
     );
     expect(scene).toContain('!props.view.paused && !props.view.completed && (');
-    expect(scene).toContain('action-dock--status-only');
-    expect(layout).toMatch(
-      /\.right-page--workbench > \.action-dock--status-only\s*\{[^}]*max-height:\s*none;[^}]*overflow:\s*visible;/s,
-    );
+    expect(scene).not.toContain('action-dock--status-only');
   });
 
   it('wires previous and next page buttons to actual reading spreads', () => {

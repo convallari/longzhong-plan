@@ -890,16 +890,11 @@
 }
 
 .right-page--workbench > .action-dock {
-  max-height: min(42%, 220px);
-  overflow-y: auto;
+  max-height: none;
+  overflow: visible;
   padding-top: 10px;
   gap: 8px;
   border-top: 1px solid rgb(107 78 48 / 18%);
-}
-
-.right-page--workbench > .action-dock--status-only {
-  max-height: none;
-  overflow: visible;
 }
 
 .right-page--workbench .intent-entry,
@@ -1088,10 +1083,6 @@
 
   .right-page--workbench {
     grid-template-rows: auto minmax(112px, 1fr) auto;
-  }
-
-  .right-page--workbench > .action-dock {
-    max-height: min(44%, 190px);
   }
 
   .campaign-media-reading {
