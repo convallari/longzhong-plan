@@ -85,7 +85,10 @@ describe('third-act reading affordances', () => {
     expect(layout).toContain('.scene-spread--visual-wide-10-3 .scene-visual-region');
     expect(layout).toContain('.scene-spread--visual-portrait-2-3 .scene-visual-region');
     expect(layout).toMatch(
-      /\.campaign-media-spread--wide-10-3 \.campaign-media-layout\s*\{[^}]*minmax\(200px,\s*64%\)/s,
+      /\.campaign-media-spread--wide-10-3 \.campaign-media-layout\s*\{[^}]*grid-template-rows:\s*auto minmax\(0,\s*1fr\)/s,
+    );
+    expect(components).toMatch(
+      /\.scene-visual-figure--wide-10-3\s*\{[^}]*height:\s*auto;[^}]*grid-template-rows:\s*auto auto;/s,
     );
   });
 

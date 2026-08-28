@@ -130,6 +130,15 @@
     width: min(100%, 480px);
   }
 
+  .scene-visual-figure--wide-10-3 {
+    height: 100%;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .scene-visual-figure--wide-10-3 img {
+    height: 100%;
+  }
+
   .left-page--workbench {
     grid-template-rows: minmax(0, 1fr);
   }

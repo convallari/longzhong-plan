@@ -1722,6 +1722,15 @@ button:disabled {
   object-fit: contain;
 }
 
+.scene-visual-figure--wide-10-3 {
+  height: auto;
+  grid-template-rows: auto auto;
+}
+
+.scene-visual-figure--wide-10-3 img {
+  height: auto;
+}
+
 .scene-visual-figure--portrait-2-3 img {
   width: auto;
   max-width: 100%;
