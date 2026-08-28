@@ -56,7 +56,7 @@ export function safeWorldErrorMessage(error: unknown): string {
       return '这次等待回应超时了；可以直接重试，不会重复已经发生的内容。';
     if (error.code === 'provider_rate_limited') return '当前请求较多；请稍等片刻再重试。';
     if (error.code === 'provider_access_denied')
-      return '人物回应还没有准备好；现场已经停在这里，请稍后再试。';
+      return '现场回应服务还没有正确连接；请检查服务配置后再试。';
     if (error.code === 'invalid_provider_response')
       return '这次人物回应没有通过现场一致性检查，剧情保持在上一刻。';
     if (error.code === 'provider_unavailable' || error.status >= 500)
