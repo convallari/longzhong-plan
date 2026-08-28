@@ -243,7 +243,7 @@ h2 {
 }
 
 button:disabled {
-  cursor: wait;
+  cursor: not-allowed;
   opacity: 0.55;
 }
 
@@ -758,6 +758,7 @@ button:disabled {
 }
 
 .status-message {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -808,6 +809,24 @@ button:disabled {
   border: 1px solid rgb(162 76 66 / 42%);
   color: #6f2e28;
   background: #f4dfd4;
+}
+
+.status-message--paused {
+  border: 1px solid rgb(170 118 45 / 44%);
+  color: #65481f;
+  background: #fff0bd;
+}
+
+.status-message--interrupted {
+  border: 1px solid rgb(183 111 42 / 45%);
+  color: #75451f;
+  background: #f8e3bc;
+}
+
+.status-message--success {
+  border: 1px solid rgb(91 132 69 / 42%);
+  color: #415b35;
+  background: #e8f0ce;
 }
 
 .status-message--guidance {
@@ -2520,17 +2539,49 @@ button:disabled {
 }
 
 .progress-mark {
-  width: 18px;
+  position: relative;
+  width: 46px;
   height: 18px;
-  border: 3px solid var(--panel-strong);
-  border-top-color: var(--progress);
-  border-radius: 50%;
-  animation: progress-turn 900ms linear infinite;
 }
 
-@keyframes progress-turn {
+.progress-mark::before {
+  position: absolute;
+  top: 4px;
+  left: 18px;
+  width: 10px;
+  height: 10px;
+  border-radius: 46% 54% 51% 49%;
+  content: '';
+  background: var(--progress);
+  box-shadow:
+    -15px 1px 0 rgb(63 142 139 / 46%),
+    15px -1px 0 rgb(63 142 139 / 72%);
+  animation: ink-note-wait 900ms cubic-bezier(0.16, 1, 0.3, 1) infinite alternate;
+}
+
+.progress-mark::after {
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  left: 2px;
+  height: 3px;
+  border-radius: 60% 38% 52% 44%;
+  content: '';
+  background: linear-gradient(90deg, transparent, rgb(63 142 139 / 28%), transparent);
+  transform: rotate(-1.5deg);
+}
+
+@keyframes ink-note-wait {
+  from {
+    filter: saturate(0.82);
+    opacity: 0.62;
+    transform: translateY(2px) scale(0.84);
+  }
+
   to {
-    transform: rotate(360deg);
+    filter: saturate(1.16);
+    opacity: 1;
+    transform: translateY(-1px) scale(1.08);
   }
 }
 

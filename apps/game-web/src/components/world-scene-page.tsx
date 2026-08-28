@@ -33,7 +33,7 @@ function EventList({
     <div className="scene-timeline" aria-label={label}>
       {events.map((event) => (
         <article
-          className={`scene-lines ${event.eventId === revealingEventId ? 'scene-lines--entering' : 'scene-lines--revealed'}`}
+          className={`scene-lines ${event.actorId === 'player' ? 'scene-lines--player-input' : ''} ${event.eventId === revealingEventId ? 'scene-lines--entering' : 'scene-lines--revealed'}`}
           key={`${event.eventId}:${event.beatIndex}`}
         >
           <p
@@ -91,6 +91,15 @@ export function pauseStep(view: Act3WorldRuntimeView): string {
   return '现场继续发展';
 }
 
+type SceneStatusTone = 'paused' | 'interrupted' | 'error' | 'success';
+
+function sceneStatusTone(view: Act3WorldRuntimeView, interrupted: boolean): SceneStatusTone {
+  if (view.completed) return 'success';
+  if (interrupted) return 'interrupted';
+  if (view.pauseReason === 'player') return 'paused';
+  return 'error';
+}
+
 function SceneStatus({
   view,
   busy,
@@ -108,6 +117,7 @@ function SceneStatus({
     (view.interactionStage !== null || view.action.pendingEvidenceInteractionId !== null);
   if (!view.paused && message === null && !view.completed && !interrupted) return null;
   const failedBeat = canRetrySceneFailure(view);
+  const tone = sceneStatusTone(view, interrupted);
   const title = view.completed
     ? `${view.act.label}已经结束`
     : interrupted
@@ -126,10 +136,7 @@ function SceneStatus({
           ? '现场和后台推进均已冻结。'
           : '刚才生成的内容没有写入剧情。'));
   return (
-    <aside
-      className={`status-message ${view.completed ? 'status-message--success' : 'status-message--error'}`}
-      role="status"
-    >
+    <aside className={`status-message status-message--${tone}`} role="status">
       <strong className="status-message__title">{title}</strong>
       <p className="status-message__detail">{detail}</p>
       {(failedBeat || interrupted) && (
@@ -243,7 +250,7 @@ function InputDock(props: InputDockProps) {
           />
         </div>
         <div className="intent-composer__action">
-          <button className="secondary-button composer-action" type="submit" disabled={!canSubmit}>
+          <button className="primary-button composer-action" type="submit" disabled={!canSubmit}>
             {interaction.submitLabel}
           </button>
         </div>

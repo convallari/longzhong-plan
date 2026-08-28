@@ -323,7 +323,7 @@ describe('third-act world UI style contract', () => {
     expect(scene).toContain('status-message__title');
     expect(scene).toContain('status-message__retained');
     expect(scene).not.toContain('{message !== null && <p>{message}</p>}');
-    expect(scene).toContain("view.completed ? 'status-message--success'");
+    expect(scene).toContain('status-message--${tone}');
     expect(scene).not.toContain('真实 AI 推演连续失败');
     expect(scene).not.toContain('重试推演');
     expect(turner).toContain('className="page-turner"');

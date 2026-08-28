@@ -349,8 +349,10 @@
 }
 
 .scene-heading .scene-title:focus-visible {
-  outline: 0;
-  box-shadow: none;
+  outline: 3px solid var(--focus);
+  outline-offset: 5px;
+  border-radius: 8px 16px 9px 13px;
+  box-shadow: 0 0 0 4px rgb(255 249 209 / 78%);
 }
 
 .left-page,
@@ -1036,10 +1038,21 @@
 }
 
 .centered-spread {
-  place-content: center;
-  justify-items: center;
-  padding: 12%;
-  text-align: center;
+  align-content: center;
+  grid-template-columns: minmax(0, 1fr) var(--book-gutter) minmax(0, 1fr);
+  padding: clamp(72px, 9vh, 118px) clamp(58px, 5vw, 86px);
+  text-align: left;
+}
+
+.centered-spread > :not(.book-decorations) {
+  width: min(100%, 30ch);
+  grid-column: 3;
+  justify-self: start;
+}
+
+.centered-spread > .primary-button {
+  width: auto;
+  justify-self: end;
 }
 
 @media (min-width: 901px) and (max-height: 800px) {

@@ -1,4 +1,29 @@
 @media (max-width: 900px), (orientation: portrait) {
+  .centered-spread {
+    align-content: center;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 54px 34px 76px;
+    text-align: center;
+  }
+
+  .centered-spread > :not(.book-decorations) {
+    width: min(100%, 30ch);
+    grid-column: 1;
+    justify-self: center;
+  }
+
+  .centered-spread > .primary-button {
+    width: auto;
+    justify-self: center;
+  }
+
+  .centered-spread::before {
+    right: 24px;
+    left: 24px;
+    width: auto;
+    height: clamp(330px, 42%, 460px);
+  }
+
   .recap-spread {
     display: grid;
     padding: 72px 28px 48px;
