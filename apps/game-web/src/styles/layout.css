@@ -602,7 +602,7 @@
   width: min(94%, 680px);
   height: fit-content;
   max-height: min(52%, 430px);
-  padding: clamp(10px, 0.9vw, 14px);
+  padding: 0;
   justify-self: start;
   overflow: hidden;
 }

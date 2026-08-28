@@ -206,7 +206,7 @@
     height: fit-content;
     max-height: min(52%, 420px);
     margin: 14px;
-    padding: 14px;
+    padding: 0;
     grid-row: 1;
   }
 
