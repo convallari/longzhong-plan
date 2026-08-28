@@ -33,7 +33,7 @@ describe('six-act reading and recap UI', () => {
 });
 
 describe('player-first handbook entry and reference UI', () => {
-  it('puts the recommended directory action before the scrollable record list', () => {
+  it('keeps the recommended directory action in the lower-right action area', () => {
     const directory = source('apps/game-web/src/components/world-chapter-directory.tsx');
     const layout = source('apps/game-web/src/styles/layout.css');
     const responsive = source('apps/game-web/src/styles/v3-responsive.css');
@@ -45,26 +45,36 @@ describe('player-first handbook entry and reference UI', () => {
       /preferredSlot === undefined\s*\? '从新野试锋开始'\s*: '续写最近亲历'/s,
     );
     expect(layout).toMatch(
-      /\.directory-primary-action\s*\{[^}]*grid-column:\s*1;[^}]*grid-row:\s*4;/s,
+      /\.directory-primary-action\s*\{[^}]*grid-column:\s*2;[^}]*grid-row:\s*4;[^}]*justify-self:\s*end;/s,
     );
+    expect(layout).toMatch(/\.directory-saves\s*\{[^}]*grid-column:\s*2;[^}]*grid-row:\s*3;/s);
     expect(responsive).toMatch(
       /\.directory-primary-action\s*\{[^}]*grid-column:\s*1;[^}]*grid-row:\s*auto;/s,
     );
   });
 
-  it('keeps the act-entry action outside the scrollable introduction copy', () => {
+  it('composes the act introduction as a balanced page without an inner text scroller', () => {
     const media = source('apps/game-web/src/components/campaign-media-page.tsx');
     const layout = source('apps/game-web/src/styles/layout.css');
-    expect(media).toContain('className="campaign-media-reading-scroll"');
-    expect(media.indexOf('className="campaign-media-reading-scroll"')).toBeLessThan(
+    expect(media).toContain('className="campaign-media-reading-flow"');
+    expect(media).not.toContain('campaign-media-reading-scroll');
+    expect(media.indexOf('className="campaign-media-reading-flow"')).toBeLessThan(
       media.indexOf('className="primary-button act-intro-enter"'),
     );
     expect(layout).toMatch(
       /\.campaign-media-reading\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\) auto;[^}]*overflow:\s*hidden;/s,
     );
     expect(layout).toMatch(
-      /\.campaign-media-reading-scroll\s*\{[^}]*min-height:\s*0;[^}]*overflow-y:\s*auto;/s,
+      /\.campaign-media-reading-flow\s*\{[^}]*min-height:\s*0;[^}]*overflow:\s*visible;/s,
     );
+    expect(layout).not.toMatch(/\.campaign-media-reading-flow\s*\{[^}]*overflow-y:\s*auto;/s);
+  });
+
+  it('lets drawer styling express the attached page without naming it as a 夹页', () => {
+    const overlay = source('apps/game-web/src/components/overlay.tsx');
+    expect(overlay).not.toContain("kind === 'drawer' ? '夹页'");
+    expect(overlay).not.toContain('>夹页<');
+    expect(overlay).toContain("kind === 'modal' &&");
   });
 
   it('keeps player-facing recovery and system copy inside the story world', () => {
@@ -128,14 +138,18 @@ describe('third-act reading affordances', () => {
     expect(scene).toContain('{presentation.chapterLabel}');
     expect(scene).not.toContain('{presentation.title}');
   });
+});
 
-  it('keeps every approved illustration visible and selects a layout from its real aspect ratio', () => {
+describe('illustrated scene page composition', () => {
+  it('keeps every approved illustration complete and places captions inside the image', () => {
     const visual = source('apps/game-web/src/components/campaign-scene-visual.tsx');
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
     const components = source('apps/game-web/src/styles/components.css');
     const layout = source('apps/game-web/src/styles/layout.css');
     expect(visual).toContain('scene-visual-figure--${visual.layout}');
+    expect(visual).toContain("background ? 'center top' : visual.objectPosition");
     expect(scene).toContain('scene-spread--visual-${props.page.visual.layout}');
+    expect(scene).toContain('<CampaignSceneVisual visual={props.page.visual} background />');
     expect(components).toMatch(/\.scene-visual-figure img\s*\{[^}]*object-fit:\s*contain;/s);
     expect(layout).toContain('.scene-spread--visual-wide-10-3 .scene-visual-region');
     expect(layout).toContain('.scene-spread--visual-portrait-2-3 .scene-visual-region');
@@ -143,20 +157,49 @@ describe('third-act reading affordances', () => {
       /\.campaign-media-spread--wide-10-3 \.campaign-media-layout\s*\{[^}]*grid-template-rows:\s*auto minmax\(0,\s*1fr\)/s,
     );
     expect(components).toMatch(
-      /\.scene-visual-figure--wide-10-3\s*\{[^}]*height:\s*auto;[^}]*grid-template-rows:\s*auto auto;/s,
+      /\.scene-visual-figure--wide-10-3\s*\{[^}]*height:\s*auto;[^}]*grid-template-rows:\s*auto;/s,
     );
+    expect(components).toMatch(
+      /\.scene-visual-figure--image figcaption\s*\{[^}]*position:\s*absolute;[^}]*bottom:\s*clamp\(/s,
+    );
+    expect(components).toMatch(
+      /\.scene-visual-placeholder figcaption,[^{]+\.scene-visual-figure--strategy figcaption\s*\{[^}]*position:\s*static;/s,
+    );
+  });
+
+  it('uses wide and portrait scene art as a clear background behind lower paper notes', () => {
+    const layout = source('apps/game-web/src/styles/layout.css');
     expect(layout).toMatch(
-      /\.scene-spread--visual-wide-10-3 \.scene-workbench\s*\{[^}]*position:\s*relative;[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\);/s,
+      /\.scene-spread--visual-wide-10-3 \.scene-workbench,[^{]+\.scene-spread--visual-portrait-2-3 \.scene-workbench\s*\{[^}]*position:\s*relative;[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\);/s,
     );
     expect(layout).toMatch(
       /\.scene-spread--visual-wide-10-3 \.scene-visual-region\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0;[^}]*height:\s*100%;/s,
     );
     expect(layout).toMatch(
-      /\.scene-spread--visual-wide-10-3 \.right-page--workbench\s*\{[^}]*grid-row:\s*1;[^}]*background:/s,
+      /\.scene-spread--visual-portrait-2-3 \.scene-workbench\s*\{[^}]*position:\s*relative;[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\);/s,
     );
     expect(layout).toMatch(
-      /\.scene-spread--visual-wide-10-3 \.left-page--workbench\s*\{[^}]*align-self:\s*start;[^}]*height:\s*fit-content;[^}]*max-height:\s*min\(52%,\s*430px\);/s,
+      /\.scene-spread--visual-portrait-2-3 \.scene-visual-region\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0 auto 0 0;[^}]*height:\s*100%;/s,
     );
+    expect(layout).toMatch(
+      /\.scene-spread--visual-wide-10-3 \.scene-visual-figure img,[^{]+\.scene-spread--visual-portrait-2-3 \.scene-visual-figure img\s*\{[^}]*object-fit:\s*contain;[^}]*object-position:\s*center top;/s,
+    );
+    expect(layout).toMatch(
+      /\.scene-spread--visual-(?:wide-10-3|portrait-2-3) \.left-page--workbench,[^{]+\{[^}]*align-self:\s*end;/s,
+    );
+    expect(layout).not.toContain('opacity: 0.88;');
+    expect(layout).not.toContain('filter: saturate(0.9) contrast(0.96);');
+    expect(layout).toMatch(
+      /\.scene-spread--visual-wide-10-3 \.left-page--workbench,[\s\S]*?\.scene-spread--visual-portrait-2-3 \.right-page--workbench\s*\{[^}]*grid-row:\s*1;[^}]*background:/s,
+    );
+    expect(layout).toMatch(
+      /\.scene-spread--visual-wide-10-3 \.left-page--workbench,[^{]+\.scene-spread--visual-portrait-2-3 \.left-page--workbench\s*\{[^}]*align-self:\s*end;[^}]*height:\s*fit-content;[^}]*max-height:\s*min\(52%,\s*430px\);/s,
+    );
+  });
+
+  it('keeps the right-page action dock outside the scene record scroller', () => {
+    const scene = source('apps/game-web/src/components/world-scene-page.tsx');
+    const layout = source('apps/game-web/src/styles/layout.css');
     expect(layout).toMatch(
       /\.right-page--workbench\s*\{[^}]*grid-template-rows:\s*auto minmax\(160px,\s*1fr\) auto;/s,
     );
@@ -166,7 +209,9 @@ describe('third-act reading affordances', () => {
     expect(scene).toContain('!props.view.paused && !props.view.completed && (');
     expect(scene).not.toContain('action-dock--status-only');
   });
+});
 
+describe('book page-turn controls', () => {
   it('wires previous and next page buttons to actual reading spreads', () => {
     const app = source('apps/game-web/src/app.tsx');
     const turner = source('apps/game-web/src/components/book-page-turner.tsx');

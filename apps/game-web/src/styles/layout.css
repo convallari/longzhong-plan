@@ -263,17 +263,18 @@
 
 .directory-saves {
   grid-column: 2;
-  grid-row: 3 / 5;
-  padding: 3% 0 2% 8%;
+  grid-row: 3;
+  padding: 3% 0 1% 8%;
 }
 
 .directory-primary-action {
   z-index: 2;
   align-self: end;
-  justify-self: stretch;
-  grid-column: 1;
+  width: 100%;
+  grid-column: 2;
   grid-row: 4;
-  padding: 10px 5% 1% 0;
+  padding: 10px 0 1% 8%;
+  justify-self: end;
 }
 
 .scene-spread {
@@ -421,12 +422,11 @@
   gap: clamp(12px, 1.4vw, 22px);
 }
 
-.campaign-media-reading-scroll {
+.campaign-media-reading-flow {
   display: grid;
   min-height: 0;
   align-content: center;
-  overflow-y: auto;
-  padding-right: clamp(4px, 0.5vw, 8px);
+  overflow: visible;
   gap: clamp(12px, 1.4vw, 22px);
 }
 
@@ -453,8 +453,13 @@
   grid-row: 2;
 }
 
-.campaign-media-spread--wide-10-3 .campaign-media-reading-scroll {
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr) auto;
+.campaign-media-spread--wide-10-3 .campaign-media-reading-flow {
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  align-items: center;
+}
+
+.campaign-media-spread--intro:not(.campaign-media-spread--wide-10-3) .campaign-media-reading-flow {
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
   align-items: center;
 }
 
@@ -505,12 +510,8 @@
   grid-row: 1;
 }
 
-.scene-spread--visual-portrait-2-3 .scene-visual-region {
-  width: min(100%, 520px);
-  justify-self: center;
-}
-
-.scene-spread--visual-wide-10-3 .scene-workbench {
+.scene-spread--visual-wide-10-3 .scene-workbench,
+.scene-spread--visual-portrait-2-3 .scene-workbench {
   position: relative;
   grid-template-rows: minmax(0, 1fr);
 }
@@ -534,27 +535,24 @@
   pointer-events: none;
 }
 
+.scene-spread--visual-portrait-2-3 .scene-visual-region {
+  position: absolute;
+  z-index: 0;
+  inset: 0 auto 0 0;
+  width: calc((100% - var(--book-gutter)) / 2);
+  height: 100%;
+  grid-column: 1;
+  grid-row: 1;
+  pointer-events: none;
+}
+
 .scene-spread--visual-strategy-map .left-page--workbench,
 .scene-spread--visual-strategy-map .right-page--workbench {
   grid-row: 2;
 }
 
-.scene-spread--visual-wide-10-3 .scene-visual-region::after {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  content: '';
-  background:
-    linear-gradient(
-      90deg,
-      rgb(255 251 242 / 22%),
-      rgb(255 251 242 / 10%) 48% 52%,
-      rgb(255 251 242 / 28%)
-    ),
-    linear-gradient(180deg, rgb(255 251 242 / 4%), rgb(255 251 242 / 24%));
-}
-
-.scene-spread--visual-wide-10-3 .scene-visual-figure {
+.scene-spread--visual-wide-10-3 .scene-visual-figure,
+.scene-spread--visual-portrait-2-3 .scene-visual-figure {
   height: 100%;
   grid-template-rows: minmax(0, 1fr);
   border: 0;
@@ -563,15 +561,16 @@
   box-shadow: none;
 }
 
-.scene-spread--visual-wide-10-3 .scene-visual-figure img {
+.scene-spread--visual-wide-10-3 .scene-visual-figure img,
+.scene-spread--visual-portrait-2-3 .scene-visual-figure img {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  opacity: 0.88;
-  filter: saturate(0.9) contrast(0.96);
+  object-position: center top;
 }
 
-.scene-spread--visual-wide-10-3 .scene-visual-figure figcaption {
+.scene-spread--visual-wide-10-3 .scene-visual-figure figcaption,
+.scene-spread--visual-portrait-2-3 .scene-visual-figure figcaption {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -582,7 +581,9 @@
 }
 
 .scene-spread--visual-wide-10-3 .left-page--workbench,
-.scene-spread--visual-wide-10-3 .right-page--workbench {
+.scene-spread--visual-wide-10-3 .right-page--workbench,
+.scene-spread--visual-portrait-2-3 .left-page--workbench,
+.scene-spread--visual-portrait-2-3 .right-page--workbench {
   z-index: 2;
   grid-row: 1;
   margin-block: clamp(8px, 1vw, 14px);
@@ -595,8 +596,9 @@
   box-shadow: var(--paper-inset-shadow), var(--paper-float-shadow);
 }
 
-.scene-spread--visual-wide-10-3 .left-page--workbench {
-  align-self: start;
+.scene-spread--visual-wide-10-3 .left-page--workbench,
+.scene-spread--visual-portrait-2-3 .left-page--workbench {
+  align-self: end;
   width: min(94%, 680px);
   height: fit-content;
   max-height: min(52%, 430px);
@@ -605,7 +607,12 @@
   overflow: hidden;
 }
 
-.scene-spread--visual-wide-10-3 .right-page--workbench {
+.scene-spread--visual-portrait-2-3 .left-page--workbench {
+  width: min(92%, 520px);
+}
+
+.scene-spread--visual-wide-10-3 .right-page--workbench,
+.scene-spread--visual-portrait-2-3 .right-page--workbench {
   align-self: stretch;
   padding: clamp(16px, 1.8vw, 28px);
 }

@@ -66,9 +66,7 @@ export function Overlay({ title, kind = 'drawer', children, onClose }: OverlayPr
       >
         <header className="overlay-heading">
           <div>
-            <span className="overlay-heading__kicker">
-              {kind === 'drawer' ? '夹页' : '校改确认'}
-            </span>
+            {kind === 'modal' && <span className="overlay-heading__kicker">校改确认</span>}
             <h2>{title}</h2>
           </div>
           <button

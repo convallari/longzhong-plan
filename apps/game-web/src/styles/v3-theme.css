@@ -254,6 +254,16 @@ body {
   transform: none;
 }
 
+.scene-spread--visual-wide-10-3 .scene-visual-region,
+.scene-spread--visual-portrait-2-3 .scene-visual-region {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
 .scene-visual-region > .scene-visual-figure,
 .campaign-media-visual > .scene-visual-figure {
   border: 0;

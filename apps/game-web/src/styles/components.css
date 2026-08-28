@@ -1920,7 +1920,7 @@ button:disabled {
 
 .scene-visual-figure--wide-10-3 {
   height: auto;
-  grid-template-rows: auto auto;
+  grid-template-rows: auto;
 }
 
 .scene-visual-figure--wide-10-3 img {
@@ -1933,7 +1933,32 @@ button:disabled {
   justify-self: center;
 }
 
-.scene-visual-figure figcaption {
+.scene-visual-figure--image figcaption {
+  position: absolute;
+  z-index: 2;
+  right: clamp(10px, 1.2vw, 18px);
+  bottom: clamp(10px, 1.2vw, 18px);
+  max-width: min(78%, 34ch);
+  margin: 0;
+  padding: 0.42em 0.72em 0.36em;
+  border: 0;
+  color: #49392d;
+  background: linear-gradient(
+    176deg,
+    transparent 4%,
+    rgb(255 248 225 / 86%) 5% 88%,
+    transparent 89%
+  );
+  font-family: var(--font-literary);
+  font-size: var(--type-meta);
+  line-height: 1.45;
+  text-wrap: pretty;
+  text-shadow: 0 1px rgb(255 253 245 / 80%);
+  transform: rotate(-0.45deg);
+}
+
+.scene-visual-placeholder figcaption,
+.scene-visual-figure--strategy figcaption {
   position: static;
   max-width: none;
   margin: 0;

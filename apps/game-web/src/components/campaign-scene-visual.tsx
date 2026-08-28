@@ -14,12 +14,22 @@ function StrategyRoute() {
   );
 }
 
-export function CampaignSceneVisual({ visual }: { readonly visual: CampaignWorldMediaView }) {
+export function CampaignSceneVisual({
+  visual,
+  background = false,
+}: {
+  readonly visual: CampaignWorldMediaView;
+  readonly background?: boolean;
+}) {
   const layoutClass = `scene-visual-figure--${visual.layout}`;
   if (visual.kind === 'image') {
     return (
-      <figure className={`scene-visual-figure ${layoutClass}`}>
-        <img src={visual.src} alt={visual.alt} style={{ objectPosition: visual.objectPosition }} />
+      <figure className={`scene-visual-figure scene-visual-figure--image ${layoutClass}`}>
+        <img
+          src={visual.src}
+          alt={visual.alt}
+          style={{ objectPosition: background ? 'center top' : visual.objectPosition }}
+        />
         <figcaption>{visual.caption}</figcaption>
       </figure>
     );

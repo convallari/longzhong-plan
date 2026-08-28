@@ -290,7 +290,7 @@ describe('third-act world UI style contract', () => {
       /\.scene-sidebar__facts\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/s,
     );
     expect(components).toMatch(
-      /\.scene-visual-figure figcaption\s*\{[^}]*position:\s*static;[^}]*border-top:/s,
+      /\.scene-visual-placeholder figcaption,[^{]+\.scene-visual-figure--strategy figcaption\s*\{[^}]*position:\s*static;[^}]*border-top:/s,
     );
     expect(components).toContain('.scene-line');
     expect(components).not.toContain('.scene-note');
