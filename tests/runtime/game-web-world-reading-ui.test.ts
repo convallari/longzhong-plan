@@ -8,7 +8,7 @@ function source(path: string): string {
 }
 
 describe('six-act reading and recap UI', () => {
-  it('keeps player-visible typography above the compact readability floor', () => {
+  it('keeps player-visible typography above an inclusive readability floor', () => {
     const tokens = source('apps/game-web/src/styles/tokens.css');
     const playerStyles = [
       tokens,
@@ -17,14 +17,27 @@ describe('six-act reading and recap UI', () => {
       source('apps/game-web/src/styles/v3-theme.css'),
       source('apps/game-web/src/styles/v3-responsive.css'),
     ].join('\n');
-    expect(tokens).toContain('--type-dialogue: clamp(1.0625rem, 1.12vw, 1.25rem);');
-    expect(tokens).toContain('--type-action: clamp(0.9375rem, 0.98vw, 1.125rem);');
-    expect(tokens).toContain('--type-meta: clamp(0.875rem, 0.88vw, 1rem);');
-    expect(tokens).toMatch(/body\s*\{[^}]*font-size:\s*clamp\(1rem,\s*1vw,\s*1\.125rem\);/s);
-    expect(playerStyles).not.toMatch(/font-size:\s*(?:10|11|12)px;/);
-    expect(playerStyles).not.toMatch(/font-size:\s*clamp\((?:10|11|12)px,/);
-    expect(playerStyles).not.toContain('font-size: 0.78em;');
-    expect(playerStyles).not.toMatch(/font:\s*12px\//s);
+    expect(tokens).toContain('--type-narration: clamp(1.125rem, 1.2vw, 1.375rem);');
+    expect(tokens).toContain('--type-dialogue: clamp(1.125rem, 1.2vw, 1.375rem);');
+    expect(tokens).toContain('--type-thought: clamp(1.125rem, 1.2vw, 1.375rem);');
+    expect(tokens).toContain('--type-action: clamp(1.0625rem, 1.05vw, 1.25rem);');
+    expect(tokens).toContain('--type-meta: clamp(1rem, 0.95vw, 1.125rem);');
+    expect(tokens).toMatch(
+      /body\s*\{[^}]*font-size:\s*clamp\(1\.0625rem,\s*1\.05vw,\s*1\.25rem\);/s,
+    );
+    expect(playerStyles).not.toMatch(/font-size:\s*(?:10|11|12|13|14|15)px;/);
+    expect(playerStyles).not.toMatch(/font-size:\s*clamp\((?:10|11|12|13|14|15)px,/);
+    expect(playerStyles).not.toMatch(/font-size:\s*0\.\d+em;/);
+    expect(playerStyles).not.toMatch(/font:\s*(?:10|11|12|13|14|15)px\//s);
+  });
+
+  it('reserves a separate desktop row for the enlarged directory action', () => {
+    const layout = source('apps/game-web/src/styles/layout.css');
+    expect(layout).toMatch(
+      /\.directory-spread\s*\{[^}]*grid-template:\s*8% 58% minmax\(0, 1fr\) auto\s*\/\s*minmax\(0, 1fr\) minmax\(0, 1fr\);/s,
+    );
+    expect(layout).toMatch(/\.directory-actions\s*\{[^}]*grid-row:\s*4;/s);
+    expect(layout).toContain('.directory-actions {\n    position: static;');
   });
 
   it('turns the recap spread into a structured settlement without repeating settlement facts', () => {
@@ -50,7 +63,7 @@ describe('third-act reading affordances', () => {
       /\.scene-line--narration\s*\{[^}]*border-left:[^}]*background:[^}]*font-family:\s*var\(--font-literary\)/s,
     );
     expect(components).toMatch(
-      /\.scene-line__delivery\s*\{[^}]*font-size:\s*0\.86em;[^}]*font-weight:\s*400;/s,
+      /\.scene-line__delivery\s*\{[^}]*font-size:\s*var\(--type-meta\);[^}]*font-weight:\s*400;/s,
     );
   });
 

@@ -315,7 +315,7 @@ h2,
     transparent 90%
   );
   font-family: var(--font-display);
-  font-size: clamp(14px, 0.92vw, 17px);
+  font-size: var(--type-meta);
   letter-spacing: 0.1em;
   transform: rotate(-1deg);
   transform-origin: left center;
@@ -529,7 +529,7 @@ h2,
   padding: 0.05em 0.32em;
   color: #c64d3e;
   background: linear-gradient(transparent 50%, rgb(243 185 66 / 36%) 51% 92%, transparent 93%);
-  font-size: 0.9em;
+  font-size: var(--type-meta);
   letter-spacing: 0.08em;
 }
 
@@ -734,7 +734,7 @@ h2,
   box-shadow:
     inset 0 1px rgb(255 255 255 / 72%),
     0 5px 8px rgb(58 39 27 / 16%);
-  font-size: clamp(15px, 0.98vw, 18px);
+  font-size: var(--type-action);
   transition:
     filter 140ms ease,
     transform 140ms ease,
@@ -784,7 +784,7 @@ h2,
   padding: 0.15em 0.7em;
   color: rgb(90 67 48 / 78%);
   font-family: var(--font-literary);
-  font-size: clamp(14px, 0.9vw, 17px);
+  font-size: var(--type-meta);
 }
 
 .scene-sidebar {

@@ -179,7 +179,7 @@
 }
 
 .directory-spread {
-  grid-template: 8% 58% 1fr / minmax(0, 1fr) minmax(0, 1fr);
+  grid-template: 8% 58% minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr);
   padding: clamp(22px, 3vh, 34px) clamp(52px, 4.5vw, 76px) clamp(34px, 5.2vh, 56px);
   column-gap: var(--book-gutter);
 }
@@ -191,7 +191,7 @@
   grid-column: 1 / -1;
   justify-items: center;
   border-bottom: 0;
-  font-size: clamp(14px, 0.88vw, 16px);
+  font-size: var(--type-meta);
 }
 
 .directory-toolbar::after {
@@ -247,7 +247,7 @@
 .directory-saves {
   grid-column: 2;
   grid-row: 3;
-  padding: 3% 0 15% 8%;
+  padding: 3% 0 2% 8%;
 }
 
 .directory-actions {
@@ -255,7 +255,7 @@
   align-self: end;
   justify-self: end;
   grid-column: 2;
-  grid-row: 3;
+  grid-row: 4;
   padding-bottom: 1%;
   display: grid;
   justify-items: end;
@@ -318,7 +318,7 @@
 
 .scene-heading span {
   color: #9a7f63;
-  font-size: clamp(14px, 0.88vw, 16px);
+  font-size: var(--type-meta);
   letter-spacing: 0.12em;
 }
 
@@ -845,7 +845,7 @@
   inset: 0;
   pointer-events: none;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--type-meta);
 }
 
 .page-turn {
@@ -864,7 +864,7 @@
   bottom: 1.8%;
   min-width: 2em;
   color: #80684f;
-  font-size: 14px;
+  font-size: var(--type-meta);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-align: center;
@@ -1075,8 +1075,7 @@
   }
 
   .directory-actions {
-    position: sticky;
-    bottom: 10px;
+    position: static;
     justify-self: stretch;
   }
 

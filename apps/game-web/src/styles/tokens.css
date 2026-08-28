@@ -57,11 +57,11 @@
   --book-edge-sunny: rgb(239 179 74 / 82%);
   --book-edge-coral: rgb(219 111 87 / 76%);
   --type-title: clamp(1.375rem, 1.55vw, 1.875rem);
-  --type-narration: clamp(1.0625rem, 1.12vw, 1.25rem);
-  --type-dialogue: clamp(1.0625rem, 1.12vw, 1.25rem);
-  --type-thought: clamp(1.0625rem, 1.12vw, 1.25rem);
-  --type-action: clamp(0.9375rem, 0.98vw, 1.125rem);
-  --type-meta: clamp(0.875rem, 0.88vw, 1rem);
+  --type-narration: clamp(1.125rem, 1.2vw, 1.375rem);
+  --type-dialogue: clamp(1.125rem, 1.2vw, 1.375rem);
+  --type-thought: clamp(1.125rem, 1.2vw, 1.375rem);
+  --type-action: clamp(1.0625rem, 1.05vw, 1.25rem);
+  --type-meta: clamp(1rem, 0.95vw, 1.125rem);
   --leading-reading: 1.72;
   --leading-dialogue: 1.62;
   --book-tab-width: clamp(58px, 5.1vw, 78px);
@@ -111,7 +111,7 @@ body {
   min-width: 320px;
   min-height: 100%;
   overflow: hidden;
-  font-size: clamp(1rem, 1vw, 1.125rem);
+  font-size: clamp(1.0625rem, 1.05vw, 1.25rem);
   background:
     radial-gradient(circle at 13% 18%, rgb(255 243 175 / 78%) 0 7%, transparent 23%),
     radial-gradient(circle at 86% 12%, rgb(190 231 224 / 72%) 0 8%, transparent 25%),
