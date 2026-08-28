@@ -120,6 +120,9 @@ function RecapLeftPage({
     .slice(-6);
   return (
     <section className="recap-page recap-page--left">
+      <span className="recap-status-seal" aria-hidden="true">
+        {finalAct ? '六幕成卷' : '本幕收录'}
+      </span>
       <p className="chapter-number">
         {page.actLabel} · {page.actTitle}
       </p>
@@ -169,13 +172,15 @@ function RecapDetailCard({
   title,
   items,
   fallback,
+  tone,
 }: {
   readonly title: string;
   readonly items: readonly string[];
   readonly fallback: string;
+  readonly tone: 'node' | 'player' | 'relation' | 'carry';
 }) {
   return (
-    <article className="recap-detail-card">
+    <article className={`recap-detail-card recap-detail-card--${tone}`}>
       <h3>{title}</h3>
       {items.length === 0 ? (
         <p>{fallback}</p>
@@ -207,20 +212,28 @@ function RecapDetailGrid({
     <section className="recap-detail-grid" aria-label="幕记事实分类">
       <RecapDetailCard
         title="关键节点"
+        tone="node"
         items={recapFactTexts(page.recap, ['hard_node', 'milestone'])}
         fallback="本幕没有新增历史硬节点。"
       />
       <RecapDetailCard
         title="亲卫所为"
+        tone="player"
         items={recapFactTexts(page.recap, ['player_contribution'])}
         fallback="本幕职责结果见左页结算。"
       />
       <RecapDetailCard
         title="人物与补救"
+        tone="relation"
         items={recapFactTexts(page.recap, ['public_evaluation', 'remediation'])}
         fallback="本幕没有新增人物评定或补救记录。"
       />
-      <RecapDetailCard title="带入下一幕" items={openMatters} fallback="没有尚待处理的公开事项。" />
+      <RecapDetailCard
+        title="带入下一幕"
+        tone="carry"
+        items={openMatters}
+        fallback="没有尚待处理的公开事项。"
+      />
     </section>
   );
 }
@@ -294,7 +307,7 @@ export function CampaignRecapPage(props: CampaignRecapPageProps) {
     headingRef.current?.focus();
   }, [props.page.pageId, props.view.biography.status]);
   const finalAct = props.page.actOrdinal === props.view.act.total;
-  const spreadClassName = `recap-spread recap-spread--reading-${props.side}`;
+  const spreadClassName = `recap-spread recap-spread--reading-${props.side}${finalAct ? ' recap-spread--final' : ''}`;
   return (
     <BookFrame label={`${props.page.actLabel}幕记`} className={spreadClassName}>
       <h1 className="sr-only" ref={headingRef} tabIndex={-1}>

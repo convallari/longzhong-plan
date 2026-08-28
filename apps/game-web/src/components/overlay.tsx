@@ -65,14 +65,19 @@ export function Overlay({ title, kind = 'drawer', children, onClose }: OverlayPr
         onMouseDown={(event) => event.stopPropagation()}
       >
         <header className="overlay-heading">
-          <h2>{title}</h2>
+          <div>
+            <span className="overlay-heading__kicker">
+              {kind === 'drawer' ? '夹页' : '校改确认'}
+            </span>
+            <h2>{title}</h2>
+          </div>
           <button
-            className="icon-button"
+            className="overlay-close-button"
             type="button"
             onClick={onClose}
             aria-label={`关闭${title}`}
           >
-            ×
+            合上
           </button>
         </header>
         <div className="overlay-body">{children}</div>

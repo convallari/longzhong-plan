@@ -82,7 +82,7 @@ function useCampaignBookPosition(view: Act3WorldRuntimeView | null, singlePage: 
 
 function LoadingBook() {
   return (
-    <BookFrame label="正在打开世界记录" className="centered-spread">
+    <BookFrame label="正在打开世界记录" className="centered-spread centered-spread--loading">
       <h1>正在恢复现场</h1>
       <p className="lead-copy">正在核对最后一个有效的世界修订。</p>
     </BookFrame>
@@ -107,7 +107,7 @@ function BlockedBook({
   readonly onRetry: () => void;
 }) {
   return (
-    <BookFrame label="暂时不能进入" className="centered-spread">
+    <BookFrame label="暂时不能进入" className="centered-spread centered-spread--blocked">
       <h1>现场已安全冻结</h1>
       <p className="lead-copy">{message}</p>
       <button className="primary-button" type="button" onClick={onRetry}>
@@ -180,36 +180,44 @@ function SystemDrawer({
   const playing = session.phase === 'playing' && session.view !== null;
   return (
     <div className="system-drawer">
-      <h3>世界状态</h3>
-      <p>右上角“暂停游戏”会冻结剧情现场和后台世界推进；返回目录或关闭页面也不会在后台补算剧情。</p>
-      {draft.length > 0 && (
-        <p className="warning-note">未提交的草稿保留在输入框中，暂停不会清空它。</p>
-      )}
-      <h3>人物推演</h3>
-      <p>
-        {session.aiMode === 'live'
-          ? '当前连接真实 AI。人物会提出对白和可观察行动；只有通过在场、知识、能力与历史边界校验后，事件才会进入记录。'
-          : '当前没有连接真实 AI。六幕人物互动与幕记不会用模板内容代替，因此不能开始或载入记录。'}
-      </p>
-      <h3>效果音</h3>
-      <p>音效只响应当下操作，不写入剧情存档，也不会在重载时重播历史。</p>
-      <label className="audio-setting">
-        <span>效果音量 {Math.round(session.audioSettings.effectsVolume * 100)}%</span>
-        <input
-          type="range"
-          min="0"
-          max="100"
-          value={Math.round(session.audioSettings.effectsVolume * 100)}
-          onChange={(event) => session.setEffectsVolume(Number(event.target.value) / 100)}
-        />
-      </label>
-      <button
-        className="secondary-button"
-        type="button"
-        onClick={() => session.setAudioMuted(!session.audioSettings.muted)}
-      >
-        {session.audioSettings.muted ? '恢复效果音' : '一键静音'}
-      </button>
+      <section className="system-ledger-section">
+        <h3>世界状态</h3>
+        <p>
+          右上角“暂停游戏”会冻结剧情现场和后台世界推进；返回目录或关闭页面也不会在后台补算剧情。
+        </p>
+        {draft.length > 0 && (
+          <p className="warning-note">未提交的草稿保留在输入框中，暂停不会清空它。</p>
+        )}
+      </section>
+      <section className="system-ledger-section">
+        <h3>人物推演</h3>
+        <p>
+          {session.aiMode === 'live'
+            ? '当前连接真实 AI。人物会提出对白和可观察行动；只有通过在场、知识、能力与历史边界校验后，事件才会进入记录。'
+            : '当前没有连接真实 AI。六幕人物互动与幕记不会用模板内容代替，因此不能开始或载入记录。'}
+        </p>
+      </section>
+      <section className="system-ledger-section system-ledger-section--audio">
+        <h3>效果音</h3>
+        <p>音效只响应当下操作，不写入剧情存档，也不会在重载时重播历史。</p>
+        <label className="audio-setting">
+          <span>效果音量 {Math.round(session.audioSettings.effectsVolume * 100)}%</span>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value={Math.round(session.audioSettings.effectsVolume * 100)}
+            onChange={(event) => session.setEffectsVolume(Number(event.target.value) / 100)}
+          />
+        </label>
+        <button
+          className="secondary-button"
+          type="button"
+          onClick={() => session.setAudioMuted(!session.audioSettings.muted)}
+        >
+          {session.audioSettings.muted ? '恢复效果音' : '一键静音'}
+        </button>
+      </section>
       <div className="modal-actions">
         <button className="text-button" type="button" onClick={onClose}>
           合上书签

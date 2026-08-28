@@ -7,6 +7,63 @@ function source(path: string): string {
   return readFileSync(join(process.cwd(), path), 'utf8');
 }
 
+describe('full-book handmade surface contract', () => {
+  it('uses one material grammar across every player-visible book surface', () => {
+    const app = source('apps/game-web/src/app.tsx');
+    const directory = source('apps/game-web/src/components/world-chapter-directory.tsx');
+    const media = source('apps/game-web/src/components/campaign-media-page.tsx');
+    const recap = source('apps/game-web/src/components/campaign-recap-page.tsx');
+    const overlay = source('apps/game-web/src/components/overlay.tsx');
+    const tokens = source('apps/game-web/src/styles/tokens.css');
+    const theme = source('apps/game-web/src/styles/v3-theme.css');
+
+    expect(tokens).toContain('--paper-role-archive:');
+    expect(tokens).toContain('--paper-role-player:');
+    expect(tokens).toContain('--paper-role-system:');
+    expect(tokens).toContain('--space-page-breath:');
+    expect(app).toContain('centered-spread--loading');
+    expect(app).toContain('centered-spread--blocked');
+    expect(directory).toContain('slot-card__index');
+    expect(directory).toContain('empty-state empty-state--record');
+    expect(media).toContain('act-transition-section__mark');
+    expect(recap).toContain('recap-detail-card--${tone}');
+    expect(recap).toContain('recap-status-seal');
+    expect(overlay).toContain('overlay-heading__kicker');
+    expect(app).toContain('system-ledger-section');
+    expect(theme).toContain('.slot-card__index');
+    expect(theme).toContain('.act-transition-section__mark');
+    expect(theme).toContain('.recap-status-seal');
+    expect(theme).toContain('.system-ledger-section');
+  });
+
+  it('gives typography, borders, empty space, and supplied art deliberate roles', () => {
+    const components = source('apps/game-web/src/styles/components.css');
+    const visual = source('apps/game-web/src/components/campaign-scene-visual.tsx');
+    const theme = source('apps/game-web/src/styles/v3-theme.css');
+    const responsive = source('apps/game-web/src/styles/v3-responsive.css');
+
+    expect(components).toMatch(/\.original-text-entry__body\s*\{[^}]*max-width:\s*38em;/s);
+    expect(components).toMatch(/\.character-journal-card__image\s*\{[^}]*object-fit:\s*contain;/s);
+    expect(components).toMatch(
+      /\.scene-visual-placeholder\.scene-visual-figure--wide-10-3\s*\{[^}]*min-height:\s*clamp\(160px,\s*20vh,\s*240px\);/s,
+    );
+    expect(visual).toContain('scene-visual-placeholder__label');
+    expect(theme).toContain('.empty-state::before');
+    expect(theme).toContain('.recap-detail-card--carry');
+    expect(theme).toContain('.overlay-panel--modal::before');
+    expect(theme).toContain('.page-folio::before');
+    expect(responsive).toMatch(
+      /\.character-journal-card__portrait\s*\{[^}]*min-height:\s*min\(48vh,\s*360px\);/s,
+    );
+    expect(responsive).toMatch(
+      /\.character-journal-card\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/s,
+    );
+    expect(responsive).toMatch(
+      /\.scene-visual-placeholder\.scene-visual-figure--wide-10-3\s*\{[^}]*height:\s*auto;[^}]*min-height:\s*clamp\(180px,\s*34vh,\s*320px\);/s,
+    );
+  });
+});
+
 describe('handmade game-book craft contract', () => {
   it('amplifies the handmade interaction language without flattening every control', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');

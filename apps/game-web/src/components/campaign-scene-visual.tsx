@@ -31,6 +31,7 @@ export function CampaignSceneVisual({ visual }: { readonly visual: CampaignWorld
         aria-label={visual.alt}
       >
         <div className="scene-visual-placeholder__landscape" aria-hidden="true">
+          <span className="scene-visual-placeholder__label">正式插图待入册</span>
           <span className="scene-visual-placeholder__sun" />
           <span className="scene-visual-placeholder__ridge scene-visual-placeholder__ridge--far" />
           <span className="scene-visual-placeholder__ridge scene-visual-placeholder__ridge--near" />

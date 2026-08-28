@@ -62,6 +62,9 @@ function ActTransitionBridge({ page }: { readonly page: MediaPage }) {
   if (prior === null) {
     return (
       <section className="act-intro-bridge act-intro-bridge--opening">
+        <span className="act-transition-section__mark" aria-hidden="true">
+          起笔
+        </span>
         <p className="eyebrow">故事起点</p>
         <h2>你从新野亲卫的第一份差事开始。</h2>
         <p>眼前的判断会被人物记住，也会成为此后六幕里可以回看的亲历。</p>
@@ -76,6 +79,9 @@ function ActTransitionBridge({ page }: { readonly page: MediaPage }) {
         {prior.actLabel} · {prior.actTitle}
       </h2>
       <article className="act-transition-section act-transition-section--hard">
+        <span className="act-transition-section__mark" aria-hidden="true">
+          已定
+        </span>
         <p className="eyebrow">历史节点</p>
         <TransitionFactList
           facts={hardNodes}
@@ -83,6 +89,9 @@ function ActTransitionBridge({ page }: { readonly page: MediaPage }) {
         />
       </article>
       <article className="act-transition-section act-transition-section--impact">
+        <span className="act-transition-section__mark" aria-hidden="true">
+          续写
+        </span>
         <p className="eyebrow">真实影响</p>
         <TransitionFactList
           facts={dynamicImpacts}
@@ -96,6 +105,9 @@ function ActTransitionBridge({ page }: { readonly page: MediaPage }) {
 function NewActSituation({ page }: { readonly page: MediaPage }) {
   return (
     <section className="campaign-media-copy act-transition-section act-transition-section--situation">
+      <span className="act-transition-section__mark" aria-hidden="true">
+        新墨
+      </span>
       <p className="eyebrow">新幕局势</p>
       {page.media.narrative.map((paragraph, index) => (
         <p key={`${page.media.mediaId}.narrative.${index}`}>{paragraph}</p>

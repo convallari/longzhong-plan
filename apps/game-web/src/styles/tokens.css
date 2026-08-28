@@ -46,6 +46,14 @@
   --ink-soft: #604a3a;
   --paper-note: #fff0bd;
   --paper-quiet: #fffaf0;
+  --paper-role-archive: #f2e1bd;
+  --paper-role-player: #fff0bd;
+  --paper-role-system: #f4e7d3;
+  --paper-role-current: #fff8df;
+  --paper-role-record: #f8edcf;
+  --paper-role-error: #f1d9cf;
+  --ink-fresh: #2d2520;
+  --ink-dry: #66594d;
   --metal-light: #e8dfd3;
   --metal-mid: #958a80;
   --metal-dark: #554a42;
@@ -68,6 +76,8 @@
   --type-meta: clamp(1rem, 0.95vw, 1.125rem);
   --leading-reading: 1.72;
   --leading-dialogue: 1.62;
+  --space-page-breath: clamp(24px, 3vw, 52px);
+  --space-section-breath: clamp(18px, 2vw, 32px);
   --book-tab-width: clamp(58px, 5.1vw, 78px);
   --book-tab-active-inset: 10px;
   --book-screen-gap: clamp(8px, 0.8vw, 14px);

@@ -32,7 +32,10 @@ function UnavailableSlotCard({
 }) {
   return (
     <article className="slot-card slot-card--unavailable">
-      <div>
+      <span className="slot-card__index" aria-hidden="true">
+        {kind === 'world-v8' ? '异常' : '旧档'}
+      </span>
+      <div className="slot-card__copy">
         <h3>{title}</h3>
         <p>{description}</p>
       </div>
@@ -83,8 +86,11 @@ function SlotCard({
       />
     );
   return (
-    <article className="slot-card">
-      <div>
+    <article className="slot-card" data-record-state={slot.completed ? 'complete' : 'active'}>
+      <span className="slot-card__index" aria-hidden="true">
+        {slot.completed ? '成卷' : '续写'}
+      </span>
+      <div className="slot-card__copy">
         <h3>{slot.completed ? '六幕传记已成' : '六幕亲历记录'}</h3>
         <p>
           {slot.paused ? '已暂停' : '停在现场'} ·{' '}
@@ -188,7 +194,7 @@ export function WorldChapterDirectory({
         )}
         <div className="slot-list">
           {slots.length === 0 ? (
-            <p className="empty-state">还没有记录。</p>
+            <p className="empty-state empty-state--record">尚未落笔。新的亲历会收在这里。</p>
           ) : (
             slots.map((slot) => (
               <SlotCard
