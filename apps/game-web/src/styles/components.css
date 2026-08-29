@@ -2143,7 +2143,7 @@ button:disabled {
   height: 100%;
   min-height: 0;
   grid-template-columns:
-    clamp(220px, 18vw, 300px) minmax(0, 1fr) 52px
+    clamp(208px, 15vw, 248px) minmax(0, 1fr) 52px
     minmax(0, calc(50% - 26px - var(--journal-section-rail))) var(--journal-section-rail);
   grid-template-rows: minmax(0, 1fr);
   gap: 0;
@@ -2478,7 +2478,7 @@ button:disabled {
   min-width: 0;
   min-height: 0;
   margin: clamp(66px, 7vh, 82px) 0 8px 2px;
-  padding: clamp(16px, 1.4vw, 22px) clamp(12px, 1.2vw, 18px);
+  padding: clamp(16px, 1.4vw, 22px) clamp(10px, 1vw, 14px);
   overflow-y: auto;
   grid-column: 1;
   grid-row: 1;
@@ -2533,7 +2533,7 @@ button:disabled {
   display: grid;
   width: 100%;
   min-height: 58px;
-  padding: 9px 32px 9px 44px;
+  padding: 9px 26px 9px 38px;
   border: 1px solid rgb(124 86 52 / 10%);
   border-radius: 7px 13px 8px 11px;
   color: #60422f;
@@ -2616,8 +2616,8 @@ button:disabled {
   display: grid;
   align-content: center;
   justify-items: center;
-  margin: 10px 10px 10px 18px;
-  padding: clamp(16px, 1.8vw, 28px);
+  margin: 10px 6px 10px 10px;
+  padding: clamp(14px, 1.5vw, 24px);
   grid-column: 1;
   grid-row: 1;
   background: linear-gradient(145deg, #ead7b1, #f8ebcc);
@@ -2626,9 +2626,9 @@ button:disabled {
 .character-journal-card__image {
   display: grid;
   width: 100%;
-  max-width: 440px;
+  max-width: 480px;
   height: auto;
-  max-height: min(64vh, 680px);
+  max-height: min(68vh, 720px);
   aspect-ratio: 2 / 3;
   object-fit: contain;
   overflow: hidden;

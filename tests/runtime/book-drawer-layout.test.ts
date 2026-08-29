@@ -58,7 +58,7 @@ describe('book drawer layout', () => {
     )?.[1];
 
     expect(components).toMatch(
-      /\.journal-drawer\s*\{[^}]*--journal-section-rail:\s*clamp\(88px,\s*7vw,\s*106px\);[^}]*grid-template-columns:\s*clamp\(220px,\s*18vw,\s*300px\)\s+minmax\(0,\s*1fr\)\s+52px\s+minmax\(0,\s*calc\(50%\s*-\s*26px\s*-\s*var\(--journal-section-rail\)\)\)\s+var\(--journal-section-rail\);/s,
+      /\.journal-drawer\s*\{[^}]*--journal-section-rail:\s*clamp\(88px,\s*7vw,\s*106px\);[^}]*grid-template-columns:\s*clamp\(208px,\s*15vw,\s*248px\)\s+minmax\(0,\s*1fr\)\s+52px\s+minmax\(0,\s*calc\(50%\s*-\s*26px\s*-\s*var\(--journal-section-rail\)\)\)\s+var\(--journal-section-rail\);/s,
     );
     expect(components).toMatch(
       /\.journal-subtabs\s*\{[^}]*grid-column:\s*5;[^}]*grid-row:\s*1;[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);[^}]*background:\s*var\(--hand-rule-vertical\)/s,
@@ -83,6 +83,25 @@ describe('book drawer layout', () => {
     expect(selectedIndexRule).toBeDefined();
     expect(selectedIndexRule).not.toContain('background: var(--action)');
     expect(components).toContain(".journal-entry-index__button[aria-current='page']::after");
+  });
+});
+
+describe('journal desktop content balance', () => {
+  it('transfers index width into the character portrait without squeezing its labels', () => {
+    const components = source('apps/game-web/src/styles/components.css');
+
+    expect(components).toMatch(
+      /\.journal-entry-index\s*\{[^}]*padding:\s*clamp\(16px,\s*1\.4vw,\s*22px\)\s+clamp\(10px,\s*1vw,\s*14px\);/s,
+    );
+    expect(components).toMatch(
+      /\.journal-entry-index__button\s*\{[^}]*padding:\s*9px\s+26px\s+9px\s+38px;/s,
+    );
+    expect(components).toMatch(
+      /\.character-journal-card__portrait\s*\{[^}]*margin:\s*10px\s+6px\s+10px\s+10px;[^}]*padding:\s*clamp\(14px,\s*1\.5vw,\s*24px\);/s,
+    );
+    expect(components).toMatch(
+      /\.character-journal-card__image\s*\{[^}]*max-width:\s*480px;[^}]*max-height:\s*min\(68vh,\s*720px\);/s,
+    );
   });
 });
 
