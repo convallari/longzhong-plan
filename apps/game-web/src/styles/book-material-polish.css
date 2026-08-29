@@ -1,0 +1,115 @@
+/* 书册实体材质的末端层：只校正装帧、页缘与页脚，不改变页面内容结构。 */
+
+body {
+  --book-edge-ink-horizontal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 8'%3E%3Cpath d='M0 4 C19 2.6 41 4.9 65 3.6' fill='none' stroke='%23634632' stroke-opacity='.58' stroke-width='1.2' stroke-linecap='round'/%3E%3Cpath d='M73 3.8 C101 4.7 123 2.8 151 4' fill='none' stroke='%2375583e' stroke-opacity='.3' stroke-width='.72' stroke-linecap='round'/%3E%3Cpath d='M155 4.1 C190 2.5 216 4.7 242 3.3' fill='none' stroke='%23583a2a' stroke-opacity='.66' stroke-width='1.05' stroke-linecap='round'/%3E%3Cpath d='M252 3.5 C281 4.8 319 2.7 360 4.1' fill='none' stroke='%23715138' stroke-opacity='.44' stroke-width='.88' stroke-linecap='round'/%3E%3Cpath d='M28 5.6 C35 5.1 42 5.5 48 5.1 M126 5.4 C134 5.8 141 5.2 146 5.5 M295 5.3 C303 4.9 309 5.4 316 5' fill='none' stroke='%23906a49' stroke-opacity='.22' stroke-width='.45' stroke-linecap='round'/%3E%3C/svg%3E");
+  --book-edge-ink-vertical: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 360'%3E%3Cpath d='M4 0 C2.7 19 4.8 41 3.5 65' fill='none' stroke='%23634632' stroke-opacity='.56' stroke-width='1.15' stroke-linecap='round'/%3E%3Cpath d='M3.8 74 C4.8 101 2.9 124 4 151' fill='none' stroke='%2375583e' stroke-opacity='.29' stroke-width='.7' stroke-linecap='round'/%3E%3Cpath d='M4.1 156 C2.6 191 4.8 216 3.3 243' fill='none' stroke='%23583a2a' stroke-opacity='.64' stroke-width='1.05' stroke-linecap='round'/%3E%3Cpath d='M3.5 253 C4.8 282 2.8 320 4.1 360' fill='none' stroke='%23715138' stroke-opacity='.43' stroke-width='.86' stroke-linecap='round'/%3E%3Cpath d='M5.6 29 C5.1 36 5.5 43 5.1 49 M5.4 127 C5.8 135 5.2 142 5.5 147 M5.3 296 C4.9 304 5.4 310 5 317' fill='none' stroke='%23906a49' stroke-opacity='.21' stroke-width='.44' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+.book-stage::before {
+  border-color: rgb(128 67 43 / 82%);
+  background:
+    radial-gradient(
+      ellipse at 18% 5%,
+      rgb(255 255 255 / 22%) 0 1.5%,
+      rgb(255 255 255 / 7%) 7%,
+      transparent 22%
+    ),
+    radial-gradient(ellipse at 88% 91%, rgb(255 255 255 / 13%) 0 1%, transparent 15%),
+    radial-gradient(circle at 4px 5px, rgb(72 32 21 / 23%) 0 0.7px, transparent 1px) 0 0 / 17px 15px,
+    radial-gradient(circle at 9px 8px, rgb(255 239 214 / 13%) 0 0.55px, transparent 1px) 0 0 / 13px
+      12px,
+    repeating-linear-gradient(
+      45deg,
+      transparent 0 4px,
+      rgb(255 231 190 / 19%) 4px 5px,
+      transparent 5px 9px
+    ),
+    repeating-linear-gradient(
+      135deg,
+      transparent 0 4px,
+      rgb(87 39 26 / 17%) 4px 5px,
+      transparent 5px 9px
+    ),
+    radial-gradient(ellipse at 31% 18%, rgb(255 207 144 / 13%), transparent 38%),
+    radial-gradient(ellipse at 76% 74%, rgb(89 38 25 / 12%), transparent 46%),
+    linear-gradient(145deg, #e2a069, #ca7248 58%, #9f4e35);
+  background-blend-mode:
+    screen, screen, multiply, screen, screen, multiply, soft-light, multiply, normal;
+  box-shadow:
+    inset 0 2px rgb(255 246 230 / 34%),
+    inset 2px 0 rgb(255 255 255 / 13%),
+    inset 0 -4px 5px rgb(79 31 22 / 19%),
+    inset 0 0 24px rgb(78 33 23 / 22%),
+    0 25px 44px rgb(77 42 24 / 32%);
+}
+
+.book-page-stack span {
+  background:
+    var(--book-edge-ink-horizontal) 31px 0 / 360px 8px repeat-x,
+    repeating-linear-gradient(
+      0deg,
+      #ead8bd 0 1px,
+      #fff9ec 1px 3px,
+      #d5ba92 3px 4px,
+      #f7ead4 4px 6px
+    );
+}
+
+.book-decorations::before {
+  inset: 6px;
+  background:
+    var(--book-edge-ink-horizontal) 17px -1px / 360px 8px repeat-x,
+    var(--book-edge-ink-horizontal) 109px 100% / 360px 8px repeat-x,
+    var(--book-edge-ink-vertical) -1px 23px / 8px 360px repeat-y,
+    var(--book-edge-ink-vertical) 100% 137px / 8px 360px repeat-y;
+  box-shadow:
+    inset 4px 0 6px rgb(110 73 42 / 6%),
+    inset -5px 0 8px rgb(110 73 42 / 9%),
+    inset 0 4px 5px rgb(255 255 255 / 48%),
+    inset 0 -5px 7px rgb(119 77 42 / 9%);
+}
+
+.book-decorations::after {
+  background:
+    linear-gradient(90deg, rgb(126 84 49 / 13%), transparent 28% 71%, rgb(102 65 39 / 15%)),
+    repeating-linear-gradient(
+      0deg,
+      rgb(109 75 45 / 26%) 0 1px,
+      transparent 1px 4px,
+      rgb(255 255 255 / 48%) 4px 5px,
+      transparent 5px 11px,
+      rgb(135 94 57 / 16%) 11px 12px,
+      transparent 12px 17px
+    ),
+    linear-gradient(90deg, #e5ccaa, #fff9eb 67%, #d2af82);
+  box-shadow:
+    inset 2px 0 rgb(255 255 255 / 42%),
+    inset -1px 0 rgb(105 66 39 / 13%),
+    3px 3px 6px rgb(66 42 25 / 14%);
+}
+
+.page-turner > .page-folio {
+  position: absolute;
+  z-index: 2;
+  bottom: clamp(10px, 1.55%, 17px);
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.page-turner > .page-folio--left {
+  left: 25%;
+}
+
+.page-turner > .page-folio--right {
+  left: 75%;
+}
+
+.page-turner > .page-folio--single {
+  left: 50%;
+}
+
+@media (max-width: 900px), (orientation: portrait) {
+  .page-turner > .page-folio {
+    bottom: clamp(10px, 1.4%, 15px);
+  }
+}
