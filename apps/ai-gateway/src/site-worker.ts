@@ -1,6 +1,6 @@
 import { createDeepSeekProvider } from './deepseek-provider';
 import { createAiGatewayHandler } from './handler';
-import type { AiGatewayHandler } from './types';
+import type { AiGatewayHandler, GatewayLogEvent } from './types';
 
 interface SiteAssetBinding {
   fetch(request: Request): Promise<Response>;
@@ -19,6 +19,10 @@ interface SiteWorker {
 
 type SiteGatewayFactory = (environment: SiteWorkerEnvironment, origin: string) => AiGatewayHandler;
 
+function productionGatewayLogSink(event: GatewayLogEvent): void {
+  console.log(JSON.stringify(event));
+}
+
 function requiredEnvironmentText(value: string | undefined): string {
   if (value === undefined || value.trim() === '') {
     throw new TypeError('Sites AI gateway environment is incomplete');
@@ -35,6 +39,7 @@ function productionGateway(environment: SiteWorkerEnvironment, origin: string): 
     }),
     clock: { nowMs: () => Date.now() },
     allowedOrigins: [origin],
+    logSink: { write: productionGatewayLogSink },
     timeoutMs: 20_000,
   });
 }

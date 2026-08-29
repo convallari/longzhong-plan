@@ -118,6 +118,8 @@
 | DEV-002   | 观察中     | 幕记提交异常被零延时调度放大成页面闪烁                   | 结算失败刷新权威状态并停止重排；异步提交必须在try内await |
 | QA-001    | 有效保留   | 自动测试通过被误当成真实AI体验成立                       | AI体验任务必须把确定性门禁与用户试玩结论分开报告         |
 | OPS-001   | 部分有效   | 供应商网络失败被误送入契约/剧情修复                      | 已阻止错误修复重发；外部网络根因仍需独立诊断             |
+| OPS-002   | 有效保留   | 同源Access页面的AI请求主动省略凭据                       | 私有同源网关使用`same-origin`，跨域本地网关仍不带凭据    |
+| OPS-003   | 有效保留   | Worker把全局`fetch`当对象方法调用                        | Web平台函数先提取或包裹，不能依赖Node宽松的接收者行为    |
 | AUDIO-001 | 部分有效   | 音频文件数与清单测试掩盖错误映射、锁后不可达和过低混音   | 独立音频生命周期，并验收来源、调用与实际活动响度         |
 | ART-001   | 有效保留   | 仅凭题材词推断缺图幕次，完整实现仍会做错对象             | 先核对逐幕媒体序列、换图节点和既有程序图，再冻结资产ID   |
 | GIT-001   | 有效保留   | 失败实验若直接覆盖历史，后续会重复踩坑                   | 用`git revert`保留失败与撤回证据，不用硬重置             |
@@ -625,6 +627,38 @@
   - 体验验收：错误分类更诚实，但真实网络仍曾连续失败，说明分类修复不等于连接已恢复。
 - 当前结论：遇到传输失败先检查本地网关进程、供应商连通性、代理和超时；不得通过改剧情提示词处理网络错误。
 - 下次先检查：失败stage、HTTP状态、端口监听、是否同一请求被重发；只有结构失败才考虑契约修复。
+
+### OPS-002 同源Access页面的AI请求不能主动省略凭据
+
+- 日期：2026-08-29
+- 领域：Cloudflare Access、浏览器传输、私有发布
+- 状态：有效保留
+- 问题：GitHub身份提供方测试成功，受保护的Worker入口也能打开，但进入第一幕后显示“现场继续发展没有完成”。四个浏览器AI端口都显式使用`credentials: 'omit'`，因此同源`/v1/ai/**`请求不会携带Cloudflare Access会话Cookie，身份门禁会在请求到达AI网关前再次拦截。
+- 根因判断：旧设置只考虑“不把凭据发给独立开发网关”，没有区分同源私有部署。把所有请求一律设为`omit`会同时丢弃本来应随同源请求发送的Access凭据；这不是供应商密钥、模型或剧情契约问题。
+- 采取动作：四个AI HTTP端口统一改为`credentials: 'same-origin'`，并增加传输回归测试。该设置会为同源受保护Worker发送Access Cookie，但按浏览器规则仍不会把凭据发送给跨域本地网关。
+- 实际效果：
+  - 确定性证据：修复前新增测试稳定捕获`omit`；修复后世界演进与职责证据定向测试共14项通过，源码扫描确认四个生产AI入口全部使用`same-origin`。
+  - 真实运行证据：修复前GitHub IdP测试页显示成功、游戏入口可加载，但第一幕真实开场停在可恢复失败。部署`same-origin`后，Worker事件确认真实POST包含Access身份头、Cookie、`same-origin`来源与正确请求体，证明身份边界已放行；后续502被进一步定位为OPS-003的独立Worker运行时问题。OPS-003修复后一条真实链路最终完成第一幕。
+  - 体验验收：玩家不再只停在目录或Access页，受保护API能够承载真实人物回应；内容自然度仍由项目负责人和协作者试玩决定。
+- 当前结论：同源身份门禁同时保护页面和API时，浏览器API端口必须保留同源凭据；安全目标应是“凭据不跨源”，而不是“任何请求都不带凭据”。入口登录成功不能代替一次真实受保护API调用验证。
+- 下次先检查：身份提供方测试、页面入口和实际API调用是否分别通过；浏览器`credentials`模式；API是否在到达Worker前被Access重定向或拒绝；供应商直连是否独立成功。
+- 关联证据：`apps/game-web/src/ai/http-world-ai-port.ts`、`apps/game-web/src/ai/http-narrative-summary-port.ts`、`apps/game-web/src/ai/http-campaign-action-evidence-port.ts`、`tests/runtime/game-web-world-ai-port.test.ts`、`tests/gateway/campaign-evidence-gateway.test.ts`、ADR-0029。
+
+### OPS-003 Worker不能把全局`fetch`当作普通对象方法调用
+
+- 日期：2026-08-29
+- 领域：Cloudflare Workers、Web平台函数、供应商传输
+- 状态：有效保留
+- 问题：Access Cookie修复后，真实`/v1/ai/world-evolution` POST已经携带身份并到达Worker，却在7毫秒内返回502；结构化日志分类为`provider_unavailable / provider_transport`。同一DeepSeek配置在本机直连返回HTTP 200，重新覆盖线上Secret也没有改变结果。
+- 根因判断：DeepSeek适配器把环境全局`fetch`保存为`config.fetcher`，随后用`config.fetcher(...)`调用。当前`workerd`会把`config`作为错误的`this`接收者，并在任何出站I/O之前抛出`Illegal invocation`；Node的全局`fetch`容忍这种调用，因此原有离线测试全部漏过。Cloudflare的运行时问题记录也明确列出“对象属性调用失败、脱离对象调用成功”的差异。
+- 采取动作：调用前先把`config.fetcher`提取为局部函数，再以普通函数形式调用；新增接收者敏感的fetch替身，模拟`workerd`在错误`this`下立即抛错的行为。
+- 实际效果：
+  - 确定性证据：新测试在旧实现上稳定得到`provider_transport`而失败；修复后DeepSeek失败分类、网关和浏览器传输3个定向文件共20项通过，并正确把测试上游503分类为`provider_http`。
+  - 真实运行证据：修复前Worker事件确认Access身份头与Cookie都存在、请求体为同源POST、版本正确，仍在7毫秒内返回502；日志全文检索只命中`provider_unavailable`与`provider_transport`，不命中访问拒绝、限流、超时、HTTP或契约阶段。部署Worker版本`a36db952-2711-44a8-81af-cb32d617d215`后，同一失败现场原位重试成功写入徐庶与赵云的动作、台词和现场变化，未再出现错误卡；“做 / 说 / 介入现场”恢复可用。验收期间未输入，现有不活动调度继续推进并完成第一幕幕记。
+  - 体验验收：私有线上版已经从不可用错误恢复为真实可玩现场；本次只证明技术链路与失败恢复成立，不把自动推进后的文风、节奏或内容质量代替负责人及协作者验收。
+- 当前结论：跨Node、浏览器与`workerd`复用Web平台能力时，不能把环境全局函数存入对象后再以对象方法调用；应在适配器边界使用箭头包裹或提取为无接收者的局部函数。测试替身必须覆盖接收者敏感的合法实现，不能只用宽松的箭头函数。
+- 下次先检查：真实请求是否到达Worker、墙钟时间、错误阶段；被保存的`fetch`、`crypto`等Web平台函数是否改变了调用接收者；Node测试是否需要接收者敏感替身。
+- 关联证据：`apps/ai-gateway/src/deepseek-request-json.ts`、`tests/gateway/deepseek-provider-failures.test.ts`、Cloudflare `workerd` issue #6904、ADR-0029。
 
 ### AUDIO-001 音频文件数与清单测试不能证明声音接对且可达
 

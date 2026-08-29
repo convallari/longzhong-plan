@@ -13,7 +13,7 @@ Sites 版本能够把玩家静态资源与 AI 网关同源发布，但现有链�
 
 ## 决定
 
-1. 玩家静态资源与既有 AI 网关发布为同一个 Cloudflare Worker：`/v1/ai/**`先进入现有`createAiGatewayHandler()`，其他路径交给静态资产绑定。浏览器继续只调用当前页面同源网关，不建立第二套 AI 协议。
+1. 玩家静态资源与既有 AI 网关发布为同一个 Cloudflare Worker：`/v1/ai/**`先进入现有`createAiGatewayHandler()`，其他路径交给静态资产绑定。浏览器继续只调用当前页面同源网关，不建立第二套 AI 协议。浏览器AI端口必须使用`credentials: 'same-origin'`，使Access会话Cookie只随同源请求到达受保护网关，且不发送给跨域开发网关。
 2. `workers.dev`入口必须先经过 Cloudflare Access。未登录访问者、未被允许的 GitHub 身份和直接请求 AI 路由的访问者都不能取得玩家资源或触发供应商调用；不提供公开备用链接。
 3. Access 使用 GitHub OAuth 身份提供方和`Longzhongai`组织成员规则，默认只允许该组织中经过 GitHub 验证的成员。协作者使用既有 GitHub 账号登录，不需要 OpenAI、Cloudflare 或 Enterprise Cloud 账号。
 4. GitHub 仓库协作者身份不自动等同于 GitHub 组织成员。首次交付前必须确认`xigua925`是`Longzhongai`组织成员；若只是外部仓库协作者，必须由项目负责人明确选择“邀请为组织成员”或另立新的允许规则，不能静默放宽为任意 GitHub 用户或公开访问。
@@ -21,6 +21,7 @@ Sites 版本能够把玩家静态资源与 AI 网关同源发布，但现有链�
 6. Access 会话时长为 24 小时。增加组织、团队或其他身份规则属于真实权限变更，必须由项目负责人确认并在部署记录中可追踪；GitHub 用户名不得被推断为邮箱。
 7. 发布仍只从通过完整门禁并推送后的`main`提交生成。Worker 版本与提交 SHA 必须可对应；回滚使用 Cloudflare Worker 版本或`git revert`，不改写共享历史。
 8. 原 Sites 版本只在新入口完成匿名拒绝、授权访问和一次真实开场验证前保留为负责人回退路径；它不再作为协作者链接，也不得改成公开站点。
+9. Worker中的供应商传输必须以无对象接收者的普通函数形式调用环境`fetch`。Node测试必须包含接收者敏感的fetch替身，避免把`workerd`的`Illegal invocation`误分类为外部网络不可用。
 
 ## 后果
 
@@ -32,6 +33,8 @@ Sites 版本能够把玩家静态资源与 AI 网关同源发布，但现有链�
 ## 验证
 
 - 契约测试覆盖单 Worker 的静态资源路由、同源 AI 路由、无明文供应商配置和独立构建/部署命令。
+- 浏览器传输测试覆盖同源AI请求保留Access凭据，并确认所有生产AI端口没有继续使用`credentials: 'omit'`。
+- 供应商适配器测试覆盖接收者敏感的fetch实现，证明出站调用不会把配置对象错误地绑定为Web平台函数的`this`。
 - 发布候选运行完整`npm run verify`，并对 Wrangler 构建执行 dry-run。
 - 部署后在未登录会话中访问入口与`/v1/ai/**`，两者都必须进入 Access 登录或拒绝，不能返回游戏或供应商响应。
 - 使用已允许的 GitHub 组织成员完成一次入口加载和一次真实开场请求；使用不在允许范围内的身份保持拒绝。完整节奏与可玩性仍由项目负责人及真实协作者试玩验收。

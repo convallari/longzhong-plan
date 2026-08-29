@@ -12,6 +12,13 @@ interface WranglerConfig {
     readonly not_found_handling?: string;
     readonly run_worker_first?: readonly string[];
   };
+  readonly observability?: {
+    readonly enabled?: boolean;
+    readonly logs?: {
+      readonly invocation_logs?: boolean;
+      readonly head_sampling_rate?: number;
+    };
+  };
   readonly vars?: Record<string, string>;
 }
 
@@ -44,6 +51,21 @@ describe('Cloudflare collaboration deployment', () => {
     expect(source).not.toContain('DEEPSEEK_API_KEY');
     expect(source).not.toContain('DEEPSEEK_BASE_URL');
     expect(source).not.toContain('DEEPSEEK_MODEL');
+  });
+
+  it('captures invocation and bounded gateway outcome logs for live diagnosis', () => {
+    const config = wranglerConfig();
+    const workerSource = readFileSync(
+      new URL('../../apps/ai-gateway/src/site-worker.ts', import.meta.url),
+      'utf8',
+    );
+
+    expect(config.observability).toEqual({
+      enabled: true,
+      logs: { invocation_logs: true, head_sampling_rate: 1 },
+    });
+    expect(workerSource).toContain('productionGatewayLogSink');
+    expect(workerSource).not.toContain('rawResponse');
   });
 
   it('exposes separate build and deploy commands for reviewable releases', () => {
