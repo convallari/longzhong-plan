@@ -9,6 +9,7 @@ import './styles/v3-responsive.css';
 import './styles/growth-feedback.css';
 import './styles/growth-ledger.css';
 import './styles/home-cover.css';
+import './styles/book-material-polish.css';
 
 const root = document.getElementById('root');
 if (root === null) throw new Error('Game web root element is missing');
