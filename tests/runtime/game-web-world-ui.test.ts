@@ -86,9 +86,9 @@ describe('six-act world UI', () => {
     expect(scene).toContain('className="scene-visual-region"');
     expect(media).toContain("props.page.role === 'act_intro'");
     expect(media).toContain('进入{props.page.actLabel}');
-    expect(media).toContain('历史节点');
-    expect(media).toContain('真实影响');
     expect(media).toContain('新幕局势');
+    expect(media).not.toContain('历史节点');
+    expect(media).not.toContain('真实影响');
     expect(media).not.toContain('prior.text');
     expect(sceneVisual).toContain("visual.kind === 'placeholder'");
     expect(sceneVisual).toContain('scene-visual-placeholder');
