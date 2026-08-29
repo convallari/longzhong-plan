@@ -205,9 +205,20 @@ describe('six-act recap UI', () => {
 describe('third-act reading affordances', () => {
   it('makes dialogue and narration visually distinct', () => {
     const components = source('apps/game-web/src/styles/components.css');
+    const theme = source('apps/game-web/src/styles/v3-theme.css');
     expect(components).toMatch(/\.scene-line--dialogue\s*\{[^}]*border-left:[^}]*var\(--coral\)/s);
     expect(components).toMatch(
+      /\.scene-line--dialogue\s*\{[^}]*background:\s*linear-gradient\(90deg,\s*rgb\(250 222 207 \/ 86%\),\s*rgb\(255 250 239 \/ 78%\) 68%\);/s,
+    );
+    expect(components).toMatch(
       /\.scene-line--narration\s*\{[^}]*border-left:[^}]*background:[^}]*font-family:\s*var\(--font-text\)/s,
+    );
+    expect(components).toMatch(
+      /\.scene-line--narration\s*\{[^}]*color:\s*var\(--ink\);[^}]*background:\s*linear-gradient\(96deg,\s*rgb\(243 185 66 \/ 58%\),\s*rgb\(255 249 229 \/ 82%\) 72%\);/s,
+    );
+    expect(components).not.toMatch(/\.scene-line--narration\s*\{[^}]*opacity:/s);
+    expect(theme).toMatch(
+      /\.scene-line--thought,[^{]+\.scene-line--system\s*\{[^}]*background:\s*rgb\(232 244 233 \/ 82%\);/s,
     );
     expect(components).toMatch(
       /\.scene-line__delivery\s*\{[^}]*font-size:\s*var\(--type-meta\);[^}]*font-weight:\s*400;/s,

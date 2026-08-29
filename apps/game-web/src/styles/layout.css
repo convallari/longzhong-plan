@@ -634,8 +634,8 @@
 }
 
 .scene-workbench {
-  --scene-paper-light: rgb(255 253 246 / 80%);
-  --scene-paper-warm: rgb(248 237 215 / 70%);
+  --scene-paper-light: rgb(255 253 246 / 72%);
+  --scene-paper-warm: rgb(248 237 215 / 60%);
 
   position: relative;
   overflow: hidden;

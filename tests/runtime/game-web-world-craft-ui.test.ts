@@ -171,7 +171,7 @@ describe('handmade game-book control and state contract', () => {
     const theme = source('apps/game-web/src/styles/v3-theme.css');
 
     expect(layout).toMatch(
-      /\.scene-workbench\s*\{[^}]*--scene-paper-light:\s*rgb\(255 253 246 \/ 80%\);[^}]*--scene-paper-warm:\s*rgb\(248 237 215 \/ 70%\);/s,
+      /\.scene-workbench\s*\{[^}]*--scene-paper-light:\s*rgb\(255 253 246 \/ 72%\);[^}]*--scene-paper-warm:\s*rgb\(248 237 215 \/ 60%\);/s,
     );
     expect(
       layout.match(
