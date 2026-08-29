@@ -14,7 +14,7 @@ import {
 const CURATED_AUDIO_SOURCES: Readonly<Record<string, string>> = {
   'achievement-unlock.wav': 'materials/audio/deliveries/2026-08-07_sfx-delivery/08功业解锁.wav',
   'book-open.wav': 'materials/audio/deliveries/2026-08-07_sfx-delivery/04打开书卷2.wav',
-  'book-page-heavy.wav': 'materials/audio/deliveries/2026-08-07_sfx-delivery/03翻书-沉重.wav',
+  'book-page-light.wav': 'materials/audio/deliveries/2026-08-07_sfx-delivery/07翻开人物志04.wav',
   'character-open-jade.wav':
     'materials/audio/deliveries/2026-08-07_sfx-delivery/07翻开人物志-玉佩轻响.wav',
   'command-confirmed.wav':
@@ -115,6 +115,49 @@ function pcm16ActiveRms(path: string): number {
   throw new TypeError(`WAV data chunk is missing: ${path}`);
 }
 
+function pcm16LowPassRmsRatio(path: string, cutoffHz = 180): number {
+  const wav = readFileSync(path);
+  let offset = 12;
+  let sampleRate = 48_000;
+  let channels = 2;
+  while (offset + 8 <= wav.length) {
+    const chunkId = wav.toString('ascii', offset, offset + 4);
+    const chunkSize = wav.readUInt32LE(offset + 4);
+    if (chunkId === 'fmt ') {
+      const audioFormat = wav.readUInt16LE(offset + 8);
+      channels = wav.readUInt16LE(offset + 10);
+      sampleRate = wav.readUInt32LE(offset + 12);
+      const bitsPerSample = wav.readUInt16LE(offset + 22);
+      if (audioFormat !== 1 || bitsPerSample !== 16) {
+        throw new TypeError(`Expected PCM16 WAV: ${path}`);
+      }
+    }
+    if (chunkId === 'data') {
+      const smoothing = 1 - Math.exp((-2 * Math.PI * cutoffHz) / sampleRate);
+      let lowPassed = 0;
+      let fullBandEnergy = 0;
+      let lowBandEnergy = 0;
+      for (
+        let frame = offset + 8;
+        frame + channels * 2 - 1 < offset + 8 + chunkSize;
+        frame += channels * 2
+      ) {
+        let monoSample = 0;
+        for (let channel = 0; channel < channels; channel += 1) {
+          monoSample += wav.readInt16LE(frame + channel * 2) / 32_768;
+        }
+        monoSample /= channels;
+        lowPassed += smoothing * (monoSample - lowPassed);
+        fullBandEnergy += monoSample * monoSample;
+        lowBandEnergy += lowPassed * lowPassed;
+      }
+      return Math.sqrt(lowBandEnergy / fullBandEnergy);
+    }
+    offset += 8 + chunkSize + (chunkSize % 2);
+  }
+  throw new TypeError(`WAV data chunk is missing: ${path}`);
+}
+
 describe('campaign audio catalog', () => {
   it('registers only the curated runtime WAV files with stable unique IDs', () => {
     const ids = CAMPAIGN_AUDIO_CATALOG.map((entry) => entry.id);
@@ -131,10 +174,20 @@ describe('campaign audio catalog', () => {
 
     expect(readdirSync(runtimeDirectory)).not.toContain('book-page.wav');
     expect(readdirSync(runtimeDirectory)).not.toContain('character-open-jade-combo.wav');
-    expect(CAMPAIGN_AUDIO_CUES.pageTurn).toEqual(['audio.book.page.heavy.v1']);
+    expect(CAMPAIGN_AUDIO_CUES.pageTurn).toEqual(['audio.book.page.light.v1']);
     expect(CAMPAIGN_AUDIO_CUES.characterRecordOpen).not.toContain(
       'audio.character.open.jade-combo.v1',
     );
+  });
+
+  it('keeps page turns as light paper motion without a low-frequency thump', () => {
+    const runtimeDirectory = resolve(process.cwd(), 'apps/game-web/public/assets/audio');
+    const [pageTurnId] = CAMPAIGN_AUDIO_CUES.pageTurn;
+    const pageTurn = CAMPAIGN_AUDIO_CATALOG.find(({ id }) => id === pageTurnId);
+
+    expect(pageTurn?.fileName).toBe('book-page-light.wav');
+    if (pageTurn === undefined) throw new TypeError('Page-turn audio cue is not registered.');
+    expect(pcm16LowPassRmsRatio(resolve(runtimeDirectory, pageTurn.fileName))).toBeLessThan(0.5);
   });
 
   it('traces every runtime WAV to an archived delivery and a declared gain transform', () => {

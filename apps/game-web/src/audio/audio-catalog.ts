@@ -39,7 +39,7 @@ export const CAMPAIGN_AUDIO_CATALOG = [
   asset('audio.ui.click.soft.v1', 'ui-click-soft.wav', 'ui-confirm', 0.9, 100),
   asset('audio.ui.click.wood.v1', 'ui-click-wood.wav', 'ui-secondary', 1, 100),
   asset('audio.command.confirmed.v1', 'command-confirmed.wav', 'command', 0.55, 1_200),
-  asset('audio.book.page.heavy.v1', 'book-page-heavy.wav', 'ui-book', 0.55, 280),
+  asset('audio.book.page.light.v1', 'book-page-light.wav', 'ui-book', 0.55, 280),
   asset('audio.book.open.v1', 'book-open.wav', 'ui-book', 0.7, 600),
   asset('audio.record.brush.v1', 'record-brush.wav', 'record', 0.85, 500),
   asset('audio.record.seal.v1', 'record-seal.wav', 'record', 0.7, 900),

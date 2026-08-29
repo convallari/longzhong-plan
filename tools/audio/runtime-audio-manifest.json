@@ -10,9 +10,9 @@
     "gainDb": 2
   },
   {
-    "runtimeFile": "book-page-heavy.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/03翻书-沉重.wav",
-    "gainDb": 0
+    "runtimeFile": "book-page-light.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/07翻开人物志04.wav",
+    "gainDb": 4
   },
   {
     "runtimeFile": "character-open-jade.wav",

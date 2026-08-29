@@ -8,7 +8,7 @@ export const CAMPAIGN_AUDIO_CUES = {
   uiConfirm: ['audio.ui.click.soft.v1'],
   uiSecondary: ['audio.ui.click.wood.v1'],
   commandConfirmed: ['audio.command.confirmed.v1'],
-  pageTurn: ['audio.book.page.heavy.v1'],
+  pageTurn: ['audio.book.page.light.v1'],
   bookOpen: ['audio.book.open.v1'],
   recordCommitted: ['audio.record.brush.v1'],
   recordSealed: ['audio.record.seal.v1'],
