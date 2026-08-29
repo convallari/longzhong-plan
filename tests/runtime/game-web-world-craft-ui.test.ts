@@ -146,15 +146,20 @@ describe('handmade game-book control and state contract', () => {
     );
   });
 
-  it('keeps the current-scene summary integrated with its right-page illustration', () => {
+  it('keeps the current-scene papers integrated over the spread background', () => {
     const layout = source('apps/game-web/src/styles/layout.css');
     const responsive = source('apps/game-web/src/styles/v3-responsive.css');
     const theme = source('apps/game-web/src/styles/v3-theme.css');
 
-    expect(layout).toContain('.scene-current__body');
+    expect(layout).toMatch(
+      /\.scene-spread--visual-wide-10-3 \.scene-visual-region,[^{]+\.scene-spread--visual-strategy-map \.scene-visual-region\s*\{[^}]*position:\s*absolute;[^}]*width:\s*100%;[^}]*height:\s*100%;/s,
+    );
     expect(layout).toMatch(/\.scene-sidebar\s*\{[^}]*padding:\s*clamp\(12px,\s*1\.1vw,\s*18px\);/s);
     expect(theme).toMatch(
       /\.scene-sidebar\s*\{[^}]*linear-gradient\(180deg,\s*rgb\(244 185 72 \/ 9%\),\s*transparent 74%\);/s,
+    );
+    expect(theme).toMatch(
+      /\.scene-spread--visual-wide-10-3 \.scene-visual-region,[^{]+\.scene-spread--visual-portrait-2-3 \.scene-visual-region\s*\{[^}]*padding:\s*0;[^}]*border:\s*0;/s,
     );
     expect(theme).not.toContain('rgb(197 151 95 / 34%)');
     expect(responsive).toMatch(

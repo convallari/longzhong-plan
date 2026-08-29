@@ -262,10 +262,14 @@ describe('third-act world UI style contract', () => {
     expect(scene).toContain('className="left-page left-page--workbench scene-record-page"');
     expect(scene).toContain('className="right-page right-page--workbench scene-action-page"');
     expect(scene).toContain('className="scene-current"');
+    expect(scene).toContain('<CampaignSceneVisual visual={props.page.visual} background />');
     expect(scene).toContain('className="page-story-viewport page-story-viewport--left"');
     expect(scene).not.toContain('className="page-story-viewport page-story-viewport--right"');
     expect(scene).toContain('page-story page-story--left story-scroll');
     expect(scene).not.toContain('page-story page-story--right story-scroll');
+    expect(scene.indexOf('scene-visual-region')).toBeLessThan(
+      scene.indexOf('scene-record-heading'),
+    );
     expect(scene.indexOf('scene-record-heading')).toBeLessThan(scene.indexOf('scene-current'));
     expect(scene.indexOf('scene-current')).toBeLessThan(scene.indexOf('className="action-dock"'));
     expect(layout).toMatch(
@@ -275,10 +279,10 @@ describe('third-act world UI style contract', () => {
     expect(layout).toMatch(/\.scene-sidebar\s*\{[^}]*overflow-y:\s*auto;/s);
     expect(layout).toMatch(/\.page-story--left\s*\{[^}]*overflow-y:\s*auto;/s);
     expect(layout).toMatch(
-      /\.right-page--workbench\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\) auto;/s,
+      /\.right-page--workbench\s*\{[^}]*grid-template-rows:\s*auto minmax\(0,\s*1fr\) auto;/s,
     );
     expect(layout).toMatch(
-      /\.right-page--workbench > \.action-dock\s*\{[^}]*max-height:\s*none;[^}]*overflow:\s*visible;/s,
+      /\.right-page--workbench > \.action-dock\s*\{[^}]*grid-row:\s*3;[^}]*max-height:\s*none;[^}]*overflow:\s*visible;/s,
     );
     expect(layout).not.toMatch(/\.scene-workbench \.story-scroll\s*\{[^}]*overflow-y:\s*hidden;/s);
     expect(layout).toMatch(

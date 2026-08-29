@@ -414,6 +414,9 @@ function WorldSceneBook(props: WorldScenePageProps) {
         onOpenGoals={props.onOpenGoals}
       />
       <div className="scene-workbench">
+        <div className="scene-visual-region">
+          <CampaignSceneVisual visual={props.page.visual} background />
+        </div>
         <section className="left-page left-page--workbench scene-record-page">
           <p className="eyebrow scene-record-heading">现场记录</p>
           <div className="page-story-viewport page-story-viewport--left">
@@ -437,9 +440,6 @@ function WorldSceneBook(props: WorldScenePageProps) {
               此刻所见
             </p>
             <div className="scene-current__body">
-              <div className="scene-visual-region">
-                <CampaignSceneVisual visual={props.page.visual} />
-              </div>
               <SceneSidebar presentation={props.page.presentation} />
             </div>
           </section>

@@ -248,9 +248,20 @@ body {
 }
 
 .scene-spread--visual-wide-10-3 .scene-visual-region,
+.scene-spread--visual-portrait-2-3 .scene-visual-region,
 .scene-spread--visual-strategy-map .scene-visual-region,
 .campaign-media-spread--wide-10-3 .campaign-media-visual {
   border-radius: 14px 11px 16px 10px;
+  transform: none;
+}
+
+.scene-spread--visual-wide-10-3 .scene-visual-region,
+.scene-spread--visual-portrait-2-3 .scene-visual-region {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   transform: none;
 }
 
