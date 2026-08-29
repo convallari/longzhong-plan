@@ -247,7 +247,7 @@ describe('scene toolbar safe area', () => {
 // The assertions intentionally audit the complete workbench CSS boundary in one place.
 // eslint-disable-next-line max-lines-per-function
 describe('third-act world UI style contract', () => {
-  it('keeps the live record on the left and the current scene above intervention on the right', () => {
+  it('keeps the live record left and groups current facts directly above intervention at lower right', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
     const layout = source('apps/game-web/src/styles/layout.css');
     const components = source('apps/game-web/src/styles/components.css');
@@ -279,7 +279,10 @@ describe('third-act world UI style contract', () => {
     expect(layout).toMatch(/\.scene-sidebar\s*\{[^}]*overflow-y:\s*auto;/s);
     expect(layout).toMatch(/\.page-story--left\s*\{[^}]*overflow-y:\s*auto;/s);
     expect(layout).toMatch(
-      /\.right-page--workbench\s*\{[^}]*grid-template-rows:\s*auto minmax\(0,\s*1fr\) auto;/s,
+      /\.right-page--workbench\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\) auto auto;/s,
+    );
+    expect(layout).toMatch(
+      /\.scene-current\s*\{[^}]*align-self:\s*end;[^}]*width:\s*fit-content;[^}]*max-width:\s*min\(100%,\s*34rem\);[^}]*grid-row:\s*2;[^}]*justify-self:\s*end;/s,
     );
     expect(layout).toMatch(
       /\.right-page--workbench > \.action-dock\s*\{[^}]*grid-row:\s*3;[^}]*max-height:\s*none;[^}]*overflow:\s*visible;/s,

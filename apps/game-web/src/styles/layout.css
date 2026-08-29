@@ -739,12 +739,15 @@
 
 .scene-current {
   display: grid;
-  align-self: start;
+  align-self: end;
+  width: fit-content;
+  max-width: min(100%, 34rem);
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  grid-row: 1;
+  grid-row: 2;
   grid-template-rows: auto minmax(0, 1fr);
+  justify-self: end;
   padding: clamp(10px, 1vw, 15px);
   border: 1px solid rgb(112 78 44 / 15%);
   border-radius: 14px 10px 16px 9px;
@@ -790,7 +793,7 @@
   z-index: 2;
   grid-column: 2;
   grid-row: 1;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto auto;
   gap: clamp(10px, 1.1vw, 16px);
 }
 
@@ -1228,7 +1231,7 @@
   }
 
   .right-page--workbench {
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto auto;
   }
 
   .scene-current__body {

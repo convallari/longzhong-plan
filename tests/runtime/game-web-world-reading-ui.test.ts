@@ -263,11 +263,14 @@ describe('illustrated scene page composition', () => {
 });
 
 describe('interactive illustrated scene composition', () => {
-  it('keeps scene art as the spread background while current-scene facts remain on the right', () => {
+  it('keeps scene art exposed while current-scene facts settle at the lower right', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
     const layout = source('apps/game-web/src/styles/layout.css');
     expect(layout).toMatch(
       /\.scene-current\s*\{[^}]*display:\s*grid;[^}]*grid-template-rows:\s*auto minmax\(0,\s*1fr\);/s,
+    );
+    expect(layout).toMatch(
+      /\.scene-current\s*\{[^}]*width:\s*fit-content;[^}]*max-width:\s*min\(100%,\s*34rem\);[^}]*grid-row:\s*2;[^}]*justify-self:\s*end;/s,
     );
     expect(layout).toMatch(/\.scene-current__body\s*\{[^}]*display:\s*grid;[^}]*min-height:\s*0;/s);
     expect(layout).toMatch(
@@ -290,13 +293,13 @@ describe('interactive illustrated scene composition', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
     const layout = source('apps/game-web/src/styles/layout.css');
     expect(layout).toMatch(
-      /\.right-page--workbench\s*\{[^}]*grid-template-rows:\s*auto minmax\(0,\s*1fr\) auto;/s,
+      /\.right-page--workbench\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\) auto auto;/s,
     );
     expect(layout).toMatch(
       /\.right-page--workbench > \.action-dock\s*\{[^}]*grid-row:\s*3;[^}]*max-height:\s*none;[^}]*overflow:\s*visible;/s,
     );
     expect(layout).toMatch(
-      /\.scene-current\s*\{[^}]*grid-row:\s*1;[^}]*background:[^}]*linear-gradient/s,
+      /\.scene-current\s*\{[^}]*grid-row:\s*2;[^}]*justify-self:\s*end;[^}]*background:[^}]*linear-gradient/s,
     );
     expect(scene).toContain('!props.view.paused && !props.view.completed && (');
     expect(scene).toContain('className="page-story-viewport page-story-viewport--left"');
@@ -307,6 +310,9 @@ describe('interactive illustrated scene composition', () => {
     const responsive = source('apps/game-web/src/styles/v3-responsive.css');
     expect(responsive).toMatch(
       /\.scene-spread--single-interaction \.scene-sidebar\s*\{[^}]*max-height:\s*none;[^}]*overflow-y:\s*visible;/s,
+    );
+    expect(responsive).toMatch(
+      /\.scene-spread--single-interaction \.scene-current\s*\{[^}]*align-self:\s*stretch;[^}]*width:\s*100%;[^}]*max-width:\s*none;[^}]*grid-row:\s*1;[^}]*justify-self:\s*stretch;/s,
     );
   });
 });

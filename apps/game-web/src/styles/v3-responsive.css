@@ -195,7 +195,12 @@
   }
 
   .scene-spread--single-interaction .scene-current {
+    align-self: stretch;
+    width: 100%;
+    max-width: none;
+    grid-row: 1;
     grid-template-rows: auto auto;
+    justify-self: stretch;
   }
 
   .scene-spread--single-interaction .scene-current__body {
