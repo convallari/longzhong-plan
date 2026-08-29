@@ -913,21 +913,67 @@ h2,
 
 .scene-lines--player-input {
   position: relative;
-  margin: 0.35em 0.35em 0.55em 0;
-  padding: 0.7em 0.85em 0.62em;
-  border-radius: 7px 15px 8px 12px;
+  isolation: isolate;
+  inline-size: fit-content;
+  min-inline-size: min(8.5rem, 100%);
+  max-inline-size: min(94%, 42rem);
+  margin: 0.28em 0.4em 0.5em clamp(5px, 0.8vw, 12px);
+  padding: 0.48em 1em 0.5em 0.92em;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  justify-self: start;
+  transform: rotate(-0.34deg);
+  transform-origin: left center;
+}
+
+.scene-lines--player-input::before {
+  position: absolute;
+  z-index: -1;
+  inset: -2px -4px -1px -5px;
+  content: '';
   background:
     radial-gradient(circle at 18% 24%, rgb(103 76 48 / 6%) 0 0.8px, transparent 1.2px) 0 0 / 14px
       12px,
-    #fff0bd;
-  box-shadow:
-    2px 3px 0 #e7c372,
-    5px 7px 13px rgb(86 53 29 / 12%);
-  transform: rotate(-0.22deg);
+    linear-gradient(96deg, rgb(170 117 55 / 8%) 0 1px, transparent 1px),
+    var(--paper-role-player);
+  clip-path: polygon(
+    0.6% 5%,
+    7% 1%,
+    16% 4%,
+    28% 0,
+    42% 3%,
+    56% 0.5%,
+    71% 4%,
+    84% 1%,
+    99.3% 5%,
+    100% 93%,
+    91% 97%,
+    79% 94%,
+    65% 99%,
+    51% 95%,
+    37% 99.5%,
+    23% 96%,
+    10% 99%,
+    0 95%
+  );
+  filter: drop-shadow(1px 3px 3px rgb(86 53 29 / 15%));
 }
 
 .scene-lines--player-input .scene-line {
-  border-left-color: var(--sunny);
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  line-height: 1.65;
+}
+
+.scene-lines--player-input .scene-line strong {
+  display: inline;
+  margin-right: 0.55em;
+  padding: 0 0 0.06em;
+  color: #79513a;
   background: transparent;
 }
 
@@ -938,14 +984,14 @@ h2,
 @keyframes player-note-enter {
   from {
     filter: blur(1.5px) saturate(0.78);
-    clip-path: inset(0 44% 0 44% round 8px);
-    transform: translateY(9px) rotate(-1.2deg) scale(0.96);
+    opacity: 0.35;
+    transform: translateY(8px) rotate(-1.1deg) scale(0.97);
   }
 
   to {
     filter: none;
-    clip-path: inset(0 0 0 0 round 8px);
-    transform: rotate(-0.22deg);
+    opacity: 1;
+    transform: rotate(-0.34deg);
   }
 }
 
@@ -2037,6 +2083,10 @@ h2,
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .scene-lines--player-input.scene-lines--entering {
+    animation: none;
+  }
+
   .recap-spread--final .recap-status-seal {
     animation: none;
   }

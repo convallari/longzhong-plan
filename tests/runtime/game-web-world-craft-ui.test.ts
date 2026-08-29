@@ -90,6 +90,21 @@ describe('handmade game-book craft contract', () => {
       /\.centered-spread\s*>\s*:\s*not\(\.book-decorations\)\s*\{[^}]*grid-column:\s*1;/s,
     );
   });
+
+  it('renders submitted player words as compact paper slips rather than functional cards', () => {
+    const theme = source('apps/game-web/src/styles/v3-theme.css');
+
+    expect(theme).toMatch(
+      /\.scene-lines--player-input\s*\{[^}]*inline-size:\s*fit-content;[^}]*max-inline-size:\s*min\(94%,\s*42rem\);/s,
+    );
+    expect(theme).toMatch(
+      /\.scene-lines--player-input\s*\{[^}]*border-radius:\s*0;[^}]*background:\s*transparent;[^}]*box-shadow:\s*none;/s,
+    );
+    expect(theme).toContain('.scene-lines--player-input::before');
+    expect(theme).toMatch(
+      /\.scene-lines--player-input \.scene-line\s*\{[^}]*display:\s*block;[^}]*padding:\s*0;[^}]*border:\s*0;[^}]*border-radius:\s*0;[^}]*background:\s*transparent;/s,
+    );
+  });
 });
 
 describe('handmade game-book control and state contract', () => {
