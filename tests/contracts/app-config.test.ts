@@ -29,6 +29,10 @@ describe('application environment config', () => {
     expect(viteConfig).toContain('transformIndexHtml()');
     expect(viteConfig).toContain('globalThis.__LONGZHONG_APP_ENVIRONMENT__=');
     expect(viteConfig).toContain('globalThis.__LONGZHONG_AI_GATEWAY_URL__=');
+    expect(viteConfig).toContain("mode === 'site' ? 'production'");
+    expect(viteConfig).toContain("mode === 'site' ? 'globalThis.location.origin'");
+    expect(viteConfig).toContain("mode === 'site'");
+    expect(viteConfig).toContain("'../../dist/client'");
     expect(viteConfig).not.toContain('define:');
     expect(gameWebConfig).toContain('globalThis.__LONGZHONG_APP_ENVIRONMENT__');
     expect(gameWebConfig).toContain('globalThis.__LONGZHONG_AI_GATEWAY_URL__');
