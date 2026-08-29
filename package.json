@@ -20,7 +20,9 @@
     "ai:config:import": "tsx tools/import-local-ai-config.ts",
     "build:game-web": "npm run build --workspace @longzhong/game-web",
     "build:game-web:preview": "npm run build:preview --workspace @longzhong/game-web",
+    "build:cloudflare": "npm run typecheck --workspace @longzhong/game-web && vite build --config apps/game-web/vite.config.ts --mode site",
     "build:site": "npm run typecheck --workspace @longzhong/game-web && vite build --config apps/game-web/vite.config.ts --mode site && vite build --config apps/ai-gateway/vite.site.config.ts",
+    "deploy:cloudflare": "npm run build:cloudflare && wrangler deploy",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",
@@ -50,6 +52,7 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.66.0",
     "vite": "8.2.1",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.10",
+    "wrangler": "4.127.1"
   }
 }
