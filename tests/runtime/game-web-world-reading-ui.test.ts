@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -16,6 +16,10 @@ describe('six-act reading and recap UI', () => {
       source('apps/game-web/src/styles/components.css'),
       source('apps/game-web/src/styles/v3-theme.css'),
       source('apps/game-web/src/styles/v3-responsive.css'),
+      source('apps/game-web/src/styles/growth-feedback.css'),
+      source('apps/game-web/src/styles/growth-ledger.css'),
+      source('apps/game-web/src/styles/home-cover.css'),
+      source('apps/game-web/src/styles/book-material-polish.css'),
     ].join('\n');
     expect(tokens).toContain('--type-narration: clamp(1.125rem, 1.2vw, 1.375rem);');
     expect(tokens).toContain('--type-dialogue: clamp(1.125rem, 1.2vw, 1.375rem);');
@@ -29,6 +33,59 @@ describe('six-act reading and recap UI', () => {
     expect(playerStyles).not.toMatch(/font-size:\s*clamp\((?:10|11|12|13|14|15)px,/);
     expect(playerStyles).not.toMatch(/font-size:\s*0\.\d+em;/);
     expect(playerStyles).not.toMatch(/font:\s*(?:10|11|12|13|14|15)px\//s);
+  });
+
+  it('uses one bundled reading face with expressive type reserved for titles and bookmarks', () => {
+    const tokens = source('apps/game-web/src/styles/tokens.css');
+    const layout = source('apps/game-web/src/styles/layout.css');
+    const components = source('apps/game-web/src/styles/components.css');
+    const theme = source('apps/game-web/src/styles/v3-theme.css');
+    const fontReadme = source('apps/game-web/src/assets/fonts/README.md');
+    const playerStyles = [
+      tokens,
+      layout,
+      components,
+      theme,
+      source('apps/game-web/src/styles/v3-responsive.css'),
+      source('apps/game-web/src/styles/growth-feedback.css'),
+      source('apps/game-web/src/styles/growth-ledger.css'),
+      source('apps/game-web/src/styles/home-cover.css'),
+      source('apps/game-web/src/styles/book-material-polish.css'),
+    ].join('\n');
+    const readingFont = 'apps/game-web/src/assets/fonts/SourceHanSerifCN-VF.ttf.woff2';
+
+    expect(existsSync(join(process.cwd(), readingFont))).toBe(true);
+    expect(fontReadme).toContain('Source Han Serif CN（思源宋体简体中文可变版）');
+    expect(fontReadme).toContain('v2.003R');
+    expect(fontReadme).toContain(
+      '556749BA783B148FA1F48644E8883E5B9351F01ABD0D1FAAD0BA24A21185E76A',
+    );
+    expect(tokens).toMatch(
+      /@font-face\s*{[^}]*font-family:\s*'Longzhong Source Serif';[^}]*SourceHanSerifCN-VF\.ttf\.woff2[^}]*font-display:\s*swap;[^}]*font-weight:\s*250 900;/s,
+    );
+    expect(tokens).toContain("--font-text: 'Longzhong Source Serif', 'Noto Serif CJK SC', serif;");
+    expect(tokens).toContain(
+      "--font-display: 'Smiley Sans', 'Longzhong Source Serif', 'Noto Serif CJK SC', serif;",
+    );
+    expect(tokens).toContain(
+      "'LXGW Marker Gothic Bookmark', 'Longzhong Source Serif', 'Noto Serif CJK SC', serif;",
+    );
+    expect(playerStyles).not.toMatch(
+      /Microsoft YaHei|Noto Sans CJK SC|KaiTi|STKaiti|FangSong|SimSun|--font-literary/,
+    );
+    expect(components).toMatch(
+      /\.scene-line--narration\s*{[^}]*font-family:\s*var\(--font-text\);/s,
+    );
+    expect(components).toMatch(
+      /\.journal-subtabs button\s*{[^}]*font-family:\s*var\(--font-text\);/s,
+    );
+    expect(theme).toMatch(
+      /\.scene-character-link > strong,[^{]+\.scene-line strong\s*{[^}]*font-family:\s*var\(--font-text\);/s,
+    );
+    expect(theme).toMatch(
+      /h1,[^{]+h2,[^{]+\.scene-title,[^{]+\.overlay-heading h2\s*{[^}]*font-family:\s*var\(--font-display\);/s,
+    );
+    expect(theme).toMatch(/\.book-tab\s*{[^}]*font-family:\s*var\(--font-bookmark\);/s);
   });
 });
 
@@ -133,7 +190,7 @@ describe('third-act reading affordances', () => {
     const components = source('apps/game-web/src/styles/components.css');
     expect(components).toMatch(/\.scene-line--dialogue\s*\{[^}]*border-left:[^}]*var\(--coral\)/s);
     expect(components).toMatch(
-      /\.scene-line--narration\s*\{[^}]*border-left:[^}]*background:[^}]*font-family:\s*var\(--font-literary\)/s,
+      /\.scene-line--narration\s*\{[^}]*border-left:[^}]*background:[^}]*font-family:\s*var\(--font-text\)/s,
     );
     expect(components).toMatch(
       /\.scene-line__delivery\s*\{[^}]*font-size:\s*var\(--type-meta\);[^}]*font-weight:\s*400;/s,

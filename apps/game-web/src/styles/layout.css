@@ -352,8 +352,9 @@
 }
 
 .system-drawer .slot-card__copy h4 {
-  font-family: var(--font-display);
+  font-family: var(--font-text);
   font-size: var(--type-action);
+  font-weight: 500;
 }
 
 .system-delete-confirmation {
@@ -444,9 +445,9 @@
 .scene-heading .scene-title {
   margin: 0;
   color: #5f4936;
-  font-family: 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif;
+  font-family: var(--font-display);
   font-size: clamp(36px, 3.5vw, 58px);
-  font-weight: 900;
+  font-weight: 400;
   letter-spacing: normal;
 }
 

@@ -8,8 +8,8 @@ p {
 h1,
 h2 {
   color: #4c4034;
-  font-family: 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif;
-  font-weight: 900;
+  font-family: var(--font-display);
+  font-weight: 400;
 }
 
 h1 {
@@ -35,7 +35,7 @@ h2 {
 .lead-copy {
   max-width: 34em;
   color: #5f4936;
-  font-family: 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif;
+  font-family: var(--font-text);
   font-size: clamp(18px, 1.45vw, 26px);
   line-height: 1.75;
 }
@@ -353,7 +353,7 @@ button:disabled {
   left: 16%;
   display: grid;
   color: rgb(29 81 66 / 12%);
-  font-family: KaiTi, STKaiti, SimSun, serif;
+  font-family: var(--font-display);
   font-size: clamp(110px, 13vw, 220px);
   line-height: 0.72;
   transform: rotate(-6deg);
@@ -451,17 +451,18 @@ button:disabled {
   padding: 0;
   color: #8a6238;
   background: transparent;
-  font-family: var(--font-display);
+  font-family: var(--font-text);
   font-size: var(--type-action);
+  font-weight: 500;
   letter-spacing: 0.05em;
   transform: none;
 }
 
 .scene-sidebar__person strong {
   color: #b9473b;
-  font-family: var(--font-display);
+  font-family: var(--font-text);
   font-size: clamp(17px, 1.25vw, 22px);
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .scene-sidebar__person button {
@@ -699,7 +700,7 @@ button:disabled {
   border-radius: 3px 12px 8px 5px;
   color: #4f665f;
   background: linear-gradient(96deg, rgb(93 151 134 / 12%), transparent 74%);
-  font-family: var(--font-literary);
+  font-family: var(--font-text);
   line-height: var(--leading-reading);
 }
 
@@ -713,7 +714,7 @@ button:disabled {
   border-radius: 3px 13px 8px 5px;
   color: #665848;
   background: linear-gradient(96deg, rgb(243 185 66 / 18%), rgb(255 249 229 / 30%) 72%);
-  font-family: var(--font-literary);
+  font-family: var(--font-text);
   font-size: var(--type-narration);
   line-height: var(--leading-reading);
 }
@@ -1049,7 +1050,7 @@ button:disabled {
 
 .overlay-heading__kicker {
   color: var(--muted);
-  font-family: var(--font-literary);
+  font-family: var(--font-text);
   font-size: var(--type-meta);
   letter-spacing: 0.12em;
 }
@@ -1059,7 +1060,8 @@ button:disabled {
   padding: 8px 12px;
   color: var(--ink);
   background: transparent;
-  font-family: var(--font-display);
+  font-family: var(--font-text);
+  font-weight: 500;
 }
 
 .icon-button {
@@ -1179,7 +1181,7 @@ button:disabled {
   justify-content: center;
   inset: 0;
   color: rgb(90 75 55 / 16%);
-  font-family: KaiTi, STKaiti, SimSun, serif;
+  font-family: var(--font-display);
   font-size: clamp(64px, 7.5vw, 128px);
   letter-spacing: 0.12em;
   transform: rotate(-3deg);
@@ -1318,7 +1320,7 @@ button:disabled {
   margin-bottom: 14px;
 }
 .recap-prose {
-  font-family: var(--font-literary);
+  font-family: var(--font-text);
   font-size: clamp(17px, 1.25vw, 23px);
   line-height: 1.9;
 }
@@ -1500,9 +1502,9 @@ button:disabled {
 
 .character-stage__portrait > span {
   color: rgb(255 250 229 / 72%);
-  font-family: var(--font-literary);
+  font-family: var(--font-display);
   font-size: clamp(42px, 4vw, 70px);
-  font-weight: 800;
+  font-weight: 400;
 }
 
 .character-stage__identity,
@@ -1527,8 +1529,9 @@ button:disabled {
 
 .character-stage__identity strong {
   color: #503d2d;
-  font-family: var(--font-literary);
+  font-family: var(--font-text);
   font-size: clamp(28px, 2.4vw, 42px);
+  font-weight: 500;
 }
 
 .character-stage__identity > span {
@@ -1632,9 +1635,9 @@ button:disabled {
   box-shadow:
     0 0 0 2px #d9a868,
     0 9px 0 rgb(105 159 137 / 18%);
-  font-family: 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif;
+  font-family: var(--font-display);
   font-size: 24px;
-  font-weight: 700;
+  font-weight: 400;
 }
 
 .character-identity,
@@ -1756,9 +1759,9 @@ button:disabled {
 
 .intent-composer__legend strong {
   color: var(--ink-strong);
-  font-family: var(--font-display);
+  font-family: var(--font-text);
   font-size: var(--type-action);
-  font-weight: 400;
+  font-weight: 500;
   letter-spacing: 0.06em;
 }
 
@@ -1950,7 +1953,7 @@ button:disabled {
     rgb(255 248 225 / 86%) 5% 88%,
     transparent 89%
   );
-  font-family: var(--font-literary);
+  font-family: var(--font-text);
   font-size: var(--type-meta);
   line-height: 1.45;
   text-wrap: pretty;
@@ -1969,7 +1972,7 @@ button:disabled {
   border-radius: 0;
   color: #49392d;
   background: rgb(255 248 229 / 94%);
-  font-family: var(--font-literary);
+  font-family: var(--font-text);
   font-size: var(--type-meta);
   line-height: 1.45;
   text-wrap: pretty;
@@ -2003,8 +2006,9 @@ button:disabled {
   border-radius: 5px 11px 7px 9px;
   color: #3f6556;
   background: rgb(255 249 224 / 76%);
-  font-family: var(--font-display);
+  font-family: var(--font-text);
   font-size: var(--type-meta);
+  font-weight: 500;
   letter-spacing: 0.08em;
   box-shadow: 0 5px 12px rgb(68 90 65 / 10%);
   transform: rotate(-0.8deg);
@@ -2057,8 +2061,9 @@ button:disabled {
   justify-content: space-around;
   gap: clamp(6px, 1.2vw, 18px);
   color: #4d4033;
-  font-family: var(--font-display);
+  font-family: var(--font-text);
   font-size: var(--type-action);
+  font-weight: 500;
 }
 
 .scene-visual-strategy span {
@@ -2071,7 +2076,7 @@ button:disabled {
 .campaign-media-copy {
   display: grid;
   color: var(--ink);
-  font-family: var(--font-literary);
+  font-family: var(--font-text);
   font-size: clamp(17px, 1.2vw, 20px);
   line-height: 1.75;
   gap: 0.7em;
@@ -2192,8 +2197,9 @@ button:disabled {
   cursor: pointer;
   color: var(--ink);
   background: var(--paper-role-record);
-  font-family: var(--font-display);
+  font-family: var(--font-text);
   font-size: var(--type-action);
+  font-weight: 500;
   list-style-position: inside;
 }
 
@@ -2208,7 +2214,7 @@ button:disabled {
   margin-right: auto;
   margin-left: auto;
   padding-top: 0.4em;
-  font-family: var(--font-literary);
+  font-family: var(--font-text);
   font-size: clamp(17px, 1.12vw, 20px);
   line-height: 1.9;
   text-align: justify;
@@ -2401,8 +2407,9 @@ button:disabled {
     repeating-linear-gradient(0deg, transparent 0 9px, rgb(112 76 45 / 4%) 10px),
     var(--paper-role-record);
   box-shadow: 0 5px 12px rgb(78 49 28 / 9%);
-  font-family: var(--font-display);
+  font-family: var(--font-text);
   font-size: 16px;
+  font-weight: 500;
   letter-spacing: 0.08em;
 }
 
@@ -2516,7 +2523,7 @@ button:disabled {
   left: 10px;
   color: rgb(96 66 47 / 42%);
   content: counter(journal-index, decimal-leading-zero);
-  font-family: var(--font-literary);
+  font-family: var(--font-text);
   font-size: var(--type-meta);
   pointer-events: none;
 }
@@ -2536,9 +2543,9 @@ button:disabled {
 }
 
 .journal-entry-index__button strong {
-  font-family: var(--font-display);
+  font-family: var(--font-text);
   font-size: clamp(16px, 1.06vw, 19px);
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .journal-entry-index__button span {
@@ -2985,7 +2992,7 @@ button:disabled {
   border-left: 8px solid var(--leaf);
   color: var(--ink);
   background: #edf6d9;
-  font-family: 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif;
+  font-family: var(--font-text);
   font-size: clamp(18px, 1.25vw, 22px);
   line-height: 1.55;
 }
@@ -3094,7 +3101,7 @@ button:disabled {
 .ai-observable-reaction {
   margin: 8px 16px 0;
   color: #6f5c49;
-  font-family: var(--font-literary);
+  font-family: var(--font-text);
   font-size: var(--type-narration);
   line-height: var(--leading-reading);
   animation: observed-reaction 320ms ease-out both;
@@ -3123,7 +3130,7 @@ button:disabled {
 .scene-transition {
   margin: 8px 16px 12px;
   color: var(--muted);
-  font-family: var(--font-literary);
+  font-family: var(--font-text);
   font-size: var(--type-narration);
   line-height: var(--leading-reading);
   animation: scene-line-reveal 520ms ease-out both;
@@ -3156,7 +3163,7 @@ button:disabled {
 
 .ambient-turn small {
   color: var(--muted);
-  font-family: var(--font-literary);
+  font-family: var(--font-text);
   line-height: var(--leading-reading);
 }
 

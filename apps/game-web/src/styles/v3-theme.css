@@ -274,14 +274,17 @@ body {
 h1,
 h2,
 .scene-title,
-.directory-toolbar strong,
 .primary-button,
 .start-button,
-.book-tab,
-.page-turn,
 .overlay-heading h2 {
   font-family: var(--font-display);
   font-weight: 400;
+}
+
+.directory-toolbar strong,
+.page-turn {
+  font-family: var(--font-text);
+  font-weight: 500;
 }
 
 h1,
@@ -312,8 +315,8 @@ h2,
   border-bottom: 3px solid rgb(232 105 79 / 58%);
   color: #5b4332;
   background: none;
-  font-family: var(--font-display);
-  font-weight: 400;
+  font-family: var(--font-text);
+  font-weight: 500;
   letter-spacing: 0.12em;
   transform: rotate(-0.45deg);
 }
@@ -403,8 +406,9 @@ h2,
     rgb(245 188 69 / 62%) 8% 89%,
     transparent 90%
   );
-  font-family: var(--font-display);
+  font-family: var(--font-text);
   font-size: var(--type-meta);
+  font-weight: 500;
   letter-spacing: 0.1em;
   transform: rotate(-1deg);
   transform-origin: left center;
@@ -637,9 +641,9 @@ h2,
   padding: 0.08em 0.5em;
   border-radius: 5px 11px 6px 9px;
   background: rgb(243 185 66 / 42%);
-  font-family: var(--font-display);
+  font-family: var(--font-text);
   font-size: clamp(16px, 1.1vw, 21px);
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .scene-character-link {
@@ -653,8 +657,8 @@ h2,
 
 .scene-character-link > strong,
 .scene-line strong {
-  font-family: var(--font-display);
-  font-weight: 400;
+  font-family: var(--font-text);
+  font-weight: 500;
 }
 
 .scene-spread--dialogue .story-scroll .scene-line {
@@ -730,9 +734,9 @@ h2,
 }
 
 .intent-composer label {
-  font-family: var(--font-display);
+  font-family: var(--font-text);
   font-size: clamp(17px, 1.15vw, 22px);
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .intent-composer textarea {
@@ -1064,7 +1068,7 @@ h2,
 .page-folio {
   padding: 0.15em 0.7em;
   color: rgb(90 67 48 / 78%);
-  font-family: var(--font-literary);
+  font-family: var(--font-text);
   font-size: var(--type-meta);
   font-variant-numeric: tabular-nums;
 }
@@ -1467,8 +1471,9 @@ h2,
   border-radius: 5px 11px 6px 9px;
   color: #694832;
   background: rgb(255 250 232 / 64%);
-  font-family: var(--font-display);
+  font-family: var(--font-text);
   font-size: var(--type-meta);
+  font-weight: 500;
   line-height: 1.1;
   letter-spacing: 0.04em;
   box-shadow: inset 0 0 0 2px rgb(255 255 244 / 40%);
@@ -1568,7 +1573,8 @@ h2,
   border: 1px solid currentcolor;
   border-radius: 44% 38% 47% 40%;
   color: rgb(133 73 54 / 72%);
-  font-family: var(--font-literary);
+  font-family: var(--font-display);
+  font-weight: 400;
   font-size: var(--type-meta);
   line-height: 1;
   letter-spacing: 0.08em;
@@ -1603,7 +1609,8 @@ h2,
   border: 2px solid rgb(172 66 55 / 58%);
   border-radius: 45% 48% 42% 49%;
   color: rgb(157 55 47 / 76%);
-  font-family: var(--font-literary);
+  font-family: var(--font-display);
+  font-weight: 400;
   font-size: var(--type-meta);
   line-height: 1.15;
   text-align: center;
@@ -1823,8 +1830,8 @@ h2,
   width: fit-content;
   padding-bottom: 3px;
   background: var(--hand-rule-horizontal) left bottom / 180px 6px repeat-x;
-  font-family: var(--font-display);
-  font-weight: 400;
+  font-family: var(--font-text);
+  font-weight: 500;
 }
 
 .system-drawer > .modal-actions {

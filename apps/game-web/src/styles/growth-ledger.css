@@ -101,9 +101,9 @@
 
 .growth-ledger-entry__result strong {
   color: var(--ink-strong);
-  font-family: var(--font-display);
+  font-family: var(--font-text);
   font-size: 19px;
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .growth-ledger-entry__result span,
@@ -113,7 +113,7 @@
 
 .growth-ledger-entry__result span {
   color: var(--ink-dry);
-  font-size: 14px;
+  font-size: var(--type-meta);
 }
 
 .growth-ledger-entry__result span i {
@@ -130,7 +130,7 @@
 .growth-ledger-entry__result small {
   margin-left: auto;
   color: var(--growth-accent);
-  font-size: 12px;
+  font-size: var(--type-meta);
   font-weight: 800;
   letter-spacing: 0.06em;
 }
@@ -139,7 +139,7 @@
 .growth-ledger-empty {
   margin: 0;
   color: var(--ink-soft);
-  font-size: 15px;
+  font-size: var(--type-meta);
   line-height: 1.55;
 }
 
@@ -192,7 +192,7 @@
 
 .recap-metrics article em {
   color: #a24a3d;
-  font-size: 12px;
+  font-size: var(--type-meta);
   font-style: normal;
   font-weight: 900;
   letter-spacing: 0.04em;

@@ -1,4 +1,12 @@
 @font-face {
+  font-family: 'Longzhong Source Serif';
+  src: url('../assets/fonts/SourceHanSerifCN-VF.ttf.woff2') format('woff2');
+  font-display: swap;
+  font-style: normal;
+  font-weight: 250 900;
+}
+
+@font-face {
   font-family: 'Smiley Sans';
   src: url('../assets/fonts/SmileySans-Oblique.woff2') format('woff2');
   font-display: swap;
@@ -17,7 +25,7 @@
 :root {
   color: #3b332c;
   background: #f3c996;
-  font-family: 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif;
+  font-family: 'Longzhong Source Serif', 'Noto Serif CJK SC', serif;
   font-synthesis: none;
   --ink: #3b332c;
   --muted: #7c7063;
@@ -37,11 +45,10 @@
   --lake: #66aeba;
   --coral: #e96f57;
   --shadow: 0 34px 72px rgb(102 66 32 / 25%);
-  --font-text: 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif;
-  --font-literary: KaiTi, STKaiti, 'FangSong', SimSun, serif;
-  --font-display: 'Smiley Sans', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif;
+  --font-text: 'Longzhong Source Serif', 'Noto Serif CJK SC', serif;
+  --font-display: 'Smiley Sans', 'Longzhong Source Serif', 'Noto Serif CJK SC', serif;
   --font-bookmark:
-    'LXGW Marker Gothic Bookmark', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif;
+    'LXGW Marker Gothic Bookmark', 'Longzhong Source Serif', 'Noto Serif CJK SC', serif;
   --ink-strong: #2d2520;
   --ink-soft: #604a3a;
   --paper-note: #fff0bd;
