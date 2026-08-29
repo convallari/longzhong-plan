@@ -2554,9 +2554,62 @@ button:disabled {
   line-height: 1.45;
 }
 
+.journal-entry-index__button[data-presence]::before {
+  position: absolute;
+  top: 17px;
+  left: 29px;
+  width: 7px;
+  height: 7px;
+  content: '';
+}
+
+.journal-entry-index__button[data-presence='present'] {
+  border-color: rgb(92 129 75 / 34%);
+  color: #415a3d;
+  background:
+    linear-gradient(90deg, rgb(128 170 92 / 22%), transparent 72%), rgb(255 249 229 / 58%);
+}
+
+.journal-entry-index__button[data-presence='present']::before {
+  border: 1px solid rgb(66 101 55 / 58%);
+  border-radius: 48% 42% 52% 38%;
+  background: #80aa5c;
+}
+
+.journal-entry-index__button[data-presence='present'] span {
+  color: #5d6d55;
+}
+
+.journal-entry-index__button[data-presence='away'] {
+  border-color: rgb(124 86 52 / 14%);
+  color: #6f5b49;
+  background: rgb(238 226 202 / 40%);
+}
+
+.journal-entry-index__button[data-presence='away']::before {
+  border: 1px solid rgb(117 94 73 / 54%);
+  border-radius: 1px;
+  background: transparent;
+  transform: rotate(45deg);
+}
+
+.journal-entry-index__button[data-presence='away'] span {
+  color: #887665;
+}
+
 .journal-entry-index__button:hover {
   border-color: rgb(124 70 43 / 28%);
   background: rgb(255 248 218 / 78%);
+}
+
+.journal-entry-index__button[data-presence='present']:hover {
+  border-color: rgb(79 117 64 / 46%);
+  background:
+    linear-gradient(90deg, rgb(128 170 92 / 30%), transparent 76%), rgb(255 249 229 / 78%);
+}
+
+.journal-entry-index__button[data-presence='away']:hover {
+  background: rgb(248 239 216 / 72%);
 }
 
 .journal-entry-index__button[aria-current='page'] {
@@ -2567,6 +2620,12 @@ button:disabled {
   box-shadow:
     0 7px 15px rgb(88 54 30 / 13%),
     inset 0 0 0 1px rgb(255 255 244 / 52%);
+}
+
+.journal-entry-index__button[data-presence='present'][aria-current='page'] {
+  border-color: rgb(79 117 64 / 48%);
+  background:
+    linear-gradient(90deg, rgb(128 170 92 / 28%), transparent 72%), var(--paper-role-current);
 }
 
 .journal-entry-index__button[aria-current='page'] span {
@@ -2891,6 +2950,20 @@ button:disabled {
   .journal-entry-index__button {
     min-height: 52px;
     padding: 8px 26px 8px 10px;
+  }
+
+  .journal-entry-index__button[data-presence] {
+    padding-left: 26px;
+  }
+
+  .journal-entry-index__button[data-presence]::before {
+    top: 50%;
+    left: 10px;
+    transform: translateY(-50%);
+  }
+
+  .journal-entry-index__button[data-presence='away']::before {
+    transform: translateY(-50%) rotate(45deg);
   }
 
   .journal-entry-index li::before {

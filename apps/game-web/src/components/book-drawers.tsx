@@ -324,6 +324,7 @@ interface JournalIndexItem {
   readonly id: string;
   readonly label: string;
   readonly meta: string;
+  readonly presence: 'present' | 'away' | null;
 }
 
 const journalTabs: readonly { readonly id: JournalSection; readonly label: string }[] = [
@@ -342,12 +343,24 @@ function journalIndexItems(
       id: relationship.characterId,
       label: relationship.characterName,
       meta: relationship.publicRole,
+      presence: relationship.present ? 'present' : 'away',
     }));
   }
   const kind = section === 'allusions' ? 'allusion' : 'artifact';
   return view.journalEntries
     .filter((entry) => entry.kind === kind)
-    .map((entry) => ({ id: entry.entryId, label: entry.title, meta: entry.category }));
+    .map((entry) => ({
+      id: entry.entryId,
+      label: entry.title,
+      meta: entry.category,
+      presence: null,
+    }));
+}
+
+function journalIndexItemAriaLabel(item: JournalIndexItem): string | undefined {
+  if (item.presence === null) return undefined;
+  const presenceLabel = item.presence === 'present' ? '正在现场' : '不在现场';
+  return `${item.label}，${presenceLabel}，${item.meta}`;
 }
 
 function initialJournalSection(view: Act3WorldRuntimeView | null): JournalSection {
@@ -430,6 +443,8 @@ function JournalEntryBrowser({
                 className="journal-entry-index__button"
                 type="button"
                 aria-current={selectedId === item.id ? 'page' : undefined}
+                aria-label={journalIndexItemAriaLabel(item)}
+                data-presence={item.presence ?? undefined}
                 onClick={() => onSelect(item.id)}
               >
                 <strong>{item.label}</strong>

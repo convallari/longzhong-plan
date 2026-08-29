@@ -105,6 +105,30 @@ describe('journal desktop content balance', () => {
   });
 });
 
+describe('journal character presence status', () => {
+  it('derives presence from the structured relationship and exposes color plus a shape cue', () => {
+    const drawers = source('apps/game-web/src/components/book-drawers.tsx');
+    const components = source('apps/game-web/src/styles/components.css');
+
+    expect(drawers).toContain("readonly presence: 'present' | 'away' | null;");
+    expect(drawers).toContain("presence: relationship.present ? 'present' : 'away'");
+    expect(drawers).toContain('data-presence={item.presence ?? undefined}');
+    expect(drawers).toContain('aria-label={journalIndexItemAriaLabel(item)}');
+    expect(components).toMatch(
+      /\.journal-entry-index__button\[data-presence='present'\]\s*\{[^}]*color:[^}]*background:/s,
+    );
+    expect(components).toMatch(
+      /\.journal-entry-index__button\[data-presence='away'\]\s*\{[^}]*color:[^}]*background:/s,
+    );
+    expect(components).toMatch(
+      /\.journal-entry-index__button\[data-presence='present'\]::before[\s\S]*?border-radius:[^}]*background:/s,
+    );
+    expect(components).toMatch(
+      /\.journal-entry-index__button\[data-presence='away'\]::before[\s\S]*?border-radius:[^}]*transform:/s,
+    );
+  });
+});
+
 describe('journal category bookmark alignment', () => {
   it('centers the desktop category stack on the outer journal bookmark', () => {
     const components = source('apps/game-web/src/styles/components.css');
