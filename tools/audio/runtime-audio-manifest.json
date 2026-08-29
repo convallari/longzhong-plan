@@ -1,0 +1,107 @@
+[
+  {
+    "runtimeFile": "achievement-unlock.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/08功业解锁.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "book-open.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/04打开书卷2.wav",
+    "gainDb": 2
+  },
+  {
+    "runtimeFile": "book-page-heavy.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/03翻书-沉重.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "character-open-jade.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/07翻开人物志-玉佩轻响.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "command-confirmed.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/02重大选择-鼓点1.wav",
+    "gainDb": 6
+  },
+  {
+    "runtimeFile": "intel-received.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/06获得军情.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "judgment-favorable.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/09判断有利.wav",
+    "gainDb": 10
+  },
+  {
+    "runtimeFile": "judgment-unfavorable.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/10判断不利.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "narrative-footstep-1.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-17_sfx-delivery/battle-step-foot-01.wav",
+    "gainDb": 1.5
+  },
+  {
+    "runtimeFile": "narrative-hoof-1.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-17_sfx-delivery/battle-step-hoof-01.wav",
+    "gainDb": 4
+  },
+  {
+    "runtimeFile": "narrative-hoof-4.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-17_sfx-delivery/battle-step-hoof-04.wav",
+    "gainDb": 4.5
+  },
+  {
+    "runtimeFile": "narrative-impact-standard-2.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-17_sfx-delivery/battle-impact-standard-02.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "narrative-progress-1.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-17_sfx-delivery/battle-event-progress-01.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "narrative-ranged-1.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-17_sfx-delivery/battle-attack-ranged-01.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "narrative-thrust-2.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-17_sfx-delivery/battle-attack-thrust-02.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "record-brush.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/05保存-毛笔收峰.wav",
+    "gainDb": 12
+  },
+  {
+    "runtimeFile": "record-seal.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/05保存-印章落下.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "transition-important.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/12重要场景转场1.wav",
+    "gainDb": 6
+  },
+  {
+    "runtimeFile": "transition-wind.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/11普通场景转场-风声.wav",
+    "gainDb": 8
+  },
+  {
+    "runtimeFile": "ui-click-soft.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/01按钮.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "ui-click-wood.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/01按钮木片声.wav",
+    "gainDb": 10
+  }
+]

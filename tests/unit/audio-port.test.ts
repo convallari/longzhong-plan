@@ -100,7 +100,7 @@ describe('browser campaign audio port', () => {
     expect(await port.playCue('uiConfirm')).toBe('played');
     expect(elements[0]).toEqual({
       source: '/assets/audio/ui-click-soft.wav',
-      volume: 0.42 * 0.7,
+      volume: 0.9 * 0.7,
       loop: false,
     });
     expect(await port.play('audio.ui.click.soft.v1')).toBe('cooldown');

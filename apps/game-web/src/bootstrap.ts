@@ -5,7 +5,6 @@ import {
   createBrowserNarrativeSummaryPort,
   createBrowserWorldAiPort,
 } from './ai';
-import { BrowserCampaignAudioPort, CampaignAudioSettingsStore } from './audio';
 import type { NarrativeSummaryPort } from '@longzhong/contracts';
 import {
   CampaignWorldController,
@@ -45,8 +44,6 @@ export interface GameWebResources {
     | 'retryEvolution'
   >;
   readonly narrativeSummaryPort: NarrativeSummaryPort;
-  readonly audioPort: BrowserCampaignAudioPort;
-  readonly audioSettingsStore: CampaignAudioSettingsStore;
   close(): Promise<void>;
 }
 
@@ -76,8 +73,6 @@ function resourceBundle(
   onExternalChange: () => void,
 ): GameWebResources {
   purgeObsoleteCampaignSaves(storage, config.saveNamespace, () => session.assertWritable());
-  const audioSettingsStore = new CampaignAudioSettingsStore(storage);
-  const audioPort = new BrowserCampaignAudioPort({ settings: () => audioSettingsStore.read() });
   const narrativeSummaryPort = createBrowserNarrativeSummaryPort(config, target.fetch.bind(target));
   const worldController = new CampaignWorldController(
     new LocalStorageWorldSavePort(storage, config.saveNamespace, () => session.assertWritable()),
@@ -96,10 +91,7 @@ function resourceBundle(
     config,
     worldController,
     narrativeSummaryPort,
-    audioPort,
-    audioSettingsStore,
     async close() {
-      audioPort.stopAll();
       stopWatching();
       await session.close();
     },

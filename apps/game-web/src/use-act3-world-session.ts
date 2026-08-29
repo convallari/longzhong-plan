@@ -13,13 +13,7 @@ import { planCampaignAudioTransition, type CampaignAudioCue } from './audio';
 import type { PlayerInputMode } from './player-input-mode';
 import { PlayerCompositionAutonomy } from './player-composition-activity';
 import { safeWorldErrorMessage, worldResponseDiagnostic } from './world-error-message';
-import {
-  playWorldSessionAudioCue,
-  setWorldSessionAudioMuted,
-  setWorldSessionEffectsVolume,
-  stopWorldSessionAudio,
-  unlockWorldSessionAudio,
-} from './world-session-audio';
+import * as worldSessionAudio from './world-session-audio';
 import {
   canInterruptAutomaticEvolution,
   canRetrySceneFailure,
@@ -47,7 +41,14 @@ export class Act3WorldSessionModel {
     private readonly bootstrap: typeof bootstrapGameWeb = bootstrapGameWeb,
     private readonly presentationPause: PresentationPause = (durationMs) =>
       new Promise((resolve) => target.setTimeout(resolve, durationMs)),
+    private readonly audio: worldSessionAudio.WorldSessionAudioRuntime = worldSessionAudio.createWorldSessionAudio(
+      target,
+    ),
   ) {
+    this.snapshot = {
+      ...INITIAL_ACT3_WORLD_SESSION_SNAPSHOT,
+      audioSettings: this.audio.audioSettingsStore.read(),
+    };
     this.presentProgress = createWorldSessionProgressPresenter(
       () => this.snapshot,
       (change) => this.update(change),
@@ -97,7 +98,7 @@ export class Act3WorldSessionModel {
   }
 
   private sound(cue: CampaignAudioCue, variation = 0): void {
-    playWorldSessionAudioCue(this.resources, cue, variation);
+    worldSessionAudio.playWorldSessionAudioCue(this.audio, cue, variation);
   }
 
   private stopEvolution(): void {
@@ -139,27 +140,23 @@ export class Act3WorldSessionModel {
     return result.view;
   }
 
-  readonly playAudioCue = (cue: CampaignAudioCue): void => {
-    playWorldSessionAudioCue(this.resources, cue, this.snapshot.view?.revision ?? 0);
-  };
+  readonly playAudioCue = (cue: CampaignAudioCue): void =>
+    worldSessionAudio.playWorldSessionAudioCue(this.audio, cue, this.snapshot.view?.revision ?? 0);
 
-  readonly unlockAudio = (): void => unlockWorldSessionAudio(this.resources);
+  readonly unlockAudio = (): void => worldSessionAudio.unlockWorldSessionAudio(this.audio);
 
-  readonly setAudioMuted = (muted: boolean): void => {
-    const audioSettings = setWorldSessionAudioMuted(this.resources, muted);
-    if (audioSettings === null) return;
-    this.update({ audioSettings });
-  };
+  readonly setAudioMuted = (muted: boolean): void =>
+    this.update({ audioSettings: worldSessionAudio.setWorldSessionAudioMuted(this.audio, muted) });
 
-  readonly setEffectsVolume = (effectsVolume: number): void => {
-    const audioSettings = setWorldSessionEffectsVolume(this.resources, effectsVolume);
-    if (audioSettings === null) return;
-    this.update({ audioSettings });
-  };
+  readonly setEffectsVolume = (effectsVolume: number): void =>
+    this.update({
+      audioSettings: worldSessionAudio.setWorldSessionEffectsVolume(this.audio, effectsVolume),
+    });
 
   readonly boot = async (): Promise<void> => {
     const generation = ++this.generation;
     this.stopEvolution();
+    worldSessionAudio.stopWorldSessionAudio(this.audio);
     this.update({
       phase: 'booting',
       busy: false,
@@ -198,7 +195,6 @@ export class Act3WorldSessionModel {
         message: result.resources.config.ai.mode === 'live' ? null : LIVE_AI_REQUIRED_MESSAGE,
         aiMode: result.resources.config.ai.mode,
         debugEnabled: result.resources.config.debugEnabled,
-        audioSettings: result.resources.audioSettingsStore.read(),
       });
     } catch (error) {
       this.updateFailure(error, { phase: 'blocked', busy: false });
@@ -211,7 +207,7 @@ export class Act3WorldSessionModel {
     try {
       const view = await this.controller().settleAct();
       this.update({ view, busy: false, busyStage: null });
-      this.sound(view.recap?.status === 'ready' ? 'judgmentFavorable' : 'judgmentUnfavorable');
+      this.sound(view.recap?.status === 'ready' ? 'recordSealed' : 'judgmentUnfavorable');
       return true;
     } catch (error) {
       const view = this.controller().snapshot();
@@ -225,6 +221,7 @@ export class Act3WorldSessionModel {
     try {
       const view = await this.controller().retryRecap(actId);
       this.update({ view, busy: false, busyStage: null });
+      if (view.recap?.status === 'ready') this.sound('judgmentFavorable');
       return true;
     } catch (error) {
       this.updateFailure(error, { busy: false, busyStage: null });
@@ -412,7 +409,7 @@ export class Act3WorldSessionModel {
     try {
       const view = await this.controller().pause();
       this.update({ view, busy: false, busyStage: null, message: null });
-      stopWorldSessionAudio(this.resources);
+      worldSessionAudio.stopWorldSessionAudio(this.audio);
       return true;
     } catch (error) {
       this.updateFailure(error, { busy: false });
@@ -513,6 +510,7 @@ export class Act3WorldSessionModel {
 
   readonly close = async (): Promise<void> => {
     this.stopEvolution();
+    worldSessionAudio.stopWorldSessionAudio(this.audio);
     this.playerCompositionAutonomy.close();
     this.generation += 1;
     const current = this.resources;

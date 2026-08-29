@@ -291,8 +291,6 @@ export function testSession(
         throw new Error('Narrative summary test double is not configured');
       },
     },
-    audioPort,
-    audioSettingsStore,
     close: async () => undefined,
   };
   const session = new Act3WorldSessionModel(
@@ -302,6 +300,7 @@ export function testSession(
       resources,
     }),
     presentationPause,
+    { audioPort, audioSettingsStore },
   );
   return { session, worldSavePort, playedAudioSources };
 }

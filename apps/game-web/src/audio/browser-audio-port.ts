@@ -79,16 +79,17 @@ export class BrowserCampaignAudioPort {
     if (lastPlayedAt !== undefined && now - lastPlayedAt < asset.cooldownMs) {
       return 'cooldown';
     }
-    const element = this.createElement(`${this.assetRoot}/${asset.fileName}`);
-    element.volume = Math.min(1, asset.volume * settings.effectsVolume);
-    element.loop = asset.loop;
-    this.track(id, element);
+    let element: CampaignAudioElement | null = null;
     try {
+      element = this.createElement(`${this.assetRoot}/${asset.fileName}`);
+      element.volume = Math.min(1, asset.volume * settings.effectsVolume);
+      element.loop = asset.loop;
+      this.track(id, element);
       await element.play();
       this.lastPlayedAt.set(id, now);
       return 'played';
     } catch {
-      this.untrack(id, element);
+      if (element !== null) this.untrack(id, element);
       return 'unavailable';
     }
   }

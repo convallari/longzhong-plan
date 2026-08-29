@@ -1,45 +1,79 @@
-import type { CampaignAudioCue, CampaignAudioSettings } from './audio';
-import type { GameWebResources } from './bootstrap';
+import {
+  BrowserCampaignAudioPort,
+  CampaignAudioSettingsStore,
+  type AudioSettingsStorage,
+  type CampaignAudioCue,
+  type CampaignAudioSettings,
+} from './audio';
 
-function play(resources: GameWebResources | null, cue: CampaignAudioCue, variation = 0): void {
-  const port = resources?.audioPort;
-  if (port === undefined) return;
-  void port.playCue(cue, variation);
+export interface WorldSessionAudioRuntime {
+  readonly audioPort: BrowserCampaignAudioPort;
+  readonly audioSettingsStore: CampaignAudioSettingsStore;
 }
 
-export function unlockWorldSessionAudio(resources: GameWebResources | null): void {
-  if (resources === null) return;
-  void resources.audioPort.unlock();
+function resilientAudioStorage(target: Window): AudioSettingsStorage {
+  const sessionFallback = new Map<string, string>();
+  return {
+    getItem(key) {
+      try {
+        return target.localStorage.getItem(key);
+      } catch {
+        return sessionFallback.get(key) ?? null;
+      }
+    },
+    setItem(key, value) {
+      try {
+        target.localStorage.setItem(key, value);
+      } catch {
+        sessionFallback.set(key, value);
+      }
+    },
+  };
 }
 
-export function stopWorldSessionAudio(resources: GameWebResources | null): void {
-  resources?.audioPort.stopAll();
+export function createWorldSessionAudio(target: Window): WorldSessionAudioRuntime {
+  const audioSettingsStore = new CampaignAudioSettingsStore(resilientAudioStorage(target));
+  return {
+    audioSettingsStore,
+    audioPort: new BrowserCampaignAudioPort({ settings: () => audioSettingsStore.read() }),
+  };
+}
+
+function play(runtime: WorldSessionAudioRuntime, cue: CampaignAudioCue, variation = 0): void {
+  void runtime.audioPort.playCue(cue, variation);
+}
+
+export function unlockWorldSessionAudio(runtime: WorldSessionAudioRuntime): void {
+  void runtime.audioPort.unlock();
+}
+
+export function stopWorldSessionAudio(runtime: WorldSessionAudioRuntime): void {
+  runtime.audioPort.stopAll();
 }
 
 export function playWorldSessionAudioCue(
-  resources: GameWebResources | null,
+  runtime: WorldSessionAudioRuntime,
   cue: CampaignAudioCue,
   variation: number,
 ): void {
-  play(resources, cue, variation);
+  play(runtime, cue, variation);
 }
 
 export function setWorldSessionAudioMuted(
-  resources: GameWebResources | null,
+  runtime: WorldSessionAudioRuntime,
   muted: boolean,
-): CampaignAudioSettings | null {
-  if (resources === null) return null;
-  const settings = resources.audioSettingsStore.setMuted(muted);
-  if (muted) resources.audioPort.stopAll();
-  else play(resources, 'uiConfirm');
+): CampaignAudioSettings {
+  const settings = runtime.audioSettingsStore.setMuted(muted);
+  if (muted) runtime.audioPort.stopAll();
+  else play(runtime, 'uiConfirm');
   return settings;
 }
 
 export function setWorldSessionEffectsVolume(
-  resources: GameWebResources | null,
+  runtime: WorldSessionAudioRuntime,
   effectsVolume: number,
-): CampaignAudioSettings | null {
-  if (resources === null) return null;
-  play(resources, 'uiConfirm');
-  return resources.audioSettingsStore.setEffectsVolume(effectsVolume);
+): CampaignAudioSettings {
+  const settings = runtime.audioSettingsStore.setEffectsVolume(effectsVolume);
+  play(runtime, 'uiConfirm');
+  return settings;
 }
