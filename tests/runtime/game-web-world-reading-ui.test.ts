@@ -237,7 +237,9 @@ describe('illustrated scene page composition', () => {
       /\.scene-visual-figure--strategy-with-backdrop \.scene-visual-strategy__backdrop\s*\{[^}]*object-fit:\s*cover;/s,
     );
   });
+});
 
+describe('interactive illustrated scene composition', () => {
   it('keeps scene art as the spread background while current-scene facts remain on the right', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
     const layout = source('apps/game-web/src/styles/layout.css');
