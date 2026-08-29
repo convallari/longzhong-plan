@@ -13,6 +13,7 @@
 | `art.act1.bamen-formation`       | 第一幕验阵：完整八门阵势与可核验现场            | Web已接入 | 开发版使用负责人2026-08-29明确追加的AI衍生图；不得标注或暗示正确入口，发行前复核书页观感、内容与权利 | `docs/art/AI_DERIVED_ACT1_FORMATION_ASSET_PROCESSING_2026-08-29.md` |
 | `art.act5.bowang-deployment`     | 第五幕部署：诱敌、两翼伏兵、信号与撤路阵图      | Web已接入 | 开发版使用本次明确授权的AI衍生图；发行前复核实际书页观感、内容与权利                                 | `docs/art/AI_DERIVED_ACT5_FORMATION_ASSET_PROCESSING_2026-08-28.md` |
 | `art.act6.bowang.environment`    | 第六幕入幕：战前林道、芦苇、伏击与退路空间      | Web已接入 | 开发版使用本次明确授权的AI生成图；发行前由负责人复核实际书页观感、内容与权利                         | `docs/art/AI_DERIVED_ASSET_PROCESSING_2026-08-28.md`                |
+| `art.campaign.coverage.20260829` | 六幕主线翻页、重要场景变化与幕末回顾共31张新图  | Web已接入 | 31项稳定ID与3840×1152运行时JPEG已接入；发行前逐幕复核画面、人物连续性、权利与最终采用范围            | `docs/art/AI_DERIVED_CAMPAIGN_IMAGE_COVERAGE_2026-08-29.md`         |
 | `act.scene.backgrounds`          | 旧六幕场景背景候选包                            | 已收敛    | 按本轮页面逐项判断；不得从旧候选包批量恢复                                                           | `docs/art/SIX_ACT_MINIMUM_ART_PLAN.md`                              |
 | `act.key.illustrations`          | 旧历史节点、情感高潮和回报插图候选包            | 已收敛    | 仅不可替代页面可另立稳定ID；不恢复分支图和结果变体                                                   | `docs/art/SIX_ACT_MINIMUM_ART_PLAN.md`                              |
 | `character.portraits`            | 人物志人物卡肖像                                | Web已接入 | 首批接入刘备、徐庶、诸葛亮、关羽、张飞、赵云、孙乾；其余人物使用姓名占位，发行前复核权利             | `docs/art/CHARACTER_PORTRAIT_RUNTIME_INTAKE_2026-08-27.md`          |
@@ -31,7 +32,9 @@
 
 ## 首批成品委托规则
 
-当前六幕优先复用`art.chapter.minimum-seven`冻结的7张成品。第三幕使用卧龙岗晴/雪，第四幕复用晴图并在孔明出山时使用唯一人物事件图；张飞、关羽、童子、刘备的直接台词由书页排版和说话人标记承担，不制作专属半身图，也不为每段旁白、每次AI回复或每个小状况新增图片。七张不再是全章硬上限；页面缺少不可替代画面时，先登记稳定ID并保留明确占位，版式和内容全部冻结后才另立制作单。`art.act1.bamen-formation`、`art.act5.bowang-deployment`与`art.act6.bowang.environment`已根据负责人在各自任务中的明确补图要求，以可追踪的AI衍生与画幅处理流程补齐并接入开发运行时；这三项不把其它外部美术任务改成AI制作，也不自动取得发行终稿状态。
+`art.chapter.minimum-seven`继续作为7张外部成品的历史交付基线，不再作为相邻主线翻页的优先复用规则。2026-08-29负责人明确要求每次主线翻页都有新图片、重要场景变化同步换图；`art.campaign.coverage.20260829`因此补入31张可追踪的AI衍生开发运行时图。人物直接台词仍主要由书页排版与说话人标记承担，不为每次AI回复、自由分支或每个小动作无限生成图片；本批接入也不自动取得发行终稿状态。
+
+31项稳定资产ID、逐图用途与文件名不在总表重复展开，统一登记在`AI_DERIVED_CAMPAIGN_IMAGE_COVERAGE_2026-08-29.md`第3节；其内容声明由`packages/chapter-content/src/campaign-media/act1.ts`至`act6.ts`驱动，运行时不得另建无登记ID的图片硬编码。
 
 七张成品均已到达原始交付目录。博望运行时只使用无后缀金色暮景文件；`(2)`版本保留原件但不进入运行时。各文件实际像素、裁切和截图门禁见`SIX_ACT_RUNTIME_ASSET_ACCEPTANCE_2026-08-13.md`。
 

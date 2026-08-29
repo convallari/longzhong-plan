@@ -7,20 +7,22 @@ function source(path: string): string {
   return readFileSync(join(process.cwd(), path), 'utf8');
 }
 
+const PLAYER_STYLE_PATHS = [
+  'apps/game-web/src/styles/layout.css',
+  'apps/game-web/src/styles/components.css',
+  'apps/game-web/src/styles/v3-theme.css',
+  'apps/game-web/src/styles/v3-responsive.css',
+  'apps/game-web/src/styles/growth-feedback.css',
+  'apps/game-web/src/styles/growth-ledger.css',
+  'apps/game-web/src/styles/home-cover.css',
+  'apps/game-web/src/styles/book-material-polish.css',
+  'apps/game-web/src/styles/campaign-image-coverage.css',
+] as const;
+
 describe('six-act reading and recap UI', () => {
   it('keeps player-visible typography above an inclusive readability floor', () => {
     const tokens = source('apps/game-web/src/styles/tokens.css');
-    const playerStyles = [
-      tokens,
-      source('apps/game-web/src/styles/layout.css'),
-      source('apps/game-web/src/styles/components.css'),
-      source('apps/game-web/src/styles/v3-theme.css'),
-      source('apps/game-web/src/styles/v3-responsive.css'),
-      source('apps/game-web/src/styles/growth-feedback.css'),
-      source('apps/game-web/src/styles/growth-ledger.css'),
-      source('apps/game-web/src/styles/home-cover.css'),
-      source('apps/game-web/src/styles/book-material-polish.css'),
-    ].join('\n');
+    const playerStyles = [tokens, ...PLAYER_STYLE_PATHS.map(source)].join('\n');
     expect(tokens).toContain('--type-narration: clamp(1.125rem, 1.2vw, 1.375rem);');
     expect(tokens).toContain('--type-dialogue: clamp(1.125rem, 1.2vw, 1.375rem);');
     expect(tokens).toContain('--type-thought: clamp(1.125rem, 1.2vw, 1.375rem);');
@@ -37,21 +39,10 @@ describe('six-act reading and recap UI', () => {
 
   it('uses one bundled reading face with expressive type reserved for titles and bookmarks', () => {
     const tokens = source('apps/game-web/src/styles/tokens.css');
-    const layout = source('apps/game-web/src/styles/layout.css');
     const components = source('apps/game-web/src/styles/components.css');
     const theme = source('apps/game-web/src/styles/v3-theme.css');
     const fontReadme = source('apps/game-web/src/assets/fonts/README.md');
-    const playerStyles = [
-      tokens,
-      layout,
-      components,
-      theme,
-      source('apps/game-web/src/styles/v3-responsive.css'),
-      source('apps/game-web/src/styles/growth-feedback.css'),
-      source('apps/game-web/src/styles/growth-ledger.css'),
-      source('apps/game-web/src/styles/home-cover.css'),
-      source('apps/game-web/src/styles/book-material-polish.css'),
-    ].join('\n');
+    const playerStyles = [tokens, ...PLAYER_STYLE_PATHS.map(source)].join('\n');
     const readingFont = 'apps/game-web/src/assets/fonts/SourceHanSerifCN-VF.ttf.woff2';
 
     expect(existsSync(join(process.cwd(), readingFont))).toBe(true);
@@ -173,6 +164,7 @@ describe('six-act recap UI', () => {
   it('turns the recap spread into a structured settlement without repeating settlement facts', () => {
     const recap = source('apps/game-web/src/components/campaign-recap-page.tsx');
     const components = source('apps/game-web/src/styles/components.css');
+    const coverage = source('apps/game-web/src/styles/campaign-image-coverage.css');
     expect(recap).toContain('关键节点');
     expect(recap).toContain('亲卫所为');
     expect(recap).toContain('人物与补救');
@@ -180,8 +172,10 @@ describe('six-act recap UI', () => {
     expect(recap).toContain('item.actId === page.actId');
     expect(recap).toContain("fact.category !== 'duty_result' && fact.category !== 'cost'");
     expect(recap).toContain("items={recapFactTexts(page.recap, ['player_contribution'])}");
+    expect(recap).toContain('<CampaignSceneVisual visual={page.visual} />');
     expect(components).toContain('.recap-detail-grid');
     expect(components).toContain('.recap-detail-card');
+    expect(coverage).toContain('.recap-page__visual');
   });
 });
 
@@ -229,6 +223,18 @@ describe('illustrated scene page composition', () => {
     );
     expect(components).toMatch(
       /\.scene-visual-placeholder figcaption,[^{]+\.scene-visual-figure--strategy figcaption\s*\{[^}]*position:\s*static;/s,
+    );
+  });
+
+  it('keeps the fifth-act formation route legible over its new field illustration', () => {
+    const visual = source('apps/game-web/src/components/campaign-scene-visual.tsx');
+    const coverage = source('apps/game-web/src/styles/campaign-image-coverage.css');
+    expect(visual).toContain('visual.backdrop !== undefined');
+    expect(visual).toContain('scene-visual-strategy__backdrop');
+    expect(visual).toContain('<StrategyRoute />');
+    expect(coverage).toContain('.scene-visual-figure--strategy-with-backdrop');
+    expect(coverage).toMatch(
+      /\.scene-visual-figure--strategy-with-backdrop \.scene-visual-strategy__backdrop\s*\{[^}]*object-fit:\s*cover;/s,
     );
   });
 

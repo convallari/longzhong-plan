@@ -1,0 +1,95 @@
+.recap-page__visual {
+  position: relative;
+  margin: 0 0 clamp(14px, 1.5vw, 22px);
+}
+
+.recap-page__visual .scene-visual-figure {
+  border-width: 1px;
+  border-radius: 17px 13px 19px 11px;
+  box-shadow:
+    inset 0 0 0 2px rgb(255 249 232 / 48%),
+    0 4px 0 rgb(118 76 40 / 11%);
+}
+
+.recap-page__visual .scene-visual-figure figcaption {
+  right: 10px;
+  bottom: 8px;
+  max-width: min(72%, 30ch);
+}
+
+.scene-visual-figure--strategy-with-backdrop {
+  min-height: clamp(190px, 28vh, 320px);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  padding: 0;
+  background: #6d7658;
+}
+
+.scene-visual-figure--strategy-with-backdrop .scene-visual-strategy__backdrop {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  grid-row: 1;
+  grid-column: 1;
+  object-fit: cover;
+  filter: saturate(0.92) contrast(0.96);
+}
+
+.scene-visual-strategy__diagram {
+  z-index: 1;
+  min-width: 0;
+}
+
+.scene-visual-figure--strategy-with-backdrop .scene-visual-strategy__diagram {
+  align-self: end;
+  grid-row: 1;
+  grid-column: 1;
+  padding: clamp(34px, 7vh, 78px) clamp(10px, 1.7vw, 24px) clamp(10px, 1.5vw, 20px);
+  background: linear-gradient(transparent, rgb(31 35 25 / 20%) 36%, rgb(31 35 25 / 68%));
+}
+
+.scene-visual-figure--strategy-with-backdrop .scene-visual-strategy {
+  justify-content: center;
+  padding: 0.48em 0.62em;
+  border: 1px solid rgb(246 225 179 / 45%);
+  border-radius: 8px 13px 7px 11px;
+  color: #fdf3d5;
+  background: rgb(48 43 31 / 72%);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 65%);
+  backdrop-filter: blur(2px);
+}
+
+.scene-visual-figure--strategy-with-backdrop .scene-visual-strategy span {
+  border-color: rgb(255 238 190 / 52%);
+  color: #473927;
+  background: rgb(255 246 215 / 91%);
+  text-shadow: none;
+}
+
+@media (max-width: 760px) {
+  .recap-page__visual {
+    margin-bottom: 14px;
+  }
+
+  .recap-page__visual .scene-visual-figure figcaption {
+    max-width: 84%;
+  }
+
+  .scene-visual-figure--strategy-with-backdrop {
+    min-height: 180px;
+  }
+
+  .scene-visual-figure--strategy-with-backdrop .scene-visual-strategy__diagram {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .scene-visual-figure--strategy-with-backdrop .scene-visual-strategy {
+    gap: 4px;
+  }
+
+  .scene-visual-figure--strategy-with-backdrop .scene-visual-strategy span {
+    padding: 0.56em 0.48em;
+  }
+}

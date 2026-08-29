@@ -276,7 +276,7 @@ function expectOpeningCampaign(view: CampaignWorldRuntimeView) {
   );
   expect(view.bookPages.filter(isScenePage)).toEqual([
     expect.objectContaining({
-      visual: expect.objectContaining({ mediaId: 'art.chapter.newye.establishing' }),
+      visual: expect.objectContaining({ mediaId: 'art.act1.bamen-formation' }),
     }),
   ]);
 }
@@ -287,7 +287,7 @@ function expectSettledAct(view: CampaignWorldRuntimeView) {
     expect.arrayContaining([expect.objectContaining({ actId: view.act.actId })]),
   );
   expect(view.bookPages.at(-1)).toEqual(
-    expect.objectContaining({ kind: 'recap', actId: view.act.actId }),
+    expect.objectContaining({ kind: 'recap', actId: view.act.actId, visual: expect.any(Object) }),
   );
   const actPages = view.bookPages.filter((page) => page.actId === view.act.actId);
   expect(actPages.map((page) => page.kind)).toEqual(['media', 'scene', 'recap']);

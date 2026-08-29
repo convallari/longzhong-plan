@@ -50,12 +50,23 @@ export function CampaignSceneVisual({
       </figure>
     );
   }
+  const hasBackdrop = visual.backdrop !== undefined;
   return (
     <figure
-      className={`scene-visual-figure scene-visual-figure--strategy ${layoutClass}`}
+      className={`scene-visual-figure scene-visual-figure--strategy ${layoutClass}${hasBackdrop ? ' scene-visual-figure--strategy-with-backdrop' : ''}`}
       aria-label={visual.alt}
     >
-      <StrategyRoute />
+      {visual.backdrop !== undefined && (
+        <img
+          className="scene-visual-strategy__backdrop"
+          src={visual.backdrop.src}
+          alt=""
+          style={{ objectPosition: visual.backdrop.objectPosition }}
+        />
+      )}
+      <div className="scene-visual-strategy__diagram">
+        <StrategyRoute />
+      </div>
       <figcaption>{visual.caption}</figcaption>
     </figure>
   );

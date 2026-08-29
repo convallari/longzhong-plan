@@ -7,6 +7,7 @@ import type {
 
 import { BookFrame } from './book-frame';
 import { BookPageTurner } from './book-page-turner';
+import { CampaignSceneVisual } from './campaign-scene-visual';
 import { signedGrowthDelta } from './growth-feedback';
 import type { WorldReadingSide } from './world-reading-flow-policy';
 
@@ -133,6 +134,9 @@ function RecapLeftPage({
       <span className="recap-status-seal" aria-hidden="true">
         {finalAct ? '六幕成卷' : '本幕收录'}
       </span>
+      <div className="recap-page__visual">
+        <CampaignSceneVisual visual={page.visual} />
+      </div>
       <p className="chapter-number">
         {page.actLabel} · {page.actTitle}
       </p>
