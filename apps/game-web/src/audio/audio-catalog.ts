@@ -1,5 +1,6 @@
 export type CampaignAudioUsage =
   | 'ui-confirm'
+  | 'ui-secondary'
   | 'ui-book'
   | 'record'
   | 'command'
@@ -35,41 +36,39 @@ function asset(
  * semantically approved, level-balanced subset is shipped to players.
  */
 export const CAMPAIGN_AUDIO_CATALOG = [
-  asset('audio.ui.click.soft.v1', 'ui-click-soft.wav', 'ui-confirm', 0.42, 100),
-  asset('audio.command.confirmed.v1', 'command-confirmed.wav', 'command', 0.42, 1_200),
-  asset('audio.book.page.heavy.v1', 'book-page-heavy.wav', 'ui-book', 0.35, 280),
-  asset('audio.book.open.v1', 'book-open.wav', 'ui-book', 0.42, 600),
-  asset('audio.record.brush.v1', 'record-brush.wav', 'record', 0.62, 500),
-  asset('audio.intel.received.v1', 'intel-received.wav', 'intel', 0.24, 1_200),
-  asset('audio.character.open.jade.v1', 'character-open-jade.wav', 'character-record', 0.32, 700),
-  asset('audio.achievement.unlock.v1', 'achievement-unlock.wav', 'achievement', 0.48, 1_500),
-  asset('audio.judgment.favorable.v1', 'judgment-favorable.wav', 'judgment', 0.5, 900),
-  asset('audio.judgment.unfavorable.v1', 'judgment-unfavorable.wav', 'judgment', 0.16, 900),
-  asset('audio.transition.wind.v1', 'transition-wind.wav', 'scene-transition', 0.55, 1_200),
+  asset('audio.ui.click.soft.v1', 'ui-click-soft.wav', 'ui-confirm', 0.9, 100),
+  asset('audio.ui.click.wood.v1', 'ui-click-wood.wav', 'ui-secondary', 1, 100),
+  asset('audio.command.confirmed.v1', 'command-confirmed.wav', 'command', 0.55, 1_200),
+  asset('audio.book.page.heavy.v1', 'book-page-heavy.wav', 'ui-book', 0.55, 280),
+  asset('audio.book.open.v1', 'book-open.wav', 'ui-book', 0.7, 600),
+  asset('audio.record.brush.v1', 'record-brush.wav', 'record', 0.85, 500),
+  asset('audio.record.seal.v1', 'record-seal.wav', 'record', 0.7, 900),
+  asset('audio.intel.received.v1', 'intel-received.wav', 'intel', 0.45, 1_200),
+  asset('audio.character.open.jade.v1', 'character-open-jade.wav', 'character-record', 0.6, 700),
+  asset('audio.achievement.unlock.v1', 'achievement-unlock.wav', 'achievement', 0.9, 1_500),
+  asset('audio.judgment.favorable.v1', 'judgment-favorable.wav', 'judgment', 0.55, 900),
+  asset('audio.judgment.unfavorable.v1', 'judgment-unfavorable.wav', 'judgment', 0.45, 900),
+  asset('audio.transition.wind.v1', 'transition-wind.wav', 'scene-transition', 0.6, 1_200),
   asset(
     'audio.transition.important.v1',
     'transition-important.wav',
     'scene-transition',
-    0.4,
+    0.5,
     1_800,
   ),
-  asset('audio.narrative.hoof.1.v1', 'narrative-hoof-1.wav', 'narrative-foley', 0.38, 900),
-  asset('audio.narrative.ranged.1.v1', 'narrative-ranged-1.wav', 'narrative-foley', 0.25, 900),
-  asset('audio.narrative.thrust.2.v1', 'narrative-thrust-2.wav', 'narrative-foley', 0.26, 900),
+  asset('audio.narrative.footstep.1.v1', 'narrative-footstep-1.wav', 'narrative-foley', 0.75, 900),
+  asset('audio.narrative.hoof.1.v1', 'narrative-hoof-1.wav', 'narrative-foley', 0.75, 900),
+  asset('audio.narrative.hoof.4.v1', 'narrative-hoof-4.wav', 'narrative-foley', 0.8, 900),
+  asset('audio.narrative.ranged.1.v1', 'narrative-ranged-1.wav', 'narrative-foley', 0.45, 900),
+  asset('audio.narrative.thrust.2.v1', 'narrative-thrust-2.wav', 'narrative-foley', 0.45, 900),
   asset(
     'audio.narrative.impact.standard.2.v1',
     'narrative-impact-standard-2.wav',
     'narrative-foley',
-    0.18,
+    0.42,
     900,
   ),
-  asset(
-    'audio.narrative.progress.1.v1',
-    'narrative-progress-1.wav',
-    'narrative-foley',
-    0.24,
-    1_200,
-  ),
+  asset('audio.narrative.progress.1.v1', 'narrative-progress-1.wav', 'narrative-foley', 0.5, 1_200),
 ] as const satisfies readonly CampaignAudioAsset[];
 
 export type CampaignAudioId = (typeof CAMPAIGN_AUDIO_CATALOG)[number]['id'];

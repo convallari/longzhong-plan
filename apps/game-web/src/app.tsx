@@ -208,6 +208,7 @@ function useBookTab(session: Session) {
   const systemLifecycle = useRef(new SystemDrawerLifecycle()).current;
 
   const closeTab = useCallback(() => {
+    if (activeTab !== null) session.playAudioCue('uiSecondary');
     if (activeTab === 'system') {
       setSystemPauseState('not-applicable');
       void systemLifecycle.close(session);

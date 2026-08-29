@@ -134,6 +134,14 @@ function SystemAudioSettings({ session }: { readonly session: Session }) {
       >
         {session.audioSettings.muted ? '恢复效果音' : '一键静音'}
       </button>
+      <button
+        className="secondary-button"
+        type="button"
+        disabled={session.audioSettings.muted || session.audioSettings.effectsVolume === 0}
+        onClick={() => session.playAudioCue('commandConfirmed')}
+      >
+        试听效果音
+      </button>
     </section>
   );
 }

@@ -47,6 +47,30 @@ describe('campaign audio transition planning', () => {
 
     expect(planCampaignAudioTransition(previous, next)).toEqual(['narrativeHoof']);
   });
+
+  it('distinguishes walking visits from the mounted Bowang lure', () => {
+    expect(
+      planCampaignAudioTransition(
+        view({ actId: 'act3.two-visits', locationId: 'location.act3.longzhong-village' }),
+        view({
+          actId: 'act3.two-visits',
+          locationId: 'location.act3.longzhong-village',
+          attractorIds: ['attractor.act3.first-visit-absence'],
+        }),
+      ),
+    ).toEqual(['narrativeFootstep']);
+
+    expect(
+      planCampaignAudioTransition(
+        view({ actId: 'act6.bowang', locationId: 'location.act6.bowang-field' }),
+        view({
+          actId: 'act6.bowang',
+          locationId: 'location.act6.bowang-field',
+          attractorIds: ['attractor.act6.lure-enemy'],
+        }),
+      ),
+    ).toEqual(['narrativeLureHoof']);
+  });
 });
 
 describe('campaign atmosphere punctuation', () => {
