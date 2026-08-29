@@ -34,6 +34,7 @@ function mediaView(definition: CampaignMediaDefinition): CampaignWorldMediaView 
       alt: definition.alt,
       caption: definition.caption,
       narrative: definition.narrative,
+      ...(definition.backdrop === undefined ? {} : { backdrop: definition.backdrop }),
     };
   }
   if (definition.layout === 'strategy-map') {
@@ -129,6 +130,7 @@ function mediaIsUnlocked(
   scenes: readonly ScenePageDraft[],
 ): boolean {
   if (media.placement.kind === 'act_entry') return true;
+  if (media.placement.kind === 'act_recap') return false;
   const placement = media.placement;
   if (placement.kind === 'scene_entry') {
     return scenes.some((scene) => scene.sceneIds.includes(placement.sceneId));
@@ -145,6 +147,8 @@ function mediaPage(
   media: CampaignMediaDefinition,
   priorRecap: CampaignWorldRuntimeView['actRecaps'][number] | null = null,
 ): PageWithoutFolio {
+  if (media.role === 'act_recap')
+    throw new TypeError(`Campaign recap visual ${media.mediaId} cannot become a media page`);
   return {
     ...actMeta(definition),
     pageId: media.pageId,
@@ -187,7 +191,7 @@ function mediaBreak(
   item: CampaignMediaDefinition,
 ): MediaBreak | null {
   const placement = item.placement;
-  if (placement.kind === 'act_entry') return null;
+  if (placement.kind === 'act_entry' || placement.kind === 'act_recap') return null;
   if (placement.kind === 'scene_entry') {
     const eventIndex = scene.events.findIndex(
       (event) => event.scenePresentation.sceneId === placement.sceneId,
@@ -234,13 +238,19 @@ function pagesForAct(
     recap !== undefined,
     presentationFactory,
   );
-  const media = campaignMediaForAct(definition.actId).filter((item) =>
-    mediaIsUnlocked(state, item, scenes),
+  const actMedia = campaignMediaForAct(definition.actId);
+  const media = actMedia.filter(
+    (item) => item.role !== 'act_recap' && mediaIsUnlocked(state, item, scenes),
   );
   const intro = media.find(
     (item) => item.role === 'act_intro' && item.placement.kind === 'act_entry',
   );
   if (intro === undefined) throw new TypeError(`Campaign act ${definition.actId} has no intro`);
+  const recapVisual = actMedia.find(
+    (item) => item.role === 'act_recap' && item.placement.kind === 'act_recap',
+  );
+  if (recapVisual === undefined)
+    throw new TypeError(`Campaign act ${definition.actId} has no recap visual`);
   const pages: PageWithoutFolio[] = [mediaPage(definition, intro, priorRecap ?? null)];
   for (const scene of scenes) {
     pages.push(...pagesForScene(state, definition, scene, media, recap !== undefined, intro));
@@ -251,6 +261,7 @@ function pagesForAct(
       pageId: `recap-page.${definition.actId}`,
       kind: 'recap',
       recap,
+      visual: mediaView(recapVisual),
       current: state.actId === definition.actId,
     });
   }

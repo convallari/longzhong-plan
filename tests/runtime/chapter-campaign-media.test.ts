@@ -3,106 +3,117 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { campaignMediaForAct } from '../../packages/chapter-content/src/index';
+import {
+  SIX_ACT_CAMPAIGN_MEDIA,
+  campaignMediaForAct,
+} from '../../packages/chapter-content/src/index';
 
-const BOWANG_ENVIRONMENT_FILE = resolve(
-  process.cwd(),
-  'apps/game-web/public/assets/art/lz_act06_bowang_environment_v001.png',
-);
+const ACT_IDS = [
+  'act1.xinye-trial',
+  'act2.xushu-departure',
+  'act3.two-visits',
+  'act4.third-visit',
+  'act5.new-command',
+  'act6.bowang',
+] as const;
 
-const BOWANG_DEPLOYMENT_FILE = resolve(
-  process.cwd(),
-  'apps/game-web/public/assets/art/lz_act05_bowang_deployment_v001.png',
-);
+function publicAssetPath(src: string): string {
+  return resolve(process.cwd(), 'apps/game-web/public', src.replace(/^\//u, ''));
+}
 
-const BAMEN_FORMATION_FILE = resolve(
-  process.cwd(),
-  'apps/game-web/public/assets/art/lz_act01_bamen_formation_v001.png',
-);
-
-function pngDimensions(path: string): { readonly width: number; readonly height: number } {
+function jpegDimensions(path: string): { readonly width: number; readonly height: number } {
   const bytes = readFileSync(path);
-  expect(bytes.subarray(1, 4).toString('ascii')).toBe('PNG');
-  return {
-    width: bytes.readUInt32BE(16),
-    height: bytes.readUInt32BE(20),
-  };
+  expect(bytes[0]).toBe(0xff);
+  expect(bytes[1]).toBe(0xd8);
+  let offset = 2;
+  while (offset < bytes.length) {
+    if (bytes[offset] !== 0xff) {
+      offset += 1;
+      continue;
+    }
+    while (bytes[offset] === 0xff) offset += 1;
+    const marker = bytes[offset];
+    offset += 1;
+    if (marker === undefined || marker === 0xd9) break;
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) continue;
+    const segmentLength = bytes.readUInt16BE(offset);
+    if (
+      [0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf].includes(
+        marker,
+      )
+    ) {
+      return {
+        width: bytes.readUInt16BE(offset + 5),
+        height: bytes.readUInt16BE(offset + 3),
+      };
+    }
+    offset += segmentLength;
+  }
+  throw new TypeError(`JPEG dimensions missing for ${path}`);
 }
 
 describe('chapter campaign illustration coverage', () => {
-  it('shows the intact eight-gate formation before the first-act breakthrough', () => {
-    const actMedia = campaignMediaForAct('act1.xinye-trial');
-    const formation = actMedia.find((item) => item.mediaId === 'art.act1.bamen-formation');
+  it('gives every act a distinct introduction, changing scene visual and recap illustration', () => {
+    for (const actId of ACT_IDS) {
+      const media = campaignMediaForAct(actId);
+      const intro = media.filter(
+        (item) => item.role === 'act_intro' && item.placement.kind === 'act_entry',
+      );
+      const recap = media.filter(
+        (item) => item.role === 'act_recap' && item.placement.kind === 'act_recap',
+      );
+      const sceneChanges = media.filter(
+        (item) =>
+          item.role === 'story_illustration' &&
+          (item.placement.kind === 'scene_entry' || item.placement.kind === 'attractor'),
+      );
 
-    expect(actMedia.map((item) => item.mediaId)).toEqual([
-      'art.chapter.newye.establishing',
-      'art.act1.bamen-formation',
-      'art.act1.zhaoyun-break-formation',
-    ]);
-    expect(formation).toMatchObject({
-      pageId: 'media-page.act1.bamen-formation',
-      kind: 'image',
-      layout: 'wide-10-3',
-      placement: {
-        kind: 'scene_entry',
-        sceneId: 'scene.act1.verify-formation',
-      },
-      src: '/assets/art/lz_act01_bamen_formation_v001.png',
-      alt: '曹军八面营垒相互扣合，轻兵、小旗与中央主阵层次分明',
-      caption: '阵形闭合如环，细部正在变动；眼下更重要的是先把所见核实清楚。',
-      narrative: [
-        '曹军阵脚严整，八面营垒彼此照应。轻兵与小旗偶有调动，中央主阵、车辙与营门却没有跟着变化。',
-        '这只是可供核验的现场，不等于已经找到破阵办法。',
-      ],
-      objectPosition: '50% 50%',
-    });
-    expect(pngDimensions(BAMEN_FORMATION_FILE)).toEqual({ width: 3840, height: 1152 });
+      expect(intro, `${actId} intro`).toHaveLength(1);
+      expect(recap, `${actId} recap`).toHaveLength(1);
+      expect(sceneChanges.length, `${actId} scene changes`).toBeGreaterThanOrEqual(2);
+      expect(new Set([intro[0]!.mediaId, sceneChanges[0]!.mediaId, recap[0]!.mediaId]).size).toBe(
+        3,
+      );
+    }
+
+    expect(new Set(SIX_ACT_CAMPAIGN_MEDIA.map((item) => item.pageId)).size).toBe(
+      SIX_ACT_CAMPAIGN_MEDIA.length,
+    );
+    expect(new Set(SIX_ACT_CAMPAIGN_MEDIA.map((item) => item.mediaId)).size).toBe(
+      SIX_ACT_CAMPAIGN_MEDIA.length,
+    );
   });
 
-  it('keeps the field-check diagram and reveals the fifth-act formation after deployment', () => {
-    const actMedia = campaignMediaForAct('act5.new-command');
-    const fieldCheck = actMedia.find((item) => item.mediaId === 'map.act5.bowang-preparation');
-    const deployment = actMedia.find((item) => item.mediaId === 'art.act5.bowang-deployment');
+  it('keeps the fifth-act formation diagram while grounding it in a new field illustration', () => {
+    const fieldCheck = campaignMediaForAct('act5.new-command').find(
+      (item) => item.mediaId === 'map.act5.bowang-preparation',
+    );
 
-    expect(actMedia.map((item) => item.mediaId)).toEqual([
-      'art.chapter.newye.establishing',
-      'map.act5.bowang-preparation',
-      'art.act5.bowang-deployment',
-    ]);
     expect(fieldCheck).toMatchObject({
       kind: 'strategy_map',
       placement: { kind: 'scene_entry', sceneId: 'scene.act5.inspect-field' },
-    });
-    expect(deployment).toMatchObject({
-      pageId: 'media-page.act5.bowang-deployment',
-      kind: 'image',
-      layout: 'wide-10-3',
-      placement: {
-        kind: 'attractor',
-        attractorId: 'attractor.act5.kongming-deploys-bowang',
+      backdrop: {
+        mediaId: 'art.act5.inspect-field',
+        src: '/assets/art/lz_act05_inspect_field_v001.jpg',
+        objectPosition: '50% 50%',
       },
-      src: '/assets/art/lz_act05_bowang_deployment_v001.png',
-      alt: '博望坡战前部署俯瞰：主路诱敌队、两翼伏兵、信号位、引火物与撤路彼此照应',
-      caption: '军令已经落到地形与人手：诱敌、伏击、引火、信号与撤路各有承接。',
-      narrative: [
-        '博望部署已经成形，但阵图只说明职责如何相接；引火物、风向、信号和撤路仍要在出战前逐项核验。',
-        '真正的战果尚未发生，任何一处失真都可能把风险传给别处。',
-      ],
-      objectPosition: '50% 50%',
     });
-    expect(pngDimensions(BOWANG_DEPLOYMENT_FILE)).toEqual({ width: 3840, height: 1152 });
   });
 
-  it('uses a complete 10:3 pre-battle illustration for the sixth-act introduction', () => {
-    const intro = campaignMediaForAct('act6.bowang').find((item) => item.role === 'act_intro');
-
-    expect(intro).toMatchObject({
-      pageId: 'media-page.act6.bowang-march',
-      mediaId: 'art.act6.bowang.environment',
-      kind: 'image',
-      layout: 'wide-10-3',
-      src: '/assets/art/lz_act06_bowang_environment_v001.png',
+  it('ships all 31 new runtime illustrations as consistent 10:3 JPEG assets', () => {
+    const jpegSources = SIX_ACT_CAMPAIGN_MEDIA.flatMap((item) => {
+      const ownSource = item.kind === 'image' && item.src.endsWith('.jpg') ? [item.src] : [];
+      const backdropSource =
+        item.kind === 'strategy_map' && item.backdrop?.src.endsWith('.jpg')
+          ? [item.backdrop.src]
+          : [];
+      return [...ownSource, ...backdropSource];
     });
-    expect(pngDimensions(BOWANG_ENVIRONMENT_FILE)).toEqual({ width: 3840, height: 1152 });
+
+    expect(jpegSources).toHaveLength(31);
+    expect(new Set(jpegSources).size).toBe(31);
+    for (const src of jpegSources) {
+      expect(jpegDimensions(publicAssetPath(src)), src).toEqual({ width: 3840, height: 1152 });
+    }
   });
 });

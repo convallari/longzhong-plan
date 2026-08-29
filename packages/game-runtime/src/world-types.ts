@@ -196,6 +196,12 @@ export type CampaignWorldMediaView =
       readonly alt: string;
       readonly caption: string;
       readonly narrative: readonly string[];
+      readonly backdrop?: {
+        readonly mediaId: string;
+        readonly src: string;
+        readonly alt: string;
+        readonly objectPosition: string;
+      };
     };
 
 interface CampaignBookPageBase {
@@ -224,6 +230,7 @@ export type CampaignBookPageView =
   | (CampaignBookPageBase & {
       readonly kind: 'recap';
       readonly recap: CampaignWorldRecapView;
+      readonly visual: CampaignWorldMediaView;
       readonly current: boolean;
     });
 
