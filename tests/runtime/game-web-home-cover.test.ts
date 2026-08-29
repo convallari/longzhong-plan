@@ -25,16 +25,19 @@ describe('opening home cover', () => {
     expect(directory).toContain('<dt>协同</dt>');
     expect(directory).toContain('<dt>信义</dt>');
     expect(cover).toMatch(
-      /\.directory-cover-art\s*\{[^}]*position:\s*absolute;[^}]*width:\s*min\([^;]+;[^}]*z-index:\s*0;/s,
+      /\.directory-cover-art\s*\{[^}]*position:\s*absolute;[^}]*width:\s*calc\(100% - 24px\);[^}]*z-index:\s*0;/s,
     );
     expect(cover).toMatch(
       /\.directory-cover-art img\s*\{[^}]*width:\s*100%;[^}]*height:\s*100%;[^}]*object-fit:\s*contain;/s,
+    );
+    expect(cover).toMatch(
+      /\.directory-cover-art img\s*\{[^}]*object-fit:\s*contain;[^}]*object-position:\s*center top;/s,
     );
     expect(cover).toMatch(/\.directory-intro\s*\{[^}]*z-index:\s*2;[^}]*grid-row:\s*3;/s);
     expect(cover).toMatch(/\.directory-chapter-brief\s*\{[^}]*z-index:\s*2;[^}]*grid-row:\s*3;/s);
     expect(cover).toMatch(/\.directory-primary-action\s*\{[^}]*z-index:\s*2;[^}]*grid-row:\s*4;/s);
     expect(cover).toMatch(
-      /@media \(max-width:\s*900px\), \(orientation:\s*portrait\)[\s\S]*\.directory-chapter-brief\s*\{[^}]*grid-row:\s*4;/s,
+      /@media \(max-width:\s*900px\), \(orientation:\s*portrait\)[\s\S]*\.directory-cover-art\s*\{[^}]*width:\s*calc\(100% - 14px\);[\s\S]*\.directory-chapter-brief\s*\{[^}]*grid-row:\s*4;/s,
     );
     expect(entry.lastIndexOf("import './styles/home-cover.css';")).toBeGreaterThan(
       entry.lastIndexOf("import './styles/growth-ledger.css';"),
