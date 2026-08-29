@@ -60,7 +60,15 @@ function useCampaignBookPosition(view: Act3WorldRuntimeView | null, singlePage: 
   const foundIndex = pages.findIndex((page) => page.pageId === selectedPageId);
   const selectedIndex = foundIndex < 0 ? Math.max(0, pages.length - 1) : foundIndex;
   const page = pages[selectedIndex] ?? pages.at(-1) ?? null;
+  const sceneSingleLeaf = singlePage && page?.kind === 'scene';
   const move = (direction: 'previous' | 'next') => {
+    if (sceneSingleLeaf) {
+      const delta = direction === 'previous' ? -1 : 1;
+      const nextIndex = Math.min(Math.max(0, selectedIndex + delta), pages.length - 1);
+      setSelectedPageId(pages[nextIndex]?.pageId ?? null);
+      setSide(direction === 'previous' ? 'right' : 'left');
+      return;
+    }
     const next = moveWorldReadingPosition(
       { spreadIndex: selectedIndex, side },
       direction,
@@ -72,12 +80,18 @@ function useCampaignBookPosition(view: Act3WorldRuntimeView | null, singlePage: 
   };
   return {
     page,
-    side,
+    side: sceneSingleLeaf ? 'right' : side,
     singlePage,
-    canPrevious: singlePage ? side === 'right' || selectedIndex > 0 : selectedIndex > 0,
-    canNext: singlePage
-      ? side === 'left' || (selectedIndex >= 0 && selectedIndex < pages.length - 1)
-      : selectedIndex >= 0 && selectedIndex < pages.length - 1,
+    canPrevious: sceneSingleLeaf
+      ? selectedIndex > 0
+      : singlePage
+        ? side === 'right' || selectedIndex > 0
+        : selectedIndex > 0,
+    canNext: sceneSingleLeaf
+      ? selectedIndex >= 0 && selectedIndex < pages.length - 1
+      : singlePage
+        ? side === 'left' || (selectedIndex >= 0 && selectedIndex < pages.length - 1)
+        : selectedIndex >= 0 && selectedIndex < pages.length - 1,
     previous: () => move('previous'),
     next: () => move('next'),
   };

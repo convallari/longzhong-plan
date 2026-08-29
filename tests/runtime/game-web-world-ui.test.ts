@@ -176,15 +176,15 @@ describe('six-act world UI projection', () => {
     expect(scene).toContain('splitPlayerWorldReadingEntries(');
     expect(scene).toContain('props.page.eventIds');
     expect(scene).not.toContain('paginateWorldEvents(readingEntries)');
-    expect(scene).not.toContain('左页现场记录');
-    expect(scene).toContain('右页连续的现场记录');
+    expect(scene).toContain('左页连续的现场记录');
+    expect(scene).not.toContain('右页连续的现场记录');
     expect(scene).toContain('events={readingEntries}');
     expect(scene).not.toContain('events={[]}');
     expect(scene).toContain('className="eyebrow scene-record-heading"');
     expect(scene).not.toContain('环境 ·');
     expect(scene).toContain('useLatestStoryAutoScroll(');
     expect(autoScroll).toContain('useLayoutEffect');
-    expect(autoScroll).toContain('story.scrollTop = story.scrollHeight');
+    expect(autoScroll).toContain('story.current.scrollTop = story.current.scrollHeight');
     expect(autoScroll).toContain('visibleBeatCount');
     expect(scene).not.toContain('eventPresentation');
     expect(scene).not.toContain('progressLabel(');
@@ -247,7 +247,7 @@ describe('scene toolbar safe area', () => {
 // The assertions intentionally audit the complete workbench CSS boundary in one place.
 // eslint-disable-next-line max-lines-per-function
 describe('third-act world UI style contract', () => {
-  it('restores the accepted narrow sidebar and quiet paper text without fixed scenes', () => {
+  it('keeps the live record on the left and the current scene above intervention on the right', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
     const layout = source('apps/game-web/src/styles/layout.css');
     const components = source('apps/game-web/src/styles/components.css');
@@ -259,29 +259,32 @@ describe('third-act world UI style contract', () => {
     expect(scene).toContain('职责边界');
     expect(scene).not.toContain('眼下要紧');
     expect(scene).toContain('className="scene-workbench"');
-    expect(scene).not.toContain('className="page-story-viewport page-story-viewport--left"');
-    expect(scene).toContain('className="page-story-viewport page-story-viewport--right"');
-    expect(scene).not.toContain('page-story page-story--left story-scroll');
-    expect(scene).toContain('page-story page-story--right story-scroll');
+    expect(scene).toContain('className="left-page left-page--workbench scene-record-page"');
+    expect(scene).toContain('className="right-page right-page--workbench scene-action-page"');
+    expect(scene).toContain('className="scene-current"');
+    expect(scene).toContain('className="page-story-viewport page-story-viewport--left"');
+    expect(scene).not.toContain('className="page-story-viewport page-story-viewport--right"');
+    expect(scene).toContain('page-story page-story--left story-scroll');
+    expect(scene).not.toContain('page-story page-story--right story-scroll');
+    expect(scene.indexOf('scene-record-heading')).toBeLessThan(scene.indexOf('scene-current'));
+    expect(scene.indexOf('scene-current')).toBeLessThan(scene.indexOf('className="action-dock"'));
     expect(layout).toMatch(
       /\.page-story-viewport\s*\{[^}]*min-height:\s*0;[^}]*overflow:\s*hidden;[^}]*padding-block:\s*clamp\(/s,
     );
     expect(layout).toMatch(/\.page-story\s*\{[^}]*height:\s*100%;/s);
     expect(layout).toMatch(/\.scene-sidebar\s*\{[^}]*overflow-y:\s*auto;/s);
-    expect(layout).toMatch(/\.page-story--right\s*\{[^}]*overflow-y:\s*auto;/s);
+    expect(layout).toMatch(/\.page-story--left\s*\{[^}]*overflow-y:\s*auto;/s);
     expect(layout).toMatch(
-      /\.right-page--workbench\s*\{[^}]*grid-template-rows:\s*auto minmax\(160px,\s*1fr\) auto;/s,
+      /\.right-page--workbench\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\) auto;/s,
     );
     expect(layout).toMatch(
       /\.right-page--workbench > \.action-dock\s*\{[^}]*max-height:\s*none;[^}]*overflow:\s*visible;/s,
     );
     expect(layout).not.toMatch(/\.scene-workbench \.story-scroll\s*\{[^}]*overflow-y:\s*hidden;/s);
     expect(layout).toMatch(
-      /\.left-page--workbench\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\);/s,
+      /\.left-page--workbench\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);[^}]*grid-template-rows:\s*auto minmax\(0,\s*1fr\);/s,
     );
-    expect(layout).toMatch(
-      /\.scene-left-reading\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/s,
-    );
+    expect(layout).toContain('.scene-current__body');
     expect(components).toContain('.scene-sidebar__section');
     expect(components).toMatch(
       /\.scene-sidebar__facts\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/s,
@@ -439,14 +442,17 @@ describe('third-act world UI style contract', () => {
     expect(layout).toMatch(/\.book-stage\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\);/s);
     expect(layout).toMatch(/\.book-spread\s*\{[^}]*min-height:\s*0;/s);
     expect(responsive).toMatch(
-      /\.scene-workbench,[^{]+\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\) auto;/s,
+      /\.scene-spread--single-interaction \.scene-workbench\s*\{[^}]*grid-template-rows:\s*minmax\(140px,\s*1fr\) auto;/s,
     );
     expect(responsive).toContain(
-      '.scene-spread--reading-left .scene-workbench .right-page--workbench',
+      '.scene-spread--single-interaction .scene-workbench .left-page--workbench',
+    );
+    expect(responsive).toContain(
+      '.scene-spread--single-interaction .scene-workbench .right-page--workbench',
     );
     expect(responsive).toContain('.campaign-media-spread--reading-left .campaign-media-reading');
     expect(responsive).toContain('.recap-spread--reading-left .recap-page--right');
-    expect(source('apps/game-web/src/app.tsx')).toContain('moveWorldReadingPosition(');
+    expect(source('apps/game-web/src/app.tsx')).toContain('sceneSingleLeaf');
     expect(source('apps/game-web/src/components/book-page-turner.tsx')).toContain(
       "singleSide === 'left' ? folio.left : folio.right",
     );

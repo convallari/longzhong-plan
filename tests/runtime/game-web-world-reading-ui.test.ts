@@ -208,10 +208,10 @@ describe('illustrated scene page composition', () => {
     expect(visual).toContain('scene-visual-figure--${visual.layout}');
     expect(visual).toContain("background ? 'center top' : visual.objectPosition");
     expect(scene).toContain('scene-spread--visual-${props.page.visual.layout}');
-    expect(scene).toContain('<CampaignSceneVisual visual={props.page.visual} background />');
+    expect(scene).toContain('<CampaignSceneVisual visual={props.page.visual} />');
     expect(components).toMatch(/\.scene-visual-figure img\s*\{[^}]*object-fit:\s*contain;/s);
-    expect(layout).toContain('.scene-spread--visual-wide-10-3 .scene-visual-region');
-    expect(layout).toContain('.scene-spread--visual-portrait-2-3 .scene-visual-region');
+    expect(layout).toContain('.scene-current .scene-visual-region');
+    expect(layout).toContain('.scene-spread--visual-portrait-2-3 .scene-current__body');
     expect(layout).toMatch(
       /\.campaign-media-spread--wide-10-3 \.campaign-media-layout\s*\{[^}]*grid-template-rows:\s*auto minmax\(0,\s*1fr\)/s,
     );
@@ -238,47 +238,42 @@ describe('illustrated scene page composition', () => {
     );
   });
 
-  it('uses wide and portrait scene art as a clear background behind lower paper notes', () => {
+  it('places wide and portrait scene art inside the current-scene region on the right page', () => {
     const layout = source('apps/game-web/src/styles/layout.css');
     expect(layout).toMatch(
-      /\.scene-spread--visual-wide-10-3 \.scene-workbench,[^{]+\.scene-spread--visual-portrait-2-3 \.scene-workbench\s*\{[^}]*position:\s*relative;[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\);/s,
+      /\.scene-current\s*\{[^}]*display:\s*grid;[^}]*grid-template-rows:\s*auto minmax\(0,\s*1fr\);/s,
+    );
+    expect(layout).toMatch(/\.scene-current__body\s*\{[^}]*display:\s*grid;[^}]*min-height:\s*0;/s);
+    expect(layout).toMatch(
+      /\.scene-spread--visual-portrait-2-3 \.scene-current__body\s*\{[^}]*grid-template-columns:\s*minmax\(140px,\s*0\.8fr\) minmax\(0,\s*1\.2fr\);/s,
     );
     expect(layout).toMatch(
-      /\.scene-spread--visual-wide-10-3 \.scene-visual-region\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0;[^}]*height:\s*100%;/s,
+      /\.scene-current \.scene-visual-region\s*\{[^}]*position:\s*relative;[^}]*min-height:\s*0;[^}]*overflow:\s*hidden;/s,
     );
-    expect(layout).toMatch(
-      /\.scene-spread--visual-portrait-2-3 \.scene-workbench\s*\{[^}]*position:\s*relative;[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\);/s,
-    );
-    expect(layout).toMatch(
-      /\.scene-spread--visual-portrait-2-3 \.scene-visual-region\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0 auto 0 0;[^}]*height:\s*100%;/s,
-    );
-    expect(layout).toMatch(
-      /\.scene-spread--visual-wide-10-3 \.scene-visual-figure img,[^{]+\.scene-spread--visual-portrait-2-3 \.scene-visual-figure img\s*\{[^}]*object-fit:\s*contain;[^}]*object-position:\s*center top;/s,
-    );
-    expect(layout).toMatch(
-      /\.scene-spread--visual-(?:wide-10-3|portrait-2-3) \.left-page--workbench,[^{]+\{[^}]*align-self:\s*end;/s,
-    );
+    expect(layout).not.toMatch(/\.scene-visual-region\s*\{[^}]*position:\s*absolute;/s);
     expect(layout).not.toContain('opacity: 0.88;');
     expect(layout).not.toContain('filter: saturate(0.9) contrast(0.96);');
-    expect(layout).toMatch(
-      /\.scene-spread--visual-wide-10-3 \.left-page--workbench,[\s\S]*?\.scene-spread--visual-portrait-2-3 \.right-page--workbench\s*\{[^}]*grid-row:\s*1;[^}]*background:/s,
-    );
-    expect(layout).toMatch(
-      /\.scene-spread--visual-wide-10-3 \.left-page--workbench,[^{]+\.scene-spread--visual-portrait-2-3 \.left-page--workbench\s*\{[^}]*align-self:\s*end;[^}]*height:\s*fit-content;[^}]*max-height:\s*min\(52%,\s*430px\);/s,
-    );
   });
 
-  it('keeps the right-page action dock outside the scene record scroller', () => {
+  it('keeps the right-page action dock outside the left-page scene record scroller', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
     const layout = source('apps/game-web/src/styles/layout.css');
     expect(layout).toMatch(
-      /\.right-page--workbench\s*\{[^}]*grid-template-rows:\s*auto minmax\(160px,\s*1fr\) auto;/s,
+      /\.right-page--workbench\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\) auto;/s,
     );
     expect(layout).toMatch(
       /\.right-page--workbench > \.action-dock\s*\{[^}]*max-height:\s*none;[^}]*overflow:\s*visible;/s,
     );
     expect(scene).toContain('!props.view.paused && !props.view.completed && (');
+    expect(scene).toContain('className="page-story-viewport page-story-viewport--left"');
     expect(scene).not.toContain('action-dock--status-only');
+  });
+
+  it('expands the current-scene summary instead of adding a second scroller on a single leaf', () => {
+    const responsive = source('apps/game-web/src/styles/v3-responsive.css');
+    expect(responsive).toMatch(
+      /\.scene-spread--single-interaction \.scene-sidebar\s*\{[^}]*max-height:\s*none;[^}]*overflow-y:\s*visible;/s,
+    );
   });
 });
 
@@ -288,6 +283,8 @@ describe('book page-turn controls', () => {
     const turner = source('apps/game-web/src/components/book-page-turner.tsx');
     expect(app).toContain('useCampaignBookPosition(session.view, singlePage)');
     expect(app).toContain('const next = moveWorldReadingPosition(');
+    expect(app).toContain("const sceneSingleLeaf = singlePage && page?.kind === 'scene'");
+    expect(app).toContain("side: sceneSingleLeaf ? 'right' : side");
     expect(app).toContain('pages.findIndex((page) => page.pageId === selectedPageId)');
     expect(turner).toContain('disabled={!canPrevious || turning}');
     expect(turner).toContain('disabled={!canNext || turning}');

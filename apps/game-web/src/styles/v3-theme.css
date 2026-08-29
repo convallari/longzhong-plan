@@ -254,16 +254,6 @@ body {
   transform: none;
 }
 
-.scene-spread--visual-wide-10-3 .scene-visual-region,
-.scene-spread--visual-portrait-2-3 .scene-visual-region {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  transform: none;
-}
-
 .scene-visual-region > .scene-visual-figure,
 .campaign-media-visual > .scene-visual-figure {
   border: 0;
@@ -363,22 +353,17 @@ h2,
   text-wrap: balance;
 }
 
-.scene-spread--visual-wide-10-3 .left-page--workbench::after {
-  position: absolute;
-  right: -1px;
-  bottom: -1px;
-  width: clamp(28px, 2.4vw, 40px);
-  height: clamp(22px, 2vw, 34px);
-  border-radius: 70% 0 16px;
-  content: '';
-  pointer-events: none;
-  background: linear-gradient(138deg, transparent 48%, rgb(196 163 116 / 28%) 50%, #f0dec0 54%);
-  filter: drop-shadow(-2px -2px 2px rgb(87 56 31 / 7%));
-}
-
 .right-page--workbench > .action-dock {
   border-top: 0;
   background: var(--hand-rule-horizontal) left top / 180px 6px repeat-x;
+}
+
+.scene-current__heading {
+  border-bottom-color: rgb(102 174 186 / 68%);
+}
+
+.scene-record-page {
+  background: linear-gradient(90deg, transparent 0 94%, rgb(138 97 56 / 4%));
 }
 
 .scene-heading .scene-title::after {
@@ -1076,8 +1061,8 @@ h2,
 .scene-sidebar {
   border-right: 0;
   background:
-    var(--hand-rule-vertical) right 7px / 6px 180px repeat-y,
-    linear-gradient(90deg, rgb(244 185 72 / 10%), transparent 76%);
+    var(--hand-rule-horizontal) left top / 180px 6px repeat-x,
+    linear-gradient(180deg, rgb(244 185 72 / 9%), transparent 74%);
 }
 
 .scene-sidebar__section {

@@ -150,73 +150,64 @@
     border-top: 1px solid rgb(139 96 57 / 18%);
   }
 
-  .scene-workbench,
-  .scene-spread--visual-wide-10-3 .scene-workbench,
-  .scene-spread--visual-portrait-2-3 .scene-workbench,
-  .scene-spread--visual-strategy-map .scene-workbench {
+  .scene-spread--single-interaction .scene-workbench {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-    row-gap: 0;
+    grid-template-rows: minmax(140px, 1fr) auto;
+    row-gap: 10px;
   }
 
-  .scene-spread--reading-left .scene-workbench .scene-visual-region,
-  .scene-spread--reading-left .scene-workbench .left-page--workbench,
-  .scene-spread--reading-right .scene-workbench .right-page--workbench {
+  .scene-spread--single-interaction .scene-workbench .left-page--workbench,
+  .scene-spread--single-interaction .scene-workbench .right-page--workbench {
     display: grid;
+    width: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
     grid-column: 1;
   }
 
-  .scene-spread--reading-left .scene-workbench .scene-visual-region {
+  .scene-spread--single-interaction .scene-workbench .left-page--workbench {
     grid-row: 1;
   }
 
-  .scene-spread--reading-left .scene-workbench .left-page--workbench {
+  .scene-spread--single-interaction .scene-workbench .right-page--workbench {
     grid-row: 2;
+    grid-template-rows: auto auto;
+    gap: 10px;
   }
 
-  .scene-spread--reading-right .scene-workbench .right-page--workbench {
-    grid-row: 1 / 3;
+  .scene-spread--single-interaction .scene-current {
+    grid-template-rows: auto auto;
   }
 
-  .scene-spread--reading-right .scene-workbench .scene-visual-region,
-  .scene-spread--reading-left .scene-workbench .right-page--workbench,
-  .scene-spread--reading-right .scene-workbench .left-page--workbench {
-    display: none;
+  .scene-spread--single-interaction .scene-current__body {
+    grid-template-rows: minmax(104px, 18vh) auto;
+    gap: 8px;
   }
 
-  .scene-spread--visual-wide-10-3 .right-page--workbench,
-  .scene-spread--visual-portrait-2-3 .right-page--workbench {
-    align-self: stretch;
-    width: 100%;
-    height: auto;
+  .scene-spread--single-interaction.scene-spread--visual-portrait-2-3 .scene-current__body {
+    grid-template-columns: minmax(110px, 0.7fr) minmax(0, 1.3fr);
+    grid-template-rows: minmax(120px, 22vh);
+  }
+
+  .scene-spread--single-interaction .scene-current .scene-visual-region,
+  .scene-spread--single-interaction .scene-sidebar {
+    max-height: clamp(104px, 22vh, 190px);
+  }
+
+  .scene-spread--single-interaction .scene-sidebar {
     max-height: none;
-    margin-block: 0;
+    overflow-y: visible;
+    padding: 10px 12px;
   }
 
-  .scene-spread--reading-left.scene-spread--visual-wide-10-3 .scene-workbench,
-  .scene-spread--reading-left.scene-spread--visual-portrait-2-3 .scene-workbench {
-    position: relative;
-    grid-template-rows: minmax(0, 1fr);
-  }
-
-  .scene-spread--reading-left.scene-spread--visual-wide-10-3 .scene-visual-region,
-  .scene-spread--reading-left.scene-spread--visual-portrait-2-3 .scene-visual-region {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
-
-  .scene-spread--reading-left.scene-spread--visual-wide-10-3 .left-page--workbench,
-  .scene-spread--reading-left.scene-spread--visual-portrait-2-3 .left-page--workbench {
-    z-index: 2;
-    align-self: end;
-    width: calc(100% - 28px);
-    height: fit-content;
-    max-height: min(52%, 420px);
-    margin: 14px;
-    padding: 0;
-    grid-row: 1;
+  .scene-spread--single-interaction .right-page--workbench > .action-dock {
+    max-height: min(42vh, 420px);
+    overflow-y: auto;
   }
 
   .scene-visual-figure--wide-10-3 {
@@ -229,7 +220,7 @@
   }
 
   .left-page--workbench {
-    grid-template-rows: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
   .intent-guidance {

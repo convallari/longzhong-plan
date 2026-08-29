@@ -484,7 +484,7 @@ button:disabled {
   gap: clamp(12px, 1.25vw, 20px);
 }
 
-.right-page--workbench .scene-timeline {
+.scene-record-page .scene-timeline {
   gap: clamp(9px, 0.9vw, 14px);
 }
 

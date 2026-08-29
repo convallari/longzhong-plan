@@ -62,7 +62,6 @@ function SceneSidebar({ presentation }: { readonly presentation: Act3WorldSceneP
   return (
     <aside className="scene-sidebar" aria-label="当前现场摘要">
       <section className="scene-sidebar__section">
-        <p className="eyebrow">此刻所见</p>
         <p>{presentation.observation}</p>
       </section>
       {hasSceneFacts && (
@@ -398,18 +397,13 @@ function WorldSceneBook(props: WorldScenePageProps) {
   const eventIds = new Set(props.page.eventIds);
   const pageEvents = props.view.events.filter((event) => eventIds.has(event.eventId));
   const readingEntries = splitPlayerWorldReadingEntries(pageEvents, props.concealedBeats);
-  const storyScroll = useLatestStoryAutoScroll(
-    readingEntries.length,
-    props.page.interactive,
-    props.singlePage,
-    props.side,
-  );
+  const storyScroll = useLatestStoryAutoScroll(readingEntries.length, props.page.interactive);
   const revealingEventId =
     props.busy && props.page.interactive ? (pageEvents.at(-1)?.eventId ?? null) : null;
   return (
     <BookFrame
       label={`当前篇章：${props.page.presentation.chapterLabel}`}
-      className={`scene-spread scene-spread--reading-${props.side} scene-spread--visual-${props.page.visual.layout}`}
+      className={`scene-spread scene-spread--reading-${props.side} scene-spread--visual-${props.page.visual.layout}${props.singlePage ? ' scene-spread--single-interaction' : ''}`}
     >
       <SceneToolbar
         view={props.view}
@@ -420,30 +414,35 @@ function WorldSceneBook(props: WorldScenePageProps) {
         onOpenGoals={props.onOpenGoals}
       />
       <div className="scene-workbench">
-        <div className="scene-visual-region">
-          <CampaignSceneVisual visual={props.page.visual} background />
-        </div>
-        <section className="left-page left-page--workbench">
-          <div className="scene-left-reading">
-            <SceneSidebar presentation={props.page.presentation} />
-          </div>
-        </section>
-        <section className="right-page right-page--workbench">
+        <section className="left-page left-page--workbench scene-record-page">
           <p className="eyebrow scene-record-heading">现场记录</p>
-          <div className="page-story-viewport page-story-viewport--right">
+          <div className="page-story-viewport page-story-viewport--left">
             <div
-              ref={storyScroll.right}
-              className="page-story page-story--right story-scroll"
+              ref={storyScroll}
+              className="page-story page-story--left story-scroll"
               aria-live="polite"
             >
               <EventList
                 events={readingEntries}
-                label="右页连续的现场记录"
+                label="左页连续的现场记录"
                 revealingEventId={revealingEventId}
               />
               {props.busy && props.page.interactive && <ProgressLine label={props.busyLabel} />}
             </div>
           </div>
+        </section>
+        <section className="right-page right-page--workbench scene-action-page">
+          <section className="scene-current" aria-labelledby="sceneCurrentHeading">
+            <p className="eyebrow scene-current__heading" id="sceneCurrentHeading">
+              此刻所见
+            </p>
+            <div className="scene-current__body">
+              <div className="scene-visual-region">
+                <CampaignSceneVisual visual={props.page.visual} />
+              </div>
+              <SceneSidebar presentation={props.page.presentation} />
+            </div>
+          </section>
           {props.page.interactive && (
             <div className="action-dock">
               <SceneStatus
