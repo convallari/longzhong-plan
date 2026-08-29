@@ -376,6 +376,7 @@ describe('third-act world UI style contract', () => {
     expect(components).toContain(".input-mode-switch__button[aria-pressed='true']");
     expect(scene).toContain('className="intent-composer__legend"');
     expect(scene).toContain('当前选择 · {selectedMode.hint}');
+    expect(scene).not.toContain('<span>{mode.hint}</span>');
   });
 
   it('does not ship the deleted fixed-flow UI, styles, or mock adapter', () => {

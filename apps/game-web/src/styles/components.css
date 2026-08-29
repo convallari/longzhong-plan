@@ -1802,7 +1802,6 @@ button:disabled {
   color: var(--muted);
   background: rgb(255 254 246 / 72%);
   box-shadow: 0 2px 0 rgb(96 70 49 / 18%);
-  gap: 1px;
   transition:
     color 140ms ease,
     background-color 140ms ease,
@@ -1818,11 +1817,6 @@ button:disabled {
 
 .input-mode-switch__button strong {
   font-size: var(--type-action);
-  line-height: 1;
-}
-
-.input-mode-switch__button span {
-  font-size: var(--type-meta);
   line-height: 1;
 }
 
