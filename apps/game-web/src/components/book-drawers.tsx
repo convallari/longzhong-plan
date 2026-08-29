@@ -6,6 +6,8 @@ import type {
   CampaignWorldRelationshipView,
 } from '@longzhong/game-runtime';
 
+import { GrowthEvidenceLedgerEntry } from './growth-feedback';
+
 interface BookDrawerContentProps {
   readonly view: Act3WorldRuntimeView | null;
 }
@@ -47,6 +49,40 @@ export function OriginalTextDrawer({ view }: BookDrawerContentProps) {
         </article>
       ))}
     </div>
+  );
+}
+
+function GrowthRecordSection({ view }: { readonly view: Act3WorldRuntimeView }) {
+  const recentGrowth = [...view.recentMetricEvidence].slice(-4).reverse();
+  return (
+    <section className="goal-section" aria-labelledby="metricRecordTitle">
+      <h3 id="metricRecordTitle">四项记录</h3>
+      <div className="drawer-metrics">
+        {view.metrics.map((metric) => (
+          <article
+            className="drawer-card growth-metric-card"
+            data-metric={metric.metricId}
+            key={metric.metricId}
+          >
+            <span>{metric.label}</span>
+            <strong>{metric.value}</strong>
+          </article>
+        ))}
+      </div>
+      {recentGrowth.length === 0 ? (
+        <p className="growth-ledger-empty">真实行动留下证据后，这里会出现第一枚亲历印记。</p>
+      ) : (
+        <div className="growth-ledger" aria-label="最近四项记录变化">
+          {recentGrowth.map((evidence, index) => (
+            <GrowthEvidenceLedgerEntry
+              key={evidence.evidenceId}
+              evidence={evidence}
+              newest={index === 0}
+            />
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -97,23 +133,7 @@ export function GoalDrawer({ view }: BookDrawerContentProps) {
           )}
         </div>
       </section>
-      <section className="goal-section" aria-labelledby="metricRecordTitle">
-        <h3 id="metricRecordTitle">四项记录</h3>
-        <div className="drawer-metrics">
-          {view.metrics.map((metric) => (
-            <article className="drawer-card" key={metric.metricId}>
-              <span>{metric.label}</span>
-              <strong>{metric.value}</strong>
-            </article>
-          ))}
-        </div>
-        {view.recentMetricEvidence.slice(-4).map((evidence) => (
-          <p className="metric-evidence" key={evidence.evidenceId}>
-            {evidence.metricLabel} {evidence.delta > 0 ? '+' : ''}
-            {evidence.delta}：{evidence.reason}
-          </p>
-        ))}
-      </section>
+      <GrowthRecordSection view={view} />
       <section className="goal-section" aria-labelledby="experienceHistoryTitle">
         <h3 id="experienceHistoryTitle">亲历与幕记</h3>
         <HistoryJournal view={view} />

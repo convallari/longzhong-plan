@@ -7,6 +7,7 @@ import type {
 
 import { BookFrame } from './book-frame';
 import { BookPageTurner } from './book-page-turner';
+import { signedGrowthDelta } from './growth-feedback';
 import type { WorldReadingSide } from './world-reading-flow-policy';
 
 type RecapBookPage = Extract<CampaignBookPageView, { readonly kind: 'recap' }>;
@@ -58,17 +59,26 @@ function MetricLedger({
   const actEvidence = view.recentMetricEvidence.filter((item) => item.actId === actId);
   return (
     <section className="recap-metrics" aria-label="四项指标结算">
-      {view.metrics.map((metric) => (
-        <article key={metric.metricId}>
-          <span>{metric.label}</span>
-          <strong>
-            {actEvidence.find((item) => item.metricId === metric.metricId)?.priorValue ??
-              metric.value}
-            <span aria-hidden="true"> → </span>
-            {metric.value}
-          </strong>
-        </article>
-      ))}
+      {view.metrics.map((metric) => {
+        const metricEvidence = actEvidence.filter((item) => item.metricId === metric.metricId);
+        const priorValue = metricEvidence.at(0)?.priorValue ?? metric.value;
+        const totalDelta = metricEvidence.reduce((total, evidence) => total + evidence.delta, 0);
+        return (
+          <article
+            data-metric={metric.metricId}
+            data-tone={totalDelta < 0 ? 'cost' : totalDelta > 0 ? 'advance' : 'steady'}
+            key={metric.metricId}
+          >
+            <span>{metric.label}</span>
+            <strong>
+              {priorValue}
+              <span aria-hidden="true"> → </span>
+              {metric.value}
+            </strong>
+            {totalDelta !== 0 && <em>本幕 {signedGrowthDelta(totalDelta)}</em>}
+          </article>
+        );
+      })}
     </section>
   );
 }
