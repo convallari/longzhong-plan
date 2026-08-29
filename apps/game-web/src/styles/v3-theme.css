@@ -961,19 +961,10 @@ h2,
 }
 
 .scene-lines--player-input .scene-line {
-  display: block;
+  display: grid;
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: transparent;
-  line-height: 1.65;
-}
-
-.scene-lines--player-input .scene-line strong {
-  display: inline;
-  margin-right: 0.55em;
-  padding: 0 0 0.06em;
-  color: #79513a;
   background: transparent;
 }
 

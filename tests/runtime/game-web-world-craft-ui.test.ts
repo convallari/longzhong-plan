@@ -102,8 +102,12 @@ describe('handmade game-book craft contract', () => {
     );
     expect(theme).toContain('.scene-lines--player-input::before');
     expect(theme).toMatch(
-      /\.scene-lines--player-input \.scene-line\s*\{[^}]*display:\s*block;[^}]*padding:\s*0;[^}]*border:\s*0;[^}]*border-radius:\s*0;[^}]*background:\s*transparent;/s,
+      /\.scene-lines--player-input \.scene-line\s*\{[^}]*display:\s*grid;[^}]*padding:\s*0;[^}]*border:\s*0;[^}]*border-radius:\s*0;[^}]*background:\s*transparent;/s,
     );
+    expect(theme).toMatch(
+      /\.scene-line strong\s*\{[^}]*width:\s*fit-content;[^}]*background:\s*linear-gradient\(\s*transparent 50%,\s*rgb\(243 185 66 \/ 36%\) 51% 92%,\s*transparent 93%\s*\);/s,
+    );
+    expect(theme).not.toContain('.scene-lines--player-input .scene-line strong');
   });
 });
 
