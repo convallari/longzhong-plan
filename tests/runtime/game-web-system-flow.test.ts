@@ -67,22 +67,20 @@ describe('system drawer lifecycle', () => {
 
   it('restores the world if system closes while its pause is still in flight', async () => {
     const lifecycle = new SystemDrawerLifecycle();
-    let finishPause: ((paused: boolean) => void) | null = null;
+    let finishPause!: (paused: boolean) => void;
+    const pendingPause = new Promise<boolean>((resolve) => {
+      finishPause = resolve;
+    });
     const baseSession = lifecycleSession();
     const session: SystemDrawerLifecycleSession = {
       ...baseSession,
-      pause: vi.fn(
-        () =>
-          new Promise<boolean>((resolve) => {
-            finishPause = resolve;
-          }),
-      ),
+      pause: vi.fn(() => pendingPause),
     };
 
     const opening = lifecycle.open(session, () => undefined);
     await Promise.resolve();
     await lifecycle.close(session);
-    finishPause?.(true);
+    finishPause(true);
     await opening;
 
     expect(session.resume).toHaveBeenCalledTimes(1);

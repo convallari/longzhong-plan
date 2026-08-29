@@ -98,14 +98,14 @@ describe('six-act world UI', () => {
   });
 });
 
-describe('six-act directory records', () => {
-  it('keeps only current v8 records in directory delete confirmations', () => {
-    const directory = source('apps/game-web/src/components/world-chapter-directory.tsx');
+describe('six-act system records', () => {
+  it('keeps only current v8 records in system delete confirmations', () => {
+    const records = source('apps/game-web/src/components/world-save-records.tsx');
     const types = source('apps/game-web/src/act3-world-session-types.ts');
-    const app = source('apps/game-web/src/app.tsx');
+    const system = source('apps/game-web/src/components/system-drawer.tsx');
     const session = source('apps/game-web/src/use-act3-world-session.ts');
-    expect(directory).toContain('onDelete({ kind: slot.kind, slotId: slot.slotId })');
-    expect(app).toContain('useState<Act3WorldDeleteTarget | null>');
+    expect(records).toContain('onDelete({ kind: slot.kind, slotId: slot.slotId })');
+    expect(system).toContain('useState<Act3WorldDeleteTarget | null>');
     expect(types).toContain("readonly kind: 'world-v8'");
     expect(types).not.toContain("'old-world'");
     expect(types).not.toContain("'legacy'");

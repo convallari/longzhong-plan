@@ -10,7 +10,8 @@ function source(path: string): string {
 describe('full-book handmade surface contract', () => {
   it('uses one material grammar across every player-visible book surface', () => {
     const app = source('apps/game-web/src/app.tsx');
-    const directory = source('apps/game-web/src/components/world-chapter-directory.tsx');
+    const records = source('apps/game-web/src/components/world-save-records.tsx');
+    const system = source('apps/game-web/src/components/system-drawer.tsx');
     const media = source('apps/game-web/src/components/campaign-media-page.tsx');
     const recap = source('apps/game-web/src/components/campaign-recap-page.tsx');
     const overlay = source('apps/game-web/src/components/overlay.tsx');
@@ -23,13 +24,13 @@ describe('full-book handmade surface contract', () => {
     expect(tokens).toContain('--space-page-breath:');
     expect(app).toContain('centered-spread--loading');
     expect(app).toContain('centered-spread--blocked');
-    expect(directory).toContain('slot-card__index');
-    expect(directory).toContain('empty-state empty-state--record');
+    expect(records).toContain('slot-card__index');
+    expect(records).toContain('className="empty-state"');
     expect(media).toContain('act-transition-section__mark');
     expect(recap).toContain('recap-detail-card--${tone}');
     expect(recap).toContain('recap-status-seal');
     expect(overlay).toContain('overlay-heading__kicker');
-    expect(app).toContain('system-ledger-section');
+    expect(system).toContain('system-ledger-section');
     expect(theme).toContain('.slot-card__index');
     expect(theme).toContain('.act-transition-section__mark');
     expect(theme).toContain('.recap-status-seal');
