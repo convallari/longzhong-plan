@@ -208,13 +208,13 @@ describe('third-act reading affordances', () => {
     const theme = source('apps/game-web/src/styles/v3-theme.css');
     expect(components).toMatch(/\.scene-line--dialogue\s*\{[^}]*border-left:[^}]*var\(--coral\)/s);
     expect(components).toMatch(
-      /\.scene-line--dialogue\s*\{[^}]*background:\s*linear-gradient\(90deg,\s*rgb\(250 222 207 \/ 86%\),\s*rgb\(255 250 239 \/ 78%\) 68%\);/s,
+      /\.scene-line--dialogue\s*\{[^}]*border-radius:\s*2px 0 0 2px;[^}]*background:\s*linear-gradient\(90deg,\s*rgb\(233 111 87 \/ 8%\),\s*transparent 68%\),\s*rgb\(255 250 239 \/ 86%\);/s,
     );
     expect(components).toMatch(
       /\.scene-line--narration\s*\{[^}]*border-left:[^}]*background:[^}]*font-family:\s*var\(--font-text\)/s,
     );
     expect(components).toMatch(
-      /\.scene-line--narration\s*\{[^}]*color:\s*var\(--ink\);[^}]*background:\s*linear-gradient\(96deg,\s*rgb\(243 185 66 \/ 58%\),\s*rgb\(255 249 229 \/ 82%\) 72%\);/s,
+      /\.scene-line--narration\s*\{[^}]*border-radius:\s*3px 0 0 5px;[^}]*color:\s*var\(--ink\);[^}]*background:\s*linear-gradient\(96deg,\s*rgb\(243 185 66 \/ 18%\),\s*transparent 72%\),\s*rgb\(255 249 229 \/ 86%\);/s,
     );
     expect(components).not.toMatch(/\.scene-line--narration\s*\{[^}]*opacity:/s);
     expect(theme).toMatch(

@@ -683,8 +683,8 @@ button:disabled {
 .scene-line--dialogue {
   padding: 0.32em 0.35em 0.42em 0.75em;
   border-left: 3px solid var(--coral);
-  border-radius: 2px 10px 10px 2px;
-  background: linear-gradient(90deg, rgb(250 222 207 / 86%), rgb(255 250 239 / 78%) 68%);
+  border-radius: 2px 0 0 2px;
+  background: linear-gradient(90deg, rgb(233 111 87 / 8%), transparent 68%), rgb(255 250 239 / 86%);
 }
 
 .scene-line--dialogue strong {
@@ -711,9 +711,10 @@ button:disabled {
 .scene-line--narration {
   padding: 0.5em 0.72em 0.52em 0.86em;
   border-left: 4px solid var(--sunny);
-  border-radius: 3px 13px 8px 5px;
+  border-radius: 3px 0 0 5px;
   color: var(--ink);
-  background: linear-gradient(96deg, rgb(243 185 66 / 58%), rgb(255 249 229 / 82%) 72%);
+  background:
+    linear-gradient(96deg, rgb(243 185 66 / 18%), transparent 72%), rgb(255 249 229 / 86%);
   font-family: var(--font-text);
   font-size: var(--type-narration);
   line-height: var(--leading-reading);
