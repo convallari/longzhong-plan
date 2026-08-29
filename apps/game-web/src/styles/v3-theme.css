@@ -1890,7 +1890,7 @@ h2,
 }
 
 .journal-subtabs button[aria-selected='true'] {
-  transform: translateY(-2px) rotate(-0.35deg);
+  transform: translateX(-5px) rotate(-0.35deg);
 }
 
 .journal-entry-index__button[aria-current='page'] {

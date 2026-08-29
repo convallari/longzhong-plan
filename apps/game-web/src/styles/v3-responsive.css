@@ -352,11 +352,52 @@
     width: min(100%, 650px);
   }
 
+  .journal-drawer {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: clamp(10px, 2vw, 14px);
+  }
+
+  .journal-drawer__intro {
+    display: none;
+  }
+
   .journal-subtabs {
     width: min(100%, 760px);
-    margin-left: 0;
-    margin-right: 0;
+    padding: 0 clamp(3px, 1vw, 8px) 5px;
+    grid-column: 1;
+    grid-row: 1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     justify-self: center;
+    margin: 0;
+    background: var(--hand-rule-horizontal) left bottom / 180px 6px repeat-x;
+    gap: clamp(3px, 1vw, 14px);
+  }
+
+  .journal-subtabs button {
+    min-height: 42px;
+    padding: 9px 10px 8px;
+    border-radius: 9px 14px 5px 8px;
+  }
+
+  .journal-subtabs button::before {
+    top: 0;
+    right: 9px;
+    bottom: auto;
+    left: 8px;
+    width: auto;
+    height: 3px;
+    border-radius: 0 0 70% 40%;
+  }
+
+  .journal-subtabs button[aria-selected='true'] {
+    transform: translateY(-2px) rotate(-0.35deg);
+  }
+
+  .journal-section {
+    display: block;
+    grid-column: 1;
+    grid-row: 2;
   }
 
   .journal-entry-browser {
