@@ -106,7 +106,7 @@ describe('journal desktop content balance', () => {
 });
 
 describe('journal character presence status', () => {
-  it('derives presence from the structured relationship and exposes color plus a shape cue', () => {
+  it('derives presence from the structured relationship and stamps only present people', () => {
     const drawers = source('apps/game-web/src/components/book-drawers.tsx');
     const components = source('apps/game-web/src/styles/components.css');
 
@@ -121,11 +121,10 @@ describe('journal character presence status', () => {
       /\.journal-entry-index__button\[data-presence='away'\]\s*\{[^}]*color:[^}]*background:/s,
     );
     expect(components).toMatch(
-      /\.journal-entry-index__button\[data-presence='present'\]::before[\s\S]*?border-radius:[^}]*background:/s,
+      /\.journal-entry-index__button\[data-presence='present'\]::before\s*\{[^}]*top:\s*32px;[^}]*left:\s*1px;[^}]*width:\s*36px;[^}]*height:\s*36px;[^}]*content:\s*'在场';[^}]*border:[^}]*writing-mode:\s*vertical-rl;/s,
     );
-    expect(components).toMatch(
-      /\.journal-entry-index__button\[data-presence='away'\]::before[\s\S]*?border-radius:[^}]*transform:/s,
-    );
+    expect(components).not.toContain('.journal-entry-index__button[data-presence]::before');
+    expect(components).not.toContain(".journal-entry-index__button[data-presence='away']::before");
   });
 });
 
