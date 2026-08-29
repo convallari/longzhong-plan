@@ -486,6 +486,10 @@
   column-gap: var(--book-gutter);
 }
 
+.campaign-media-spread--intro {
+  padding: clamp(28px, 4vh, 48px) clamp(24px, 2.6vw, 42px) clamp(42px, 5.5vh, 64px);
+}
+
 .campaign-media-spread .book-toolbar {
   position: relative;
   top: auto;
@@ -569,26 +573,24 @@
   align-items: center;
 }
 
-.campaign-media-spread--intro:not(.campaign-media-spread--wide-10-3) .campaign-media-reading-flow {
-  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-  align-items: center;
-}
-
 .campaign-media-spread--intro .campaign-media-layout {
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: start;
+  row-gap: clamp(12px, 1.3vw, 18px);
 }
 
-.campaign-media-spread--intro .campaign-media-visual,
-.campaign-media-spread--intro .campaign-media-reading {
+.campaign-media-spread--intro .campaign-media-visual {
   grid-row: 1;
 }
 
 .campaign-media-spread--intro .campaign-media-reading {
-  z-index: 2;
-  align-self: end;
+  grid-row: 2;
   min-height: auto;
-  grid-template-rows: auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto;
+  align-items: end;
   overflow: visible;
+  padding: 0;
 }
 
 .campaign-media-spread--intro .scene-visual-figure--image figcaption {
@@ -597,27 +599,11 @@
 }
 
 .campaign-media-spread--intro .campaign-media-reading-flow {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.08fr);
+  width: min(100%, 96ch);
+  justify-self: start;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   align-items: stretch;
-}
-
-.campaign-media-spread--intro .act-intro-bridge {
-  display: grid;
-  min-width: 0;
-  grid-column: span 2;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: start;
-  gap: clamp(10px, 1vw, 16px);
-}
-
-.campaign-media-spread--intro .act-intro-bridge > h2 {
-  margin-bottom: 0;
-  grid-column: 1 / -1;
-}
-
-.campaign-media-spread--intro .act-intro-bridge--opening {
-  grid-template-columns: minmax(0, 1fr);
 }
 
 .campaign-media-spread--intro .act-transition-section--situation {

@@ -303,26 +303,20 @@
 
   .campaign-media-spread .campaign-media-reading-flow,
   .campaign-media-spread--wide-10-3 .campaign-media-reading-flow,
-  .campaign-media-spread--intro:not(.campaign-media-spread--wide-10-3)
-    .campaign-media-reading-flow {
+  .campaign-media-spread--intro .campaign-media-reading-flow {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .campaign-media-spread--intro .act-intro-bridge {
-    grid-column: auto;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-  }
-
-  .campaign-media-spread--intro .act-intro-bridge > h2 {
-    grid-column: 1;
   }
 
   .campaign-media-spread--intro.campaign-media-spread--reading-right .campaign-media-reading {
     align-self: start;
     min-height: auto;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto;
     overflow: visible;
+  }
+
+  .campaign-media-spread--intro .act-transition-section--situation {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .campaign-media-spread--reading-left .campaign-media-visual:has(.scene-visual-placeholder) {
