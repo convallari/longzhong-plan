@@ -403,6 +403,12 @@
   padding: 0;
 }
 
+.scene-spread > .book-toolbar {
+  top: clamp(24px, 3.3%, 44px);
+  bottom: calc(100% - var(--scene-toolbar-safe-top) + 12px);
+  height: auto;
+}
+
 .book-toolbar::after {
   position: absolute;
   right: 0;
@@ -1478,6 +1484,12 @@
     grid-template-columns: 1fr;
     padding-bottom: 10px;
     gap: 10px;
+  }
+
+  .scene-spread > .book-toolbar {
+    top: auto;
+    bottom: auto;
+    height: auto;
   }
 
   .scene-heading {

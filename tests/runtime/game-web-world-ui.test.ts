@@ -236,10 +236,16 @@ describe('six-act world UI evidence boundaries', () => {
 });
 
 describe('scene toolbar safe area', () => {
-  it('keeps the scene content below the toolbar divider on tall viewports', () => {
+  it('anchors the toolbar divider above scene media across viewport heights', () => {
     const layout = source('apps/game-web/src/styles/layout.css');
     expect(layout).toMatch(
       /\.scene-spread\s*\{[^}]*--scene-toolbar-safe-top:\s*clamp\(110px,\s*14vh,\s*220px\);[^}]*padding:\s*var\(--scene-toolbar-safe-top\)/s,
+    );
+    expect(layout).toMatch(
+      /\.scene-spread > \.book-toolbar\s*\{[^}]*top:\s*clamp\(24px,\s*3\.3%,\s*44px\);[^}]*bottom:\s*calc\(100% - var\(--scene-toolbar-safe-top\) \+ 12px\);[^}]*height:\s*auto;/s,
+    );
+    expect(layout).toMatch(
+      /@media\s*\(max-width:\s*900px\),\s*\(orientation:\s*portrait\)[\s\S]*?\.scene-spread > \.book-toolbar\s*\{[^}]*bottom:\s*auto;/s,
     );
   });
 });
