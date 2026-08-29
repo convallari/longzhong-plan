@@ -222,11 +222,6 @@ export function SystemDrawer({
 
       <SystemAudioSettings session={session} />
 
-      <details className="system-help">
-        <summary>人物如何回应</summary>
-        <p>你说出或尝试的事会先留在现场；人物只按亲眼所见、所知与职责回应。</p>
-      </details>
-
       {session.aiMode !== 'live' && (
         <button className="secondary-button" type="button" onClick={() => void retryAvailability()}>
           重新检查人物回应

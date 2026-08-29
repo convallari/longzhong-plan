@@ -369,25 +369,6 @@
   margin: 0;
 }
 
-.system-help {
-  padding-top: 16px;
-  border-top: 1px solid rgb(112 77 45 / 18%);
-}
-
-.system-help summary {
-  width: fit-content;
-  cursor: pointer;
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-size: var(--type-action);
-  font-weight: 700;
-  text-underline-offset: 4px;
-}
-
-.system-help[open] summary {
-  margin-bottom: 10px;
-}
-
 .system-primary-actions {
   position: sticky;
   z-index: 3;

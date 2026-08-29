@@ -85,9 +85,12 @@ describe('player-first handbook entry and reference UI', () => {
     const playerCopy = [app, directory, sessionTypes, errors].join('\n');
     expect(playerCopy).not.toMatch(/真实\s*AI|AI\s*网关|人物推演|后台世界推进|网络或服务/u);
     expect(app).toContain('<SystemDrawer');
-    expect(source('apps/game-web/src/components/system-drawer.tsx')).toContain(
-      '<summary>人物如何回应</summary>',
-    );
+    const system = source('apps/game-web/src/components/system-drawer.tsx');
+    const layout = source('apps/game-web/src/styles/layout.css');
+    expect(system).not.toContain('<summary>人物如何回应</summary>');
+    expect(system).not.toContain('你说出或尝试的事会先留在现场');
+    expect(layout).not.toContain('.system-help');
+    expect(system).toContain('重新检查人物回应');
     expect(app).not.toContain('只有符合人物所知、所能与眼前情势的内容才会写入亲历');
     expect(app).not.toContain('音效只响应当下操作，不写入剧情存档，也不会在重载时重播历史。');
     expect(sessionTypes).toContain('眼下人物无法回应');
