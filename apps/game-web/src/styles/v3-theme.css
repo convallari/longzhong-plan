@@ -1156,12 +1156,102 @@ h2,
     0 18px 48px rgb(64 42 28 / 32%);
 }
 
+.overlay-panel--drawer {
+  isolation: isolate;
+  overflow: visible;
+}
+
 .overlay-panel--drawer:not(:has(.journal-drawer)) {
   border-right: 0;
   border-radius: 28px 0 0 20px;
+  background:
+    radial-gradient(circle at 17% 21%, rgb(116 79 44 / 4%) 0 0.8px, transparent 1.2px) 0 0 / 15px
+      13px,
+    repeating-linear-gradient(0deg, transparent 0 31px, rgb(113 80 48 / 5%) 32px),
+    #fff7e7;
   box-shadow:
-    -16px 0 0 #e0a257,
+    -4px 0 0 #f3e1c2,
+    -9px 0 0 #e7c58d,
+    -15px 0 0 #d69a59,
     -25px 0 48px rgb(64 42 28 / 32%);
+}
+
+.overlay-panel--drawer:not(:has(.journal-drawer))::before {
+  position: absolute;
+  z-index: -2;
+  top: 14px;
+  bottom: 18px;
+  left: -22px;
+  width: 22px;
+  border-radius: 12px 0 0 16px;
+  content: '';
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    #c99155 0 1px,
+    #f5e4c5 1px 3px,
+    #d9b276 3px 4px,
+    #fff7e8 4px 6px
+  );
+  box-shadow:
+    -7px 1px 17px rgb(66 40 24 / 18%),
+    inset -4px 0 7px rgb(87 50 28 / 10%);
+  transform: rotate(-0.18deg);
+}
+
+.overlay-panel--drawer:not(:has(.journal-drawer))::after {
+  position: absolute;
+  z-index: -1;
+  top: 17px;
+  bottom: 17px;
+  left: -10px;
+  width: 18px;
+  border-radius: 10px 0 0 14px;
+  content: '';
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(146 82 45 / 20%), #f6e4c4 68%, transparent);
+  box-shadow: inset 3px 0 rgb(255 252 239 / 56%);
+}
+
+.overlay-panel--drawer:has(.journal-drawer) {
+  border-radius: 36px 23px 29px 41px;
+  background:
+    radial-gradient(circle at 18% 22%, var(--paper-fiber) 0 0.7px, transparent 1.15px) 0 0 / 17px
+      13px,
+    radial-gradient(circle at 73% 64%, var(--paper-fiber-light) 0 0.8px, transparent 1.25px) 0 0 /
+      29px 23px,
+    linear-gradient(90deg, #fffdf6 0 49.7%, #cbae84 49.86% 50.14%, #fff8e8 50.3% 100%);
+  box-shadow:
+    inset 0 11px 18px rgb(100 60 30 / 7%),
+    inset 0 -13px 17px rgb(100 60 30 / 8%),
+    0 22px 52px rgb(64 42 28 / 34%),
+    0 0 0 2px var(--edge-highlight);
+}
+
+.overlay-panel--drawer:has(.journal-drawer)::after {
+  position: absolute;
+  z-index: 0;
+  top: 7px;
+  bottom: 7px;
+  left: calc(50% - 26px);
+  width: 52px;
+  content: '';
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(91 61 39 / 5%) 20%,
+    rgb(91 61 39 / 16%) 43%,
+    rgb(255 255 255 / 43%) 50%,
+    rgb(91 61 39 / 13%) 57%,
+    rgb(91 61 39 / 4%) 80%,
+    transparent
+  );
+}
+
+.overlay-panel--drawer:has(.journal-drawer) > * {
+  position: relative;
+  z-index: 1;
 }
 
 .overlay-panel--modal {
@@ -1185,15 +1275,8 @@ h2,
 
 .journal-entry-browser {
   border: 0;
-  background:
-    var(--hand-rule-horizontal) 12px 0 / 180px 6px repeat-x,
-    var(--hand-rule-horizontal) 34px 100% / 180px 6px repeat-x,
-    var(--hand-rule-vertical) 0 14px / 6px 180px repeat-y,
-    var(--hand-rule-vertical) 100% 38px / 6px 180px repeat-y,
-    rgb(255 250 238 / 72%);
-  box-shadow:
-    3px 4px 0 #f1dcae,
-    7px 9px 0 rgb(210 154 84 / 14%);
+  background: transparent;
+  box-shadow: none;
 }
 
 .journal-empty-state {
@@ -1203,11 +1286,23 @@ h2,
     var(--hand-rule-horizontal) 12px 0 / 180px 6px repeat-x,
     var(--hand-rule-horizontal) 34px 100% / 180px 6px repeat-x,
     repeating-linear-gradient(0deg, transparent 0 31px, rgb(113 80 48 / 5%) 32px),
-    rgb(255 246 211 / 78%);
+    rgb(255 246 211 / 88%);
   box-shadow:
-    3px 4px 0 #efd59d,
-    8px 10px 22px rgb(81 49 27 / 12%);
+    0 10px 26px rgb(81 49 27 / 14%),
+    inset 0 1px rgb(255 255 247 / 62%);
   transform: rotate(-0.25deg);
+}
+
+.journal-empty-state::before {
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 14px;
+  width: 7px;
+  border-radius: 55% 35% 48% 42%;
+  content: '';
+  background: repeating-linear-gradient(0deg, rgb(133 82 50 / 38%) 0 3px, transparent 3px 9px);
+  opacity: 0.7;
 }
 
 .journal-empty-state__mark {
@@ -1216,17 +1311,15 @@ h2,
 }
 
 .journal-entry-browser--empty {
-  background:
-    var(--hand-rule-horizontal) 12px 0 / 180px 6px repeat-x,
-    var(--hand-rule-horizontal) 34px 100% / 180px 6px repeat-x,
-    rgb(255 250 238 / 72%);
+  background: transparent;
 }
 
 .journal-entry-index {
-  border-right-color: rgb(112 76 45 / 16%);
+  border-color: rgb(112 76 45 / 18%);
   background:
+    var(--hand-rule-horizontal) 10px 0 / 180px 6px repeat-x,
     repeating-linear-gradient(0deg, transparent 0 31px, rgb(113 80 48 / 4%) 32px),
-    rgb(238 218 177 / 42%);
+    rgb(238 218 177 / 54%);
 }
 
 .status-message {
@@ -1804,6 +1897,80 @@ h2,
   transform: translateX(5px) rotate(-0.25deg);
 }
 
+.journal-entry-index__button[aria-current='page'] strong {
+  color: #433228;
+}
+
+.codex-entry-card {
+  overflow: hidden;
+  border-radius: 10px 20px 12px 17px;
+  background:
+    radial-gradient(circle at 16% 19%, rgb(116 79 44 / 5%) 0 0.8px, transparent 1.2px) 0 0 / 14px
+      12px,
+    repeating-linear-gradient(0deg, transparent 0 31px, rgb(113 80 48 / 4%) 32px),
+    var(--paper-role-archive);
+  box-shadow:
+    0 12px 28px rgb(81 49 27 / 13%),
+    inset 0 1px rgb(255 255 246 / 64%);
+}
+
+.codex-entry-card > header {
+  color: var(--ink-strong);
+  background:
+    linear-gradient(90deg, rgb(155 87 56 / 18%), transparent 42%),
+    radial-gradient(circle at 17% 20%, rgb(116 79 44 / 5%) 0 0.8px, transparent 1.2px) 0 0 / 14px
+      12px,
+    var(--paper-role-archive);
+}
+
+.codex-entry-card--artifact > header {
+  background:
+    linear-gradient(90deg, rgb(86 114 86 / 17%), transparent 42%),
+    radial-gradient(circle at 17% 20%, rgb(81 103 79 / 5%) 0 0.8px, transparent 1.2px) 0 0 / 14px
+      12px,
+    rgb(227 235 213 / 92%);
+}
+
+.codex-entry-card > header::after {
+  position: absolute;
+  right: 18px;
+  bottom: 0;
+  left: 18px;
+  height: 6px;
+  content: '';
+  background: var(--hand-rule-horizontal) left bottom / 180px 6px repeat-x;
+}
+
+.codex-entry-card__seal {
+  color: #873d32;
+  background: rgb(207 87 71 / 7%);
+  box-shadow: inset 0 0 0 3px rgb(207 87 71 / 6%);
+  transform: rotate(-4deg);
+}
+
+.codex-entry-card--artifact .codex-entry-card__seal {
+  border-color: rgb(65 98 77 / 54%);
+  color: #41634f;
+  background: rgb(92 132 99 / 8%);
+  box-shadow: inset 0 0 0 3px rgb(92 132 99 / 6%);
+}
+
+.codex-entry-card > section {
+  background: rgb(255 250 235 / 34%);
+}
+
+.codex-related-characters {
+  border-bottom: 1px solid rgb(117 80 45 / 12%);
+}
+
+.codex-related-character:nth-child(odd) .codex-related-character__portrait {
+  transform: rotate(-1.4deg);
+}
+
+.codex-related-character:nth-child(even) .codex-related-character__portrait {
+  transform: rotate(1.2deg);
+}
+
 .character-journal-card__portrait {
   position: relative;
   background:
@@ -1814,7 +1981,7 @@ h2,
 
 .character-journal-card__portrait::after {
   position: absolute;
-  inset: 14px;
+  inset: clamp(14px, 1.5vw, 24px);
   border: 1px solid rgb(117 79 43 / 22%);
   border-radius: 7px 12px 5px 9px;
   content: '';
@@ -1829,9 +1996,24 @@ h2,
   box-shadow: 0 8px 18px rgb(78 48 29 / 12%);
 }
 
+.character-journal-card {
+  overflow: hidden;
+  background: var(--paper-role-archive);
+  box-shadow:
+    0 12px 28px rgb(81 49 27 / 13%),
+    inset 0 1px rgb(255 255 246 / 64%);
+}
+
+.character-journal-card__body header {
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  background: var(--hand-rule-horizontal) left bottom / 180px 6px repeat-x;
+}
+
 .relationship-attitude {
   border: 1px solid rgb(78 110 82 / 20%);
   border-radius: 5px 11px 7px 9px;
+  box-shadow: 0 5px 12px rgb(63 86 65 / 8%);
   transform: rotate(0.8deg);
 }
 

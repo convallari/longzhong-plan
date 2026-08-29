@@ -62,7 +62,7 @@ describe('six-act world UI', () => {
       /\.overlay-backdrop--drawer\s*\{[^}]*padding:\s*var\(--book-screen-top-reserve\)\s+var\(--book-right-reserve\)[^}]*var\(--book-screen-left-reserve\);/s,
     );
     expect(components).toMatch(
-      /\.journal-entry-browser\s*\{[^}]*grid-template-columns:\s*clamp\(210px,\s*20vw,\s*300px\)\s+minmax\(0,\s*1fr\);/s,
+      /\.journal-entry-browser\s*\{[^}]*grid-template-columns:\s*calc\(50%\s*-\s*26px\)\s+minmax\(0,\s*1fr\);/s,
     );
     expect(components).toMatch(
       /\.journal-entry-view\s*\{[^}]*overflow-y:\s*auto;[^}]*scroll-behavior:\s*auto;/s,

@@ -37,4 +37,33 @@ describe('book drawer layout', () => {
       /\.journal-drawer\s*\{[^}]*grid-template-rows:\s*auto minmax\(0,\s*1fr\);/s,
     );
   });
+
+  it('keeps the narrow drawer visibly attached while restoring an open-spread gutter for the journal', () => {
+    const theme = source('apps/game-web/src/styles/v3-theme.css');
+
+    expect(theme).toMatch(
+      /\.overlay-panel--drawer:not\(:has\(\.journal-drawer\)\)::before\s*\{[^}]*repeating-linear-gradient\([^}]*box-shadow:/s,
+    );
+    expect(theme).toMatch(
+      /\.overlay-panel--drawer:has\(\.journal-drawer\)\s*\{[^}]*linear-gradient\(\s*90deg,[^}]*49\.7%[^}]*50\.3%/s,
+    );
+    expect(theme).toContain('.overlay-panel--drawer:has(.journal-drawer)::after');
+  });
+
+  it('separates the journal index paper from the mounted two-column dossier', () => {
+    const components = source('apps/game-web/src/styles/components.css');
+    const selectedIndexRule = components.match(
+      /\.journal-entry-index__button\[aria-current='page'\]\s*\{([^}]*)\}/s,
+    )?.[1];
+
+    expect(components).toMatch(
+      /\.journal-entry-browser\s*\{[^}]*grid-template-columns:\s*calc\(50%\s*-\s*26px\)\s+minmax\(0,\s*1fr\);[^}]*background:\s*transparent;/s,
+    );
+    expect(components).toMatch(
+      /\.codex-entry-card\s*\{[^}]*display:\s*grid;[^}]*min-height:\s*100%;[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/s,
+    );
+    expect(selectedIndexRule).toBeDefined();
+    expect(selectedIndexRule).not.toContain('background: var(--action)');
+    expect(components).toContain(".journal-entry-index__button[aria-current='page']::after");
+  });
 });
