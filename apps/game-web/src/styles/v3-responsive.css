@@ -354,6 +354,7 @@
 
   .journal-subtabs {
     width: min(100%, 760px);
+    margin-left: 0;
     margin-right: 0;
     justify-self: center;
   }
@@ -368,8 +369,15 @@
     justify-self: stretch;
   }
 
+  .journal-entry-view {
+    display: block;
+    grid-column: 2;
+  }
+
   .codex-entry-card {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    align-content: start;
   }
 
   .codex-entry-card > header,
@@ -378,11 +386,16 @@
   .codex-entry-card > footer,
   .codex-knowledge-boundary {
     grid-column: 1;
+    grid-row: auto;
   }
 
-  .codex-entry-card > section + section {
+  .codex-entry-card > section:nth-of-type(2) {
     border-top: 1px solid rgb(117 80 45 / 16%);
-    border-left: 0;
+  }
+
+  .codex-entry-card > section:first-of-type,
+  .codex-entry-card > section:nth-of-type(2) {
+    grid-row: auto;
   }
 
   .overlay-panel--modal {
@@ -445,6 +458,13 @@
 
   .character-journal-card {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .character-journal-card__portrait,
+  .character-journal-card__body {
+    margin: 7px;
+    grid-column: 1;
+    grid-row: auto;
   }
 
   .character-journal-card__image {

@@ -1901,26 +1901,30 @@ h2,
   color: #433228;
 }
 
+.character-journal-card,
 .codex-entry-card {
-  overflow: hidden;
-  border-radius: 10px 20px 12px 17px;
-  background:
-    radial-gradient(circle at 16% 19%, rgb(116 79 44 / 5%) 0 0.8px, transparent 1.2px) 0 0 / 14px
-      12px,
-    repeating-linear-gradient(0deg, transparent 0 31px, rgb(113 80 48 / 4%) 32px),
-    var(--paper-role-archive);
-  box-shadow:
-    0 12px 28px rgb(81 49 27 / 13%),
-    inset 0 1px rgb(255 255 246 / 64%);
+  overflow: visible;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.character-journal-card::before,
+.codex-entry-card::before {
+  display: none;
 }
 
 .codex-entry-card > header {
   color: var(--ink-strong);
+  border-radius: 9px 17px 11px 14px;
   background:
     linear-gradient(90deg, rgb(155 87 56 / 18%), transparent 42%),
     radial-gradient(circle at 17% 20%, rgb(116 79 44 / 5%) 0 0.8px, transparent 1.2px) 0 0 / 14px
       12px,
     var(--paper-role-archive);
+  box-shadow:
+    0 11px 24px rgb(81 49 27 / 11%),
+    inset 0 1px rgb(255 255 246 / 64%);
 }
 
 .codex-entry-card--artifact > header {
@@ -1956,7 +1960,7 @@ h2,
 }
 
 .codex-entry-card > section {
-  background: rgb(255 250 235 / 34%);
+  background: transparent;
 }
 
 .codex-related-characters {
@@ -1996,11 +2000,9 @@ h2,
   box-shadow: 0 8px 18px rgb(78 48 29 / 12%);
 }
 
-.character-journal-card {
-  overflow: hidden;
-  background: var(--paper-role-archive);
+.character-journal-card__portrait {
   box-shadow:
-    0 12px 28px rgb(81 49 27 / 13%),
+    0 12px 26px rgb(81 49 27 / 12%),
     inset 0 1px rgb(255 255 246 / 64%);
 }
 

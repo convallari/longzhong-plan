@@ -50,17 +50,36 @@ describe('book drawer layout', () => {
     expect(theme).toContain('.overlay-panel--drawer:has(.journal-drawer)::after');
   });
 
-  it('separates the journal index paper from the mounted two-column dossier', () => {
+  it('keeps a narrow index at the far left while the selected entry uses the remaining spread', () => {
     const components = source('apps/game-web/src/styles/components.css');
+    const responsive = source('apps/game-web/src/styles/v3-responsive.css');
+    const theme = source('apps/game-web/src/styles/v3-theme.css');
     const selectedIndexRule = components.match(
       /\.journal-entry-index__button\[aria-current='page'\]\s*\{([^}]*)\}/s,
     )?.[1];
 
     expect(components).toMatch(
-      /\.journal-entry-browser\s*\{[^}]*grid-template-columns:\s*calc\(50%\s*-\s*26px\)\s+minmax\(0,\s*1fr\);[^}]*background:\s*transparent;/s,
+      /\.journal-entry-browser\s*\{[^}]*grid-template-columns:\s*clamp\(220px,\s*18vw,\s*300px\)\s+minmax\(0,\s*1fr\)\s+52px\s+minmax\(0,\s*calc\(50%\s*-\s*26px\)\);[^}]*background:\s*transparent;/s,
     );
     expect(components).toMatch(
-      /\.codex-entry-card\s*\{[^}]*display:\s*grid;[^}]*min-height:\s*100%;[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/s,
+      /\.journal-entry-view\s*\{[^}]*display:\s*grid;[^}]*grid-column:\s*2\s*\/\s*-1;[^}]*grid-template-columns:\s*subgrid;/s,
+    );
+    expect(components).toMatch(
+      /\.character-journal-card,\s*\.codex-entry-card\s*\{[^}]*grid-column:\s*1\s*\/\s*-1;[^}]*grid-template-columns:\s*subgrid;/s,
+    );
+    expect(components).toMatch(/\.character-journal-card__portrait\s*\{[^}]*grid-column:\s*1;/s);
+    expect(components).toMatch(/\.character-journal-card__body\s*\{[^}]*grid-column:\s*3;/s);
+    expect(theme).toMatch(
+      /\.character-journal-card,\s*\.codex-entry-card\s*\{[^}]*border-radius:\s*0;[^}]*background:\s*transparent;[^}]*box-shadow:\s*none;/s,
+    );
+    expect(responsive).toMatch(
+      /\.journal-entry-view\s*\{[^}]*display:\s*block;[^}]*grid-column:\s*2;/s,
+    );
+    expect(responsive).toMatch(
+      /\.codex-entry-card > section:first-of-type,\s*\.codex-entry-card > section:nth-of-type\(2\)\s*\{[^}]*grid-row:\s*auto;/s,
+    );
+    expect(responsive).toMatch(
+      /\.codex-entry-card\s*\{[^}]*grid-template-rows:\s*none;[^}]*align-content:\s*start;/s,
     );
     expect(selectedIndexRule).toBeDefined();
     expect(selectedIndexRule).not.toContain('background: var(--action)');
