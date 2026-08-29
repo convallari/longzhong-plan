@@ -2389,7 +2389,7 @@ button:disabled {
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   align-self: start;
-  margin-top: clamp(76px, 8vh, 104px);
+  margin-top: clamp(108px, calc(10.6vh + min(5vw, 88px)), 258px);
   border: 0;
   background: var(--hand-rule-vertical) left top / 6px 180px repeat-y;
   gap: clamp(9px, 1vw, 13px);

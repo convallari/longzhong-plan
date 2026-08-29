@@ -86,6 +86,16 @@ describe('book drawer layout', () => {
   });
 });
 
+describe('journal category bookmark alignment', () => {
+  it('centers the desktop category stack on the outer journal bookmark', () => {
+    const components = source('apps/game-web/src/styles/components.css');
+
+    expect(components).toMatch(
+      /\.journal-subtabs\s*\{[^}]*margin-top:\s*clamp\(108px,\s*calc\(10\.6vh\s*\+\s*min\(5vw,\s*88px\)\),\s*258px\);/s,
+    );
+  });
+});
+
 describe('book drawer single-leaf layout', () => {
   it('returns the category index to a clean top row on a single leaf', () => {
     const responsive = source('apps/game-web/src/styles/v3-responsive.css');
