@@ -568,6 +568,56 @@
   align-items: center;
 }
 
+.campaign-media-spread--intro .campaign-media-layout {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.campaign-media-spread--intro .campaign-media-visual,
+.campaign-media-spread--intro .campaign-media-reading {
+  grid-row: 1;
+}
+
+.campaign-media-spread--intro .campaign-media-reading {
+  z-index: 2;
+  align-self: end;
+  min-height: auto;
+  grid-template-rows: auto auto;
+  overflow: visible;
+}
+
+.campaign-media-spread--intro .scene-visual-figure--image figcaption {
+  top: clamp(10px, 1.2vw, 18px);
+  bottom: auto;
+}
+
+.campaign-media-spread--intro .campaign-media-reading-flow {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.08fr);
+  align-content: start;
+  align-items: stretch;
+}
+
+.campaign-media-spread--intro .act-intro-bridge {
+  display: grid;
+  min-width: 0;
+  grid-column: span 2;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: clamp(10px, 1vw, 16px);
+}
+
+.campaign-media-spread--intro .act-intro-bridge > h2 {
+  margin-bottom: 0;
+  grid-column: 1 / -1;
+}
+
+.campaign-media-spread--intro .act-intro-bridge--opening {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.campaign-media-spread--intro .act-transition-section--situation {
+  min-width: 0;
+}
+
 .campaign-media-spread--portrait-2-3 .campaign-media-visual,
 .campaign-media-spread--strategy-map .campaign-media-visual {
   grid-column: 1;

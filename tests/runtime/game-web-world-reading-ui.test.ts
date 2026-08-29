@@ -101,23 +101,6 @@ describe('player-first handbook entry and reference UI', () => {
     expect(layout).not.toContain('.directory-spread--fresh');
   });
 
-  it('composes the act introduction as a balanced page without an inner text scroller', () => {
-    const media = source('apps/game-web/src/components/campaign-media-page.tsx');
-    const layout = source('apps/game-web/src/styles/layout.css');
-    expect(media).toContain('className="campaign-media-reading-flow"');
-    expect(media).not.toContain('campaign-media-reading-scroll');
-    expect(media.indexOf('className="campaign-media-reading-flow"')).toBeLessThan(
-      media.indexOf('className="primary-button act-intro-enter"'),
-    );
-    expect(layout).toMatch(
-      /\.campaign-media-reading\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\) auto;[^}]*overflow:\s*hidden;/s,
-    );
-    expect(layout).toMatch(
-      /\.campaign-media-reading-flow\s*\{[^}]*min-height:\s*0;[^}]*overflow:\s*visible;/s,
-    );
-    expect(layout).not.toMatch(/\.campaign-media-reading-flow\s*\{[^}]*overflow-y:\s*auto;/s);
-  });
-
   it('lets drawer styling express the attached page without naming it as a 夹页', () => {
     const overlay = source('apps/game-web/src/components/overlay.tsx');
     expect(overlay).not.toContain("kind === 'drawer' ? '夹页'");
@@ -157,6 +140,46 @@ describe('player-first handbook entry and reference UI', () => {
     expect(components).toContain('.original-text-entry__transcript[open]');
     expect(components).toContain('.overlay-panel--drawer:has(.system-drawer)');
     expect(components).toContain('.overlay-panel--drawer:has(.overlay-body > .empty-state)');
+  });
+});
+
+describe('act introduction layout', () => {
+  it('keeps long copy complete without shrinking art or adding a text-only scroller', () => {
+    const media = source('apps/game-web/src/components/campaign-media-page.tsx');
+    const layout = source('apps/game-web/src/styles/layout.css');
+    const responsive = source('apps/game-web/src/styles/v3-responsive.css');
+    const components = source('apps/game-web/src/styles/components.css');
+    expect(media).toContain('className="campaign-media-reading-flow"');
+    expect(media).not.toContain('campaign-media-reading-scroll');
+    expect(media.indexOf('className="campaign-media-reading-flow"')).toBeLessThan(
+      media.indexOf('className="primary-button act-intro-enter"'),
+    );
+    expect(layout).toMatch(
+      /\.campaign-media-reading-flow\s*\{[^}]*min-height:\s*0;[^}]*overflow:\s*visible;/s,
+    );
+    expect(layout).toMatch(
+      /\.campaign-media-spread--intro \.campaign-media-layout\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\);/s,
+    );
+    expect(layout).toMatch(
+      /\.campaign-media-spread--intro \.campaign-media-reading\s*\{[^}]*z-index:\s*2;[^}]*align-self:\s*end;[^}]*grid-template-rows:\s*auto auto;[^}]*overflow:\s*visible;/s,
+    );
+    expect(layout).toMatch(
+      /\.campaign-media-spread--intro \.scene-visual-figure--image figcaption\s*\{[^}]*top:\s*clamp\([^}]*bottom:\s*auto;/s,
+    );
+    expect(layout).toMatch(
+      /\.campaign-media-spread--intro \.campaign-media-reading-flow\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\) minmax\(0,\s*1fr\) minmax\(0,\s*1\.08fr\);[^}]*align-items:\s*stretch;/s,
+    );
+    expect(layout).toMatch(
+      /\.campaign-media-spread--intro \.act-intro-bridge\s*\{[^}]*grid-column:\s*span 2;[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/s,
+    );
+    expect(responsive).toMatch(
+      /\.campaign-media-spread--intro \.act-intro-bridge\s*\{[^}]*grid-column:\s*auto;[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/s,
+    );
+    expect(components).toMatch(/\.scene-visual-figure--wide-10-3 img\s*\{[^}]*height:\s*auto;/s);
+    expect(layout).not.toMatch(
+      /\.campaign-media-spread--intro[^}]*\{[^}]*overflow-y:\s*(?:auto|scroll)/s,
+    );
+    expect(layout).not.toMatch(/\.campaign-media-reading-flow\s*\{[^}]*overflow-y:\s*auto;/s);
   });
 });
 
