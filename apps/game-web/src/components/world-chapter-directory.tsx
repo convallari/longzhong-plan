@@ -64,10 +64,44 @@ export function WorldChapterDirectory(props: WorldChapterDirectoryProps) {
 
       <section className="directory-intro">
         <p className="chapter-number">刘备帐下 · 无名亲卫</p>
-        <h1 id="chapterTitle">你将如何被写进这段历史</h1>
+        <h1 id="chapterTitle">无名亲卫的六幕亲历</h1>
         <p className="lead-copy">
-          新野风声渐紧，博望的火尚未燃起。你不替谋士定策，也不夺名将之功；但每一次核验、传令、守责与补救，都会被人物记住。六幕之后，这些痕迹才会写成你的亲卫小传。
+          你是刘备帐下一名无名亲卫。历史的大势自有归处，但你核验过什么、承担过什么、是否守住职责，都会改变人物的判断、现场的代价，以及最后写成的小传。
         </p>
+      </section>
+
+      <section className="directory-chapter-brief" aria-label="章节介绍">
+        <div className="directory-mission">
+          <h2>本章任务</h2>
+          <p>
+            在六幕现场中辨明事实、回应人物托付并亲自完成职责；你可以追问、行动、拒绝或补救，但不替谋士定策，也不夺名将之功。
+          </p>
+          <p className="directory-mission__result">
+            每次选择都会留下人物记忆、未决情报、现场办法或真实代价。
+          </p>
+        </div>
+
+        <div className="directory-metrics" aria-labelledby="directoryMetricsTitle">
+          <h2 id="directoryMetricsTitle">四项亲卫记录 · 初始均为 50</h2>
+          <dl className="directory-metric-list">
+            <div>
+              <dt>洞察</dt>
+              <dd>核验事实，分清所见与推断</dd>
+            </div>
+            <div>
+              <dt>身手</dt>
+              <dd>亲自完成职责内的行动</dd>
+            </div>
+            <div>
+              <dt>协同</dt>
+              <dd>衔接人员、时序、信号与交接</dd>
+            </div>
+            <div>
+              <dt>信义</dt>
+              <dd>如实守诺，不越权、不冒功</dd>
+            </div>
+          </dl>
+        </div>
       </section>
 
       <DirectoryPrimaryAction {...props} />
