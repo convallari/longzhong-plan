@@ -1575,6 +1575,21 @@ h2,
     linear-gradient(96deg, rgb(102 174 186 / 10%), transparent 74%);
 }
 
+.campaign-media-spread--intro .campaign-media-visual {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.campaign-media-spread--intro .scene-visual-figure {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
 .campaign-media-spread--intro .act-transition-section--situation {
   padding: clamp(14px, 1.2vw, 19px) clamp(58px, 4.2vw, 72px) clamp(14px, 1.2vw, 19px)
     clamp(16px, 1.4vw, 22px);
@@ -1585,7 +1600,7 @@ h2,
     radial-gradient(circle at 16% 26%, rgb(111 78 48 / 5%) 0 0.8px, transparent 1.2px) 0 0 / 15px
       13px,
     rgb(255 247 225 / 94%);
-  box-shadow: 0 12px 28px rgb(71 43 24 / 18%);
+  box-shadow: 0 8px 20px rgb(71 43 24 / 12%);
   gap: 6px clamp(18px, 1.8vw, 28px);
   transform: rotate(-0.16deg);
 }

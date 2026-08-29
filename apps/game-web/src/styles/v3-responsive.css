@@ -310,6 +310,7 @@
   .campaign-media-spread--intro.campaign-media-spread--reading-right .campaign-media-reading {
     align-self: start;
     min-height: auto;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto;
     overflow: visible;
   }

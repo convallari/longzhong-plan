@@ -167,22 +167,37 @@ describe('act introduction layout', () => {
       /\.campaign-media-reading-flow\s*\{[^}]*min-height:\s*0;[^}]*overflow:\s*visible;/s,
     );
     expect(layout).toMatch(
-      /\.campaign-media-spread--intro \.campaign-media-layout\s*\{[^}]*grid-template-rows:\s*auto;[^}]*align-content:\s*start;/s,
+      /\.campaign-media-spread--intro\s*\{[^}]*padding:[^}]*clamp\(24px,\s*2\.6vw,\s*42px\)/s,
     );
     expect(layout).toMatch(
-      /\.campaign-media-spread--intro \.campaign-media-reading\s*\{[^}]*z-index:\s*2;[^}]*align-self:\s*end;[^}]*grid-template-rows:\s*auto auto;[^}]*overflow:\s*visible;/s,
+      /\.campaign-media-spread--intro \.campaign-media-layout\s*\{[^}]*grid-template-rows:\s*auto auto;[^}]*align-content:\s*start;/s,
+    );
+    expect(layout).toMatch(
+      /\.campaign-media-spread--intro \.campaign-media-visual\s*\{[^}]*grid-row:\s*1;/s,
+    );
+    expect(layout).toMatch(
+      /\.campaign-media-spread--intro \.campaign-media-reading\s*\{[^}]*grid-row:\s*2;[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\) auto;[^}]*grid-template-rows:\s*auto;[^}]*overflow:\s*visible;/s,
     );
     expect(layout).toMatch(
       /\.campaign-media-spread--intro \.scene-visual-figure--image figcaption\s*\{[^}]*top:\s*clamp\([^}]*bottom:\s*auto;/s,
     );
     expect(layout).toMatch(
-      /\.campaign-media-spread--intro \.campaign-media-reading-flow\s*\{[^}]*width:\s*min\(100%,\s*96ch\);[^}]*justify-self:\s*end;[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/s,
+      /\.campaign-media-spread--intro \.campaign-media-reading-flow\s*\{[^}]*width:\s*min\(100%,\s*96ch\);[^}]*justify-self:\s*start;[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/s,
     );
     expect(theme).toMatch(
       /\.campaign-media-spread--intro \.act-transition-section--situation\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);[^}]*background:[^}]*rgb\(255 247 225 \/ 94%\);[^}]*box-shadow:/s,
     );
+    expect(theme).toMatch(
+      /\.campaign-media-spread--intro \.scene-visual-figure\s*\{[^}]*border:\s*0;[^}]*border-radius:\s*0;[^}]*background:\s*transparent;[^}]*box-shadow:\s*none;/s,
+    );
+    expect(theme).toMatch(
+      /\.campaign-media-spread--intro \.campaign-media-visual\s*\{[^}]*padding:\s*0;[^}]*border:\s*0;[^}]*border-radius:\s*0;[^}]*background:\s*transparent;[^}]*box-shadow:\s*none;/s,
+    );
     expect(responsive).toMatch(
       /\.campaign-media-spread--intro \.act-transition-section--situation\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/s,
+    );
+    expect(responsive).toMatch(
+      /\.campaign-media-spread--intro\.campaign-media-spread--reading-right \.campaign-media-reading\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);[^}]*grid-template-rows:\s*auto auto;/s,
     );
     expect(layout).not.toContain('.act-intro-bridge');
     expect(responsive).not.toContain('.act-intro-bridge');
