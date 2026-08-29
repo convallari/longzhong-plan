@@ -16,6 +16,11 @@ import {
 
 import type { CampaignWorldRuntimeView, CampaignWorldScenePresentation } from './world-types';
 import { buildCampaignBookPages } from './campaign-book-projection';
+import {
+  playerFacingCampaignMetricReason,
+  playerFacingCampaignResolutionReason,
+  playerFacingCampaignText,
+} from './campaign-player-language';
 
 const METRIC_LABELS = {
   insight: '洞察',
@@ -123,6 +128,18 @@ function journalVisibleCharacterIds(
 function projectedBeatKind(event: WorldEvent, beat: WorldEvent['beats'][number]) {
   if (beat.kind === 'system' || event.actionTag.endsWith('.public-evaluation')) return 'system';
   return beat.kind;
+}
+
+function projectedBeatText(
+  state: WorldState,
+  event: WorldEvent,
+  beat: WorldEvent['beats'][number],
+): string {
+  if (beat.kind !== 'system') return beat.text;
+  const resolution = state.campaign.actionResolutions.find(
+    (item) => item.resultEventId === event.eventId,
+  );
+  return resolution === undefined ? beat.text : playerFacingCampaignResolutionReason(resolution);
 }
 
 function scenePresentation(
@@ -262,7 +279,7 @@ function eventView(
                 ? beat.sourceLabel
                 : null,
         speakerDelivery: beat.kind === 'dialogue' ? (beat.delivery ?? null) : null,
-        text: beat.text,
+        text: projectedBeatText(state, event, beat),
         sceneBoundaryKey: boundary,
         scenePresentation: scene,
       };
@@ -313,11 +330,17 @@ function recapViews(state: WorldState) {
       actTitle: definition.title,
       actOrdinal: definition.ordinal,
       status: summary.status,
-      text: summary.text,
+      text:
+        summary.text === null
+          ? null
+          : playerFacingCampaignText(
+              summary.text,
+              '本幕亲历已经收录；职责结果与实际代价列在下方。',
+            ),
       facts: summary.facts.map((fact) => ({
         sourceId: fact.sourceId,
         category: fact.category,
-        text: fact.text,
+        text: playerFacingCampaignText(fact.text, '这项本幕记录已经收录。'),
       })),
     };
   });
@@ -405,7 +428,7 @@ function actionView(
           : canSettle
             ? ('scene_can_advance' as const)
             : ('awaiting_player' as const),
-    latestFeedback: latest?.reason ?? null,
+    latestFeedback: latest === undefined ? null : playerFacingCampaignResolutionReason(latest),
     canSettle: !state.paused && !recapExists && canSettle,
     awaitingPlayerResponse,
     automaticAdvanceDelayMs:
@@ -476,7 +499,7 @@ export function projectCampaignWorldView(state: WorldState): CampaignWorldRuntim
       metricId: evidence.metricId,
       metricLabel: METRIC_LABELS[evidence.metricId],
       delta: evidence.delta,
-      reason: evidence.reason,
+      reason: playerFacingCampaignMetricReason(state, evidence.evidenceId, evidence.reason),
       priorValue: evidence.resultingValue - evidence.delta,
       resultingValue: evidence.resultingValue,
     })),

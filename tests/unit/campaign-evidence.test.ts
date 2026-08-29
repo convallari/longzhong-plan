@@ -253,6 +253,33 @@ describe('campaign explicit action participation', () => {
       },
     });
   });
+
+  it('replaces internal assessment terms before they enter player-facing world text', () => {
+    const initial = completedActionInteraction();
+    const request = buildCampaignEvidenceAssessmentRequest(
+      initial,
+      'request.evidence.internal-term',
+      'interaction.test.one',
+    );
+    const committed = commitCampaignEvidenceAssessment(initial, request, {
+      contractVersion: request.contractVersion,
+      requestId: request.requestId,
+      basedOnRevision: request.worldRevision,
+      interactionId: request.interactionId,
+      claims: [],
+      noClaimReason: '判定结果：attempted_no_effect',
+      noClaimOutcome: 'attempted_no_effect',
+      personalCost: null,
+    });
+    const resolution = committed.campaign.actionResolutions.at(-1)!;
+    const assessmentEvent = committed.eventLog.find(
+      (event) => event.eventId === resolution.resultEventId,
+    )!;
+
+    expect(resolution.reason).toBe('你已经作出实际尝试，但这次没有形成可记入职责的结果。');
+    expect(assessmentEvent.beats[0]?.text).toBe(resolution.reason);
+    expect(resolution.reason).not.toContain('attempted_no_effect');
+  });
 });
 
 describe('campaign accepted evidence commit', () => {
@@ -263,18 +290,16 @@ describe('campaign accepted evidence commit', () => {
       'request.evidence.observation',
       'interaction.test.one',
     );
-    const committed = commitCampaignEvidenceAssessment(
-      initial,
-      request,
-      response(request, {
-        category: 'observation',
-        level: 'reliable',
-        dutyRelevance: 'direct',
-        sourceEventIds: ['event.test.player', 'event.test.reply'],
-        rationale: '玩家先核验旗号与退路，并向徐庶保留了事实边界。',
-        remediationNeeded: false,
-      }),
-    );
+    const payload = response(request, {
+      category: 'observation',
+      level: 'reliable',
+      dutyRelevance: 'direct',
+      sourceEventIds: ['event.test.player', 'event.test.reply'],
+      rationale: '评定结果：evidence_accepted，等级 reliable。',
+      remediationNeeded: false,
+    });
+    const committed = commitCampaignEvidenceAssessment(initial, request, payload);
+    const replayed = commitCampaignEvidenceAssessment(committed, request, payload);
 
     expect(committed.campaign.metrics.insight).toBe(55);
     expect(committed.campaign.metricEvidence[0]).toMatchObject({
@@ -287,6 +312,10 @@ describe('campaign accepted evidence commit', () => {
       opportunityId: 'opportunity.act1.verify-approach',
     });
     expect(committed.campaign.actionResolutions[0]?.status).toBe('accepted');
+    expect(committed.campaign.actionResolutions[0]?.reason).toBe('这次行动已经记入本幕职责。');
+    expect(committed.campaign.actionEvidence[0]?.rationale).toBe('这次行动已经记入本幕职责。');
+    expect(committed.campaign.metricEvidence[0]?.reason).toBe('这次行动已经记入本幕职责。');
+    expect(replayed).toEqual(committed);
     expect(committed.campaign.completedOpportunityIds).toContain(
       'opportunity.act1.verify-approach',
     );

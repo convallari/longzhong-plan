@@ -6,7 +6,6 @@ import { GoalDrawer, JournalDrawer, OriginalTextDrawer } from './components/book
 import { Overlay } from './components/overlay';
 import { TabRail, type BookTab } from './components/tab-rail';
 import { WorldChapterDirectory } from './components/world-chapter-directory';
-import { WorldDevelopmentInspector } from './components/world-development-inspector';
 import { WorldScenePage } from './components/world-scene-page';
 import { CampaignRecapPage } from './components/campaign-recap-page';
 import { CampaignMediaPage } from './components/campaign-media-page';
@@ -88,15 +87,9 @@ function LoadingBook() {
   return (
     <BookFrame label="正在打开世界记录" className="centered-spread centered-spread--loading">
       <h1>正在恢复现场</h1>
-      <p className="lead-copy">正在核对最后一个有效的世界修订。</p>
+      <p className="lead-copy">正在翻到上次停下的地方。</p>
     </BookFrame>
   );
-}
-
-function DevelopmentEvidence({ session }: { readonly session: Session }) {
-  return session.debugEnabled && session.view !== null ? (
-    <WorldDevelopmentInspector events={session.view.events} diagnostic={session.lastAiDiagnostic} />
-  ) : null;
 }
 
 function bookShellClassName(session: Session): string {
@@ -421,7 +414,6 @@ export function App() {
       onKeyDownCapture={session.unlockAudio}
     >
       {page}
-      <DevelopmentEvidence session={session} />
       <TabRail activeTab={activeTab} onOpenTab={openTab} />
       <BookDrawer
         tab={activeTab}

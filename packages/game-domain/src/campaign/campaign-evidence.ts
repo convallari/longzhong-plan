@@ -22,6 +22,7 @@ import {
 
 import { applyCampaignMetricChanges } from './campaign-metrics';
 import { campaignHookForScene } from './campaign-hook-progress';
+import { playerFacingCampaignParticipationReason } from './campaign-player-language';
 
 const LEVEL_DELTAS: Readonly<Record<CampaignEvidenceLevel, CampaignMetricDelta>> = {
   minor_failure: -3,
@@ -239,22 +240,30 @@ function assertIdempotentReplay(
     throw new TypeError('Campaign evidence replay conflicts with its personal cost result');
   }
   if (resolution.status === 'no_effect') {
+    const reason = playerFacingCampaignParticipationReason(
+      response.noClaimOutcome!,
+      response.noClaimReason!,
+    );
     if (
       claim !== undefined ||
-      response.noClaimReason !== resolution.reason ||
+      reason !== resolution.reason ||
       response.noClaimOutcome !== resolution.participationOutcome
     ) {
       throw new TypeError('Campaign evidence replay conflicts with its no-effect result');
     }
     return;
   }
+  const rationale =
+    claim === undefined
+      ? ''
+      : playerFacingCampaignParticipationReason('evidence_accepted', claim.rationale);
   if (
     claim === undefined ||
     evidence === undefined ||
     claim.category !== evidence.category ||
     claim.level !== evidence.level ||
     claim.dutyRelevance !== evidence.dutyRelevance ||
-    claim.rationale !== evidence.rationale ||
+    rationale !== evidence.rationale ||
     claim.remediationNeeded !== evidence.remediationNeeded
   ) {
     throw new TypeError('Campaign evidence replay conflicts with its accepted result');
@@ -336,7 +345,10 @@ function commitNoEffect(
   request: CampaignEvidenceAssessmentRequest,
   response: CampaignEvidenceAssessmentResponse,
 ): WorldState {
-  const reason = response.noClaimReason!;
+  const reason = playerFacingCampaignParticipationReason(
+    response.noClaimOutcome!,
+    response.noClaimReason!,
+  );
   const result = appendAssessmentResult(state, request, reason);
   const hook = currentHook(state, request.sceneId);
   return parseWorldState({
@@ -387,11 +399,12 @@ function commitClaim(
   response: CampaignEvidenceAssessmentResponse,
 ): WorldState {
   const claim = response.claims[0]!;
+  const reason = playerFacingCampaignParticipationReason('evidence_accepted', claim.rationale);
   const hook = currentHook(state, request.sceneId);
   if (claim.category === 'remediation' && request.repairOfRequestId === null) {
     throw new TypeError('Campaign remediation must reference prior failure evidence');
   }
-  const result = appendAssessmentResult(state, request, claim.rationale);
+  const result = appendAssessmentResult(state, request, reason);
   const metricEvidenceId = `metric-evidence.campaign.${result.state.revision}`;
   const evidenceId = `action-evidence.campaign.${result.state.revision}`;
   const withMetric = applyCampaignMetricChanges(result.state, result.event.eventId, [
@@ -399,7 +412,7 @@ function commitClaim(
       evidenceId: metricEvidenceId,
       metricId: metricForClaim(state, request, claim.category),
       delta: LEVEL_DELTAS[claim.level],
-      reason: claim.rationale.slice(0, 180),
+      reason: reason.slice(0, 180),
     },
   ]);
   const evidence: CampaignActionEvidence = {
@@ -413,7 +426,7 @@ function commitClaim(
     sourceEventIds: claim.sourceEventIds,
     resultEventId: result.event.eventId,
     metricEvidenceId,
-    rationale: claim.rationale,
+    rationale: reason,
     remediationNeeded: claim.remediationNeeded,
   };
   const completesPlayerOwnedHook =
@@ -438,7 +451,7 @@ function commitClaim(
           subjectEventIds: request.subjectEventIds,
           resultEventId: result.event.eventId,
           evidenceId,
-          reason: claim.rationale,
+          reason,
           participationOutcome: 'evidence_accepted',
           personalCost: response.personalCost,
           resolvedAtRevision: withMetric.revision,

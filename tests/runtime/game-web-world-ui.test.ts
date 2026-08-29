@@ -199,35 +199,26 @@ describe('six-act world UI projection', () => {
 });
 
 describe('six-act world UI evidence boundaries', () => {
-  it('keeps system evidence outside the book and only exposes it in development', () => {
+  it('keeps development diagnostics out of the player application in every environment', () => {
     const app = source('apps/game-web/src/app.tsx');
-    const inspector = source('apps/game-web/src/components/world-development-inspector.tsx');
     const projection = source('packages/game-runtime/src/campaign-projection.ts');
-    const components = source('apps/game-web/src/styles/components.css');
-    expect(app).toContain('session.debugEnabled && session.view !== null');
-    expect(app).toContain('diagnostic={session.lastAiDiagnostic}');
-    expect(inspector).toContain("beat.kind === 'system'");
-    expect(inspector).toContain('开发检查');
-    expect(inspector).toContain('development-evidence-inspector__summary-detail');
-    expect(inspector).toContain('最近一次响应拒绝');
-    expect(inspector).toContain('本地提交');
-    expect(inspector).toContain('修复后仍未通过');
     expect(projection).toContain("event.actionTag.endsWith('.public-evaluation')");
-    expect(inspector).toContain('<details>');
-    expect(inspector).not.toContain('<details open>');
-    expect(components).toMatch(
-      /\.development-evidence-inspector\s*\{[^}]*position:\s*fixed;[^}]*top:\s*var\(--book-screen-gap\);[^}]*right:\s*calc\(var\(--book-right-reserve\) \+ 4px\);/s,
-    );
-    expect(components).toContain('.development-evidence-inspector:not(:has(details[open]))');
+    expect(app).not.toContain('WorldDevelopmentInspector');
+    expect(app).not.toContain('DevelopmentEvidence');
+    expect(app).not.toContain('session.debugEnabled');
+    expect(app).not.toContain('session.lastAiDiagnostic');
+    expect(
+      existsSync(
+        join(process.cwd(), 'apps/game-web/src/components/world-development-inspector.tsx'),
+      ),
+    ).toBe(false);
     expect(app).not.toContain('game-book-shell--debug');
-    expect(components).not.toContain('.game-book-shell--debug');
-    const drawerLayer = Number(
-      components.match(/\.overlay-backdrop\s*\{[^}]*z-index:\s*(\d+);/s)?.[1] ?? 0,
-    );
-    const inspectorLayer = Number(
-      components.match(/\.development-evidence-inspector\s*\{[^}]*z-index:\s*(\d+);/s)?.[1] ?? 0,
-    );
-    expect(drawerLayer).toBeGreaterThan(inspectorLayer);
+  });
+
+  it('uses book language while restoring the last valid scene', () => {
+    const app = source('apps/game-web/src/app.tsx');
+    expect(app).toContain('正在翻到上次停下的地方。');
+    expect(app).not.toContain('世界修订');
   });
 
   it('consumes the final runtime presentation directly without UI label maps or bridge classes', () => {

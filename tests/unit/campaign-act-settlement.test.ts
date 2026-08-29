@@ -7,6 +7,7 @@ import {
   createCampaignWorldInitialState,
   normalizePendingCampaignSettlementFacts,
 } from '../../packages/game-domain/src/index';
+import { projectCampaignWorldView } from '../../packages/game-runtime/src/index';
 
 function readyActEvents() {
   const initial = createCampaignWorldInitialState();
@@ -268,5 +269,60 @@ describe('campaign act settlement participation and cost', () => {
     });
 
     expect(normalizePendingCampaignSettlementFacts(ready)).toBe(ready);
+  });
+});
+
+describe('campaign player-facing participation language', () => {
+  it('keeps legacy internal result terms out of feedback, event projection and settlement copy', () => {
+    const attempted = readyActWithAttemptAndCost();
+    const legacy = parseWorldState({
+      ...attempted,
+      eventLog: attempted.eventLog.map((event) =>
+        event.actionTag === 'world-action.campaign.evidence-result'
+          ? {
+              ...event,
+              beats: event.beats.map((beat) => ({ ...beat, text: 'attempted_no_effect' })),
+            }
+          : event,
+      ),
+      campaign: {
+        ...attempted.campaign,
+        actionResolutions: attempted.campaign.actionResolutions.map((resolution) => ({
+          ...resolution,
+          reason: 'attempted_no_effect',
+        })),
+      },
+    });
+    const view = projectCampaignWorldView(legacy);
+    const texts = settlementTexts(legacy);
+
+    expect(view.action.latestFeedback).toBe('你已经作出实际尝试，但这次没有形成可记入职责的结果。');
+    expect(view.events.flatMap((event) => event.beats).map((beat) => beat.text)).not.toContain(
+      'attempted_no_effect',
+    );
+    expect(texts.duty).not.toContain('attempted_no_effect');
+    expect(texts.duty).toContain('你已经作出实际尝试');
+
+    const settled = SIX_ACT_WORLD_ADAPTERS.get(legacy.actId).complete(legacy);
+    const readyLegacy = parseWorldState({
+      ...settled,
+      campaign: {
+        ...settled.campaign,
+        actSummaries: settled.campaign.actSummaries.map((summary) => ({
+          ...summary,
+          status: 'ready' as const,
+          text: '幕记成文时误写了 attempted_no_effect。',
+          facts: summary.facts.map((fact) =>
+            fact.category === 'duty_result' ? { ...fact, text: 'attempted_no_effect' } : fact,
+          ),
+          citedSourceIds: summary.facts
+            .filter((fact) => fact.required)
+            .map((fact) => fact.sourceId),
+        })),
+      },
+    });
+    const readyView = projectCampaignWorldView(readyLegacy);
+    expect(JSON.stringify(readyView.actRecaps)).not.toContain('attempted_no_effect');
+    expect(readyView.actRecaps[0]?.text).toBe('本幕亲历已经收录；职责结果与实际代价列在下方。');
   });
 });

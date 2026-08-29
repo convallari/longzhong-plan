@@ -15,6 +15,7 @@ import {
 } from '@longzhong/contracts';
 
 import { campaignActEntryPresentIds } from './campaign-act-presence';
+import { playerFacingCampaignParticipationReason } from './campaign-player-language';
 
 import { assignBowangDuty, bowangLocalCost, settleBowangDuty } from './bowang-settlement';
 const METRIC_LABELS = {
@@ -89,7 +90,10 @@ function standardSettlementFacts(
               : '存在明确失职'
         }。`
       : attempted.length > 0
-        ? `${attempted.at(-1)!.reason}；该职责随后由现场负责人继续处置。`
+        ? `${playerFacingCampaignParticipationReason(
+            attempted.at(-1)!.participationOutcome,
+            attempted.at(-1)!.reason,
+          ).replace(/[。；]+$/u, '')}；该职责随后由现场负责人继续处置。`
         : expressions.length > 0
           ? '本幕记录到的玩家互动仅为回应或询问，未形成需要奖惩的个人职责处置。'
           : resolutions.length > 0
