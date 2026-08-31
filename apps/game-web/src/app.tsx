@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Act3WorldRuntimeView, CampaignBookPageView } from '@longzhong/game-runtime';
 
+import {
+  actTransitionCutsceneFor,
+  type ActTransitionCutsceneDefinition,
+} from './act-transition-cutscene-data';
+import { ActTransitionCutscene } from './components/act-transition-cutscene';
 import { BookFrame } from './components/book-frame';
 import { GoalDrawer, JournalDrawer, OriginalTextDrawer } from './components/book-drawers';
 import { Overlay } from './components/overlay';
@@ -281,6 +286,7 @@ interface CampaignReadingViewProps {
   readonly previous: () => void;
   readonly next: () => void;
   readonly onOpenGoals: () => void;
+  readonly onBeginNextAct: (completedActOrdinal: number) => void;
 }
 
 function selectInputMode(
@@ -292,29 +298,16 @@ function selectInputMode(
   setInputMode(mode);
 }
 
-function CampaignReadingView({
-  session,
-  page,
-  draft,
-  setDraft,
-  inputMode,
-  setInputMode,
-  side,
-  singlePage,
-  canPrevious,
-  canNext,
-  previous,
-  next,
-  onOpenGoals,
-}: CampaignReadingViewProps) {
+function CampaignReadingView(props: CampaignReadingViewProps) {
+  const { session, page, previous, next } = props;
   const view = session.view;
   const pageTurn = useBookPageTurn(() => session.playAudioCue('pageTurn'));
   if (view === null) return null;
   const navigation = {
-    side,
-    singlePage,
-    canPrevious,
-    canNext,
+    side: props.side,
+    singlePage: props.singlePage,
+    canPrevious: props.canPrevious,
+    canNext: props.canNext,
     turning: pageTurn.turning,
     onPrevious: () => pageTurn.previous(previous),
     onNext: () => pageTurn.next(next),
@@ -329,7 +322,7 @@ function CampaignReadingView({
         busy={session.busy}
         message={session.message}
         onRetryRecap={() => void session.retryRecap(page.actId)}
-        onNextAct={() => void session.enterNextAct()}
+        onNextAct={() => props.onBeginNextAct(page.actOrdinal)}
         onGenerateBiography={() => void session.generateBiography()}
         {...navigation}
       />
@@ -350,18 +343,18 @@ function CampaignReadingView({
               : '现场正在继续发展…'
         }
         message={session.message}
-        draft={draft}
-        inputMode={inputMode}
-        onDraftChange={setDraft}
-        onInputModeChange={(mode) => selectInputMode(session, setInputMode, mode)}
+        draft={props.draft}
+        inputMode={props.inputMode}
+        onDraftChange={props.setDraft}
+        onInputModeChange={(mode) => selectInputMode(session, props.setInputMode, mode)}
         onSubmit={() => {
-          const submittedDraft = draft;
-          void session.submit(submittedDraft, inputMode, () => setDraft(''));
+          const submittedDraft = props.draft;
+          void session.submit(submittedDraft, props.inputMode, () => props.setDraft(''));
         }}
         onPause={() => void session.pause()}
         onResume={() => void session.resume()}
         onRetry={() => void session.retryEvolution()}
-        onOpenGoals={onOpenGoals}
+        onOpenGoals={props.onOpenGoals}
         {...navigation}
       />
     );
@@ -373,31 +366,67 @@ function CampaignReadingView({
   );
 }
 
+function useActTransition(session: Pick<Session, 'enterNextAct' | 'phase' | 'view'>) {
+  const [activeActTransition, setActiveActTransition] =
+    useState<ActTransitionCutsceneDefinition | null>(null);
+  const actOrdinal = session.view?.act.ordinal ?? null;
+  const beginActTransition = (completedActOrdinal: number) => {
+    const cutscene = actTransitionCutsceneFor(completedActOrdinal);
+    if (cutscene === null) {
+      void session.enterNextAct();
+      return;
+    }
+    setActiveActTransition(cutscene);
+  };
+  const completeActTransition = async () => {
+    const entered = await session.enterNextAct();
+    if (!entered) setActiveActTransition(null);
+  };
+  useEffect(() => {
+    if (
+      session.phase !== 'playing' ||
+      (activeActTransition !== null && actOrdinal === activeActTransition.nextActOrdinal)
+    )
+      setActiveActTransition(null);
+  }, [activeActTransition, actOrdinal, session.phase]);
+  return { activeActTransition, beginActTransition, completeActTransition };
+}
+
+function usePlayerDraft(phase: Session['phase']) {
+  const [draft, setDraft] = useState('');
+  const [inputMode, setInputMode] = useState<PlayerInputMode>('speech');
+  const previousPhase = useRef(phase);
+  const focusDirectory = previousPhase.current === 'playing' && phase === 'directory';
+  useEffect(() => {
+    previousPhase.current = phase;
+    if (phase !== 'playing') {
+      setDraft('');
+      setInputMode('speech');
+    }
+  }, [phase]);
+  return { draft, setDraft, inputMode, setInputMode, focusDirectory };
+}
+
 export function App() {
   const session = useAct3WorldSession(window);
   const singlePage = useSinglePageMode();
   const book = useCampaignBookPosition(session.view, singlePage);
-  const {
-    activeTab,
-    systemPauseState,
-    openTab,
-    closeTab,
-    closeSystemWithoutResume,
-    retrySystemPause,
-  } = useBookTab(session);
-  const [draft, setDraft] = useState('');
-  const [inputMode, setInputMode] = useState<PlayerInputMode>('speech');
-  const previousPhase = useRef(session.phase);
-  const focusDirectory = previousPhase.current === 'playing' && session.phase === 'directory';
-  useEffect(() => {
-    previousPhase.current = session.phase;
-    if (session.phase !== 'playing') {
-      setDraft('');
-      setInputMode('speech');
-    }
-  }, [session.phase]);
+  const bookTab = useBookTab(session);
+  const { draft, setDraft, inputMode, setInputMode, focusDirectory } = usePlayerDraft(
+    session.phase,
+  );
+  const { activeActTransition, beginActTransition, completeActTransition } =
+    useActTransition(session);
   let page;
-  if (session.phase === 'booting') page = <LoadingBook />;
+  if (activeActTransition !== null && session.view !== null) {
+    page = (
+      <ActTransitionCutscene
+        cutscene={activeActTransition}
+        completedActLabel={session.view.act.label}
+        onComplete={completeActTransition}
+      />
+    );
+  } else if (session.phase === 'booting') page = <LoadingBook />;
   else if (session.phase === 'blocked') {
     page = <BlockedBook message={session.message ?? '当前无法安全打开。'} onRetry={session.boot} />;
   } else if (session.phase === 'directory' || session.view === null) {
@@ -417,7 +446,8 @@ export function App() {
         canNext={book.canNext}
         previous={book.previous}
         next={book.next}
-        onOpenGoals={() => openTab('goals')}
+        onOpenGoals={() => bookTab.openTab('goals')}
+        onBeginNextAct={beginActTransition}
       />
     );
   } else page = <LoadingBook />;
@@ -428,16 +458,20 @@ export function App() {
       onKeyDownCapture={session.unlockAudio}
     >
       {page}
-      <TabRail activeTab={activeTab} onOpenTab={openTab} />
-      <BookDrawer
-        tab={activeTab}
-        session={session}
-        draft={draft}
-        systemPauseState={systemPauseState}
-        onClose={closeTab}
-        onSystemWorldChanged={closeSystemWithoutResume}
-        onRetrySystemPause={retrySystemPause}
-      />
+      {activeActTransition === null && (
+        <>
+          <TabRail activeTab={bookTab.activeTab} onOpenTab={bookTab.openTab} />
+          <BookDrawer
+            tab={bookTab.activeTab}
+            session={session}
+            draft={draft}
+            systemPauseState={bookTab.systemPauseState}
+            onClose={bookTab.closeTab}
+            onSystemWorldChanged={bookTab.closeSystemWithoutResume}
+            onRetrySystemPause={bookTab.retrySystemPause}
+          />
+        </>
+      )}
     </div>
   );
 }
