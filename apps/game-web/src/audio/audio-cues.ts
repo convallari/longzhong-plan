@@ -5,6 +5,14 @@ import type { CampaignAudioId } from './audio-catalog.js';
  * state; this layer never infers sound from generated or player-facing text.
  */
 export const CAMPAIGN_AUDIO_CUES = {
+  musicCover: ['audio.music.cover.v1'],
+  musicAct1: ['audio.music.act1.v1'],
+  musicAct2: ['audio.music.act2.v1'],
+  musicAct3: ['audio.music.act3.v1'],
+  musicAct4: ['audio.music.act4.v1'],
+  musicAct5: ['audio.music.act5.v1'],
+  musicAct6: ['audio.music.act6.v1'],
+  musicEpilogue: ['audio.music.epilogue.v1'],
   uiConfirm: ['audio.ui.click.soft.v1'],
   uiSecondary: ['audio.ui.click.wood.v1'],
   uiErrorSoft: ['audio.ui.error.soft.v1'],

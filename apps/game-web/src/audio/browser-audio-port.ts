@@ -4,6 +4,7 @@ import {
   type CampaignAudioUsage,
 } from './audio-catalog.js';
 import { resolveCampaignAudioCue, type CampaignAudioCue } from './audio-cues.js';
+import type { CampaignMusicCue } from './campaign-music.js';
 import type { CampaignAudioSettings } from './audio-settings.js';
 
 export type CampaignAudioPlayStatus = 'played' | 'locked' | 'disabled' | 'cooldown' | 'unavailable';
@@ -35,6 +36,7 @@ export interface BrowserAudioPortOptions {
 export class BrowserCampaignAudioPort {
   private unlocked = false;
   private unlockInFlight: Promise<void> | null = null;
+  private desiredMusicId: CampaignAudioId | null = null;
   private readonly lastPlayedAt = new Map<CampaignAudioId, number>();
   private readonly activeElements = new Map<CampaignAudioId, Set<CampaignAudioElement>>();
   private readonly playbackEvents: CampaignAudioPlaybackEvent[] = [];
@@ -67,6 +69,7 @@ export class BrowserCampaignAudioPort {
         .finally(() => {
           this.unlockInFlight = null;
         });
+      void this.resumeMusic();
     } catch {
       this.unlocked = false;
       this.unlockInFlight = null;
@@ -84,16 +87,14 @@ export class BrowserCampaignAudioPort {
   }
 
   public async play(id: CampaignAudioId): Promise<CampaignAudioPlayStatus> {
+    const asset = getCampaignAudioAsset(id);
+    if (asset.usage === 'music') return this.setMusic(id);
     if (!this.unlocked) {
       return this.recordStatus(id, 'locked');
     }
     const settings = this.options.settings();
     if (!settings.enabled || settings.muted || settings.effectsVolume === 0) {
       return this.recordStatus(id, 'disabled');
-    }
-    const asset = getCampaignAudioAsset(id);
-    if (asset.loop && (this.activeElements.get(id)?.size ?? 0) > 0) {
-      return this.recordStatus(id, 'cooldown');
     }
     const now = this.now();
     const lastPlayedAt = this.lastPlayedAt.get(id);
@@ -123,6 +124,49 @@ export class BrowserCampaignAudioPort {
     return this.play(resolveCampaignAudioCue(cue, variation));
   }
 
+  /** Selects the continuous score. The desired cue remains queued while autoplay is locked. */
+  public setMusicCue(cue: CampaignMusicCue): Promise<CampaignAudioPlayStatus> {
+    return this.setMusic(resolveCampaignAudioCue(cue));
+  }
+
+  public async setMusic(id: CampaignAudioId): Promise<CampaignAudioPlayStatus> {
+    const asset = getCampaignAudioAsset(id);
+    if (asset.usage !== 'music') throw new TypeError(`Audio asset is not music: ${id}`);
+    this.desiredMusicId = id;
+    if (!this.unlocked) return this.recordStatus(id, 'locked');
+    const settings = this.options.settings();
+    if (!settings.enabled || settings.muted || settings.musicVolume === 0) {
+      return this.recordStatus(id, 'disabled');
+    }
+    if ((this.activeElements.get(id)?.size ?? 0) > 0) {
+      return this.recordStatus(id, 'cooldown');
+    }
+
+    const now = this.now();
+    const previousMusic = this.activeMusicElements();
+    let element: CampaignAudioElement | null = null;
+    try {
+      element = this.createElement(`${this.assetRoot}/${asset.fileName}`);
+      const targetVolume = Math.min(1, asset.volume * settings.musicVolume);
+      element.volume = 0;
+      element.loop = true;
+      this.track(id, element);
+      await element.play();
+      this.fadeIn(id, element, targetVolume, 1_400);
+      for (const previous of previousMusic) this.fadeOut(previous.id, previous.element, 1_400);
+      return this.recordStatus(id, 'played', now);
+    } catch {
+      if (element !== null) this.untrack(id, element);
+      return this.recordStatus(id, 'unavailable', now);
+    }
+  }
+
+  public resumeMusic(): Promise<CampaignAudioPlayStatus | null> {
+    return this.desiredMusicId === null
+      ? Promise.resolve(null)
+      : this.setMusic(this.desiredMusicId);
+  }
+
   public stop(id: CampaignAudioId): void {
     const elements = this.activeElements.get(id);
     if (elements === undefined) return;
@@ -138,6 +182,12 @@ export class BrowserCampaignAudioPort {
     this.stop(resolveCampaignAudioCue(cue, variation));
   }
 
+  public stopEffects(): void {
+    for (const id of [...this.activeElements.keys()]) {
+      if (getCampaignAudioAsset(id).usage !== 'music') this.stop(id);
+    }
+  }
+
   public stopAll(): void {
     for (const timer of this.fadeTimers) globalThis.clearTimeout(timer);
     this.fadeTimers.clear();
@@ -145,6 +195,25 @@ export class BrowserCampaignAudioPort {
     for (const id of [...this.activeElements.keys()]) {
       this.stop(id);
     }
+  }
+
+  public refreshMusicVolume(): void {
+    const settings = this.options.settings();
+    if (!settings.enabled || settings.muted || settings.musicVolume === 0) {
+      for (const { id } of this.activeMusicElements()) this.stop(id);
+      return;
+    }
+    let desiredIsActive = false;
+    for (const { id, element } of this.activeMusicElements()) {
+      this.cancelElementFades(element);
+      if (id === this.desiredMusicId) {
+        desiredIsActive = true;
+        element.volume = Math.min(1, getCampaignAudioAsset(id).volume * settings.musicVolume);
+      } else {
+        this.fadeOut(id, element, 300);
+      }
+    }
+    if (!desiredIsActive) void this.resumeMusic();
   }
 
   private recordStatus(
@@ -176,7 +245,24 @@ export class BrowserCampaignAudioPort {
     }
   }
 
-  private fadeIn(id: CampaignAudioId, element: CampaignAudioElement, targetVolume: number): void {
+  private activeMusicElements(): Array<{
+    readonly id: CampaignAudioId;
+    readonly element: CampaignAudioElement;
+  }> {
+    const music: Array<{ id: CampaignAudioId; element: CampaignAudioElement }> = [];
+    for (const [id, elements] of this.activeElements) {
+      if (getCampaignAudioAsset(id).usage !== 'music') continue;
+      for (const element of elements) music.push({ id, element });
+    }
+    return music;
+  }
+
+  private fadeIn(
+    id: CampaignAudioId,
+    element: CampaignAudioElement,
+    targetVolume: number,
+    durationMs = 350,
+  ): void {
     const steps = 5;
     for (let step = 1; step <= steps; step += 1) {
       this.scheduleFade(
@@ -184,7 +270,7 @@ export class BrowserCampaignAudioPort {
           if (!this.activeElements.get(id)?.has(element)) return;
           element.volume = targetVolume * (step / steps);
         },
-        step * 70,
+        Math.round((durationMs * step) / steps),
         element,
       );
     }

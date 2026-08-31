@@ -24,11 +24,12 @@
 | `audio.delivery.20260828`             | 同事提供的营寨、抉择与帷幕声6项原件                  | 已归档    | 6项逐字节归档并进入开发版运行时；发行前补提供方授权凭据与负责人最终试听                              | `materials/audio/deliveries/2026-08-28_sfx-delivery/README.md`       |
 | `audio.generated.20260831`            | 系统、成长、草庐与博望缺口16项项目自制音效           | Web已接入 | 固定脚本、种子和参数可复现，无外部音频输入；发行前仍需负责人主观选版和设备试听                       | `materials/audio/generated/2026-08-31_full-coverage/README.md`       |
 | `audio.generated.perceptual.20260831` | 书册高频操作、五段幕间与五段地点声景15项项目自制音效 | Web已接入 | 固定脚本、种子和参数可复现；无外部输入；发行前仍需负责人整体听感、同步与设备疲劳试听                 | `materials/audio/generated/2026-08-31_perceptual-coverage/README.md` |
-| `audio.ui.core`                       | UI确认、书册、存档、错误、恢复、成长和志册反馈       | Web已接入 | 58项运行时清单统一来源、增益、音量、冷却、停止与静默降级；系统页可试听，完整清单与触发均已记录       | `docs/art/AUDIO_FULL_COVERAGE_2026-08-31.md`                         |
+| `audio.generated.music.20260831`      | 封面、六幕与尾声8项项目自制循环背景音乐              | Web已接入 | 24秒循环，固定脚本、种子、接缝和SHA-256可复现；发行前仍需负责人曲风、设备与重复疲劳试听              | `materials/audio/generated/2026-08-31_continuous-music/README.md`    |
+| `audio.ui.core`                       | UI确认、书册、存档、错误、恢复、成长和志册反馈       | Web已接入 | 66项运行时清单统一来源、增益、分层音量、冷却、循环、停止与静默降级；系统页可试听，完整触发均已记录   | `docs/art/AUDIO_FULL_COVERAGE_2026-08-31.md`                         |
 | `audio.world.ambience`                | 六幕入口与12个稳定地点的有限环境氛围                 | Web已接入 | 15—18秒有限声景只在稳定入口触发；新场景或主事件淡出旧氛围，普通移动和独候留白，全部不循环            | `docs/art/AUDIO_FULL_COVERAGE_2026-08-31.md`                         |
 | `audio.narrative.foley.20260817`      | 步行、马蹄、箭矢、突刺、命中与战况推进7项叙事音      | Web已接入 | 与0831自制辅助拟音共同只绑定已提交历史吸引子；发行前补商业授权与人工听感验收                         | `materials/audio/deliveries/2026-08-17_sfx-delivery/`                |
 | `audio.combat.layers`                 | 未来小游戏动作、命中、技能、清屏和结算音效           | 本轮退出  | 除上述7项已重分类叙事副本外，其余战斗素材不进入玩家构建；未来小游戏重新立项后另行冻结                | `materials/audio/deliveries/2026-08-17_sfx-delivery/`                |
-| `audio.music.chapter`                 | 章节主题、人物、危机和高潮音乐                       | 仅列需求  | 曲目表、情绪弧线、循环与过场同步确认                                                                 | 首个切片可不制作                                                     |
+| `audio.music.chapter`                 | 封面、六幕与尾声持续背景音乐                         | Web已接入 | 8项状态路由、24秒循环、1.4秒切幕交叉淡化与独立50%默认音量已接入；发行前完成负责人长时间试听          | `docs/art/AUDIO_FULL_COVERAGE_2026-08-31.md`                         |
 | `audio.voice.chapter`                 | 旁白或角色配音                                       | 暂不制作  | 后续重新确认配音范围、字幕与预算                                                                     | 保留台词ID和字幕接口                                                 |
 
 开屏题字接收记录：原始交付名为`【开始页面备用】.png`，4200×1800，SHA-256为`2EECA58BA9327146A9022AE073ED711058DFF3E1DB1C53FE9B93B4E96B03025C`；运行时文件保持原始像素与内容不变。

@@ -12,6 +12,8 @@ describe('game web audio controls', () => {
 
     expect(source).toContain('试听效果音');
     expect(source).toContain("session.playAudioCue('commandConfirmed')");
+    expect(source).toContain('背景音乐量');
+    expect(source).toContain('session.setMusicVolume');
   });
 
   it('uses the quieter wood response when a book drawer closes', () => {

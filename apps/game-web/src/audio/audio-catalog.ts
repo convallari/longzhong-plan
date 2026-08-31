@@ -1,4 +1,5 @@
 export type CampaignAudioUsage =
+  | 'music'
   | 'ui-confirm'
   | 'ui-secondary'
   | 'ui-status'
@@ -30,8 +31,9 @@ function asset(
   usage: CampaignAudioUsage,
   volume: number,
   cooldownMs: number,
+  loop = false,
 ): CampaignAudioAsset {
-  return { id, fileName, usage, volume, cooldownMs, loop: false, fallback: 'silent' };
+  return { id, fileName, usage, volume, cooldownMs, loop, fallback: 'silent' };
 }
 
 /**
@@ -39,6 +41,14 @@ function asset(
  * semantically approved, level-balanced subset is shipped to players.
  */
 export const CAMPAIGN_AUDIO_CATALOG = [
+  asset('audio.music.cover.v1', 'music-cover-scroll.wav', 'music', 0.68, 0, true),
+  asset('audio.music.act1.v1', 'music-act1-watchful.wav', 'music', 0.68, 0, true),
+  asset('audio.music.act2.v1', 'music-act2-farewell.wav', 'music', 0.7, 0, true),
+  asset('audio.music.act3.v1', 'music-act3-seeking.wav', 'music', 0.66, 0, true),
+  asset('audio.music.act4.v1', 'music-act4-cottage.wav', 'music', 0.66, 0, true),
+  asset('audio.music.act5.v1', 'music-act5-command.wav', 'music', 0.7, 0, true),
+  asset('audio.music.act6.v1', 'music-act6-bowang.wav', 'music', 0.72, 0, true),
+  asset('audio.music.epilogue.v1', 'music-epilogue-ink.wav', 'music', 0.64, 0, true),
   asset('audio.ui.click.soft.v1', 'ui-click-soft.wav', 'ui-confirm', 0.9, 100),
   asset('audio.ui.click.wood.v1', 'ui-click-wood.wav', 'ui-secondary', 1, 100),
   asset('audio.ui.error.soft.v1', 'ui-error-soft.wav', 'ui-status', 0.58, 450),

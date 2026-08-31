@@ -50,7 +50,7 @@ export const INITIAL_ACT3_WORLD_SESSION_SNAPSHOT: Act3WorldSessionSnapshot = {
   lastAiDiagnostic: null,
   aiMode: 'disabled',
   debugEnabled: false,
-  audioSettings: { enabled: true, effectsVolume: 0.7, muted: false },
+  audioSettings: { enabled: true, effectsVolume: 0.7, musicVolume: 0.5, muted: false },
 };
 
 export const ACT3_WORLD_BOOTING_STATE = {

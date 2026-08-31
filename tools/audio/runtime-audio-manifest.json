@@ -75,6 +75,46 @@
     "gainDb": 0
   },
   {
+    "runtimeFile": "music-act1-watchful.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_continuous-music/music-act1-watchful.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "music-act2-farewell.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_continuous-music/music-act2-farewell.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "music-act3-seeking.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_continuous-music/music-act3-seeking.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "music-act4-cottage.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_continuous-music/music-act4-cottage.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "music-act5-command.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_continuous-music/music-act5-command.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "music-act6-bowang.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_continuous-music/music-act6-bowang.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "music-cover-scroll.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_continuous-music/music-cover-scroll.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "music-epilogue-ink.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_continuous-music/music-epilogue-ink.wav",
+    "gainDb": 0
+  },
+  {
     "runtimeFile": "narrative-footstep-1.wav",
     "sourceFile": "materials/audio/deliveries/2026-08-17_sfx-delivery/battle-step-foot-01.wav",
     "gainDb": 1.5

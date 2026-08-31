@@ -1,28 +1,38 @@
-# 六幕运行时音效全覆盖清单（2026-08-31）
+# 六幕运行时声音全覆盖清单（2026-08-31）
 
 ## 1. 结论与权威位置
 
-当前玩家包共有 58 项可追溯 WAV，全部拥有稳定资产 ID、明确触发、目录音量、冷却、非循环策略和静默降级。这里的“全覆盖”同时包含语义覆盖与玩家听感覆盖：现有系统动作、书册高频操作、六幕入口、五段幕间动画、12 个稳定地点、公开成长反馈和已冻结主线历史节点均有声音策略；不代表背景音乐、配音或未来小游戏音效已经制作。
+当前玩家包共有 66 项可追溯 WAV：58 项事件音效/有限声景与 8 项循环背景音乐。全部拥有稳定资产 ID、明确触发、分层音量、冷却、循环策略和静默降级。浏览器首次指针或键盘操作解锁后，封面、目录、六幕现场、幕间、等待、系统抽屉、暂停与尾声均有持续音乐；事件音效仍只由稳定动作和状态触发，不靠随机轮播填充时间。全配音与未来小游戏音效不在本批范围。
 
 - 完整语义清单：`apps/game-web/src/audio/audio-catalog.ts`
 - cue 到稳定 ID：`apps/game-web/src/audio/audio-cues.ts`
 - 世界事件、成长和稀疏氛围规划：`apps/game-web/src/audio/campaign-audio-transition.ts`
+- 连续音乐状态路由：`apps/game-web/src/audio/campaign-music.ts`
 - 系统动作实际触发：`apps/game-web/src/use-act3-world-session.ts`
 - 运行时来源与增益：`tools/audio/runtime-audio-manifest.json`
 - 可复现运行时构建：`tools/audio/build-runtime-audio.mjs`
 - 同事 0828 原件：`materials/audio/deliveries/2026-08-28_sfx-delivery/`
 - 项目自制源文件：`materials/audio/generated/2026-08-31_full-coverage/`
 - 听感覆盖自制源文件：`materials/audio/generated/2026-08-31_perceptual-coverage/`
+- 全程音乐自制源文件：`materials/audio/generated/2026-08-31_continuous-music/`
 - 玩家文件：`apps/game-web/public/assets/audio/`
 
-每项运行时配置的权威位置如下：稳定 ID、文件名、用途、运行时音量、冷却、循环与降级在`audio-catalog.ts`；cue 映射在`audio-cues.ts`；来源与处理增益在`runtime-audio-manifest.json`；触发在`campaign-audio-transition.ts`、`app.tsx`和`use-act3-world-session.ts`；生成规格、时长与 SHA-256 在两份生成目录 README。本文件记录来源、唯一语义和全局混音，不复制易漂移的机器参数。
+每项运行时配置的权威位置如下：稳定 ID、文件名、用途、运行时音量、冷却、循环与降级在`audio-catalog.ts`；cue 映射在`audio-cues.ts`；来源与处理增益在`runtime-audio-manifest.json`；音乐状态路由在`campaign-music.ts`；事件触发在`campaign-audio-transition.ts`、`app.tsx`和`use-act3-world-session.ts`；生成规格、时长、接缝与 SHA-256 在三份生成目录 README。本文件记录来源、唯一语义和全局混音，不复制易漂移的机器参数。
 
-下表来源缩写：`D07` 为 `materials/audio/deliveries/2026-08-07_sfx-delivery/`，`D17` 为 `materials/audio/deliveries/2026-08-17_sfx-delivery/`，`D28` 为同事 0828 原件归档，`G31A` 为第一批项目生成目录，`G31P` 为听感覆盖生成目录。
+下表来源缩写：`D07` 为 `materials/audio/deliveries/2026-08-07_sfx-delivery/`，`D17` 为 `materials/audio/deliveries/2026-08-17_sfx-delivery/`，`D28` 为同事 0828 原件归档，`G31A` 为第一批项目生成目录，`G31P` 为听感覆盖生成目录，`G31M` 为全程音乐生成目录。
 
-## 2. 58 项完整来源与触发清单
+## 2. 66 项完整来源与触发清单
 
 | 稳定 ID                                | 运行时文件                        | 来源原件                                   |    增益 | 唯一运行时语义                               |
 | -------------------------------------- | --------------------------------- | ------------------------------------------ | ------: | -------------------------------------------- |
+| `audio.music.cover.v1`                 | `music-cover-scroll.wav`          | `G31M/music-cover-scroll.wav`              |    0 dB | 封面、目录、载入、阻塞页持续音乐             |
+| `audio.music.act1.v1`                  | `music-act1-watchful.wav`         | `G31M/music-act1-watchful.wav`             |    0 dB | 第一幕及幕内等待、附页、暂停持续音乐         |
+| `audio.music.act2.v1`                  | `music-act2-farewell.wav`         | `G31M/music-act2-farewell.wav`             |    0 dB | 第二幕及幕内等待、附页、暂停持续音乐         |
+| `audio.music.act3.v1`                  | `music-act3-seeking.wav`          | `G31M/music-act3-seeking.wav`              |    0 dB | 第三幕及幕内等待、附页、暂停持续音乐         |
+| `audio.music.act4.v1`                  | `music-act4-cottage.wav`          | `G31M/music-act4-cottage.wav`              |    0 dB | 第四幕及幕内等待、附页、暂停持续音乐         |
+| `audio.music.act5.v1`                  | `music-act5-command.wav`          | `G31M/music-act5-command.wav`              |    0 dB | 第五幕及幕内等待、附页、暂停持续音乐         |
+| `audio.music.act6.v1`                  | `music-act6-bowang.wav`           | `G31M/music-act6-bowang.wav`               |    0 dB | 第六幕及幕内等待、附页、暂停持续音乐         |
+| `audio.music.epilogue.v1`              | `music-epilogue-ink.wav`          | `G31M/music-epilogue-ink.wav`              |    0 dB | 小传成文后的尾声持续音乐                     |
 | `audio.ui.click.soft.v1`               | `ui-click-soft.wav`               | `D07/01按钮.wav`                           |    0 dB | 可操作控件确认、输入模式                     |
 | `audio.ui.click.wood.v1`               | `ui-click-wood.wav`               | `D07/01按钮木片声.wav`                     |  +10 dB | 合上书册附页                                 |
 | `audio.ui.error.soft.v1`               | `ui-error-soft.wav`               | `G31A/ui-error-soft.wav`                   |    0 dB | 运行错误、离线阻止、非法删除、外部记录变化   |
@@ -82,33 +92,34 @@
 | `audio.narrative.fire-assault.v1`      | `narrative-fire-assault.wav`      | `G31A/narrative-fire-assault.wav`          |    0 dB | 博望伏击与火攻的辅助火势声                   |
 | `audio.narrative.victory-sequence.v1`  | `narrative-victory-sequence.wav`  | `G31A/narrative-victory-sequence.wav`      |    0 dB | 博望公开首胜的辅助收束声                     |
 
-## 3. 混音与留白规则
+## 3. 持续音乐与事件混音规则
 
-- 所有 58 项均为 `loop: false`。新增地点声景为 15—18 秒、幕间声景为 5 秒，只在稳定场景入口播放一次，不循环，不把背景音填满全部时间。
+- 8 项背景音乐均为 24 秒、`loop: true`；其余 58 项均为`loop: false`。播放器只保留一个目标音乐，换幕或进入尾声时用 1.4 秒交叉淡化，不因等待、打开附页或世界暂停中断。
+- 音乐可在浏览器尚未解锁时排队；首次指针或键盘操作后立即开始。浏览器在首次用户操作前禁止自动出声是平台边界，不算运行时漏播。
 - 六幕入口和 12 个稳定地点均有显式声音策略；五段幕间动画在玩家点击进入下一幕后立即同步播放各自声景，不等动画结束才发声。
 - 任何语义 cue 都会尝试同步解锁浏览器音频；播放器保存最近 32 次`played / locked / disabled / cooldown / unavailable`结果用于本地诊断，不进入存档。
 - 有限环境声以 350 毫秒淡入；新环境声以 420 毫秒替换旧环境，军情、命令、判断、转场和叙事主事件以 280 毫秒淡出环境，避免叠满与遮挡。
 - 一次世界提交最多播放一个主要事件音和一个明确编排的辅助拟音。若同一提交既有历史节点又改变地点，历史事件优先，环境声不叠加。
-- `attractor.act4.liu-bei-waits-alone` 明确保持静音；普通移动、重复投影、无变化更新与读档历史重放也保持静音。
+- `attractor.act4.liu-bei-waits-alone`不叠加事件音；普通移动、重复投影、无变化更新与读档历史重放也不追加事件音，但持续音乐不中断。
 - 成长、志册和回应完成使用提交前后稳定 ID 差异；不得扫描玩家或 AI 的中文文本。新历史事件已经占满两个编排位时，成长提示不再叠加。
 - 翻页继续只使用 `book-page-light.wav`。180 Hz 低通 RMS 占全频 RMS 必须小于 0.50，不能回退到鼓点、落印、落物或重翻书“咚”声。
-- 默认效果音量为 70%，可一键静音。关键信息始终另有文字或视觉反馈，声音播放失败时静默降级，不阻断游戏。
+- 默认背景音乐量为 50%、效果音量为 70%，两者可分别调节并可一键静音。关键信息始终另有文字或视觉反馈，声音播放失败时静默降级，不阻断游戏。
 
 ## 4. 来源、权利与验收状态
 
-| 来源批次            | 当前事实                                                                      | 尚未关闭                                   |
-| ------------------- | ----------------------------------------------------------------------------- | ------------------------------------------ |
-| 2026-08-07 交付     | 原件归档；14 项精选进入运行时；多数含 Adobe Firefly C2PA 声明                 | 商业授权、16-bit 来源、真峰与最终听感      |
-| 2026-08-17 交付     | 同事批次原件归档；7 项重分类为叙事拟音                                        | 商业授权与最终听感                         |
-| 2026-08-28 交付     | 同事提供的 6 项逐字节归档，桌面原件与归档 SHA-256 一致                        | 提供方授权凭据、最终相对响度与听感         |
-| 2026-08-31 项目生成 | 16 项由仓库脚本从振荡器与确定性噪声原创生成，无外部网络、模型、采样或音频输入 | 项目负责人主观选版、设备与长时间疲劳验收   |
-| 2026-08-31 听感覆盖 | 15 项由第二份固定脚本原创生成：5项书册操作、5项幕间声景、5项地点声景          | 项目负责人整体听感、过场同步与设备疲劳验收 |
+| 来源批次            | 当前事实                                                                      | 尚未关闭                                       |
+| ------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------- |
+| 2026-08-07 交付     | 原件归档；14 项精选进入运行时；多数含 Adobe Firefly C2PA 声明                 | 商业授权、16-bit 来源、真峰与最终听感          |
+| 2026-08-17 交付     | 同事批次原件归档；7 项重分类为叙事拟音                                        | 商业授权与最终听感                             |
+| 2026-08-28 交付     | 同事提供的 6 项逐字节归档，桌面原件与归档 SHA-256 一致                        | 提供方授权凭据、最终相对响度与听感             |
+| 2026-08-31 项目生成 | 16 项由仓库脚本从振荡器与确定性噪声原创生成，无外部网络、模型、采样或音频输入 | 项目负责人主观选版、设备与长时间疲劳验收       |
+| 2026-08-31 听感覆盖 | 15 项由第二份固定脚本原创生成：5项书册操作、5项幕间声景、5项地点声景          | 项目负责人整体听感、过场同步与设备疲劳验收     |
+| 2026-08-31 全程音乐 | 8 项由第三份固定脚本原创生成：封面、六幕与尾声各一条24秒无缝循环音乐          | 项目负责人曲风、重复疲劳、设备与长时间混音验收 |
 
 当前自动门禁能证明文件、来源、增益、稳定路由、生产调用、最低活动能量、非削波和翻页低频限制；不能证明“最有沉浸感”或“发行听感已经接受”。项目负责人试听结论仍是最终主观验收证据。
 
 ## 5. 当前不制作项
 
-- 背景音乐：用户已确认不需要填满全程；本轮不新增循环配乐。
 - 全配音：仍不制作，继续保留字幕与静音接口。
 - 未来小游戏动作全套：当前六幕 Web 版无小游戏入口，旧战斗候选不为消耗素材而误播。
 - 无稳定历史、地点或系统动作 ID 的生成对白逐句拟音：不做关键词配音，也不随机轮播候选。

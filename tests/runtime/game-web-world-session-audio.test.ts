@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -45,10 +48,13 @@ describe('world session audio availability', () => {
     expect(session.getSnapshot().phase).toBe('blocked');
 
     session.playAudioCue('commandConfirmed');
+    expect(playedSources).toContain('/assets/audio/music-cover-scroll.wav');
     expect(playedSources).toContain('/assets/audio/command-confirmed.wav');
 
     session.setEffectsVolume(0.9);
     expect(session.getSnapshot().audioSettings.effectsVolume).toBe(0.9);
+    session.setMusicVolume(0.3);
+    expect(session.getSnapshot().audioSettings.musicVolume).toBe(0.3);
     session.setAudioMuted(true);
     expect(session.getSnapshot().audioSettings.muted).toBe(true);
   });
@@ -89,6 +95,26 @@ describe('world session audio availability', () => {
 
     expect(await session.tick(1_000)).toBe(true);
     expect(playedAudioSources).not.toContain('/assets/audio/response-complete.wav');
+    await session.close();
+  });
+});
+
+describe('world session continuous music', () => {
+  it('switches from cover music to the current act and preserves music while pausing', async () => {
+    const { session, playedAudioSources } = testSession();
+    await session.boot();
+    session.unlockAudio();
+    expect(playedAudioSources).toContain('/assets/audio/music-cover-scroll.wav');
+
+    await session.startNew();
+    expect(playedAudioSources).toContain('/assets/audio/music-act3-seeking.wav');
+
+    await session.pause();
+    const source = readFileSync(
+      resolve(process.cwd(), 'apps/game-web/src/use-act3-world-session.ts'),
+      'utf8',
+    );
+    expect(source).toContain('sessionAudio.stopEffects(this.audio)');
     await session.close();
   });
 });

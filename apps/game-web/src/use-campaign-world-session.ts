@@ -34,6 +34,7 @@ export function useAct3WorldSession(target: Window) {
     }),
     setAudioMuted: model.setAudioMuted,
     setEffectsVolume: model.setEffectsVolume,
+    setMusicVolume: model.setMusicVolume,
     playAudioCue: model.playAudioCue,
     unlockAudio: model.unlockAudio,
   };

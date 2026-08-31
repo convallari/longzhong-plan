@@ -143,6 +143,8 @@ export class Act3WorldSessionModel {
   readonly setEffectsVolume = (effectsVolume: number): void =>
     void this.update({ audioSettings: sessionAudio.setEffectsVolume(this.audio, effectsVolume) });
 
+  readonly setMusicVolume = (musicVolume: number): void =>
+    void this.update({ audioSettings: sessionAudio.setMusicVolume(this.audio, musicVolume) });
   readonly boot = async (audible = false): Promise<void> => {
     const recovering = this.snapshot.phase === 'blocked';
     const generation = ++this.generation;
@@ -194,10 +196,8 @@ export class Act3WorldSessionModel {
     try {
       const view = await this.controller().settleAct();
       this.update({ view, busy: false, busyStage: null });
-      sessionAudio.playCue(
-        this.audio,
-        view.recap?.status === 'ready' ? 'recordSealed' : 'judgmentUnfavorable',
-      );
+      const cue = view.recap?.status === 'ready' ? 'recordSealed' : 'judgmentUnfavorable';
+      sessionAudio.playCue(this.audio, cue);
       return true;
     } catch (error) {
       const view = this.controller().snapshot();
@@ -404,7 +404,7 @@ export class Act3WorldSessionModel {
     try {
       const view = await this.controller().pause();
       this.update({ view, busy: false, busyStage: null, message: null });
-      sessionAudio.stop(this.audio);
+      sessionAudio.stopEffects(this.audio);
       sessionAudio.playCue(this.audio, 'uiPause');
       return true;
     } catch (error) {

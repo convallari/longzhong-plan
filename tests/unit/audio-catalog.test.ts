@@ -10,6 +10,7 @@ import {
   CAMPAIGN_AUDIO_CUES,
   resolveCampaignAudioCue,
 } from '../../apps/game-web/src/audio/audio-cues.js';
+import { campaignMusicForView } from '../../apps/game-web/src/audio/campaign-music.js';
 
 const CURATED_AUDIO_SOURCES: Readonly<Record<string, string>> = {
   'achievement-unlock.wav': 'materials/audio/deliveries/2026-08-07_sfx-delivery/08功业解锁.wav',
@@ -42,6 +43,22 @@ const CURATED_AUDIO_SOURCES: Readonly<Record<string, string>> = {
   'journal-unlock.wav': 'materials/audio/generated/2026-08-31_full-coverage/journal-unlock.wav',
   'judgment-favorable.wav': 'materials/audio/deliveries/2026-08-07_sfx-delivery/09判断有利.wav',
   'judgment-unfavorable.wav': 'materials/audio/deliveries/2026-08-07_sfx-delivery/10判断不利.wav',
+  'music-act1-watchful.wav':
+    'materials/audio/generated/2026-08-31_continuous-music/music-act1-watchful.wav',
+  'music-act2-farewell.wav':
+    'materials/audio/generated/2026-08-31_continuous-music/music-act2-farewell.wav',
+  'music-act3-seeking.wav':
+    'materials/audio/generated/2026-08-31_continuous-music/music-act3-seeking.wav',
+  'music-act4-cottage.wav':
+    'materials/audio/generated/2026-08-31_continuous-music/music-act4-cottage.wav',
+  'music-act5-command.wav':
+    'materials/audio/generated/2026-08-31_continuous-music/music-act5-command.wav',
+  'music-act6-bowang.wav':
+    'materials/audio/generated/2026-08-31_continuous-music/music-act6-bowang.wav',
+  'music-cover-scroll.wav':
+    'materials/audio/generated/2026-08-31_continuous-music/music-cover-scroll.wav',
+  'music-epilogue-ink.wav':
+    'materials/audio/generated/2026-08-31_continuous-music/music-epilogue-ink.wav',
   'record-brush.wav': 'materials/audio/deliveries/2026-08-07_sfx-delivery/05保存-毛笔收峰.wav',
   'record-delete.wav': 'materials/audio/generated/2026-08-31_full-coverage/record-delete.wav',
   'record-load.wav': 'materials/audio/generated/2026-08-31_full-coverage/record-load.wav',
@@ -152,6 +169,29 @@ function pcm16Peak(path: string): number {
   throw new TypeError(`WAV data chunk is missing: ${path}`);
 }
 
+function pcm16LoopMetadata(path: string): {
+  readonly durationSeconds: number;
+  readonly seamDelta: number;
+} {
+  const wav = readFileSync(path);
+  const channels = wav.readUInt16LE(22);
+  const sampleRate = wav.readUInt32LE(24);
+  const bitsPerSample = wav.readUInt16LE(34);
+  const dataSize = wav.readUInt32LE(40);
+  if (wav.readUInt16LE(20) !== 1 || bitsPerSample !== 16 || channels !== 2) {
+    throw new TypeError(`Expected stereo PCM16 WAV: ${path}`);
+  }
+  const firstLeft = wav.readInt16LE(44);
+  const firstRight = wav.readInt16LE(46);
+  const lastFrame = 44 + dataSize - channels * 2;
+  const lastLeft = wav.readInt16LE(lastFrame);
+  const lastRight = wav.readInt16LE(lastFrame + 2);
+  return {
+    durationSeconds: dataSize / (sampleRate * channels * 2),
+    seamDelta: Math.max(Math.abs(firstLeft - lastLeft), Math.abs(firstRight - lastRight)) / 32_768,
+  };
+}
+
 function pcm16ActiveRms(path: string): number {
   const wav = readFileSync(path);
   let offset = 12;
@@ -237,9 +277,9 @@ describe('campaign audio catalog', () => {
     const ids = CAMPAIGN_AUDIO_CATALOG.map((entry) => entry.id);
     const files = CAMPAIGN_AUDIO_CATALOG.map((entry) => entry.fileName);
 
-    expect(CAMPAIGN_AUDIO_CATALOG).toHaveLength(58);
-    expect(new Set(ids).size).toBe(58);
-    expect(new Set(files).size).toBe(58);
+    expect(CAMPAIGN_AUDIO_CATALOG).toHaveLength(66);
+    expect(new Set(ids).size).toBe(66);
+    expect(new Set(files).size).toBe(66);
     expect(ids.every((id) => /^audio\.[a-z0-9.-]+\.v1$/.test(id))).toBe(true);
   });
 
@@ -271,6 +311,7 @@ describe('campaign audio runtime files', () => {
       'materials/audio/deliveries/2026-08-28_sfx-delivery',
       'materials/audio/generated/2026-08-31_full-coverage',
       'materials/audio/generated/2026-08-31_perceptual-coverage',
+      'materials/audio/generated/2026-08-31_continuous-music',
     ];
     for (const directory of batches) {
       const hashes = recordedAudioHashes(`${directory}/README.md`);
@@ -318,26 +359,48 @@ describe('campaign audio runtime files', () => {
     expect(files.every((file) => file.endsWith('.wav'))).toBe(true);
     expect(files.every((file) => statSync(resolve(audioDirectory, file)).size > 1_000)).toBe(true);
   });
+});
 
+describe('campaign audio mixing contracts', () => {
   it('records volume, cooldown, loop, usage, and silent degradation for every item', () => {
     for (const entry of CAMPAIGN_AUDIO_CATALOG) {
       expect(entry.volume).toBeGreaterThan(0);
       expect(entry.volume).toBeLessThanOrEqual(1);
-      expect(entry.cooldownMs).toBeGreaterThan(0);
+      expect(entry.cooldownMs).toBeGreaterThanOrEqual(0);
       expect(entry.fallback).toBe('silent');
       expect(entry.usage.length).toBeGreaterThan(0);
     }
-    expect(CAMPAIGN_AUDIO_CATALOG.filter((entry) => entry.loop)).toEqual([]);
+    const music = CAMPAIGN_AUDIO_CATALOG.filter((entry) => entry.usage === 'music');
+    expect(music).toHaveLength(8);
+    expect(music.every((entry) => entry.loop && entry.cooldownMs === 0)).toBe(true);
+    expect(
+      CAMPAIGN_AUDIO_CATALOG.filter((entry) => entry.usage !== 'music').every(
+        (entry) => !entry.loop,
+      ),
+    ).toBe(true);
+  });
+
+  it('ships each continuous music cue as a quiet-seam 24-second stereo loop', () => {
+    const runtimeDirectory = resolve(process.cwd(), 'apps/game-web/public/assets/audio');
+    for (const entry of CAMPAIGN_AUDIO_CATALOG.filter(({ usage }) => usage === 'music')) {
+      const metadata = pcm16LoopMetadata(resolve(runtimeDirectory, entry.fileName));
+      expect(metadata.durationSeconds, entry.fileName).toBe(24);
+      expect(metadata.seamDelta, entry.fileName).toBeLessThan(0.004);
+    }
   });
 
   it('keeps active short-sound energy audible at the default 70% setting', () => {
     const runtimeDirectory = resolve(process.cwd(), 'apps/game-web/public/assets/audio');
     for (const entry of CAMPAIGN_AUDIO_CATALOG) {
       const activeRms = pcm16ActiveRms(resolve(runtimeDirectory, entry.fileName));
-      const effectiveRms = activeRms * entry.volume * DEFAULT_CAMPAIGN_AUDIO_SETTINGS.effectsVolume;
+      const channelVolume =
+        entry.usage === 'music'
+          ? DEFAULT_CAMPAIGN_AUDIO_SETTINGS.musicVolume
+          : DEFAULT_CAMPAIGN_AUDIO_SETTINGS.effectsVolume;
+      const effectiveRms = activeRms * entry.volume * channelVolume;
       const effectiveDb = 20 * Math.log10(effectiveRms);
       const minimumDb =
-        entry.usage === 'ambience'
+        entry.usage === 'music' || entry.usage === 'ambience'
           ? -36
           : entry.usage === 'scene-transition' || entry.usage === 'ui-secondary'
             ? -32
@@ -348,6 +411,27 @@ describe('campaign audio runtime files', () => {
 });
 
 describe('campaign audio routing', () => {
+  it('maps the cover, all six stable acts, and the completed biography to continuous music', () => {
+    expect(campaignMusicForView(null)).toBe('musicCover');
+    const acts = [
+      ['act1.xinye-trial', 'musicAct1'],
+      ['act2.xushu-departure', 'musicAct2'],
+      ['act3.two-visits', 'musicAct3'],
+      ['act4.third-visit', 'musicAct4'],
+      ['act5.new-command', 'musicAct5'],
+      ['act6.bowang', 'musicAct6'],
+    ] as const;
+    for (const [actId, cue] of acts) {
+      expect(campaignMusicForView({ act: { actId }, biography: { status: 'pending' } })).toBe(cue);
+    }
+    expect(
+      campaignMusicForView({
+        act: { actId: 'act6.bowang' },
+        biography: { status: 'ready' },
+      }),
+    ).toBe('musicEpilogue');
+  });
+
   it('routes every curated runtime asset through explicit semantics without display-text inference', () => {
     const routedIds = Object.values(CAMPAIGN_AUDIO_CUES).flat();
     const registeredIds = CAMPAIGN_AUDIO_CATALOG.map((entry) => entry.id);
@@ -368,6 +452,7 @@ describe('campaign audio routing', () => {
       'apps/game-web/src/components/system-drawer.tsx',
       'apps/game-web/src/use-act3-world-session.ts',
       'apps/game-web/src/audio/campaign-audio-transition.ts',
+      'apps/game-web/src/audio/campaign-music.ts',
     ]
       .map((path) => readFileSync(resolve(process.cwd(), path), 'utf8'))
       .join('\n');

@@ -1,6 +1,7 @@
 import {
   BrowserCampaignAudioPort,
   CampaignAudioSettingsStore,
+  campaignMusicForView,
   planCampaignActEntryAudio,
   planCampaignAudioTransition,
   planCampaignFeedbackAudio,
@@ -59,6 +60,10 @@ export function stop(runtime: WorldSessionAudioRuntime): void {
   runtime.audioPort.stopAll();
 }
 
+export function stopEffects(runtime: WorldSessionAudioRuntime): void {
+  runtime.audioPort.stopEffects();
+}
+
 export function playCue(
   runtime: WorldSessionAudioRuntime,
   cue: CampaignAudioCue,
@@ -72,6 +77,7 @@ export function playUpdate(
   previous: WorldSessionAudioView | null,
   next: WorldSessionAudioView | null,
 ): readonly CampaignAudioCue[] {
+  void runtime.audioPort.setMusicCue(campaignMusicForView(next));
   const planned = [...planCampaignAudioTransition(previous, next)];
   for (const cue of planCampaignFeedbackAudio(previous, next)) {
     if (planned.length >= 2) break;
@@ -96,7 +102,10 @@ export function playFallback(
 export function setMuted(runtime: WorldSessionAudioRuntime, muted: boolean): CampaignAudioSettings {
   const settings = runtime.audioSettingsStore.setMuted(muted);
   if (muted) runtime.audioPort.stopAll();
-  else play(runtime, 'uiConfirm');
+  else {
+    void runtime.audioPort.resumeMusic();
+    play(runtime, 'uiConfirm');
+  }
   return settings;
 }
 
@@ -106,5 +115,14 @@ export function setEffectsVolume(
 ): CampaignAudioSettings {
   const settings = runtime.audioSettingsStore.setEffectsVolume(effectsVolume);
   play(runtime, 'uiConfirm');
+  return settings;
+}
+
+export function setMusicVolume(
+  runtime: WorldSessionAudioRuntime,
+  musicVolume: number,
+): CampaignAudioSettings {
+  const settings = runtime.audioSettingsStore.setMusicVolume(musicVolume);
+  runtime.audioPort.refreshMusicVolume();
   return settings;
 }

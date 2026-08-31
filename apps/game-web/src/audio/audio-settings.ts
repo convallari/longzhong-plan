@@ -3,12 +3,14 @@ export const AUDIO_SETTINGS_STORAGE_KEY = 'longzhong.campaign.audio-settings.v1'
 export interface CampaignAudioSettings {
   readonly enabled: boolean;
   readonly effectsVolume: number;
+  readonly musicVolume: number;
   readonly muted: boolean;
 }
 
 export const DEFAULT_CAMPAIGN_AUDIO_SETTINGS: CampaignAudioSettings = Object.freeze({
   enabled: true,
   effectsVolume: 0.7,
+  musicVolume: 0.5,
   muted: false,
 });
 
@@ -34,16 +36,22 @@ export function parseCampaignAudioSettings(value: string | null): CampaignAudioS
     }
     const candidate = parsed as Record<string, unknown>;
     const effectsVolume = parseVolume(candidate.effectsVolume);
+    const musicVolume =
+      candidate.musicVolume === undefined
+        ? DEFAULT_CAMPAIGN_AUDIO_SETTINGS.musicVolume
+        : parseVolume(candidate.musicVolume);
     if (
       typeof candidate.enabled !== 'boolean' ||
       typeof candidate.muted !== 'boolean' ||
-      effectsVolume === null
+      effectsVolume === null ||
+      musicVolume === null
     ) {
       return DEFAULT_CAMPAIGN_AUDIO_SETTINGS;
     }
     return {
       enabled: candidate.enabled,
       effectsVolume,
+      musicVolume,
       muted: candidate.muted,
     };
   } catch {
@@ -62,9 +70,13 @@ export class CampaignAudioSettingsStore {
     const effectsVolume = Number.isFinite(settings.effectsVolume)
       ? Math.min(1, Math.max(0, settings.effectsVolume))
       : DEFAULT_CAMPAIGN_AUDIO_SETTINGS.effectsVolume;
+    const musicVolume = Number.isFinite(settings.musicVolume)
+      ? Math.min(1, Math.max(0, settings.musicVolume))
+      : DEFAULT_CAMPAIGN_AUDIO_SETTINGS.musicVolume;
     const normalized: CampaignAudioSettings = {
       enabled: settings.enabled,
       effectsVolume,
+      musicVolume,
       muted: settings.muted,
     };
     this.storage.setItem(AUDIO_SETTINGS_STORAGE_KEY, JSON.stringify(normalized));
@@ -77,5 +89,9 @@ export class CampaignAudioSettingsStore {
 
   public setEffectsVolume(effectsVolume: number): CampaignAudioSettings {
     return this.write({ ...this.read(), effectsVolume });
+  }
+
+  public setMusicVolume(musicVolume: number): CampaignAudioSettings {
+    return this.write({ ...this.read(), musicVolume });
   }
 }
