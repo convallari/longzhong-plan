@@ -13,16 +13,36 @@ import {
 
 const CURATED_AUDIO_SOURCES: Readonly<Record<string, string>> = {
   'achievement-unlock.wav': 'materials/audio/deliveries/2026-08-07_sfx-delivery/08功业解锁.wav',
+  'ambience-cottage.wav': 'materials/audio/generated/2026-08-31_full-coverage/ambience-cottage.wav',
+  'ambience-mountain-camp.wav':
+    'materials/audio/deliveries/2026-08-28_sfx-delivery/battle-ambience-mountain-camp-01.wav',
+  'ambience-night-camp-1.wav':
+    'materials/audio/deliveries/2026-08-28_sfx-delivery/battle-ambience-night-camp-01.wav',
+  'ambience-night-camp-2.wav':
+    'materials/audio/deliveries/2026-08-28_sfx-delivery/battle-ambience-night-camp-02.wav',
   'book-open.wav': 'materials/audio/deliveries/2026-08-07_sfx-delivery/04打开书卷2.wav',
   'book-page-light.wav': 'materials/audio/deliveries/2026-08-07_sfx-delivery/07翻开人物志04.wav',
   'character-open-jade.wav':
     'materials/audio/deliveries/2026-08-07_sfx-delivery/07翻开人物志-玉佩轻响.wav',
   'command-confirmed.wav':
     'materials/audio/deliveries/2026-08-07_sfx-delivery/02重大选择-鼓点1.wav',
+  'growth-advance.wav': 'materials/audio/generated/2026-08-31_full-coverage/growth-advance.wav',
+  'growth-cost.wav': 'materials/audio/generated/2026-08-31_full-coverage/growth-cost.wav',
   'intel-received.wav': 'materials/audio/deliveries/2026-08-07_sfx-delivery/06获得军情.wav',
+  'journal-unlock.wav': 'materials/audio/generated/2026-08-31_full-coverage/journal-unlock.wav',
   'judgment-favorable.wav': 'materials/audio/deliveries/2026-08-07_sfx-delivery/09判断有利.wav',
   'judgment-unfavorable.wav': 'materials/audio/deliveries/2026-08-07_sfx-delivery/10判断不利.wav',
   'record-brush.wav': 'materials/audio/deliveries/2026-08-07_sfx-delivery/05保存-毛笔收峰.wav',
+  'record-delete.wav': 'materials/audio/generated/2026-08-31_full-coverage/record-delete.wav',
+  'record-load.wav': 'materials/audio/generated/2026-08-31_full-coverage/record-load.wav',
+  'response-complete.wav':
+    'materials/audio/generated/2026-08-31_full-coverage/response-complete.wav',
+  'scene-curtain-wind.wav':
+    'materials/audio/deliveries/2026-08-28_sfx-delivery/scene-curtain-wind-01.wav',
+  'tension-choice-1.wav':
+    'materials/audio/deliveries/2026-08-28_sfx-delivery/battle-event-choice-tension-01.wav',
+  'tension-choice-2.wav':
+    'materials/audio/deliveries/2026-08-28_sfx-delivery/battle-event-choice-tension-02.wav',
   'transition-important.wav':
     'materials/audio/deliveries/2026-08-07_sfx-delivery/12重要场景转场1.wav',
   'transition-wind.wav':
@@ -44,6 +64,20 @@ const CURATED_AUDIO_SOURCES: Readonly<Record<string, string>> = {
     'materials/audio/deliveries/2026-08-17_sfx-delivery/battle-attack-ranged-01.wav',
   'narrative-thrust-2.wav':
     'materials/audio/deliveries/2026-08-17_sfx-delivery/battle-attack-thrust-02.wav',
+  'narrative-battle-signal.wav':
+    'materials/audio/generated/2026-08-31_full-coverage/narrative-battle-signal.wav',
+  'narrative-fire-assault.wav':
+    'materials/audio/generated/2026-08-31_full-coverage/narrative-fire-assault.wav',
+  'narrative-tactical-map.wav':
+    'materials/audio/generated/2026-08-31_full-coverage/narrative-tactical-map.wav',
+  'narrative-victory-sequence.wav':
+    'materials/audio/generated/2026-08-31_full-coverage/narrative-victory-sequence.wav',
+  'narrative-wake-rustle.wav':
+    'materials/audio/generated/2026-08-31_full-coverage/narrative-wake-rustle.wav',
+  'ui-error-soft.wav': 'materials/audio/generated/2026-08-31_full-coverage/ui-error-soft.wav',
+  'ui-pause.wav': 'materials/audio/generated/2026-08-31_full-coverage/ui-pause.wav',
+  'ui-recovered.wav': 'materials/audio/generated/2026-08-31_full-coverage/ui-recovered.wav',
+  'ui-resume.wav': 'materials/audio/generated/2026-08-31_full-coverage/ui-resume.wav',
 };
 
 const sha256 = (path: string) => createHash('sha256').update(readFileSync(path)).digest('hex');
@@ -58,6 +92,18 @@ function runtimeAudioProcessing(): readonly RuntimeAudioProcessingEntry[] {
   return JSON.parse(
     readFileSync(resolve(process.cwd(), 'tools/audio/runtime-audio-manifest.json'), 'utf8'),
   ) as readonly RuntimeAudioProcessingEntry[];
+}
+
+function recordedAudioHashes(readmePath: string): ReadonlyMap<string, string> {
+  const entries = readFileSync(resolve(process.cwd(), readmePath), 'utf8')
+    .split(/\r?\n/u)
+    .map((line) => line.split('|').map((field) => field.trim()))
+    .flatMap((fields) => {
+      const fileName = fields[1]?.match(/^`(.+\.wav)`$/u)?.[1];
+      const hash = fields.find((field) => /^`[a-f0-9]{64}`$/u.test(field))?.slice(1, -1);
+      return fileName === undefined || hash === undefined ? [] : [[fileName, hash] as const];
+    });
+  return new Map(entries);
 }
 
 function pcm16Peak(path: string): number {
@@ -163,9 +209,9 @@ describe('campaign audio catalog', () => {
     const ids = CAMPAIGN_AUDIO_CATALOG.map((entry) => entry.id);
     const files = CAMPAIGN_AUDIO_CATALOG.map((entry) => entry.fileName);
 
-    expect(CAMPAIGN_AUDIO_CATALOG).toHaveLength(21);
-    expect(new Set(ids).size).toBe(21);
-    expect(new Set(files).size).toBe(21);
+    expect(CAMPAIGN_AUDIO_CATALOG).toHaveLength(43);
+    expect(new Set(ids).size).toBe(43);
+    expect(new Set(files).size).toBe(43);
     expect(ids.every((id) => /^audio\.[a-z0-9.-]+\.v1$/.test(id))).toBe(true);
   });
 
@@ -188,6 +234,25 @@ describe('campaign audio catalog', () => {
     expect(pageTurn?.fileName).toBe('book-page-light.wav');
     if (pageTurn === undefined) throw new TypeError('Page-turn audio cue is not registered.');
     expect(pcm16LowPassRmsRatio(resolve(runtimeDirectory, pageTurn.fileName))).toBeLessThan(0.5);
+  });
+});
+
+describe('campaign audio runtime files', () => {
+  it('keeps the recorded colleague and generated-source hashes exact', () => {
+    const batches = [
+      'materials/audio/deliveries/2026-08-28_sfx-delivery',
+      'materials/audio/generated/2026-08-31_full-coverage',
+    ];
+    for (const directory of batches) {
+      const hashes = recordedAudioHashes(`${directory}/README.md`);
+      const wavFiles = readdirSync(resolve(process.cwd(), directory)).filter((file) =>
+        file.endsWith('.wav'),
+      );
+      expect([...hashes.keys()].sort(), directory).toEqual(wavFiles.sort());
+      for (const [fileName, expectedHash] of hashes) {
+        expect(sha256(resolve(process.cwd(), directory, fileName)), fileName).toBe(expectedHash);
+      }
+    }
   });
 
   it('traces every runtime WAV to an archived delivery and a declared gain transform', () => {
@@ -243,7 +308,11 @@ describe('campaign audio catalog', () => {
       const effectiveRms = activeRms * entry.volume * DEFAULT_CAMPAIGN_AUDIO_SETTINGS.effectsVolume;
       const effectiveDb = 20 * Math.log10(effectiveRms);
       const minimumDb =
-        entry.usage === 'scene-transition' || entry.usage === 'ui-secondary' ? -32 : -27;
+        entry.usage === 'ambience'
+          ? -36
+          : entry.usage === 'scene-transition' || entry.usage === 'ui-secondary'
+            ? -32
+            : -27;
       expect(effectiveDb, entry.fileName).toBeGreaterThanOrEqual(minimumDb);
     }
   });

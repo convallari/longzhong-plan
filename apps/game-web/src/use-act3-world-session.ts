@@ -1,7 +1,10 @@
 import type { SaveSlotId } from '@longzhong/contracts';
 
 import {
+  ACT3_WORLD_BOOTING_STATE,
+  ACT3_WORLD_EXTERNAL_CHANGE_STATE,
   act3WorldDirectoryState,
+  act3WorldFailureState,
   INITIAL_ACT3_WORLD_SESSION_SNAPSHOT,
   LIVE_AI_REQUIRED_MESSAGE,
   type Act3WorldDeleteTarget,
@@ -9,11 +12,10 @@ import {
 } from './act3-world-session-types';
 import { bootstrapGameWeb, type GameWebResources } from './bootstrap';
 import { createBrowserWorldSlotId } from './controller';
-import { planCampaignAudioTransition, type CampaignAudioCue } from './audio';
+import type { CampaignAudioCue } from './audio';
 import type { PlayerInputMode } from './player-input-mode';
 import { PlayerCompositionAutonomy } from './player-composition-activity';
-import { safeWorldErrorMessage, worldResponseDiagnostic } from './world-error-message';
-import * as worldSessionAudio from './world-session-audio';
+import * as sessionAudio from './world-session-audio';
 import {
   canInterruptAutomaticEvolution,
   canRetrySceneFailure,
@@ -41,9 +43,7 @@ export class Act3WorldSessionModel {
     private readonly bootstrap: typeof bootstrapGameWeb = bootstrapGameWeb,
     private readonly presentationPause: PresentationPause = (durationMs) =>
       new Promise((resolve) => target.setTimeout(resolve, durationMs)),
-    private readonly audio: worldSessionAudio.WorldSessionAudioRuntime = worldSessionAudio.createWorldSessionAudio(
-      target,
-    ),
+    private readonly audio: sessionAudio.WorldSessionAudioRuntime = sessionAudio.create(target),
   ) {
     this.snapshot = {
       ...INITIAL_ACT3_WORLD_SESSION_SNAPSHOT,
@@ -75,30 +75,22 @@ export class Act3WorldSessionModel {
   };
 
   readonly getSnapshot = (): Act3WorldSessionSnapshot => this.snapshot;
-  private update(change: Partial<Act3WorldSessionSnapshot>): void {
+  private update(change: Partial<Act3WorldSessionSnapshot>): readonly CampaignAudioCue[] {
     const previousView = this.snapshot.view;
     this.snapshot = { ...this.snapshot, ...change };
-    for (const cue of planCampaignAudioTransition(previousView, this.snapshot.view)) {
-      this.sound(cue, this.snapshot.view?.revision ?? 0);
-    }
+    const plannedCues = sessionAudio.playUpdate(this.audio, previousView, this.snapshot.view);
     this.listeners.forEach((listener) => listener());
     this.playerCompositionAutonomy.schedule();
+    return plannedCues;
   }
   private updateFailure(error: unknown, change: Partial<Act3WorldSessionSnapshot>): void {
-    this.update({
-      ...change,
-      message: safeWorldErrorMessage(error),
-      lastAiDiagnostic: worldResponseDiagnostic(error),
-    });
+    this.update(act3WorldFailureState(error, change));
+    sessionAudio.playCue(this.audio, 'uiErrorSoft');
   }
 
   private controller(resources = this.resources) {
     if (resources === null) throw new Error('Campaign WorldState v8 controller is unavailable');
     return resources.worldController;
-  }
-
-  private sound(cue: CampaignAudioCue, variation = 0): void {
-    worldSessionAudio.playWorldSessionAudioCue(this.audio, cue, variation);
   }
 
   private stopEvolution(): void {
@@ -141,30 +133,26 @@ export class Act3WorldSessionModel {
   }
 
   readonly playAudioCue = (cue: CampaignAudioCue): void =>
-    worldSessionAudio.playWorldSessionAudioCue(this.audio, cue, this.snapshot.view?.revision ?? 0);
+    sessionAudio.playCue(this.audio, cue, this.snapshot.view?.revision ?? 0);
 
-  readonly unlockAudio = (): void => worldSessionAudio.unlockWorldSessionAudio(this.audio);
+  readonly unlockAudio = (): void => sessionAudio.unlock(this.audio);
+
+  private updateAudioSettings(audioSettings: Act3WorldSessionSnapshot['audioSettings']): void {
+    this.update({ audioSettings });
+  }
 
   readonly setAudioMuted = (muted: boolean): void =>
-    this.update({ audioSettings: worldSessionAudio.setWorldSessionAudioMuted(this.audio, muted) });
+    this.updateAudioSettings(sessionAudio.setMuted(this.audio, muted));
 
   readonly setEffectsVolume = (effectsVolume: number): void =>
-    this.update({
-      audioSettings: worldSessionAudio.setWorldSessionEffectsVolume(this.audio, effectsVolume),
-    });
+    this.updateAudioSettings(sessionAudio.setEffectsVolume(this.audio, effectsVolume));
 
   readonly boot = async (): Promise<void> => {
+    const recovering = this.snapshot.phase === 'blocked';
     const generation = ++this.generation;
     this.stopEvolution();
-    worldSessionAudio.stopWorldSessionAudio(this.audio);
-    this.update({
-      phase: 'booting',
-      busy: false,
-      busyStage: null,
-      message: null,
-      lastAiDiagnostic: null,
-      debugEnabled: false,
-    });
+    sessionAudio.stop(this.audio);
+    this.update(ACT3_WORLD_BOOTING_STATE);
     const previous = this.resources;
     this.resources = null;
     if (previous !== null) await previous.close();
@@ -182,6 +170,7 @@ export class Act3WorldSessionModel {
               ? '另一个《隆中对》窗口正在游玩。关闭它后即可继续。'
               : '当前浏览器不能安全保存这段进度。',
         });
+        sessionAudio.playCue(this.audio, 'uiErrorSoft');
         return;
       }
       this.resources = result.resources;
@@ -196,6 +185,7 @@ export class Act3WorldSessionModel {
         aiMode: result.resources.config.ai.mode,
         debugEnabled: result.resources.config.debugEnabled,
       });
+      if (recovering) sessionAudio.playCue(this.audio, 'uiRecovered');
     } catch (error) {
       this.updateFailure(error, { phase: 'blocked', busy: false });
     }
@@ -207,7 +197,10 @@ export class Act3WorldSessionModel {
     try {
       const view = await this.controller().settleAct();
       this.update({ view, busy: false, busyStage: null });
-      this.sound(view.recap?.status === 'ready' ? 'recordSealed' : 'judgmentUnfavorable');
+      sessionAudio.playCue(
+        this.audio,
+        view.recap?.status === 'ready' ? 'recordSealed' : 'judgmentUnfavorable',
+      );
       return true;
     } catch (error) {
       const view = this.controller().snapshot();
@@ -221,7 +214,7 @@ export class Act3WorldSessionModel {
     try {
       const view = await this.controller().retryRecap(actId);
       this.update({ view, busy: false, busyStage: null });
-      if (view.recap?.status === 'ready') this.sound('judgmentFavorable');
+      if (view.recap?.status === 'ready') sessionAudio.playCue(this.audio, 'judgmentFavorable');
       return true;
     } catch (error) {
       this.updateFailure(error, { busy: false, busyStage: null });
@@ -235,8 +228,9 @@ export class Act3WorldSessionModel {
       const entered = await this.controller().enterNextAct();
       this.update({ view: entered, busy: true, busyStage: 'advancing' });
       const cue = entered.act.ordinal === 6 ? 'importantSceneTransition' : 'pageTurn';
-      this.sound(cue, entered.act.ordinal);
-      await this.openVisibleAct(entered);
+      sessionAudio.playCue(this.audio, cue, entered.act.ordinal);
+      const opened = await this.openVisibleAct(entered);
+      sessionAudio.playActEntry(this.audio, opened.act.actId);
       return true;
     } catch (error) {
       this.aiAbort = null;
@@ -268,7 +262,8 @@ export class Act3WorldSessionModel {
       }
       const view = await this.controller().generateBiography();
       this.update({ view, busy: false, busyStage: null });
-      if (view.biography.status === 'ready') this.sound('achievementUnlocked');
+      if (view.biography.status === 'ready')
+        sessionAudio.playCue(this.audio, 'achievementUnlocked');
       return true;
     } catch (error) {
       this.updateFailure(error, { busy: false, busyStage: null });
@@ -278,17 +273,15 @@ export class Act3WorldSessionModel {
 
   private externalChange(): void {
     this.stopEvolution();
-    this.update({
-      phase: 'blocked',
-      busy: false,
-      message: '进度已在其他窗口变化。世界已停止，请重新载入本页。',
-    });
+    this.update(ACT3_WORLD_EXTERNAL_CHANGE_STATE);
+    sessionAudio.playCue(this.audio, 'uiErrorSoft');
   }
 
   readonly startNew = async (): Promise<boolean> => {
     if (this.resources === null || this.snapshot.busy) return false;
     if (this.resources.config.ai.mode !== 'live') {
       this.update({ message: LIVE_AI_REQUIRED_MESSAGE });
+      sessionAudio.playCue(this.audio, 'uiErrorSoft');
       return false;
     }
     this.unlockAudio();
@@ -305,8 +298,9 @@ export class Act3WorldSessionModel {
         busy: true,
         busyStage: 'advancing',
       });
-      this.sound('bookOpen');
-      await this.openVisibleAct(view);
+      sessionAudio.playCue(this.audio, 'bookOpen');
+      const opened = await this.openVisibleAct(view);
+      sessionAudio.playActEntry(this.audio, opened.act.actId);
       return true;
     } catch (error) {
       this.aiAbort = null;
@@ -320,6 +314,7 @@ export class Act3WorldSessionModel {
     if (this.resources === null || this.snapshot.busy) return false;
     if (this.resources.config.ai.mode !== 'live') {
       this.update({ message: LIVE_AI_REQUIRED_MESSAGE });
+      sessionAudio.playCue(this.audio, 'uiErrorSoft');
       return false;
     }
     this.unlockAudio();
@@ -330,6 +325,7 @@ export class Act3WorldSessionModel {
       this.hasLoadedWorld = true;
       this.update({ activeSlotId: slotId });
       const opened = await this.openVisibleAct(view);
+      sessionAudio.playCue(this.audio, 'recordLoaded');
       return shouldResumeInterruptedBeat(opened) ? this.retryEvolution() : true;
     } catch (error) {
       this.updateFailure(error, { busy: false });
@@ -347,7 +343,7 @@ export class Act3WorldSessionModel {
     const text = playerText.trim();
     if (text.length === 0) return false;
     this.unlockAudio();
-    this.sound('uiConfirm');
+    sessionAudio.playCue(this.audio, 'uiConfirm');
     if (interruptingAutomation) this.aiAbort?.abort();
     this.update({ busy: true, message: null });
     const abort = new AbortController();
@@ -355,7 +351,7 @@ export class Act3WorldSessionModel {
     try {
       const step = await this.controller().recordPlayerInput(text, inputMode);
       this.update({ view: step.view, busy: true, busyStage: 'arbitrating' });
-      this.sound('recordCommitted');
+      sessionAudio.playCue(this.audio, 'recordCommitted');
       onPlayerRecorded?.();
       this.resetPlayerCompositionActivity();
       const view = await this.controller().runInteraction(
@@ -365,7 +361,8 @@ export class Act3WorldSessionModel {
       );
       if (this.aiAbort !== abort) return false;
       this.aiAbort = null;
-      this.update({ view, busy: false, busyStage: null });
+      const plannedCues = this.update({ view, busy: false, busyStage: null });
+      sessionAudio.playFallback(this.audio, plannedCues, 'responseComplete');
       return true;
     } catch (error) {
       if (this.aiAbort !== abort || abort.signal.aborted) return false;
@@ -392,7 +389,8 @@ export class Act3WorldSessionModel {
       const result = await this.controller().tick(elapsedMs, this.presentProgress, abort.signal);
       if (this.aiAbort !== abort) return false;
       this.aiAbort = null;
-      this.update({ view: result.view, busy: false, busyStage: null });
+      const plannedCues = this.update({ view: result.view, busy: false, busyStage: null });
+      if (result.evolved) sessionAudio.playFallback(this.audio, plannedCues, 'responseComplete');
       return true;
     } catch (error) {
       if (this.aiAbort !== abort || abort.signal.aborted) return false;
@@ -409,7 +407,8 @@ export class Act3WorldSessionModel {
     try {
       const view = await this.controller().pause();
       this.update({ view, busy: false, busyStage: null, message: null });
-      worldSessionAudio.stopWorldSessionAudio(this.audio);
+      sessionAudio.stop(this.audio);
+      sessionAudio.playCue(this.audio, 'uiPause');
       return true;
     } catch (error) {
       this.updateFailure(error, { busy: false });
@@ -423,9 +422,11 @@ export class Act3WorldSessionModel {
       const resumed = await this.controller().resume();
       if (resumed.interactionStage === null) {
         this.update({ view: resumed, message: null });
+        sessionAudio.playCue(this.audio, 'uiResume');
         return true;
       }
       this.update({ view: resumed, busy: true, busyStage: 'reacting', message: null });
+      sessionAudio.playCue(this.audio, 'uiResume');
       const abort = new AbortController();
       this.aiAbort = abort;
       const view = await this.controller().retryEvolution(this.presentProgress, abort.signal);
@@ -460,7 +461,8 @@ export class Act3WorldSessionModel {
       if (this.snapshot.view?.paused) await this.controller().resume();
       const view = await this.controller().retryEvolution(this.presentProgress, abort.signal);
       this.aiAbort = null;
-      this.update({ view, busy: false, busyStage: null });
+      const plannedCues = this.update({ view, busy: false, busyStage: null });
+      sessionAudio.playFallback(this.audio, plannedCues, 'uiRecovered');
       return true;
     } catch (error) {
       this.aiAbort = null;
@@ -487,6 +489,7 @@ export class Act3WorldSessionModel {
     if (this.resources === null || this.snapshot.busy) return false;
     if (target.slotId === this.snapshot.activeSlotId) {
       this.update({ message: '当前亲历正停在这一页。请先返回开篇首页，再删除这卷记录。' });
+      sessionAudio.playCue(this.audio, 'uiErrorSoft');
       return false;
     }
     this.update({ busy: true, message: null });
@@ -494,6 +497,7 @@ export class Act3WorldSessionModel {
       await this.controller().deleteSlot(target.slotId);
       const slots = await listWorldDirectorySlots(this.resources);
       this.update({ slots, busy: false });
+      sessionAudio.playCue(this.audio, 'recordDeleted');
       return true;
     } catch (error) {
       this.updateFailure(error, { busy: false });
@@ -510,7 +514,7 @@ export class Act3WorldSessionModel {
 
   readonly close = async (): Promise<void> => {
     this.stopEvolution();
-    worldSessionAudio.stopWorldSessionAudio(this.audio);
+    sessionAudio.stop(this.audio);
     this.playerCompositionAutonomy.close();
     this.generation += 1;
     const current = this.resources;

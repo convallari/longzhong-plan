@@ -5,6 +5,26 @@
     "gainDb": 0
   },
   {
+    "runtimeFile": "ambience-cottage.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/ambience-cottage.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "ambience-mountain-camp.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-28_sfx-delivery/battle-ambience-mountain-camp-01.wav",
+    "gainDb": 10
+  },
+  {
+    "runtimeFile": "ambience-night-camp-1.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-28_sfx-delivery/battle-ambience-night-camp-01.wav",
+    "gainDb": 12
+  },
+  {
+    "runtimeFile": "ambience-night-camp-2.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-28_sfx-delivery/battle-ambience-night-camp-02.wav",
+    "gainDb": 7
+  },
+  {
     "runtimeFile": "book-open.wav",
     "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/04打开书卷2.wav",
     "gainDb": 2
@@ -25,8 +45,23 @@
     "gainDb": 6
   },
   {
+    "runtimeFile": "growth-advance.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/growth-advance.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "growth-cost.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/growth-cost.wav",
+    "gainDb": 0
+  },
+  {
     "runtimeFile": "intel-received.wav",
     "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/06获得军情.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "journal-unlock.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/journal-unlock.wav",
     "gainDb": 0
   },
   {
@@ -43,6 +78,16 @@
     "runtimeFile": "narrative-footstep-1.wav",
     "sourceFile": "materials/audio/deliveries/2026-08-17_sfx-delivery/battle-step-foot-01.wav",
     "gainDb": 1.5
+  },
+  {
+    "runtimeFile": "narrative-battle-signal.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/narrative-battle-signal.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "narrative-fire-assault.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/narrative-fire-assault.wav",
+    "gainDb": 0
   },
   {
     "runtimeFile": "narrative-hoof-1.wav",
@@ -70,8 +115,23 @@
     "gainDb": 0
   },
   {
+    "runtimeFile": "narrative-tactical-map.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/narrative-tactical-map.wav",
+    "gainDb": 0
+  },
+  {
     "runtimeFile": "narrative-thrust-2.wav",
     "sourceFile": "materials/audio/deliveries/2026-08-17_sfx-delivery/battle-attack-thrust-02.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "narrative-victory-sequence.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/narrative-victory-sequence.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "narrative-wake-rustle.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/narrative-wake-rustle.wav",
     "gainDb": 0
   },
   {
@@ -80,9 +140,39 @@
     "gainDb": 12
   },
   {
+    "runtimeFile": "record-delete.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/record-delete.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "record-load.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/record-load.wav",
+    "gainDb": 0
+  },
+  {
     "runtimeFile": "record-seal.wav",
     "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/05保存-印章落下.wav",
     "gainDb": 0
+  },
+  {
+    "runtimeFile": "response-complete.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/response-complete.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "scene-curtain-wind.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-28_sfx-delivery/scene-curtain-wind-01.wav",
+    "gainDb": 10
+  },
+  {
+    "runtimeFile": "tension-choice-1.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-28_sfx-delivery/battle-event-choice-tension-01.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "tension-choice-2.wav",
+    "sourceFile": "materials/audio/deliveries/2026-08-28_sfx-delivery/battle-event-choice-tension-02.wav",
+    "gainDb": -3
   },
   {
     "runtimeFile": "transition-important.wav",
@@ -103,5 +193,25 @@
     "runtimeFile": "ui-click-wood.wav",
     "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/01按钮木片声.wav",
     "gainDb": 10
+  },
+  {
+    "runtimeFile": "ui-error-soft.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/ui-error-soft.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "ui-pause.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/ui-pause.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "ui-recovered.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/ui-recovered.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "ui-resume.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/ui-resume.wav",
+    "gainDb": 0
   }
 ]
