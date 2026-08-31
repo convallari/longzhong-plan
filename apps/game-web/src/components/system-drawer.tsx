@@ -191,11 +191,19 @@ export function SystemDrawer({
     if (deleteTarget === null || recordsLocked) return;
     if (await session.deleteSlot(deleteTarget)) setDeleteTarget(null);
   };
+  const requestDelete = (target: Act3WorldDeleteTarget) => {
+    session.playAudioCue('uiModalOpen');
+    setDeleteTarget(target);
+  };
+  const cancelDelete = () => {
+    session.playAudioCue('uiCancelSoft');
+    setDeleteTarget(null);
+  };
   const returnToOpening = async () => {
     if (await session.returnToDirectory()) onWorldChanged();
   };
   const retryAvailability = async () => {
-    await session.boot();
+    await session.boot(true);
     onWorldChanged();
   };
 
@@ -222,10 +230,10 @@ export function SystemDrawer({
         session={session}
         recordsLocked={recordsLocked}
         deleteTarget={deleteTarget}
-        onCancelDelete={() => setDeleteTarget(null)}
+        onCancelDelete={cancelDelete}
         onConfirmDelete={() => void confirmDelete()}
         onLoad={(slotId) => void loadRecord(slotId)}
-        onDelete={setDeleteTarget}
+        onDelete={requestDelete}
       />
 
       <SystemAudioSettings session={session} />

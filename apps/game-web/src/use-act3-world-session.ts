@@ -137,21 +137,18 @@ export class Act3WorldSessionModel {
 
   readonly unlockAudio = (): void => sessionAudio.unlock(this.audio);
 
-  private updateAudioSettings(audioSettings: Act3WorldSessionSnapshot['audioSettings']): void {
-    this.update({ audioSettings });
-  }
-
   readonly setAudioMuted = (muted: boolean): void =>
-    this.updateAudioSettings(sessionAudio.setMuted(this.audio, muted));
+    void this.update({ audioSettings: sessionAudio.setMuted(this.audio, muted) });
 
   readonly setEffectsVolume = (effectsVolume: number): void =>
-    this.updateAudioSettings(sessionAudio.setEffectsVolume(this.audio, effectsVolume));
+    void this.update({ audioSettings: sessionAudio.setEffectsVolume(this.audio, effectsVolume) });
 
-  readonly boot = async (): Promise<void> => {
+  readonly boot = async (audible = false): Promise<void> => {
     const recovering = this.snapshot.phase === 'blocked';
     const generation = ++this.generation;
     this.stopEvolution();
     sessionAudio.stop(this.audio);
+    if (audible) sessionAudio.playCue(this.audio, 'uiActionStart');
     this.update(ACT3_WORLD_BOOTING_STATE);
     const previous = this.resources;
     this.resources = null;
@@ -210,6 +207,7 @@ export class Act3WorldSessionModel {
   };
   readonly retryRecap = async (actId?: string): Promise<boolean> => {
     if (this.resources === null || this.snapshot.busy) return false;
+    sessionAudio.playCue(this.audio, 'uiActionStart');
     this.update({ busy: true, busyStage: 'advancing', message: null });
     try {
       const view = await this.controller().retryRecap(actId);
@@ -227,8 +225,7 @@ export class Act3WorldSessionModel {
     try {
       const entered = await this.controller().enterNextAct();
       this.update({ view: entered, busy: true, busyStage: 'advancing' });
-      const cue = entered.act.ordinal === 6 ? 'importantSceneTransition' : 'pageTurn';
-      sessionAudio.playCue(this.audio, cue, entered.act.ordinal);
+      if (entered.act.ordinal === 6) sessionAudio.playCue(this.audio, 'importantSceneTransition');
       const opened = await this.openVisibleAct(entered);
       sessionAudio.playActEntry(this.audio, opened.act.actId);
       return true;
@@ -245,6 +242,7 @@ export class Act3WorldSessionModel {
 
   readonly generateBiography = async (): Promise<boolean> => {
     if (this.resources === null || this.snapshot.busy) return false;
+    sessionAudio.playCue(this.audio, 'uiActionStart');
     this.update({ busy: true, busyStage: 'advancing', message: null });
     try {
       const pending =
@@ -284,7 +282,7 @@ export class Act3WorldSessionModel {
       sessionAudio.playCue(this.audio, 'uiErrorSoft');
       return false;
     }
-    this.unlockAudio();
+    sessionAudio.playCue(this.audio, 'uiActionStart');
     this.resetPlayerCompositionActivity();
     this.update({ busy: true, message: null, lastAiDiagnostic: null });
     try {
@@ -317,7 +315,7 @@ export class Act3WorldSessionModel {
       sessionAudio.playCue(this.audio, 'uiErrorSoft');
       return false;
     }
-    this.unlockAudio();
+    sessionAudio.playCue(this.audio, 'recordSelected');
     this.resetPlayerCompositionActivity();
     this.update({ busy: true, busyStage: 'arbitrating', message: null });
     try {
@@ -342,8 +340,7 @@ export class Act3WorldSessionModel {
     if (!canStartPlayerSubmission(this.snapshot, this.resources !== null)) return false;
     const text = playerText.trim();
     if (text.length === 0) return false;
-    this.unlockAudio();
-    sessionAudio.playCue(this.audio, 'uiConfirm');
+    sessionAudio.playCue(this.audio, 'uiActionStart');
     if (interruptingAutomation) this.aiAbort?.abort();
     this.update({ busy: true, message: null });
     const abort = new AbortController();
@@ -454,6 +451,7 @@ export class Act3WorldSessionModel {
     ) {
       return false;
     }
+    sessionAudio.playCue(this.audio, 'uiActionStart');
     this.update({ busy: true, busyStage: 'reacting', message: null });
     const abort = new AbortController();
     this.aiAbort = abort;
@@ -492,6 +490,7 @@ export class Act3WorldSessionModel {
       sessionAudio.playCue(this.audio, 'uiErrorSoft');
       return false;
     }
+    sessionAudio.playCue(this.audio, 'uiActionStart');
     this.update({ busy: true, message: null });
     try {
       await this.controller().deleteSlot(target.slotId);

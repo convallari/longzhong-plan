@@ -228,7 +228,7 @@ describe('Act3WorldSessionModel', () => {
 });
 
 describe('Act3WorldSessionModel audio', () => {
-  it('unlocks from direct player controls and confirms only committed records', async () => {
+  it('starts direct player actions audibly and confirms only committed records', async () => {
     const { session, playedAudioSources } = testSession();
     await session.boot();
 
@@ -236,7 +236,7 @@ describe('Act3WorldSessionModel audio', () => {
     expect(playedAudioSources).toContain('/assets/audio/book-open.wav');
 
     expect(await session.submit('我先记下眼前阵势。')).toBe(true);
-    expect(playedAudioSources).toContain('/assets/audio/ui-click-soft.wav');
+    expect(playedAudioSources).toContain('/assets/audio/ui-action-start.wav');
     expect(playedAudioSources).toContain('/assets/audio/record-brush.wav');
   });
 });

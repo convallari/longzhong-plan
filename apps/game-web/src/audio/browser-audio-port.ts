@@ -1,8 +1,18 @@
-import { getCampaignAudioAsset, type CampaignAudioId } from './audio-catalog.js';
+import {
+  getCampaignAudioAsset,
+  type CampaignAudioId,
+  type CampaignAudioUsage,
+} from './audio-catalog.js';
 import { resolveCampaignAudioCue, type CampaignAudioCue } from './audio-cues.js';
 import type { CampaignAudioSettings } from './audio-settings.js';
 
 export type CampaignAudioPlayStatus = 'played' | 'locked' | 'disabled' | 'cooldown' | 'unavailable';
+
+export interface CampaignAudioPlaybackEvent {
+  readonly id: CampaignAudioId;
+  readonly status: CampaignAudioPlayStatus;
+  readonly atMs: number;
+}
 
 export interface CampaignAudioElement {
   volume: number;
@@ -27,6 +37,12 @@ export class BrowserCampaignAudioPort {
   private unlockInFlight: Promise<void> | null = null;
   private readonly lastPlayedAt = new Map<CampaignAudioId, number>();
   private readonly activeElements = new Map<CampaignAudioId, Set<CampaignAudioElement>>();
+  private readonly playbackEvents: CampaignAudioPlaybackEvent[] = [];
+  private readonly fadeTimers = new Set<ReturnType<typeof setTimeout>>();
+  private readonly elementFadeTimers = new Map<
+    CampaignAudioElement,
+    Set<ReturnType<typeof setTimeout>>
+  >();
   private readonly createElement: (source: string) => CampaignAudioElement;
   private readonly resumeAudio: () => Promise<void>;
   private readonly now: () => number;
@@ -62,39 +78,48 @@ export class BrowserCampaignAudioPort {
     return this.unlocked;
   }
 
+  /** Bounded diagnostics for local previews and tests; never enters save state. */
+  public getRecentPlaybackEvents(): readonly CampaignAudioPlaybackEvent[] {
+    return [...this.playbackEvents];
+  }
+
   public async play(id: CampaignAudioId): Promise<CampaignAudioPlayStatus> {
     if (!this.unlocked) {
-      return 'locked';
+      return this.recordStatus(id, 'locked');
     }
     const settings = this.options.settings();
     if (!settings.enabled || settings.muted || settings.effectsVolume === 0) {
-      return 'disabled';
+      return this.recordStatus(id, 'disabled');
     }
     const asset = getCampaignAudioAsset(id);
     if (asset.loop && (this.activeElements.get(id)?.size ?? 0) > 0) {
-      return 'cooldown';
+      return this.recordStatus(id, 'cooldown');
     }
     const now = this.now();
     const lastPlayedAt = this.lastPlayedAt.get(id);
     if (lastPlayedAt !== undefined && now - lastPlayedAt < asset.cooldownMs) {
-      return 'cooldown';
+      return this.recordStatus(id, 'cooldown', now);
     }
     let element: CampaignAudioElement | null = null;
     try {
       element = this.createElement(`${this.assetRoot}/${asset.fileName}`);
-      element.volume = Math.min(1, asset.volume * settings.effectsVolume);
+      const targetVolume = Math.min(1, asset.volume * settings.effectsVolume);
+      this.fadeCompetingAmbience(asset.usage);
+      element.volume = asset.usage === 'ambience' ? 0 : targetVolume;
       element.loop = asset.loop;
       this.track(id, element);
       await element.play();
+      if (asset.usage === 'ambience') this.fadeIn(id, element, targetVolume);
       this.lastPlayedAt.set(id, now);
-      return 'played';
+      return this.recordStatus(id, 'played', now);
     } catch {
       if (element !== null) this.untrack(id, element);
-      return 'unavailable';
+      return this.recordStatus(id, 'unavailable', now);
     }
   }
 
   public playCue(cue: CampaignAudioCue, variation = 0): Promise<CampaignAudioPlayStatus> {
+    void this.unlock();
     return this.play(resolveCampaignAudioCue(cue, variation));
   }
 
@@ -102,6 +127,7 @@ export class BrowserCampaignAudioPort {
     const elements = this.activeElements.get(id);
     if (elements === undefined) return;
     for (const element of elements) {
+      this.cancelElementFades(element);
       element.pause();
       element.currentTime = 0;
     }
@@ -113,9 +139,100 @@ export class BrowserCampaignAudioPort {
   }
 
   public stopAll(): void {
+    for (const timer of this.fadeTimers) globalThis.clearTimeout(timer);
+    this.fadeTimers.clear();
+    this.elementFadeTimers.clear();
     for (const id of [...this.activeElements.keys()]) {
       this.stop(id);
     }
+  }
+
+  private recordStatus(
+    id: CampaignAudioId,
+    status: CampaignAudioPlayStatus,
+    atMs = this.now(),
+  ): CampaignAudioPlayStatus {
+    this.playbackEvents.push({ id, status, atMs });
+    if (this.playbackEvents.length > 32)
+      this.playbackEvents.splice(0, this.playbackEvents.length - 32);
+    return status;
+  }
+
+  private fadeCompetingAmbience(incomingUsage: CampaignAudioUsage): void {
+    const dominant = new Set<CampaignAudioUsage>([
+      'ambience',
+      'command',
+      'intel',
+      'achievement',
+      'judgment',
+      'scene-transition',
+      'narrative-foley',
+    ]);
+    if (!dominant.has(incomingUsage)) return;
+    for (const [id, elements] of this.activeElements) {
+      if (getCampaignAudioAsset(id).usage !== 'ambience') continue;
+      for (const element of elements)
+        this.fadeOut(id, element, incomingUsage === 'ambience' ? 420 : 280);
+    }
+  }
+
+  private fadeIn(id: CampaignAudioId, element: CampaignAudioElement, targetVolume: number): void {
+    const steps = 5;
+    for (let step = 1; step <= steps; step += 1) {
+      this.scheduleFade(
+        () => {
+          if (!this.activeElements.get(id)?.has(element)) return;
+          element.volume = targetVolume * (step / steps);
+        },
+        step * 70,
+        element,
+      );
+    }
+  }
+
+  private fadeOut(id: CampaignAudioId, element: CampaignAudioElement, durationMs: number): void {
+    this.cancelElementFades(element);
+    const initialVolume = element.volume;
+    const steps = 5;
+    for (let step = 1; step <= steps; step += 1) {
+      this.scheduleFade(
+        () => {
+          if (!this.activeElements.get(id)?.has(element)) return;
+          element.volume = initialVolume * (1 - step / steps);
+          if (step === steps) {
+            element.pause();
+            element.currentTime = 0;
+            this.untrack(id, element);
+          }
+        },
+        Math.round((durationMs * step) / steps),
+        element,
+      );
+    }
+  }
+
+  private scheduleFade(callback: () => void, delayMs: number, element: CampaignAudioElement): void {
+    const timer = globalThis.setTimeout(() => {
+      this.fadeTimers.delete(timer);
+      const elementTimers = this.elementFadeTimers.get(element);
+      elementTimers?.delete(timer);
+      if (elementTimers?.size === 0) this.elementFadeTimers.delete(element);
+      callback();
+    }, delayMs);
+    this.fadeTimers.add(timer);
+    const elementTimers = this.elementFadeTimers.get(element) ?? new Set();
+    elementTimers.add(timer);
+    this.elementFadeTimers.set(element, elementTimers);
+  }
+
+  private cancelElementFades(element: CampaignAudioElement): void {
+    const timers = this.elementFadeTimers.get(element);
+    if (timers === undefined) return;
+    for (const timer of timers) {
+      globalThis.clearTimeout(timer);
+      this.fadeTimers.delete(timer);
+    }
+    this.elementFadeTimers.delete(element);
   }
 
   private track(id: CampaignAudioId, element: CampaignAudioElement): void {
@@ -126,6 +243,7 @@ export class BrowserCampaignAudioPort {
   }
 
   private untrack(id: CampaignAudioId, element: CampaignAudioElement): void {
+    this.cancelElementFades(element);
     const elements = this.activeElements.get(id);
     if (elements === undefined) return;
     elements.delete(element);

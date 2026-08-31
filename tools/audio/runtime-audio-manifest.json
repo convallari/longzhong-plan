@@ -213,5 +213,80 @@
     "runtimeFile": "ui-resume.wav",
     "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/ui-resume.wav",
     "gainDb": 0
+  },
+  {
+    "runtimeFile": "ui-paper-tab.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/ui-paper-tab.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "ui-modal-open.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/ui-modal-open.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "ui-cancel-soft.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/ui-cancel-soft.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "ui-action-start.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/ui-action-start.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "ui-record-select.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/ui-record-select.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "transition-act1-to-act2.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/transition-act1-to-act2.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "transition-act2-to-act3.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/transition-act2-to-act3.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "transition-act3-to-act4.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/transition-act3-to-act4.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "transition-act4-to-act5.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/transition-act4-to-act5.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "transition-act5-to-act6.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/transition-act5-to-act6.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "ambience-xinye-camp.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/ambience-xinye-camp.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "ambience-departure-road.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/ambience-departure-road.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "ambience-xinye-residence.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/ambience-xinye-residence.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "ambience-cottage-road.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/ambience-cottage-road.wav",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "ambience-command-tent.wav",
+    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/ambience-command-tent.wav",
+    "gainDb": 0
   }
 ]

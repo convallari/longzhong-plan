@@ -45,17 +45,29 @@ const LOCATION_ATMOSPHERE_CUES: Readonly<
 > = {
   'act3.two-visits': {
     'location.act3.longzhong-village': 'sceneTransitionWind',
+    'location.act3.cottage-exterior': 'ambienceCottage',
+    'location.act3.return-road': 'ambienceDepartureRoad',
+  },
+  'act2.xushu-departure': {
+    'location.act2.xinye-camp': 'ambienceXinyeCamp',
+    'location.act2.departure-road': 'ambienceDepartureRoad',
   },
   'act4.third-visit': {
+    'location.act4.cottage-road': 'ambienceCottageRoad',
     'location.act4.cottage-outer-post': 'ambienceCottage',
   },
   'act5.new-command': {
+    'location.act5.command-tent': 'ambienceCommandTent',
     'location.act5.bowang-preparation': 'ambienceNightCamp1',
   },
 };
 
 const ACT_ENTRY_CUES: Readonly<Record<string, CampaignAudioCue>> = {
   'act1.xinye-trial': 'ambienceMountainCamp',
+  'act2.xushu-departure': 'ambienceXinyeCamp',
+  'act3.two-visits': 'ambienceXinyeResidence',
+  'act4.third-visit': 'ambienceCottageRoad',
+  'act5.new-command': 'ambienceCommandTent',
   'act6.bowang': 'ambienceNightCamp2',
 };
 

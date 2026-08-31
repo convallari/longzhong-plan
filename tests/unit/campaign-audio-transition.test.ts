@@ -124,7 +124,7 @@ describe('campaign authored foley planning', () => {
 });
 
 describe('campaign atmosphere punctuation', () => {
-  it('uses authored sparse atmospheres without filling every location change', () => {
+  it('gives every stable location a finite authored atmosphere policy', () => {
     const commandTent = view({
       actId: 'act5.new-command',
       locationId: 'location.act5.command-tent',
@@ -160,11 +160,34 @@ describe('campaign atmosphere punctuation', () => {
     expect(
       planCampaignAudioTransition(
         view({ actId: 'act3.two-visits', locationId: 'location.act3.xinye-residence' }),
-        view({ actId: 'act3.two-visits', locationId: 'location.act3.longzhong-road' }),
+        view({ actId: 'act3.two-visits', locationId: 'location.act3.cottage-exterior' }),
       ),
-    ).toEqual([]);
+    ).toEqual(['ambienceCottage']);
   });
 
+  it('covers return roads and camps with finite authored atmosphere variants', () => {
+    expect(
+      planCampaignAudioTransition(
+        view({ actId: 'act3.two-visits', locationId: 'location.act3.cottage-exterior' }),
+        view({ actId: 'act3.two-visits', locationId: 'location.act3.return-road' }),
+      ),
+    ).toEqual(['ambienceDepartureRoad']);
+    expect(
+      planCampaignAudioTransition(
+        view({ actId: 'act2.xushu-departure', locationId: 'location.act2.xinye-camp' }),
+        view({ actId: 'act2.xushu-departure', locationId: 'location.act2.departure-road' }),
+      ),
+    ).toEqual(['ambienceDepartureRoad']);
+    expect(
+      planCampaignAudioTransition(
+        view({ actId: 'act5.new-command', locationId: 'location.act5.bowang-preparation' }),
+        view({ actId: 'act5.new-command', locationId: 'location.act5.command-tent' }),
+      ),
+    ).toEqual(['ambienceCommandTent']);
+  });
+});
+
+describe('campaign atmosphere priority', () => {
   it('lets a committed authored moment take priority over an atmosphere punctuation', () => {
     const previous = view({
       actId: 'act5.new-command',
@@ -202,10 +225,13 @@ describe('campaign atmosphere punctuation', () => {
 });
 
 describe('campaign act-entry audio', () => {
-  it('punctuates only the opening camp and Bowang battlefield acts', () => {
+  it('punctuates all six act entries with finite scene-specific atmospheres', () => {
     expect(planCampaignActEntryAudio('act1.xinye-trial')).toEqual(['ambienceMountainCamp']);
+    expect(planCampaignActEntryAudio('act2.xushu-departure')).toEqual(['ambienceXinyeCamp']);
+    expect(planCampaignActEntryAudio('act3.two-visits')).toEqual(['ambienceXinyeResidence']);
+    expect(planCampaignActEntryAudio('act4.third-visit')).toEqual(['ambienceCottageRoad']);
+    expect(planCampaignActEntryAudio('act5.new-command')).toEqual(['ambienceCommandTent']);
     expect(planCampaignActEntryAudio('act6.bowang')).toEqual(['ambienceNightCamp2']);
-    expect(planCampaignActEntryAudio('act4.third-visit')).toEqual([]);
   });
 });
 

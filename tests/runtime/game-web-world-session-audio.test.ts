@@ -44,7 +44,6 @@ describe('world session audio availability', () => {
     await session.boot();
     expect(session.getSnapshot().phase).toBe('blocked');
 
-    session.unlockAudio();
     session.playAudioCue('commandConfirmed');
     expect(playedSources).toContain('/assets/audio/command-confirmed.wav');
 
@@ -61,6 +60,7 @@ describe('world session audio availability', () => {
     const activeSlotId = session.getSnapshot().activeSlotId;
 
     expect(activeSlotId).not.toBeNull();
+    expect(playedAudioSources).toContain('/assets/audio/ui-action-start.wav');
     expect(playedAudioSources).toContain('/assets/audio/book-open.wav');
     expect(await session.deleteSlot({ kind: 'world-v8', slotId: activeSlotId! })).toBe(false);
     expect(playedAudioSources).toContain('/assets/audio/ui-error-soft.wav');
@@ -72,6 +72,7 @@ describe('world session audio availability', () => {
 
     expect(await session.returnToDirectory()).toBe(true);
     expect(await session.load(activeSlotId!)).toBe(true);
+    expect(playedAudioSources).toContain('/assets/audio/ui-record-select.wav');
     expect(playedAudioSources).toContain('/assets/audio/record-load.wav');
 
     expect(await session.returnToDirectory()).toBe(true);

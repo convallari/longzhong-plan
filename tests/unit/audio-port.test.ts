@@ -65,6 +65,24 @@ describe('browser campaign audio port', () => {
     await unlocking;
   });
 
+  it('unlocks from the first semantic cue and records the actual playback outcome', async () => {
+    const resumeAudio = vi.fn(async () => undefined);
+    const play = vi.fn(async () => undefined);
+    const port = new BrowserCampaignAudioPort({
+      settings: () => DEFAULT_CAMPAIGN_AUDIO_SETTINGS,
+      resumeAudio,
+      now: () => 1_234,
+      createElement: () => ({ volume: 0, loop: false, currentTime: 0, play, pause: vi.fn() }),
+    });
+
+    expect(await port.playCue('uiConfirm')).toBe('played');
+    expect(resumeAudio).toHaveBeenCalledOnce();
+    expect(play).toHaveBeenCalledOnce();
+    expect(port.getRecentPlaybackEvents()).toEqual([
+      { id: 'audio.ui.click.soft.v1', status: 'played', atMs: 1_234 },
+    ]);
+  });
+
   it('applies master volume, cooldown, and mute without throwing', async () => {
     let now = 1_000;
     let muted = false;
@@ -142,5 +160,58 @@ describe('browser campaign audio port', () => {
     });
     await unavailable.unlock();
     expect(await unavailable.play('audio.intel.received.v1')).toBe('unavailable');
+  });
+
+  it('fades finite ambience when a new scene bed or dominant event takes over', async () => {
+    vi.useFakeTimers();
+    try {
+      const elements: Array<{
+        source: string;
+        volume: number;
+        currentTime: number;
+        pause: ReturnType<typeof vi.fn>;
+      }> = [];
+      const port = new BrowserCampaignAudioPort({
+        settings: () => DEFAULT_CAMPAIGN_AUDIO_SETTINGS,
+        resumeAudio: async () => undefined,
+        createElement: (source) => {
+          const element = { source, volume: 0, currentTime: 0, pause: vi.fn() };
+          elements.push(element);
+          return {
+            get volume() {
+              return element.volume;
+            },
+            set volume(value: number) {
+              element.volume = value;
+            },
+            loop: false,
+            get currentTime() {
+              return element.currentTime;
+            },
+            set currentTime(value: number) {
+              element.currentTime = value;
+            },
+            play: async () => undefined,
+            pause: element.pause,
+          };
+        },
+      });
+
+      await port.playCue('ambienceMountainCamp');
+      await vi.advanceTimersByTimeAsync(400);
+      expect(elements[0]?.volume).toBeGreaterThan(0);
+
+      await port.playCue('ambienceCottage');
+      await vi.advanceTimersByTimeAsync(500);
+      expect(elements[0]?.pause).toHaveBeenCalledOnce();
+      expect(elements[0]?.currentTime).toBe(0);
+      expect(elements[1]?.volume).toBeGreaterThan(0);
+
+      await port.playCue('intelReceived');
+      await vi.advanceTimersByTimeAsync(350);
+      expect(elements[1]?.pause).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

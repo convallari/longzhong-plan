@@ -20,6 +20,16 @@ const CURATED_AUDIO_SOURCES: Readonly<Record<string, string>> = {
     'materials/audio/deliveries/2026-08-28_sfx-delivery/battle-ambience-night-camp-01.wav',
   'ambience-night-camp-2.wav':
     'materials/audio/deliveries/2026-08-28_sfx-delivery/battle-ambience-night-camp-02.wav',
+  'ambience-command-tent.wav':
+    'materials/audio/generated/2026-08-31_perceptual-coverage/ambience-command-tent.wav',
+  'ambience-cottage-road.wav':
+    'materials/audio/generated/2026-08-31_perceptual-coverage/ambience-cottage-road.wav',
+  'ambience-departure-road.wav':
+    'materials/audio/generated/2026-08-31_perceptual-coverage/ambience-departure-road.wav',
+  'ambience-xinye-camp.wav':
+    'materials/audio/generated/2026-08-31_perceptual-coverage/ambience-xinye-camp.wav',
+  'ambience-xinye-residence.wav':
+    'materials/audio/generated/2026-08-31_perceptual-coverage/ambience-xinye-residence.wav',
   'book-open.wav': 'materials/audio/deliveries/2026-08-07_sfx-delivery/04打开书卷2.wav',
   'book-page-light.wav': 'materials/audio/deliveries/2026-08-07_sfx-delivery/07翻开人物志04.wav',
   'character-open-jade.wav':
@@ -47,8 +57,26 @@ const CURATED_AUDIO_SOURCES: Readonly<Record<string, string>> = {
     'materials/audio/deliveries/2026-08-07_sfx-delivery/12重要场景转场1.wav',
   'transition-wind.wav':
     'materials/audio/deliveries/2026-08-07_sfx-delivery/11普通场景转场-风声.wav',
+  'transition-act1-to-act2.wav':
+    'materials/audio/generated/2026-08-31_perceptual-coverage/transition-act1-to-act2.wav',
+  'transition-act2-to-act3.wav':
+    'materials/audio/generated/2026-08-31_perceptual-coverage/transition-act2-to-act3.wav',
+  'transition-act3-to-act4.wav':
+    'materials/audio/generated/2026-08-31_perceptual-coverage/transition-act3-to-act4.wav',
+  'transition-act4-to-act5.wav':
+    'materials/audio/generated/2026-08-31_perceptual-coverage/transition-act4-to-act5.wav',
+  'transition-act5-to-act6.wav':
+    'materials/audio/generated/2026-08-31_perceptual-coverage/transition-act5-to-act6.wav',
+  'ui-action-start.wav':
+    'materials/audio/generated/2026-08-31_perceptual-coverage/ui-action-start.wav',
+  'ui-cancel-soft.wav':
+    'materials/audio/generated/2026-08-31_perceptual-coverage/ui-cancel-soft.wav',
   'ui-click-soft.wav': 'materials/audio/deliveries/2026-08-07_sfx-delivery/01按钮.wav',
   'ui-click-wood.wav': 'materials/audio/deliveries/2026-08-07_sfx-delivery/01按钮木片声.wav',
+  'ui-modal-open.wav': 'materials/audio/generated/2026-08-31_perceptual-coverage/ui-modal-open.wav',
+  'ui-paper-tab.wav': 'materials/audio/generated/2026-08-31_perceptual-coverage/ui-paper-tab.wav',
+  'ui-record-select.wav':
+    'materials/audio/generated/2026-08-31_perceptual-coverage/ui-record-select.wav',
   'record-seal.wav': 'materials/audio/deliveries/2026-08-07_sfx-delivery/05保存-印章落下.wav',
   'narrative-footstep-1.wav':
     'materials/audio/deliveries/2026-08-17_sfx-delivery/battle-step-foot-01.wav',
@@ -209,9 +237,9 @@ describe('campaign audio catalog', () => {
     const ids = CAMPAIGN_AUDIO_CATALOG.map((entry) => entry.id);
     const files = CAMPAIGN_AUDIO_CATALOG.map((entry) => entry.fileName);
 
-    expect(CAMPAIGN_AUDIO_CATALOG).toHaveLength(43);
-    expect(new Set(ids).size).toBe(43);
-    expect(new Set(files).size).toBe(43);
+    expect(CAMPAIGN_AUDIO_CATALOG).toHaveLength(58);
+    expect(new Set(ids).size).toBe(58);
+    expect(new Set(files).size).toBe(58);
     expect(ids.every((id) => /^audio\.[a-z0-9.-]+\.v1$/.test(id))).toBe(true);
   });
 
@@ -242,6 +270,7 @@ describe('campaign audio runtime files', () => {
     const batches = [
       'materials/audio/deliveries/2026-08-28_sfx-delivery',
       'materials/audio/generated/2026-08-31_full-coverage',
+      'materials/audio/generated/2026-08-31_perceptual-coverage',
     ];
     for (const directory of batches) {
       const hashes = recordedAudioHashes(`${directory}/README.md`);
@@ -333,6 +362,9 @@ describe('campaign audio routing', () => {
   it('keeps every semantic cue reachable from production UI or committed world transitions', () => {
     const productionSource = [
       'apps/game-web/src/app.tsx',
+      'apps/game-web/src/act-transition-cutscene-data.ts',
+      'apps/game-web/src/components/book-drawers.tsx',
+      'apps/game-web/src/components/original-text-drawer.tsx',
       'apps/game-web/src/components/system-drawer.tsx',
       'apps/game-web/src/use-act3-world-session.ts',
       'apps/game-web/src/audio/campaign-audio-transition.ts',

@@ -132,9 +132,9 @@ describe('player-first handbook entry and reference UI', () => {
   });
 
   it('keeps the full original text available without dumping it open by default', () => {
-    const drawers = source('apps/game-web/src/components/book-drawers.tsx');
+    const drawers = source('apps/game-web/src/components/original-text-drawer.tsx');
     const components = source('apps/game-web/src/styles/components.css');
-    expect(drawers).toContain('<details className="original-text-entry__transcript">');
+    expect(drawers).toContain('className="original-text-entry__transcript"');
     expect(drawers).toContain('展开本回原文 · {entry.paragraphs.length} 段');
     expect(components).toContain('.original-text-entry__transcript');
     expect(components).toContain('.original-text-entry__transcript[open]');

@@ -33,12 +33,14 @@ describe('act transition cutscene contract', () => {
     const data = source(DATA_PATH);
     expect(data).toContain('ACT_TRANSITION_DURATION_MS = 5_000');
     expect(data.match(/assetId: 'transition\.animation/g)).toHaveLength(5);
+    expect(data.match(/audioCue: 'transitionAct/g)).toHaveLength(5);
     for (let completedAct = 1; completedAct <= 5; completedAct += 1) {
       expect(data).toContain(
         `assetId: 'transition.animation.act${completedAct}-to-act${completedAct + 1}'`,
       );
       expect(data).toContain(`completedActOrdinal: ${completedAct}`);
       expect(data).toContain(`nextActOrdinal: ${completedAct + 1}`);
+      expect(data).toContain(`audioCue: 'transitionAct${completedAct}ToAct${completedAct + 1}'`);
     }
     for (const rect of [
       '{ x: 1090, y: 237, width: 382, height: 164 }',
@@ -79,12 +81,16 @@ describe('act transition cutscene contract', () => {
     expect(app).toContain('activeActTransition');
     expect(app).toContain('<ActTransitionCutscene');
     expect(app).toContain('setActiveActTransition(cutscene)');
+    expect(app).toContain('session.playAudioCue(cutscene.audioCue)');
     expect(app).toContain('await session.enterNextAct()');
     expect(app).toContain('actOrdinal === activeActTransition.nextActOrdinal');
     expect(app).toContain('if (!entered) setActiveActTransition(null)');
     expect(app).toContain('{activeActTransition === null && (');
     expect(app.indexOf('setActiveActTransition(cutscene)')).toBeLessThan(
       app.indexOf('await session.enterNextAct()'),
+    );
+    expect(app.indexOf('session.playAudioCue(cutscene.audioCue)')).toBeLessThan(
+      app.indexOf('setActiveActTransition(cutscene)'),
     );
   });
 
