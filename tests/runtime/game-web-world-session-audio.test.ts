@@ -8,7 +8,38 @@ import {
   CampaignAudioSettingsStore,
 } from '../../apps/game-web/src/audio';
 import { Act3WorldSessionModel } from '../../apps/game-web/src/use-act3-world-session';
+import { isCurrentWorldSessionModel } from '../../apps/game-web/src/use-campaign-world-session';
 import { testSession } from './support/game-web-world-session-support';
+
+describe('world session runtime compatibility', () => {
+  it('rejects a retained pre-music model before its missing settings reach the UI', () => {
+    const legacyModel = {
+      getSnapshot: () => ({
+        audioSettings: { enabled: true, effectsVolume: 0.7, muted: false },
+      }),
+    } as unknown as Act3WorldSessionModel;
+    const invalidVolumeModel = {
+      setMusicVolume: () => undefined,
+      getSnapshot: () => ({
+        audioSettings: { enabled: true, effectsVolume: 0.7, musicVolume: Number.NaN, muted: false },
+      }),
+    } as unknown as Act3WorldSessionModel;
+
+    expect(isCurrentWorldSessionModel(legacyModel)).toBe(false);
+    expect(isCurrentWorldSessionModel(invalidVolumeModel)).toBe(false);
+  });
+
+  it('keeps a current model with a finite music volume', () => {
+    const currentModel = {
+      setMusicVolume: () => undefined,
+      getSnapshot: () => ({
+        audioSettings: { enabled: true, effectsVolume: 0.7, musicVolume: 0.5, muted: false },
+      }),
+    } as unknown as Act3WorldSessionModel;
+
+    expect(isCurrentWorldSessionModel(currentModel)).toBe(true);
+  });
+});
 
 describe('world session audio availability', () => {
   it('keeps audio settings and playback available when the world writer lock is busy', async () => {
