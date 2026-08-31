@@ -10,6 +10,7 @@ artifacts/
 .runtime/
 .local/
 .work/
+.wrangler/
 
 .env
 .env.*

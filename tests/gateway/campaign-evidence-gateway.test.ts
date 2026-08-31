@@ -513,7 +513,7 @@ describe('browser campaign action evidence ports', () => {
     await expect(port.assess(request)).resolves.toEqual(validProviderResponse);
     expect(fetcher).toHaveBeenCalledWith(
       'https://gateway.example.test/v1/ai/campaign-action-evidence',
-      expect.objectContaining({ method: 'POST', credentials: 'omit' }),
+      expect.objectContaining({ method: 'POST', credentials: 'same-origin' }),
     );
   });
 

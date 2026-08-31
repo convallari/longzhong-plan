@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   AiGatewayRequestError,
@@ -29,6 +29,26 @@ function portReturning(status: number, error: Record<string, unknown>) {
 }
 
 describe('game-web AI transport errors', () => {
+  it('keeps credentials same-origin so Access-protected AI routes receive their cookie', async () => {
+    const fetcher = vi.fn(async () =>
+      Promise.resolve(
+        new Response(JSON.stringify({ error: { code: 'provider_unavailable' } }), {
+          status: 502,
+          headers: { 'content-type': 'application/json' },
+        }),
+      ),
+    );
+    const port = new HttpWorldAiPort('https://gateway.example.test', fetcher);
+
+    await expect(port.evolveWorld(requestFor('same-origin-credentials'))).rejects.toBeInstanceOf(
+      AiGatewayRequestError,
+    );
+    expect(fetcher).toHaveBeenCalledWith(
+      'https://gateway.example.test/v1/ai/world-evolution',
+      expect.objectContaining({ credentials: 'same-origin' }),
+    );
+  });
+
   it('preserves a gateway timeout code for player-facing recovery copy', async () => {
     const port = portReturning(504, {
       code: 'provider_timeout',

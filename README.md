@@ -4,7 +4,7 @@
 
 当前目标是继续提高开发效率、规则可靠性和玩家体验。Web 协作试玩按受限访问的在线版本准备；公开发行、Electron、Steam 与社区服务仍按后续里程碑单独立项。
 
-组织协作者 **@xigua925** 请从[`docs/development/XIGUA925_START_HERE.md`](docs/development/XIGUA925_START_HERE.md)开始，里面只有首次拉取、启动、AI 配置边界和提交前检查所需步骤。
+组织协作者 **@xigua925** 可以直接打开[受限在线试玩](https://longzhong-playable.longzhong-playable-zxy34.workers.dev)，使用已有 GitHub 账号通过门禁；无需加入 OpenAI、Cloudflare 或 Enterprise Cloud。需要参与开发时再从[`docs/development/XIGUA925_START_HERE.md`](docs/development/XIGUA925_START_HERE.md)开始。
 
 ## 仓库地图
 
@@ -30,6 +30,8 @@ npm run dev:campaign-live
 `dev:campaign-live`同时启动真实 AI 网关与玩家网页，是六幕现场开发入口；只做无需 AI 的界面工作时使用`npm run dev:game-web`。
 
 ## 团队接入与试玩
+
+在线试玩不是公开站点。Cloudflare Access 只放行已确认的`Longzhongai`组织成员，匿名访问、其他 GitHub 用户和直接 AI 请求都会在游戏加载前被拒绝。仓库协作者若只是外部协作者而非组织成员，需要负责人先处理组织成员资格，不能用公开链接绕过。
 
 仓库使用 Git LFS 管理图片、音频和二进制策划资料。首次克隆后先确认本机已安装 Git LFS，再安装锁定依赖：
 
