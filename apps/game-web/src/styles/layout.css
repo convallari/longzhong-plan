@@ -599,7 +599,7 @@
 }
 
 .campaign-media-spread--intro .campaign-media-reading-flow {
-  width: min(100%, 96ch);
+  width: min(100%, 112ch);
   justify-self: start;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;

@@ -1593,7 +1593,7 @@ h2,
 .campaign-media-spread--intro .act-transition-section--situation {
   padding: clamp(14px, 1.2vw, 19px) clamp(58px, 4.2vw, 72px) clamp(14px, 1.2vw, 19px)
     clamp(16px, 1.4vw, 22px);
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   border-radius: 5px 3px 8px 4px;
   background:
     var(--hand-rule-horizontal) left top / 180px 6px repeat-x,
@@ -1601,12 +1601,12 @@ h2,
       13px,
     rgb(255 247 225 / 94%);
   box-shadow: 0 8px 20px rgb(71 43 24 / 12%);
-  gap: 6px clamp(18px, 1.8vw, 28px);
+  gap: 6px;
   transform: rotate(-0.16deg);
 }
 
 .campaign-media-spread--intro .act-transition-section__heading,
-.campaign-media-spread--intro .act-transition-section--situation p:only-of-type {
+.campaign-media-spread--intro .act-transition-section--situation p {
   grid-column: 1 / -1;
 }
 

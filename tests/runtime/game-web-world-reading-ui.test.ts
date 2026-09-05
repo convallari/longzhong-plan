@@ -182,10 +182,10 @@ describe('act introduction layout', () => {
       /\.campaign-media-spread--intro \.scene-visual-figure--image figcaption\s*\{[^}]*top:\s*clamp\([^}]*bottom:\s*auto;/s,
     );
     expect(layout).toMatch(
-      /\.campaign-media-spread--intro \.campaign-media-reading-flow\s*\{[^}]*width:\s*min\(100%,\s*96ch\);[^}]*justify-self:\s*start;[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/s,
+      /\.campaign-media-spread--intro \.campaign-media-reading-flow\s*\{[^}]*width:\s*min\(100%,\s*112ch\);[^}]*justify-self:\s*start;[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/s,
     );
     expect(theme).toMatch(
-      /\.campaign-media-spread--intro \.act-transition-section--situation\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);[^}]*background:[^}]*rgb\(255 247 225 \/ 94%\);[^}]*box-shadow:/s,
+      /\.campaign-media-spread--intro \.act-transition-section--situation\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);[^}]*background:[^}]*rgb\(255 247 225 \/ 94%\);[^}]*box-shadow:/s,
     );
     expect(theme).toMatch(
       /\.campaign-media-spread--intro \.scene-visual-figure\s*\{[^}]*border:\s*0;[^}]*border-radius:\s*0;[^}]*background:\s*transparent;[^}]*box-shadow:\s*none;/s,
