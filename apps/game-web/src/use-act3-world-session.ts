@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- existing session coordinator; mini-game orchestration is extracted. */
 import type { SaveSlotId } from '@longzhong/contracts';
 
 import {
@@ -9,6 +10,7 @@ import {
 } from './act3-world-session-types';
 import { bootstrapGameWeb, type GameWebResources } from './bootstrap';
 import { createBrowserWorldSlotId } from './controller';
+import { CampaignMiniGameSession } from './minigame/campaign-minigame-session';
 import { planCampaignAudioTransition, type CampaignAudioCue } from './audio';
 import type { PlayerInputMode } from './player-input-mode';
 import { PlayerCompositionAutonomy } from './player-composition-activity';
@@ -21,6 +23,7 @@ import {
   shouldResumeInterruptedBeat,
 } from './world-session-automatic-evolution';
 import { listWorldDirectorySlots, refreshWorldDirectorySlots } from './world-session-directory';
+import { deleteWorldSlot, returnToWorldDirectory } from './world-session-directory-actions';
 import {
   createWorldSessionProgressPresenter,
   type PresentationPause,
@@ -35,6 +38,8 @@ export class Act3WorldSessionModel {
   private hasLoadedWorld = false;
   private readonly playerCompositionAutonomy: PlayerCompositionAutonomy;
   private readonly presentProgress;
+  private readonly miniGameSession: CampaignMiniGameSession;
+  private miniGameEnabled = false;
 
   constructor(
     private readonly target: Window,
@@ -49,6 +54,7 @@ export class Act3WorldSessionModel {
       ...INITIAL_ACT3_WORLD_SESSION_SNAPSHOT,
       audioSettings: this.audio.audioSettingsStore.read(),
     };
+    this.miniGameSession = new CampaignMiniGameSession(target);
     this.presentProgress = createWorldSessionProgressPresenter(
       () => this.snapshot,
       (change) => this.update(change),
@@ -60,6 +66,7 @@ export class Act3WorldSessionModel {
         snapshot: this.snapshot,
         resourcesReady: this.resources !== null,
         worldLoaded: this.hasLoadedWorld,
+        miniGameEnabled: this.miniGameEnabled,
       }),
       (delay) => {
         if (delay === 0) void this.settleAct();
@@ -105,6 +112,11 @@ export class Act3WorldSessionModel {
     this.playerCompositionAutonomy.clearTimer();
     this.aiAbort?.abort();
     this.aiAbort = null;
+    this.miniGameSession.stop();
+  }
+
+  get isMiniGameEnabled(): boolean {
+    return this.miniGameEnabled;
   }
 
   private readonly interruptAutomaticEvolution = (): void => {
@@ -185,6 +197,7 @@ export class Act3WorldSessionModel {
         return;
       }
       this.resources = result.resources;
+      this.miniGameEnabled = result.resources.config.miniGame.enabled;
       const slots = await listWorldDirectorySlots(result.resources);
       this.update({
         phase: 'directory',
@@ -403,6 +416,22 @@ export class Act3WorldSessionModel {
     }
   };
 
+  readonly playMiniGame = (container: HTMLElement): Promise<boolean> => {
+    if (this.resources === null || this.snapshot.view === null || this.snapshot.busy) {
+      return Promise.resolve(false);
+    }
+    return this.miniGameSession.run({
+      resources: this.resources,
+      view: this.snapshot.view,
+      audioSettings: this.snapshot.audioSettings,
+      target: this.target,
+      container,
+      update: (change) => this.update(change),
+      snapshot: () => this.controller().snapshot(),
+      sound: (cue) => this.sound(cue),
+    });
+  };
+
   readonly pause = async (): Promise<boolean> => {
     if (this.resources === null || !this.hasLoadedWorld) return false;
     this.stopEvolution();
@@ -475,30 +504,31 @@ export class Act3WorldSessionModel {
 
   readonly returnToDirectory = async (): Promise<boolean> => {
     if (this.resources === null) return false;
-    if (this.hasLoadedWorld) await this.pause();
-    this.resetPlayerCompositionActivity();
-    if (!(await this.refreshSlots())) return false;
-    this.hasLoadedWorld = false;
-    this.update(act3WorldDirectoryState(this.snapshot.slots));
-    return true;
+    return returnToWorldDirectory({
+      resources: this.resources,
+      hasLoadedWorld: this.hasLoadedWorld,
+      pause: this.pause,
+      resetActivity: () => this.resetPlayerCompositionActivity(),
+      refreshSlots: this.refreshSlots,
+      setHasLoadedWorldFalse: () => {
+        this.hasLoadedWorld = false;
+      },
+      update: (change) =>
+        this.update({ ...act3WorldDirectoryState(this.snapshot.slots), ...change }),
+    });
   };
 
   readonly deleteSlot = async (target: Act3WorldDeleteTarget): Promise<boolean> => {
     if (this.resources === null || this.snapshot.busy) return false;
-    if (target.slotId === this.snapshot.activeSlotId) {
-      this.update({ message: '当前亲历正停在这一页。请先返回开篇首页，再删除这卷记录。' });
-      return false;
-    }
-    this.update({ busy: true, message: null });
-    try {
-      await this.controller().deleteSlot(target.slotId);
-      const slots = await listWorldDirectorySlots(this.resources);
-      this.update({ slots, busy: false });
-      return true;
-    } catch (error) {
-      this.updateFailure(error, { busy: false });
-      return false;
-    }
+    return deleteWorldSlot({
+      resources: this.resources,
+      target,
+      activeSlotId: this.snapshot.activeSlotId,
+      busy: this.snapshot.busy,
+      update: (change) => this.update(change),
+      updateFailure: (error, change) => this.updateFailure(error, change),
+      listSlots: () => listWorldDirectorySlots(this.resources!),
+    });
   };
 
   readonly refreshSlots = (): Promise<boolean> =>

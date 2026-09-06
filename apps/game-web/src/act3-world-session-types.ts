@@ -24,7 +24,7 @@ export interface Act3WorldSessionSnapshot {
   readonly activeSlotId: SaveSlotId | null;
   readonly view: CampaignWorldRuntimeView | null;
   readonly busy: boolean;
-  readonly busyStage: 'arbitrating' | 'reacting' | 'advancing' | 'autonomous' | null;
+  readonly busyStage: 'arbitrating' | 'reacting' | 'advancing' | 'autonomous' | 'minigame' | null;
   /** Beats at and after fromIndex stay concealed until their own presentation pause elapses. */
   readonly concealedBeats: { readonly eventId: string; readonly fromIndex: number } | null;
   readonly message: string | null;

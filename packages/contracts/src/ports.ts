@@ -3,6 +3,7 @@ import type { AiWorldEvolutionRequest, AiWorldEvolutionResponse } from './ai-wor
 import type { AiSceneArbitrationRequest, AiSceneArbitrationResponse } from './ai-scene-arbitration';
 import type { SaveSlotId } from './ids';
 import type { NarrativeSummaryRequest, NarrativeSummaryResponse } from './narrative-summary';
+import type { MiniGameLaunchRequest, MiniGameResult } from './minigame';
 import type {
   CampaignEvidenceAssessmentRequest,
   CampaignEvidenceAssessmentResponse,
@@ -41,6 +42,14 @@ export interface CampaignActionEvidencePort {
     request: CampaignEvidenceAssessmentRequest,
     signal?: AbortSignal,
   ): Promise<CampaignEvidenceAssessmentResponse>;
+}
+
+/**
+ * Host-neutral mini-game port. The mini-game receives a launch request and can only return the
+ * versioned result; the host never receives a WorldState reference and must not call AI ports.
+ */
+export interface MiniGamePort {
+  launch(request: MiniGameLaunchRequest, signal?: AbortSignal): Promise<MiniGameResult>;
 }
 
 export interface SavePort {

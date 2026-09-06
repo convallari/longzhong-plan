@@ -31,13 +31,14 @@ function scriptLiteral(value: string | null): string {
 function browserBuildConfig(mode: string): Plugin {
   const environment = appEnvironment(mode);
   const gatewayUrl = readBuildEnvironmentValue('LONGZHONG_AI_GATEWAY_URL');
+  const minigameUrl = readBuildEnvironmentValue('LONGZHONG_MINIGAME_URL');
   return {
     name: 'longzhong-browser-build-config',
     transformIndexHtml() {
       return [
         {
           tag: 'script',
-          children: `globalThis.__LONGZHONG_APP_ENVIRONMENT__=${scriptLiteral(environment)};\nglobalThis.__LONGZHONG_AI_GATEWAY_URL__=${scriptLiteral(gatewayUrl)};`,
+          children: `globalThis.__LONGZHONG_APP_ENVIRONMENT__=${scriptLiteral(environment)};\nglobalThis.__LONGZHONG_AI_GATEWAY_URL__=${scriptLiteral(gatewayUrl)};\nglobalThis.__LONGZHONG_MINIGAME_URL__=${scriptLiteral(minigameUrl)};`,
           injectTo: 'head-prepend',
         },
       ];

@@ -66,41 +66,19 @@ export function WorldChapterDirectory(props: WorldChapterDirectoryProps) {
         <p className="chapter-number">刘备帐下 · 无名亲卫</p>
         <h1 id="chapterTitle">无名亲卫的六幕亲历</h1>
         <p className="lead-copy">
-          你是刘备帐下一名无名亲卫。历史的大势自有归处，但你核验过什么、承担过什么、是否守住职责，都会改变人物的判断、现场的代价，以及最后写成的小传。
+          你是刘备帐下一名无名亲卫。大势自有归处；你核验过什么、承担过什么、是否守住职责，会改变人物的判断、现场的代价和最后写成的小传。
         </p>
       </section>
 
       <section className="directory-chapter-brief" aria-label="章节介绍">
         <div className="directory-mission">
-          <h2>本章任务</h2>
+          <h2>入场之前</h2>
           <p>
-            在六幕现场中辨明事实、回应人物托付并亲自完成职责；你可以追问、行动、拒绝或补救，但不替谋士定策，也不夺名将之功。
+            进入现场后，只需先分清亲眼所见与推断，再决定开口、行动、拒绝还是补救。你不替谋士定策，也不夺名将之功。
           </p>
           <p className="directory-mission__result">
-            每次选择都会留下人物记忆、未决情报、现场办法或真实代价。
+            人物会依照真正发生的事形成记忆；职责和四项记录可随时在“目标”查看。
           </p>
-        </div>
-
-        <div className="directory-metrics" aria-labelledby="directoryMetricsTitle">
-          <h2 id="directoryMetricsTitle">四项亲卫记录 · 初始均为 50</h2>
-          <dl className="directory-metric-list">
-            <div>
-              <dt>洞察</dt>
-              <dd>核验事实，分清所见与推断</dd>
-            </div>
-            <div>
-              <dt>身手</dt>
-              <dd>亲自完成职责内的行动</dd>
-            </div>
-            <div>
-              <dt>协同</dt>
-              <dd>衔接人员、时序、信号与交接</dd>
-            </div>
-            <div>
-              <dt>信义</dt>
-              <dd>如实守诺，不越权、不冒功</dd>
-            </div>
-          </dl>
         </div>
       </section>
 

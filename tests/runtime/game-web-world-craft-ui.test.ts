@@ -78,6 +78,9 @@ describe('handmade game-book craft contract', () => {
     expect(theme).toMatch(/\.primary-button\s*\{[^}]*min-height:\s*52px;[^}]*box-shadow:/s);
     expect(theme).toContain('.primary-button::after');
     expect(theme).toContain('.scene-lines--player-input');
+    expect(theme).toMatch(/\.scene-lines--player-input::before[\s\S]*clip-path:\s*polygon\(/s);
+    expect(theme).toContain('var(--paper-role-player)');
+    expect(theme).toMatch(/\.scene-lines--player-input \.scene-line\s*\{[^}]*display:\s*grid;/s);
     expect(theme).toContain('.centered-spread::before');
     expect(theme).toMatch(/\.centered-spread\s*>\s*h1\s*\{[^}]*width:\s*fit-content;/s);
     expect(components).toContain('.progress-mark::before');

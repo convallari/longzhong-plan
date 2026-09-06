@@ -41,8 +41,8 @@ function characterName(characterId: string): string {
 function publicEvaluationText(state: WorldState, definition: CampaignActDefinition): string {
   const owner = characterName(definition.publicEvaluationOwnerId);
   return actResolutions(state, definition).length > 0
-    ? `${owner}已依据本幕玩家互动记录作出公开评定。`
-    : `${owner}已完成本幕公开评定。`;
+    ? `${owner}听过这一幕的回报，也记下了你的表现。`
+    : `${owner}听过各方回报，为这一幕留下了评语。`;
 }
 
 function actEvidence(state: WorldState, definition: CampaignActDefinition) {
@@ -80,36 +80,36 @@ function standardSettlementFacts(
   );
   const dutyResult =
     evidence.length > 0
-      ? `本幕职责${
+      ? `你担下的事${
           net >= 8
             ? repaired
-              ? '经补救后可靠完成'
-              : '可靠完成'
+              ? '虽有疏漏，后来已经补上'
+              : '办得稳妥'
             : net >= 0
-              ? '部分完成'
-              : '存在明确失职'
+              ? '只办成了一部分'
+              : '没有办妥'
         }。`
       : attempted.length > 0
         ? `${playerFacingCampaignParticipationReason(
             attempted.at(-1)!.participationOutcome,
             attempted.at(-1)!.reason,
-          ).replace(/[。；]+$/u, '')}；该职责随后由现场负责人继续处置。`
+          ).replace(/[。；]+$/u, '')}；随后由在场的主事者接手。`
         : expressions.length > 0
-          ? '本幕记录到的玩家互动仅为回应或询问，未形成需要奖惩的个人职责处置。'
+          ? '你在这一幕留下了回应与询问，但还没有亲自办成一件需要单独记下的差事。'
           : resolutions.length > 0
-            ? '本幕已有玩家互动完成评估，但没有形成可结算的个人职责证据。'
-            : '本幕历史节点由在场人物推进，未产生亲卫个人职责结算。';
+            ? '你虽已参与其中，这一幕却没有留下足以记在你名下的成事依据。'
+            : '这一幕由在场人物推进，你没有单独担下需要记功的差事。';
   const personalCosts = resolutions.flatMap((entry) =>
     entry.personalCost === null ? [] : [entry.personalCost],
   );
   const cost =
     personalCosts.length > 0
-      ? `本幕实际代价：${[
+      ? `这一幕留下的代价：${[
           ...new Set(personalCosts.map((entry) => entry.rationale.replace(/[。；]+$/u, ''))),
         ].join('；')}。`
       : resolutions.length > 0
-        ? '本幕已处理的玩家互动没有产生额外个人代价。'
-        : '本幕没有可归于亲卫个人行动的代价记录。';
+        ? '你在这一幕没有另受损失。'
+        : '这一幕没有留下算在你身上的损失。';
   return [
     {
       sourceId: definition.settlement.dutyResultSourceId,
@@ -127,17 +127,17 @@ function standardSettlementFacts(
 }
 
 const DUTY_RESULT_TEXT = {
-  excellent: '职责范围内留下三项以上可靠贡献且未需补救，职责评定为优秀',
-  success: '职责范围内的缺口经补救后完成，职责评定为成功',
-  partial: '职责范围内留下两项有效贡献，职责评定为部分完成',
-  failed: '职责范围内只留下零至一项有效贡献，职责评定为失败',
+  excellent: '你担下的那一环办得周全',
+  success: '那一环虽有疏漏，后来已经补上',
+  partial: '你担下的那一环只办成了一部分',
+  failed: '你担下的那一环没有办妥',
 } as const;
 
 const LOCAL_COST_TEXT = {
-  controlled: '博望局部代价受控',
-  losses_intact: '博望局部有损但阵脚完整',
-  obvious_cost: '博望局部付出明显代价',
-  heavy_disorder: '博望局部失序、代价沉重',
+  controlled: '这一环几乎没有折损',
+  losses_intact: '这一环虽有损失，阵脚仍在',
+  obvious_cost: '这一环付出了不小的代价',
+  heavy_disorder: '这一环失了次序，代价不轻',
 } as const;
 
 function bowangResult(state: WorldState, definition: CampaignActDefinition) {
@@ -207,7 +207,7 @@ function hardNodeSummaryFacts(
           ? publicVictorySourceId
           : `summary-source.${attractor.attractorId.replace('attractor.', '')}.hard-node`,
       category: 'hard_node' as const,
-      text: `${attractor.label}已经发生；具体过程、代价与亲卫个人结果仍分别据实结算。`,
+      text: `${attractor.label}已经成为定局；具体经过、你的所为与留下的代价，分别记在下面。`,
       required: true,
     };
   });

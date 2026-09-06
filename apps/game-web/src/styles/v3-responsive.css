@@ -203,6 +203,11 @@
     gap: 0;
   }
 
+  .scene-spread--single-interaction .scene-current__body--with-minigame {
+    grid-template-rows: minmax(0, 1fr) auto;
+    overflow-y: auto;
+  }
+
   .scene-spread--single-interaction.scene-spread--visual-portrait-2-3 .scene-current__body {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);

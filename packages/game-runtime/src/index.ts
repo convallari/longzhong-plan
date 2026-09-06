@@ -4,6 +4,7 @@ export * from './act3-projection';
 export * from './world-types';
 export * from './campaign-runtime';
 export * from './campaign-projection';
+export * from './campaign-minigame-projection';
 
 import { Act3WorldRuntime, type Act3WorldRuntimeDependencies } from './world-runtime';
 import { CampaignWorldRuntime, type CampaignWorldRuntimeDependencies } from './campaign-runtime';

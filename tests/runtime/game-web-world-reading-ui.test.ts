@@ -7,6 +7,18 @@ function source(path: string): string {
   return readFileSync(join(process.cwd(), path), 'utf8');
 }
 
+function assertActIntroCopyAndSingleColumn(media: string, layout: string, theme: string): void {
+  expect(media).not.toContain('HARD_NODE_CATEGORIES');
+  expect(media).not.toContain('历史节点');
+  expect(media).not.toContain('故事起点');
+  expect(layout).toMatch(
+    /\.campaign-media-spread--wide-10-3\.campaign-media-spread--intro\s+\.campaign-media-reading-flow\s+> :only-child\s*\{[^}]*grid-column:\s*2;/s,
+  );
+  expect(theme).not.toMatch(
+    /\.campaign-media-spread--wide-10-3\.campaign-media-spread--intro \.act-transition-section--situation\s*\{[^}]*padding-right:\s*clamp\(180px,/s,
+  );
+}
+
 const PLAYER_STYLE_PATHS = [
   'apps/game-web/src/styles/layout.css',
   'apps/game-web/src/styles/components.css',
@@ -104,6 +116,7 @@ describe('player-first handbook entry and reference UI', () => {
   it('composes the act introduction as a balanced page without an inner text scroller', () => {
     const media = source('apps/game-web/src/components/campaign-media-page.tsx');
     const layout = source('apps/game-web/src/styles/layout.css');
+    const theme = source('apps/game-web/src/styles/v3-theme.css');
     expect(media).toContain('className="campaign-media-reading-flow"');
     expect(media).not.toContain('campaign-media-reading-scroll');
     expect(media.indexOf('className="campaign-media-reading-flow"')).toBeLessThan(
@@ -115,9 +128,51 @@ describe('player-first handbook entry and reference UI', () => {
     expect(layout).toMatch(
       /\.campaign-media-reading-flow\s*\{[^}]*min-height:\s*0;[^}]*overflow:\s*visible;/s,
     );
+    expect(layout).toMatch(
+      /\.campaign-media-spread--intro \.campaign-media-reading-flow\s*\{[^}]*width:\s*min\(100%,\s*112ch\);[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/s,
+    );
+    expect(theme).toMatch(
+      /\.campaign-media-spread--intro \.act-transition-section--situation\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/s,
+    );
+    expect(layout).toMatch(
+      /\.campaign-media-spread--wide-10-3\.campaign-media-spread--intro \.campaign-media-reading-flow\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*1fr\);/s,
+    );
+    expect(layout).toMatch(
+      /\.campaign-media-spread--wide-10-3\.campaign-media-spread--intro \.campaign-media-layout\s*\{[^}]*--act-intro-card-overlap:\s*clamp\(28px,\s*3vh,\s*40px\);[^}]*position:\s*relative;[^}]*grid-template:\s*auto minmax\(0,\s*1fr\)\s*\/\s*minmax\(0,\s*1fr\);/s,
+    );
+    expect(layout).toMatch(
+      /\.campaign-media-spread--wide-10-3\.campaign-media-spread--intro\s+\.scene-visual-figure--wide-10-3\s*\{[^}]*align-self:\s*start;[^}]*height:\s*auto;[^}]*grid-template-rows:\s*auto;/s,
+    );
+    expect(layout).toMatch(
+      /\.campaign-media-spread--wide-10-3\.campaign-media-spread--intro\s+\.scene-visual-figure--wide-10-3\s+img\s*\{[^}]*height:\s*auto;[^}]*object-fit:\s*contain;/s,
+    );
+    expect(theme).toMatch(
+      /\.campaign-media-spread--intro \.campaign-media-visual\s*\{[^}]*padding:\s*0;[^}]*border:\s*0;[^}]*background:\s*transparent;[^}]*box-shadow:\s*none;/s,
+    );
+    expect(theme).toMatch(
+      /\.campaign-media-spread--intro \.scene-visual-figure--image figcaption\s*\{[^}]*display:\s*none;/s,
+    );
+    expect(theme).toMatch(
+      /\.campaign-media-spread--intro \.act-intro-bridge,[^{]+\.campaign-media-spread--intro \.act-transition-section--situation\s*\{[^}]*align-self:\s*end;[^}]*background:\s*rgb\(255 250 234 \/ 94%\);/s,
+    );
+    expect(layout).toMatch(
+      /\.campaign-media-spread--wide-10-3\.campaign-media-spread--intro \.campaign-media-reading\s*\{[^}]*grid-row:\s*2;[^}]*grid-template-rows:\s*auto minmax\(0,\s*1fr\) auto;[^}]*margin-top:\s*calc\(-1 \* var\(--act-intro-card-overlap\)\);/s,
+    );
+    expect(layout).toMatch(
+      /\.campaign-media-spread--wide-10-3\.campaign-media-spread--intro \.campaign-media-reading-flow\s*\{[^}]*align-self:\s*start;[^}]*align-items:\s*end;/s,
+    );
+    expect(layout).toMatch(
+      /\.campaign-media-spread--wide-10-3\.campaign-media-spread--intro \.act-intro-enter\s*\{[^}]*grid-row:\s*3;/s,
+    );
+    expect(theme).toMatch(
+      /\.campaign-media-spread--intro \.act-transition-section--impact\s*\{[^}]*padding:\s*6px 0 0;[^}]*background:\s*transparent;/s,
+    );
+    assertActIntroCopyAndSingleColumn(media, layout, theme);
     expect(layout).not.toMatch(/\.campaign-media-reading-flow\s*\{[^}]*overflow-y:\s*auto;/s);
   });
+});
 
+describe('player-first attached pages', () => {
   it('lets drawer styling express the attached page without naming it as a 夹页', () => {
     const overlay = source('apps/game-web/src/components/overlay.tsx');
     expect(overlay).not.toContain("kind === 'drawer' ? '夹页'");
@@ -142,7 +197,7 @@ describe('player-first handbook entry and reference UI', () => {
     expect(app).not.toContain('只有符合人物所知、所能与眼前情势的内容才会写入亲历');
     expect(app).not.toContain('音效只响应当下操作，不写入剧情存档，也不会在重载时重播历史。');
     expect(sessionTypes).toContain('眼下人物无法回应');
-    expect(errors).toContain('眼下暂时收不到人物回应');
+    expect(errors).toContain('人物回应暂时没有送回来');
     expect(app).toContain("checking ? '正在核对…' : '重新检查'");
     expect(app).toContain('再次核对完成；现场仍保持冻结');
     expect(app).not.toContain('合上书签');
@@ -165,10 +220,10 @@ describe('six-act recap UI', () => {
     const recap = source('apps/game-web/src/components/campaign-recap-page.tsx');
     const components = source('apps/game-web/src/styles/components.css');
     const coverage = source('apps/game-web/src/styles/campaign-image-coverage.css');
-    expect(recap).toContain('关键节点');
-    expect(recap).toContain('亲卫所为');
-    expect(recap).toContain('人物与补救');
-    expect(recap).toContain('带入下一幕');
+    expect(recap).toContain('事情走到这里');
+    expect(recap).toContain('你做过的事');
+    expect(recap).toContain('人物留下的回响');
+    expect(recap).toContain('尚未了结');
     expect(recap).toContain('item.actId === page.actId');
     expect(recap).toContain("fact.category !== 'duty_result' && fact.category !== 'cost'");
     expect(recap).toContain("items={recapFactTexts(page.recap, ['player_contribution'])}");
@@ -176,6 +231,22 @@ describe('six-act recap UI', () => {
     expect(components).toContain('.recap-detail-grid');
     expect(components).toContain('.recap-detail-card');
     expect(coverage).toContain('.recap-page__visual');
+  });
+
+  it('keeps recap and act-intro wording inside the story world', () => {
+    const media = source('apps/game-web/src/components/campaign-media-page.tsx');
+    const recap = source('apps/game-web/src/components/campaign-recap-page.tsx');
+    const settlement = source('packages/game-domain/src/campaign/campaign-act-settlement.ts');
+    const summaryPrompt = source('apps/ai-gateway/src/deepseek-auxiliary-operations.ts');
+    const playerFacingCopy = [media, recap, settlement, summaryPrompt].join('\n');
+
+    expect(playerFacingCopy).toContain('上一幕留下的事');
+    expect(playerFacingCopy).toContain('眼前的局势');
+    expect(playerFacingCopy).toContain('这页幕记还没写好');
+    expect(playerFacingCopy).not.toContain('系统会先补齐尚未成文的幕记');
+    expect(playerFacingCopy).not.toContain('不会随当前幕重排');
+    expect(playerFacingCopy).not.toContain('玩家互动记录');
+    expect(playerFacingCopy).toContain('不要把 facts、category、sourceId');
   });
 });
 
@@ -225,7 +296,9 @@ describe('illustrated scene page composition', () => {
       /\.scene-visual-placeholder figcaption,[^{]+\.scene-visual-figure--strategy figcaption\s*\{[^}]*position:\s*static;/s,
     );
   });
+});
 
+describe('scene layout contracts', () => {
   it('keeps the fifth-act formation route legible over its new field illustration', () => {
     const visual = source('apps/game-web/src/components/campaign-scene-visual.tsx');
     const coverage = source('apps/game-web/src/styles/campaign-image-coverage.css');

@@ -17,19 +17,22 @@ function developmentConfig(): Record<string, unknown> {
 }
 
 describe('application environment config', () => {
-  it('injects browser build values before player modules execute', () => {
+  it('injects the browser environment before player modules execute', () => {
     const viteConfig = readFileSync(
       new URL('../../apps/game-web/vite.config.ts', import.meta.url),
-      'utf8',
-    );
-    const gameWebConfig = readFileSync(
-      new URL('../../apps/game-web/src/config.ts', import.meta.url),
       'utf8',
     );
     expect(viteConfig).toContain('transformIndexHtml()');
     expect(viteConfig).toContain('globalThis.__LONGZHONG_APP_ENVIRONMENT__=');
     expect(viteConfig).toContain('globalThis.__LONGZHONG_AI_GATEWAY_URL__=');
     expect(viteConfig).not.toContain('define:');
+  });
+
+  it('reads the browser AI gateway value from the injected global', () => {
+    const gameWebConfig = readFileSync(
+      new URL('../../apps/game-web/src/config.ts', import.meta.url),
+      'utf8',
+    );
     expect(gameWebConfig).toContain('globalThis.__LONGZHONG_APP_ENVIRONMENT__');
     expect(gameWebConfig).toContain('globalThis.__LONGZHONG_AI_GATEWAY_URL__');
   });

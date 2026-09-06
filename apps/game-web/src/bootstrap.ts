@@ -42,7 +42,10 @@ export interface GameWebResources {
     | 'openAct'
     | 'tick'
     | 'retryEvolution'
-  >;
+  > &
+    Partial<
+      Pick<CampaignWorldController, 'launchMiniGame' | 'commitMiniGameResult' | 'cancelMiniGame'>
+    >;
   readonly narrativeSummaryPort: NarrativeSummaryPort;
   close(): Promise<void>;
 }

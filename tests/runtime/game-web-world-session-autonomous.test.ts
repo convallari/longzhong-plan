@@ -123,3 +123,35 @@ describe('Act3WorldSessionModel autonomous request priority', () => {
     expect(session.getSnapshot().view?.paused).toBe(false);
   });
 });
+
+describe('Act3WorldSessionModel mini-game priority', () => {
+  it('holds the main story when a playable mini-game is waiting for the player', async () => {
+    const { session } = testSession();
+    await session.boot();
+    await session.startNew();
+    const snapshot = session.getSnapshot();
+    const snapshotWithMiniGame = {
+      ...snapshot,
+      view: {
+        ...snapshot.view!,
+        miniGame: {
+          scenarioId: 'scenario.act1.signal-drill',
+          minigameId: 'tactical_lane_defense',
+          hookId: 'opportunity.act1.support-breakthrough',
+          title: '守住传令线',
+          description: '守住传令线，给主线争取时间。',
+          status: 'available' as const,
+          runId: null,
+          result: null,
+        },
+      },
+    };
+
+    expect(canScheduleAutomaticEvolution(snapshotWithMiniGame, true, true, true, false, true)).toBe(
+      false,
+    );
+    expect(
+      canScheduleAutomaticEvolution(snapshotWithMiniGame, true, true, true, false, false),
+    ).toBe(true);
+  });
+});

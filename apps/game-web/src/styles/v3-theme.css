@@ -265,6 +265,26 @@ body {
   transform: none;
 }
 
+.campaign-media-spread--intro .campaign-media-visual {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.campaign-media-spread--intro .campaign-media-visual > .scene-visual-figure {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.campaign-media-spread--intro .scene-visual-figure--image figcaption {
+  display: none;
+}
+
 .scene-visual-region > .scene-visual-figure,
 .campaign-media-visual > .scene-visual-figure {
   border: 0;
@@ -320,10 +340,6 @@ h2,
   font-weight: 500;
   letter-spacing: 0.12em;
   transform: rotate(-0.45deg);
-}
-
-.act-transition-section--hard .eyebrow {
-  border-bottom-color: rgb(243 185 66 / 80%);
 }
 
 .act-transition-section--impact .eyebrow {
@@ -913,21 +929,58 @@ h2,
 
 .scene-lines--player-input {
   position: relative;
-  margin: 0.35em 0.35em 0.55em 0;
-  padding: 0.7em 0.85em 0.62em;
-  border-radius: 7px 15px 8px 12px;
+  isolation: isolate;
+  inline-size: fit-content;
+  min-inline-size: min(8.5rem, 100%);
+  max-inline-size: min(94%, 42rem);
+  margin: 0.28em 0.4em 0.5em clamp(5px, 0.8vw, 12px);
+  padding: 0.48em 1em 0.5em 0.92em;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  justify-self: start;
+  transform: rotate(-0.34deg);
+  transform-origin: left center;
+}
+
+.scene-lines--player-input::before {
+  position: absolute;
+  z-index: -1;
+  inset: -2px -4px -1px -5px;
+  content: '';
   background:
     radial-gradient(circle at 18% 24%, rgb(103 76 48 / 6%) 0 0.8px, transparent 1.2px) 0 0 / 14px
       12px,
-    #fff0bd;
-  box-shadow:
-    2px 3px 0 #e7c372,
-    5px 7px 13px rgb(86 53 29 / 12%);
-  transform: rotate(-0.22deg);
+    linear-gradient(96deg, rgb(170 117 55 / 8%) 0 1px, transparent 1px),
+    var(--paper-role-player);
+  clip-path: polygon(
+    0.6% 5%,
+    7% 1%,
+    16% 4%,
+    28% 0,
+    42% 3%,
+    56% 0.5%,
+    71% 4%,
+    84% 1%,
+    99.3% 5%,
+    100% 93%,
+    91% 97%,
+    79% 94%,
+    65% 99%,
+    51% 95%,
+    37% 99.5%,
+    23% 96%,
+    10% 99%,
+    0 95%
+  );
+  filter: drop-shadow(1px 3px 3px rgb(86 53 29 / 15%));
 }
 
 .scene-lines--player-input .scene-line {
-  border-left-color: var(--sunny);
+  display: grid;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
   background: transparent;
 }
 
@@ -938,14 +991,14 @@ h2,
 @keyframes player-note-enter {
   from {
     filter: blur(1.5px) saturate(0.78);
-    clip-path: inset(0 44% 0 44% round 8px);
-    transform: translateY(9px) rotate(-1.2deg) scale(0.96);
+    opacity: 0.35;
+    transform: translateY(8px) rotate(-1.1deg) scale(0.97);
   }
 
   to {
     filter: none;
-    clip-path: inset(0 0 0 0 round 8px);
-    transform: rotate(-0.22deg);
+    opacity: 1;
+    transform: rotate(-0.34deg);
   }
 }
 
@@ -1540,11 +1593,6 @@ h2,
   border-radius: 5px 12px 7px 9px;
 }
 
-.act-transition-section--hard {
-  background:
-    linear-gradient(90deg, rgb(139 91 50 / 9%) 0 1px, transparent 1px), rgb(244 230 197 / 78%);
-}
-
 .act-transition-section--impact {
   background: linear-gradient(98deg, rgb(128 170 92 / 13%), transparent 72%);
   transform: rotate(-0.18deg);
@@ -1555,6 +1603,60 @@ h2,
   background:
     var(--hand-rule-horizontal) left top / 180px 6px repeat-x,
     linear-gradient(96deg, rgb(102 174 186 / 10%), transparent 74%);
+}
+
+.campaign-media-spread--intro .act-transition-section--situation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.campaign-media-spread--intro .act-intro-bridge,
+.campaign-media-spread--intro .act-transition-section--situation {
+  align-self: end;
+  border: 0;
+  background: rgb(255 250 234 / 94%);
+  box-shadow: 0 8px 20px rgb(78 50 30 / 12%);
+}
+
+.campaign-media-spread--intro .act-intro-bridge {
+  padding: clamp(10px, 0.9vw, 14px);
+  border-radius: 12px 8px 14px 9px;
+  font-size: clamp(17px, 1.1vw, 19px);
+  line-height: 1.55;
+  gap: 6px;
+}
+
+.campaign-media-spread--intro .act-intro-bridge h2 {
+  font-size: clamp(18px, 1.25vw, 21px);
+}
+
+.campaign-media-spread--intro .act-transition-section--impact {
+  padding: 6px 0 0;
+  background: transparent;
+}
+
+.campaign-media-spread--intro .act-transition-facts {
+  gap: 2px;
+}
+
+.campaign-media-spread--intro .act-transition-section--situation {
+  padding: clamp(10px, 0.9vw, 14px) clamp(46px, 3.6vw, 58px) clamp(10px, 0.9vw, 14px)
+    clamp(12px, 1vw, 16px);
+  border-radius: 9px 13px 8px 12px;
+}
+
+.campaign-media-spread--intro .campaign-media-copy {
+  line-height: 1.58;
+  gap: 0.42em;
+}
+
+.campaign-media-spread--intro .act-transition-section--situation p {
+  grid-column: 1 / -1;
+}
+
+.campaign-media-spread--wide-10-3.campaign-media-spread--intro .act-transition-section--situation {
+  padding-right: clamp(46px, 3.6vw, 58px);
 }
 
 .act-transition-section__mark {
@@ -1577,10 +1679,6 @@ h2,
   transform: rotate(2.5deg);
 }
 
-.act-transition-section--hard .act-transition-section__mark {
-  color: rgb(153 106 38 / 78%);
-}
-
 .act-transition-section--impact .act-transition-section__mark {
   color: rgb(79 121 59 / 78%);
   transform: rotate(-3deg);
@@ -1588,10 +1686,6 @@ h2,
 
 .act-transition-section--situation .act-transition-section__mark {
   color: rgb(47 121 130 / 80%);
-}
-
-.act-intro-bridge--opening .act-transition-section__mark {
-  color: rgb(183 82 61 / 76%);
 }
 
 .recap-status-seal {
@@ -2037,6 +2131,10 @@ h2,
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .scene-lines--player-input.scene-lines--entering {
+    animation: none;
+  }
+
   .recap-spread--final .recap-status-seal {
     animation: none;
   }

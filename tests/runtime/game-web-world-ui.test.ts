@@ -24,6 +24,7 @@ describe('six-act world UI', () => {
     const tabs = source('apps/game-web/src/components/tab-rail.tsx');
     const app = source('apps/game-web/src/app.tsx');
     const drawers = source('apps/game-web/src/components/book-drawers.tsx');
+    const freshJournal = source('apps/game-web/src/components/fresh-journal.tsx');
     const components = source('apps/game-web/src/styles/components.css');
     expect(tabs).toContain("label: '原文'");
     expect(tabs).toContain("label: '目标'");
@@ -37,9 +38,9 @@ describe('six-act world UI', () => {
     expect(drawers).toContain('entry.scopeNote');
     expect(drawers).not.toContain('<blockquote>{entry.excerpt}</blockquote>');
     expect(drawers).toContain('function JournalDrawer');
-    expect(drawers).toContain('journal-drawer journal-drawer--empty');
-    expect(drawers).toContain('合上，去写第一笔');
-    expect(drawers).toContain('进入第一幕后，亲眼见过的人物才会入志');
+    expect(freshJournal).toContain('journal-drawer journal-drawer--empty');
+    expect(freshJournal).toContain('合上，去写第一笔');
+    expect(freshJournal).toContain('进入第一幕后，亲眼见过的人物才会入志');
     expect(drawers).toContain("label: '典故志'");
     expect(drawers).toContain("label: '名物志'");
     expect(drawers).toContain('人物志');
@@ -76,7 +77,9 @@ describe('six-act world UI', () => {
     expect(app).toContain("page.kind === 'media' && page.role === 'act_intro'");
     expect(app).toContain('previousPageIds.current.size === 0');
   });
+});
 
+describe('six-act scene presentation', () => {
   it('mixes every scene and act introduction with a visible visual region', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
     const media = source('apps/game-web/src/components/campaign-media-page.tsx');
@@ -86,9 +89,10 @@ describe('six-act world UI', () => {
     expect(scene).toContain('className="scene-visual-region"');
     expect(media).toContain("props.page.role === 'act_intro'");
     expect(media).toContain('进入{props.page.actLabel}');
-    expect(media).toContain('历史节点');
-    expect(media).toContain('真实影响');
-    expect(media).toContain('新幕局势');
+    expect(media).not.toContain('历史节点');
+    expect(media).not.toContain('故事起点');
+    expect(media).toContain('上一幕留下的事');
+    expect(media).toContain('眼前的局势');
     expect(media).not.toContain('prior.text');
     expect(sceneVisual).toContain("visual.kind === 'placeholder'");
     expect(sceneVisual).toContain('scene-visual-placeholder');
@@ -256,7 +260,7 @@ describe('third-act world UI style contract', () => {
     expect(scene).not.toContain('scene-sidebar__position');
     expect(scene).not.toContain('scene-sidebar__progress');
     expect(scene).toContain('此刻所见');
-    expect(scene).toContain('职责边界');
+    expect(scene).toContain('你现在负责');
     expect(scene).not.toContain('眼下要紧');
     expect(scene).toContain('className="scene-workbench"');
     expect(scene).toContain('className="left-page left-page--workbench scene-record-page"');
@@ -309,21 +313,22 @@ describe('third-act world UI style contract', () => {
     const components = source('apps/game-web/src/styles/components.css');
     const runtime = source('packages/game-runtime/src/campaign-projection.ts');
     const drawers = source('apps/game-web/src/components/book-drawers.tsx');
-    expect(runtime).toContain("label: awaitingPlayerResponse ? '回应现场' : '直接介入'");
+    expect(runtime).toContain("label: awaitingPlayerResponse ? '轮到你回应' : '轮到你'");
     expect(runtime).toContain('CAMPAIGN_AUTONOMOUS_DELAY_MS');
     expect(runtime).not.toContain('CAMPAIGN_PLAYER_RESPONSE_DELAY_MS');
     expect(scene).toContain('props.busyLabel');
     expect(scene).toContain('data-player-intent-input');
     expect(app).not.toContain('data-player-intent-input');
-    expect(app).toContain('正在判断谁会回应…');
-    expect(app).toContain('在场人物正在回应…');
-    expect(app).toContain('现场正在继续发展…');
+    expect(app).toContain('worldBusyLabel(session.busyStage)');
+    expect(app).not.toContain('众人正在行动…');
     expect(drawers).toContain('relationship.attitude');
     expect(drawers).not.toContain('信任 {relationship.trust}/100');
-    expect(scene).toContain('继续未完成节拍');
-    expect(scene).toContain('重新尝试这一步');
-    expect(scene).toContain('没有写入剧情');
-    expect(scene).toContain('这不是剧情结束');
+    expect(scene).toContain('从这里接着来');
+    expect(scene).toContain('从这里再试');
+    expect(scene).toContain('不会算作已经发生');
+    expect(scene).not.toContain('这不是剧情结束');
+    expect(scene).toContain("props.inputMode === 'action'");
+    expect(scene).toContain('interaction.placeholder');
     expect(scene).toContain('status-message__title');
     expect(scene).toContain('status-message__retained');
     expect(scene).not.toContain('{message !== null && <p>{message}</p>}');
@@ -336,6 +341,8 @@ describe('third-act world UI style contract', () => {
     expect(scene).not.toContain('presentation.objectiveLabel');
     expect(scene).not.toContain('presentation.title');
     expect(scene).toContain('presentation.dutyLabel');
+    expect(scene).toContain('interaction.prompt');
+    expect(scene).toContain('intent-composer__prompt');
     expect(scene).not.toContain('props.view.action.latestFeedback');
     expect(scene).not.toContain('继续现场');
     expect(scene).not.toContain('className="scene-action-control"');

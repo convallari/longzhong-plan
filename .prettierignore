@@ -3,6 +3,7 @@ dist
 coverage
 .work
 .playwright-cli
+.impeccable
 *.docx
 *.pptx
 *.png

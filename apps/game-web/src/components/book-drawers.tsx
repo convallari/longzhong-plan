@@ -7,6 +7,7 @@ import type {
 } from '@longzhong/game-runtime';
 
 import { GrowthEvidenceLedgerEntry } from './growth-feedback';
+import { FreshJournal } from './fresh-journal';
 
 interface BookDrawerContentProps {
   readonly view: Act3WorldRuntimeView | null;
@@ -70,7 +71,7 @@ function GrowthRecordSection({ view }: { readonly view: Act3WorldRuntimeView }) 
         ))}
       </div>
       {recentGrowth.length === 0 ? (
-        <p className="growth-ledger-empty">真实行动留下证据后，这里会出现第一枚亲历印记。</p>
+        <p className="growth-ledger-empty">等你真正做过一件事，这里才会留下第一枚亲历印记。</p>
       ) : (
         <div className="growth-ledger" aria-label="最近四项记录变化">
           {recentGrowth.map((evidence, index) => (
@@ -87,7 +88,7 @@ function GrowthRecordSection({ view }: { readonly view: Act3WorldRuntimeView }) 
 }
 
 export function GoalDrawer({ view }: BookDrawerContentProps) {
-  if (view === null) return <p className="empty-state">进入现场后，这里会显示眼下目标与职责。</p>;
+  if (view === null) return <p className="empty-state">进入现场后，这里会记下眼下要办的事。</p>;
   const openMatters = view.relationships.flatMap((relationship) =>
     relationship.visibleOpenMatters.map((matter) => ({
       key: `${relationship.characterId}.${matter}`,
@@ -105,11 +106,11 @@ export function GoalDrawer({ view }: BookDrawerContentProps) {
         <p>{view.location.description}</p>
       </article>
       <section className="goal-section" aria-labelledby="currentDutyTitle">
-        <h3 id="currentDutyTitle">当前职责与反馈</h3>
+        <h3 id="currentDutyTitle">眼下要办的事</h3>
         <div className="drawer-list">
           {view.duties.map((duty) => (
             <article className="drawer-card" key={duty.dutyId}>
-              <p className="eyebrow">仍在履行</p>
+              <p className="eyebrow">你答应的事</p>
               <strong>{duty.label}</strong>
             </article>
           ))}
@@ -121,7 +122,7 @@ export function GoalDrawer({ view }: BookDrawerContentProps) {
           )}
           {openMatters.length > 0 && (
             <article className="drawer-card goal-open-matters">
-              <p className="eyebrow">公开未决</p>
+              <p className="eyebrow">还没弄清</p>
               <ul>
                 {openMatters.map((item) => (
                   <li key={item.key}>
@@ -138,7 +139,9 @@ export function GoalDrawer({ view }: BookDrawerContentProps) {
         <h3 id="experienceHistoryTitle">亲历与幕记</h3>
         <HistoryJournal view={view} />
       </section>
-      {view.completed && <p className="completion-note">本幕已结算，亲历与幕记已经收入目标页。</p>}
+      {view.completed && (
+        <p className="completion-note">这一幕的得失已经记下，亲历与幕记都在这里。</p>
+      )}
     </div>
   );
 }
@@ -193,7 +196,7 @@ function CharacterJournalCard({
         <p>{relationship.baseRelationToPlayer}</p>
         <blockquote>{relationship.manifestedRecognition}</blockquote>
         {relationship.recentEvidence.length === 0 ? (
-          <p className="empty-state">还没有新的可见关系依据。</p>
+          <p className="empty-state">这人还没有因你做过什么而改口。</p>
         ) : (
           <ul>
             {relationship.recentEvidence.map((evidence, index) => (
@@ -203,7 +206,7 @@ function CharacterJournalCard({
         )}
         {relationship.visibleOpenMatters.length > 0 && (
           <div className="character-journal-card__matters">
-            <strong>尚待回收</strong>
+            <strong>还留着一笔</strong>
             <ul>
               {relationship.visibleOpenMatters.map((matter) => (
                 <li key={matter}>{matter}</li>
@@ -225,7 +228,7 @@ function PeopleJournal({
     view.relationships.find((relationship) => relationship.characterId === selectedCharacterId) ??
     view.relationships[0];
   return selectedRelationship === undefined ? (
-    <p className="empty-state">尚无已经进入亲历的人物。</p>
+    <p className="empty-state">还没有真正与你同场的人物。</p>
   ) : (
     <CharacterJournalCard relationship={selectedRelationship} />
   );
@@ -233,7 +236,7 @@ function PeopleJournal({
 
 function HistoryJournal({ view }: BookDrawerContentProps) {
   if (view === null || view.historyEntries.length === 0) {
-    return <p className="empty-state">这里只记录已经发生的历史节点，不提前展示后来之事。</p>;
+    return <p className="empty-state">这里只记已经发生的事，后面的路不会提前写给你。</p>;
   }
   return (
     <div className="history-list">
@@ -246,7 +249,7 @@ function HistoryJournal({ view }: BookDrawerContentProps) {
       {view.historyEntries.map((entry) => (
         <article className="history-entry" key={entry.attractorId}>
           <h3>{entry.title}</h3>
-          <p>已经发生，具体经过以连续现场记录为准。</p>
+          <p>事情已经发生，经过仍以现场记录为准。</p>
         </article>
       ))}
     </div>
@@ -290,7 +293,9 @@ function JournalEntryCard({ entry }: { readonly entry: CampaignWorldJournalEntry
         <p>{entry.significance}</p>
       </section>
       {entry.knowledgeBoundary !== null && (
-        <p className="codex-knowledge-boundary">知识边界：{entry.knowledgeBoundary}</p>
+        <p className="codex-knowledge-boundary">
+          这页只记下你已经知道的部分：{entry.knowledgeBoundary}
+        </p>
       )}
       <footer>{entry.sourceLabel}</footer>
     </article>
@@ -310,7 +315,7 @@ function EntryJournal({
   if (entries.length === 0) {
     return (
       <p className="empty-state">
-        {kind === 'allusion' ? '尚无已经发生的典故入志。' : '尚无已经见到的名物入志。'}
+        {kind === 'allusion' ? '还没有亲历过的典故。' : '还没有亲眼见过的名物。'}
       </p>
     );
   }
@@ -367,29 +372,6 @@ function initialJournalSection(view: Act3WorldRuntimeView | null): JournalSectio
   if (view?.journalEntries.some((entry) => entry.kind === 'allusion')) return 'allusions';
   if (view?.journalEntries.some((entry) => entry.kind === 'artifact')) return 'artifacts';
   return 'people';
-}
-
-function FreshJournal({ onReturnToBook }: { readonly onReturnToBook: () => void }) {
-  return (
-    <div className="journal-drawer journal-drawer--empty">
-      <article className="journal-empty-state">
-        <span className="journal-empty-state__mark" aria-hidden="true">
-          待录
-        </span>
-        <div className="journal-empty-state__copy">
-          <h3>第一笔之后，志册才真正展开</h3>
-          <p>进入第一幕后，亲眼见过的人物才会入志；亲历中实际见证的典故与名物，也会逐页收录。</p>
-        </div>
-        <button
-          className="primary-button journal-empty-state__action"
-          type="button"
-          onClick={onReturnToBook}
-        >
-          合上，去写第一笔
-        </button>
-      </article>
-    </div>
-  );
 }
 
 function EmptyJournalEntries({
