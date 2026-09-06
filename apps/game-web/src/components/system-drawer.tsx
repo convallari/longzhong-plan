@@ -213,7 +213,7 @@ export function SystemDrawer({
     if (await session.returnToDirectory()) onWorldChanged();
   };
   const retryAvailability = async () => {
-    await session.boot(true);
+    await session.boot();
     onWorldChanged();
   };
 

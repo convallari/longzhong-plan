@@ -126,3 +126,12 @@ export function setMusicVolume(
   runtime.audioPort.refreshMusicVolume();
   return settings;
 }
+
+// Backward-compatible names used by the world-session controller.
+export const createWorldSessionAudio = create;
+export const unlockWorldSessionAudio = unlock;
+export const stopWorldSessionAudio = stop;
+export const playWorldSessionAudioCue = playCue;
+export const setWorldSessionAudioMuted = setMuted;
+export const setWorldSessionEffectsVolume = setEffectsVolume;
+export const playWorldSessionAudioUpdate = playUpdate;

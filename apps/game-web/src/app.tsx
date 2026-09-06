@@ -440,7 +440,7 @@ export function App() {
     page = (
       <BlockedBook
         message={session.message ?? '当前无法安全打开。'}
-        onRetry={() => session.boot(true)}
+        onRetry={() => session.boot()}
       />
     );
   } else if (session.phase === 'directory' || session.view === null) {

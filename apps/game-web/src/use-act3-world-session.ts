@@ -165,6 +165,11 @@ export class Act3WorldSessionModel {
       audioSettings: worldSessionAudio.setWorldSessionEffectsVolume(this.audio, effectsVolume),
     });
 
+  readonly setMusicVolume = (musicVolume: number): void =>
+    this.update({
+      audioSettings: worldSessionAudio.setMusicVolume(this.audio, musicVolume),
+    });
+
   readonly boot = async (): Promise<void> => {
     const generation = ++this.generation;
     this.stopEvolution();
