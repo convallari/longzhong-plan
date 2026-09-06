@@ -13,11 +13,12 @@ import {
   readObject,
   readString,
 } from './validation';
-import { WORLD_KNOWLEDGE_SOURCE_KINDS, type WorldEvent, type WorldKnowledgeState } from './world';
+import { WORLD_KNOWLEDGE_SOURCE_KINDS, type WorldKnowledgeState } from './world';
+import type { MiniGameResult } from './minigame';
+import { parseCampaignMiniGameRuns } from './world-campaign-minigame';
 import {
   parseCampaignActionEvidence,
   parseCampaignActionResolutions,
-  validateCampaignActionReferences,
   type CampaignActionEvidence,
   type CampaignActionResolution,
 } from './campaign-action-state';
@@ -26,11 +27,18 @@ export const CAMPAIGN_METRIC_IDS = ['insight', 'execution', 'coordination', 'int
 export const CAMPAIGN_METRIC_DELTAS = [-8, -5, -3, 3, 5, 8] as const;
 export const NARRATIVE_GENERATION_STATUSES = ['pending', 'ready', 'failed'] as const;
 export const CAMPAIGN_COMPLETION_STATUSES = ['playing', 'biography_pending', 'completed'] as const;
+export const CAMPAIGN_MINIGAME_RUN_STATUSES = [
+  'issued',
+  'consumed',
+  'cancelled',
+  'technical_failed',
+] as const;
 
 export type CampaignMetricId = (typeof CAMPAIGN_METRIC_IDS)[number];
 export type CampaignMetricDelta = (typeof CAMPAIGN_METRIC_DELTAS)[number];
 export type NarrativeGenerationStatus = (typeof NARRATIVE_GENERATION_STATUSES)[number];
 export type CampaignCompletionStatus = (typeof CAMPAIGN_COMPLETION_STATUSES)[number];
+export type CampaignMiniGameRunStatus = (typeof CAMPAIGN_MINIGAME_RUN_STATUSES)[number];
 
 export type CampaignMetrics = Readonly<Record<CampaignMetricId, number>>;
 
@@ -69,12 +77,30 @@ export interface CampaignPendingPlayerResponse {
   readonly ownership: 'ambient' | 'player_owned';
 }
 
+export interface CampaignMiniGameRun {
+  readonly runId: string;
+  readonly minigameId: string;
+  readonly scenarioId: string;
+  readonly difficultyPresetId: string;
+  readonly sourceEventId: DomainEventId;
+  readonly opportunityId: string;
+  readonly seed: string;
+  readonly contractVersion: number;
+  readonly settlementVersion: number;
+  readonly worldRevisionAtStart: number;
+  readonly status: CampaignMiniGameRunStatus;
+  readonly result: MiniGameResult | null;
+  readonly settlementEventId: DomainEventId | null;
+}
+
 export interface WorldCampaignState {
   readonly metrics: CampaignMetrics;
   readonly metricEvidence: readonly CampaignMetricEvidence[];
   readonly playerKnowledge: readonly WorldKnowledgeState[];
   readonly actionEvidence: readonly CampaignActionEvidence[];
   readonly actionResolutions: readonly CampaignActionResolution[];
+  /** Additive Save v8 field; old saves read as an empty list. */
+  readonly miniGameRuns: readonly CampaignMiniGameRun[];
   readonly pendingPlayerResponse: CampaignPendingPlayerResponse | null;
   readonly completedOpportunityIds: readonly string[];
   readonly actStartedAtMs: number;
@@ -91,6 +117,7 @@ export function initialWorldCampaignState(actStartedAtMs = 0): WorldCampaignStat
     playerKnowledge: [],
     actionEvidence: [],
     actionResolutions: [],
+    miniGameRuns: [],
     pendingPlayerResponse: null,
     completedOpportunityIds: [],
     actStartedAtMs,
@@ -390,6 +417,7 @@ export function parseWorldCampaignState(value: unknown): WorldCampaignState {
       'playerKnowledge',
       'actionEvidence',
       'actionResolutions',
+      'miniGameRuns',
       'pendingPlayerResponse',
       'completedOpportunityIds',
       'actStartedAtMs',
@@ -415,6 +443,8 @@ export function parseWorldCampaignState(value: unknown): WorldCampaignState {
   const metricEvidence = parseMetricEvidence(object.metricEvidence);
   const actionEvidence = parseCampaignActionEvidence(object.actionEvidence);
   const actionResolutions = parseCampaignActionResolutions(object.actionResolutions);
+  const miniGameRuns =
+    object.miniGameRuns === undefined ? [] : parseCampaignMiniGameRuns(object.miniGameRuns);
   const completedOpportunityIds =
     object.completedOpportunityIds === undefined
       ? []
@@ -436,6 +466,7 @@ export function parseWorldCampaignState(value: unknown): WorldCampaignState {
     playerKnowledge: parsePlayerKnowledge(object.playerKnowledge),
     actionEvidence,
     actionResolutions,
+    miniGameRuns,
     pendingPlayerResponse: parsePendingPlayerResponse(object.pendingPlayerResponse),
     completedOpportunityIds,
     actStartedAtMs: readInteger(object.actStartedAtMs, `${context}.actStartedAtMs`, { min: 0 }),
@@ -446,54 +477,5 @@ export function parseWorldCampaignState(value: unknown): WorldCampaignState {
   };
 }
 
-export function validateWorldCampaignReferences(
-  campaign: WorldCampaignState,
-  events: readonly WorldEvent[],
-  factIds: ReadonlySet<string>,
-): void {
-  const byEvent = new Map(events.map((event) => [event.eventId, event]));
-  if (campaign.pendingPlayerResponse !== null) {
-    const pending = campaign.pendingPlayerResponse;
-    const event = byEvent.get(pending.sourceEventId);
-    if (
-      event === undefined ||
-      event.actorId !== pending.requestedByCharacterId ||
-      !event.beats.some(
-        (beat) => beat.kind === 'dialogue' && beat.addressedCharacterIds.includes('player'),
-      )
-    ) {
-      throw new TypeError('WorldState pending player response does not match its source event');
-    }
-  }
-  for (const evidence of campaign.metricEvidence) {
-    const event = byEvent.get(evidence.sourceEventId);
-    if (event === undefined) {
-      throw new TypeError('WorldState campaign metric evidence references an unknown event');
-    }
-    if (event.visibility === 'reader_interlude') {
-      throw new TypeError(
-        'WorldState campaign metric evidence cannot come from a reader interlude',
-      );
-    }
-  }
-  for (const knowledge of campaign.playerKnowledge) {
-    if (!factIds.has(knowledge.factId)) {
-      throw new TypeError('WorldState player knowledge references an unknown fact');
-    }
-    if (knowledge.sourceEventId === null) continue;
-    const event = byEvent.get(knowledge.sourceEventId);
-    if (event === undefined)
-      throw new TypeError('WorldState player knowledge references an unknown event');
-    if (event.visibility === 'reader_interlude') {
-      throw new TypeError('WorldState player knowledge cannot be sourced from a reader interlude');
-    }
-  }
-  validateCampaignActionReferences(
-    campaign.actionEvidence,
-    campaign.actionResolutions,
-    events,
-    new Set(campaign.metricEvidence.map((entry) => entry.evidenceId)),
-  );
-}
-
 export type { NarrativeFactCategory };
+export { validateWorldCampaignReferences } from './world-campaign-references';

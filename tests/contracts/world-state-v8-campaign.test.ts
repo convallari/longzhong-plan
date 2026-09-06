@@ -49,6 +49,14 @@ describe('WorldState v8 campaign contract', () => {
     expect(parseWorldState(JSON.parse(JSON.stringify(state)))).toEqual(state);
   });
 
+  it('reads a Save v8 campaign payload without the additive mini-game run field', () => {
+    const state = createCampaignWorldInitialState();
+    const legacyShape = JSON.parse(JSON.stringify(state)) as Record<string, unknown>;
+    const campaign = legacyShape.campaign as Record<string, unknown>;
+    delete campaign.miniGameRuns;
+    expect(parseWorldState(legacyShape).campaign.miniGameRuns).toEqual([]);
+  });
+
   it('rejects pre-v8 envelopes instead of migrating them into the current campaign', () => {
     expect(() => parseWorldSaveEnvelope(legacyV7Envelope())).toThrow(/version/i);
   });

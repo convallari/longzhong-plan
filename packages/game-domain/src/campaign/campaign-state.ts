@@ -165,6 +165,7 @@ export function createCampaignWorldInitialState(
       playerKnowledge: [],
       actionEvidence: [],
       actionResolutions: [],
+      miniGameRuns: [],
       pendingPlayerResponse: null,
       completedOpportunityIds: [],
       actStartedAtMs: 0,

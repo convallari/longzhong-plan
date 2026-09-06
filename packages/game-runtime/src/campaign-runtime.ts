@@ -8,6 +8,7 @@ import {
   type CampaignEvidenceAssessmentRequest,
   type CharacterId,
   type Clock,
+  parseMiniGameLaunchRequest,
   type NarrativeSummaryRequest,
   type WorldSaveEnvelope,
   type WorldSavePort,
@@ -26,14 +27,17 @@ import {
   buildCampaignEvidenceAssessmentRequest,
   buildCampaignSceneArbitrationRequest,
   buildCampaignWorldEvolutionRequest,
+  completeCampaignMiniGame,
   commitActRecap,
   commitCampaignBiography,
   commitCampaignEvidenceAssessment,
   commitCampaignSceneArbitration,
   createCampaignWorldInitialState,
   enterNextCampaignAct,
+  issueCampaignMiniGame,
   markActRecapFailed,
   markCampaignBiographyFailed,
+  markCampaignMiniGameRunFailed,
   nextCampaignInteractionTurn,
   nextCampaignOpenSceneActor,
   normalizeCampaignActPresence,
@@ -43,6 +47,7 @@ import {
   pauseWorld,
   recordCampaignPlayerInactivity,
   recordCampaignPlayerInput,
+  recoverInterruptedCampaignMiniGames,
   resetCampaignPlayerWaitForSceneChange,
   resumeWorld,
 } from '@longzhong/game-domain';
@@ -116,8 +121,12 @@ export class CampaignWorldRuntime {
       }
       const parsed = parseWorldSaveEnvelope(envelope);
       const normalizedState = normalizePendingCampaignSettlementFacts(
-        normalizeCampaignActPresence(
-          normalizeLegacyCampaignAutonomy(normalizeLegacyCampaignOpportunityProgress(parsed.state)),
+        recoverInterruptedCampaignMiniGames(
+          normalizeCampaignActPresence(
+            normalizeLegacyCampaignAutonomy(
+              normalizeLegacyCampaignOpportunityProgress(parsed.state),
+            ),
+          ),
         ),
       );
       this.envelope =
@@ -162,6 +171,40 @@ export class CampaignWorldRuntime {
   async settleAct() {
     return this.enqueue(async () => {
       await this.persist(SIX_ACT_WORLD_ADAPTERS.get(this.state().actId).complete(this.state()));
+      return this.snapshot();
+    });
+  }
+
+  /** Issue a run and return the exact request that an isolated host may receive. */
+  async issueMiniGame(requestInput: unknown) {
+    return this.enqueue(async () => {
+      const request = parseMiniGameLaunchRequest(requestInput);
+      const issued = issueCampaignMiniGame(this.state(), {
+        runId: request.runId,
+        scenarioId: request.scenarioId,
+        difficultyPresetId: request.difficultyPresetId,
+        seed: request.seed,
+      });
+      if (issued.run.minigameId !== request.minigameId) {
+        throw new TypeError('Mini-game launch request minigameId does not match its scenario');
+      }
+      await this.persist(issued.state);
+      return { view: this.snapshot(), request };
+    });
+  }
+
+  /** Commit only a validated mini-game result; this path never schedules an AI request. */
+  async completeMiniGame(resultInput: unknown) {
+    return this.enqueue(async () => {
+      const committed = completeCampaignMiniGame(this.state(), resultInput);
+      await this.persist(committed.state);
+      return { view: this.snapshot(), settlement: committed.settlement };
+    });
+  }
+
+  async stopMiniGame(runId: string, status: 'cancelled' | 'technical_failed') {
+    return this.enqueue(async () => {
+      await this.persist(markCampaignMiniGameRunFailed(this.state(), runId, status));
       return this.snapshot();
     });
   }

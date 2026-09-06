@@ -20,14 +20,7 @@ function playerBundleBoundary(): Plugin {
 }
 
 function appEnvironment(mode: string): 'development' | 'preview' | 'production' | 'test' {
-  const normalizedMode = mode === 'site' ? 'production' : mode;
-  if (
-    normalizedMode === 'preview' ||
-    normalizedMode === 'production' ||
-    normalizedMode === 'test'
-  ) {
-    return normalizedMode;
-  }
+  if (mode === 'preview' || mode === 'production' || mode === 'test') return mode;
   return 'development';
 }
 
@@ -38,15 +31,14 @@ function scriptLiteral(value: string | null): string {
 function browserBuildConfig(mode: string): Plugin {
   const environment = appEnvironment(mode);
   const gatewayUrl = readBuildEnvironmentValue('LONGZHONG_AI_GATEWAY_URL');
-  const gatewayExpression =
-    mode === 'site' ? 'globalThis.location.origin' : scriptLiteral(gatewayUrl);
+  const minigameUrl = readBuildEnvironmentValue('LONGZHONG_MINIGAME_URL');
   return {
     name: 'longzhong-browser-build-config',
     transformIndexHtml() {
       return [
         {
           tag: 'script',
-          children: `globalThis.__LONGZHONG_APP_ENVIRONMENT__=${scriptLiteral(environment)};\nglobalThis.__LONGZHONG_AI_GATEWAY_URL__=${gatewayExpression};`,
+          children: `globalThis.__LONGZHONG_APP_ENVIRONMENT__=${scriptLiteral(environment)};\nglobalThis.__LONGZHONG_AI_GATEWAY_URL__=${scriptLiteral(gatewayUrl)};\nglobalThis.__LONGZHONG_MINIGAME_URL__=${scriptLiteral(minigameUrl)};`,
           injectTo: 'head-prepend',
         },
       ];
@@ -55,15 +47,9 @@ function browserBuildConfig(mode: string): Plugin {
 }
 
 export default defineConfig(({ mode }) => ({
-  root: import.meta.dirname,
   plugins: [browserBuildConfig(mode), react(), playerBundleBoundary()],
   build: {
-    outDir:
-      mode === 'site'
-        ? '../../dist/client'
-        : mode === 'preview'
-          ? '../../dist/game-web-preview'
-          : '../../dist/game-web',
+    outDir: mode === 'preview' ? '../../dist/game-web-preview' : '../../dist/game-web',
     emptyOutDir: true,
     sourcemap: false,
   },

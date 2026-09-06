@@ -259,7 +259,7 @@ describe('Act3WorldSessionModel provider failure handling', () => {
       interactionStage: 'awaiting_reactions',
     });
     expect(session.getSnapshot().message).toBe(
-      '眼下暂时收不到人物回应；现场已经停在这里，你可以稍后重新尝试这一步。',
+      '人物回应暂时没有送回来；现场已停在最后一个有效位置。稍后可以从这里再试。',
     );
     expect(ai.failedRequestCount).toBe(1);
   });
@@ -276,7 +276,7 @@ describe('Act3WorldSessionModel provider failure handling', () => {
       interactionStage: 'awaiting_reactions',
     });
     expect(session.getSnapshot().message).toBe(
-      '现场处理遇到了意外问题。你的原话和已经发生的内容都已保留；可以重新尝试这一步。',
+      '现场没有顺利落定；刚才的话和已经发生的事都在，可以从这里再试。',
     );
   });
 

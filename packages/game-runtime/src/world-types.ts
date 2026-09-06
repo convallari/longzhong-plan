@@ -7,6 +7,7 @@ import type {
   WorldPauseReason,
   WorldInteractionStage,
 } from '@longzhong/contracts';
+import type { MiniGameResult } from '@longzhong/contracts';
 
 export type CampaignWorldSaveSlotSummary =
   | {
@@ -118,6 +119,17 @@ export interface CampaignWorldJournalEntryView {
 export interface CampaignWorldDutyView {
   readonly dutyId: string;
   readonly label: string;
+}
+
+export interface CampaignWorldMiniGameView {
+  readonly scenarioId: string;
+  readonly minigameId: string;
+  readonly hookId: string;
+  readonly title: string;
+  readonly description: string;
+  readonly status: 'available' | 'issued' | 'consumed' | 'technical_failed';
+  readonly runId: string | null;
+  readonly result: Pick<MiniGameResult, 'outcome' | 'score' | 'tags'> | null;
 }
 
 export interface CampaignWorldHistoryEntryView {
@@ -252,6 +264,7 @@ export interface CampaignWorldRuntimeView {
   readonly journalEntries: readonly CampaignWorldJournalEntryView[];
   readonly originalTextEntries: readonly CampaignWorldOriginalTextView[];
   readonly duties: readonly CampaignWorldDutyView[];
+  readonly miniGame: CampaignWorldMiniGameView | null;
   readonly scenePresentation: CampaignWorldScenePresentation;
   /** Stable reading order for act introductions, dialogue workbenches and settlement leaves. */
   readonly bookPages: readonly CampaignBookPageView[];

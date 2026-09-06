@@ -55,6 +55,20 @@ export class CampaignWorldController {
     }
   }
 
+  /** Starts an isolated mini-game run. This method does not call any AI port. */
+  launchMiniGame(request: unknown) {
+    return this.runtime.issueMiniGame(request);
+  }
+
+  /** Commits a host result through the deterministic domain settlement path. */
+  commitMiniGameResult(result: unknown) {
+    return this.runtime.completeMiniGame(result);
+  }
+
+  cancelMiniGame(runId: string, status: 'cancelled' | 'technical_failed' = 'cancelled') {
+    return this.runtime.stopMiniGame(runId, status);
+  }
+
   async retryRecap(actId?: string, signal?: AbortSignal) {
     const request = this.runtime.recapRequest(actId);
     if (this.summaryPort === undefined) return this.runtime.failRecap(request.actId!);
@@ -284,6 +298,10 @@ export function createBrowserCommandId(): string {
 
 export function createBrowserRequestId(): string {
   return stableId.request(`request.game-web.${crypto.randomUUID()}`);
+}
+
+export function createBrowserMiniGameRunId(): string {
+  return stableId.run(`run.game-web.${crypto.randomUUID()}`);
 }
 
 export function createBrowserWorldSlotId(nowMs: number): SaveSlotId {

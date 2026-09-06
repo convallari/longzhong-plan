@@ -36,7 +36,7 @@ export const ACT5_CAMPAIGN_DEFINITION: CampaignActDefinition = {
   },
   publicEvaluationOwnerId: 'zhuge-liang',
   exitAttractorId: 'attractor.act5.generals-obey-orders',
-  milestoneText: '夏侯惇来攻，刘备明确孔明调度权；关张保留疑虑但接受可执行军令，博望部署完成。',
+  milestoneText: '夏侯惇来攻，刘备明确孔明调度权；关张保留疑虑但仍接下军令，博望部署完成。',
   hooks: [
     sceneHook({
       hookId: 'opportunity.act5.command-doubts',

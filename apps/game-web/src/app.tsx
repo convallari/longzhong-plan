@@ -27,6 +27,7 @@ import {
 } from './components/world-reading-flow-policy';
 import { useAct3WorldSession } from './use-campaign-world-session';
 import type { PlayerInputMode } from './player-input-mode';
+import { worldBusyLabel } from './world-session-copy';
 
 type Session = ReturnType<typeof useAct3WorldSession>;
 
@@ -344,13 +345,7 @@ function CampaignReadingView(props: CampaignReadingViewProps) {
         busy={session.busy}
         allowInputWhileBusy={session.busyStage === 'autonomous'}
         concealedBeats={session.concealedBeats}
-        busyLabel={
-          session.busyStage === 'arbitrating'
-            ? '正在判断谁会回应…'
-            : session.busyStage === 'reacting'
-              ? '在场人物正在回应…'
-              : '现场正在继续发展…'
-        }
+        busyLabel={worldBusyLabel(session.busyStage)}
         message={session.message}
         draft={props.draft}
         inputMode={props.inputMode}
@@ -364,6 +359,8 @@ function CampaignReadingView(props: CampaignReadingViewProps) {
         onResume={() => void session.resume()}
         onRetry={() => void session.retryEvolution()}
         onOpenGoals={props.onOpenGoals}
+        miniGameEnabled={session.miniGameEnabled}
+        onPlayMiniGame={(container) => void session.playMiniGame(container)}
         {...navigation}
       />
     );

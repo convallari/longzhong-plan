@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { CampaignBookPageView } from '@longzhong/game-runtime';
+import type { CampaignBookPageView, CampaignWorldRecapView } from '@longzhong/game-runtime';
 
 import { BookFrame } from './book-frame';
 import { BookPageTurner } from './book-page-turner';
@@ -19,13 +19,73 @@ interface CampaignMediaPageProps {
   readonly onNext: () => void;
 }
 
+const DYNAMIC_IMPACT_CATEGORIES = [
+  'player_contribution',
+  'duty_result',
+  'remediation',
+  'public_evaluation',
+  'cost',
+  'metric_change',
+] as const;
+
+function factsByPriority(
+  recap: CampaignWorldRecapView,
+  categories: readonly string[],
+  limit: number,
+) {
+  return categories
+    .flatMap((category) => recap.facts.filter((fact) => fact.category === category))
+    .filter((fact, index, facts) => facts.findIndex((item) => item.text === fact.text) === index)
+    .slice(0, limit);
+}
+
+function TransitionFactList({
+  facts,
+  fallback,
+}: {
+  readonly facts: ReturnType<typeof factsByPriority>;
+  readonly fallback: string;
+}) {
+  if (facts.length === 0) return <p>{fallback}</p>;
+  return (
+    <ul className="act-transition-facts">
+      {facts.map((fact) => (
+        <li key={fact.sourceId}>{fact.text}</li>
+      ))}
+    </ul>
+  );
+}
+
+function ActTransitionBridge({ page }: { readonly page: MediaPage }) {
+  const prior = page.priorRecap;
+  if (prior === null) return null;
+  const dynamicImpacts = factsByPriority(prior, DYNAMIC_IMPACT_CATEGORIES, 3);
+  return (
+    <section className="act-intro-bridge">
+      <h2>
+        {prior.actLabel} · {prior.actTitle}
+      </h2>
+      <article className="act-transition-section act-transition-section--impact">
+        <span className="act-transition-section__mark" aria-hidden="true">
+          续笔
+        </span>
+        <p className="eyebrow">上一幕留下的事</p>
+        <TransitionFactList
+          facts={dynamicImpacts}
+          fallback="上一幕没有留下需要在此交代的新变化。"
+        />
+      </article>
+    </section>
+  );
+}
+
 function NewActSituation({ page }: { readonly page: MediaPage }) {
   return (
     <section className="campaign-media-copy act-transition-section act-transition-section--situation">
       <span className="act-transition-section__mark" aria-hidden="true">
-        新墨
+        新章
       </span>
-      <h2 className="act-transition-section__heading">新幕局势</h2>
+      <p className="eyebrow">眼前的局势</p>
       {page.media.narrative.map((paragraph, index) => (
         <p key={`${page.media.mediaId}.narrative.${index}`}>{paragraph}</p>
       ))}
@@ -39,14 +99,12 @@ export function CampaignMediaPage(props: CampaignMediaPageProps) {
   useEffect(() => heading.current?.focus(), [props.page.pageId]);
   return (
     <BookFrame
-      label={isActIntro ? `${props.page.actLabel}引入页` : `${props.page.actLabel}图文页`}
+      label={isActIntro ? `${props.page.actLabel}开篇` : `${props.page.actLabel}图文页`}
       className={`campaign-media-spread campaign-media-spread--${props.page.media.layout} campaign-media-spread--reading-${props.side} ${isActIntro ? 'campaign-media-spread--intro' : 'campaign-media-spread--story'}`}
     >
       <header className="book-toolbar">
         <div className="scene-heading">
-          <span className="scene-chapter-label">
-            {isActIntro ? '幕间引入' : props.page.actLabel}
-          </span>
+          <span className="scene-chapter-label">{isActIntro ? '新一幕' : props.page.actLabel}</span>
           <h1 ref={heading} className="scene-title" tabIndex={-1}>
             {props.page.actLabel} · {props.page.actTitle}
           </h1>
@@ -58,6 +116,7 @@ export function CampaignMediaPage(props: CampaignMediaPageProps) {
         </div>
         <div className="campaign-media-reading">
           <div className="campaign-media-reading-flow">
+            {isActIntro && <ActTransitionBridge page={props.page} />}
             <NewActSituation page={props.page} />
           </div>
           {isActIntro && (

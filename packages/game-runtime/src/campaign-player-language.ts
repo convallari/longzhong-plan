@@ -12,10 +12,10 @@ import {
 } from '@longzhong/contracts';
 
 const PARTICIPATION_FEEDBACK = {
-  evidence_accepted: '这次行动已经记入本幕职责。',
-  attempted_no_effect: '你已经作出实际尝试，但这次没有形成可记入职责的结果。',
-  expression_only: '这次回应已经被听见，但没有形成需要奖惩的个人职责行动。',
-  unclassified_no_effect: '这次互动已经处理，但旧记录没有留下更具体的参与结果。',
+  evidence_accepted: '这次所为已经记下。',
+  attempted_no_effect: '你确实出手了，只是这次没有留下成效。',
+  expression_only: '你的话有人听见了，但还没成为一件亲自办成的事。',
+  unclassified_no_effect: '这次事情已经处理，只是旧记录没能留下更细的经过。',
 } as const;
 
 const INTERNAL_CAMPAIGN_TERMS = new Set<string>([
@@ -55,6 +55,6 @@ export function playerFacingCampaignMetricReason(
     (item) => item.evidenceId === actionEvidence?.evidenceId,
   );
   return resolution === undefined
-    ? playerFacingCampaignText(reason, '这次行动已经形成一项职责记录。')
+    ? playerFacingCampaignText(reason, '这次行动已经留下了可查的经过。')
     : playerFacingCampaignResolutionReason(resolution);
 }

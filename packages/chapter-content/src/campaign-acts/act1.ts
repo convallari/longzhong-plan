@@ -117,6 +117,7 @@ export const ACT1_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       ownerCharacterId: 'zhao-yun',
       isRemediation: false,
       participation: 'ambient',
+      miniGameScenarioId: 'scenario.act1.signal-drill',
       attractorId: 'attractor.act1.zhaoyun-breaks-formation',
       activation: {
         attractorIds: ['attractor.act1.xushu-recognizes-formation'],

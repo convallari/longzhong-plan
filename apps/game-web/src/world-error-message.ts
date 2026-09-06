@@ -46,7 +46,7 @@ export function safeWorldErrorMessage(error: unknown): string {
     error instanceof TypeError &&
     /(?:Failed to fetch|NetworkError|Load failed|fetch failed)/iu.test(error.message)
   ) {
-    return '眼下暂时收不到人物回应；现场已经停在这里，你可以稍后重新尝试这一步。';
+    return '人物回应暂时没有送回来；现场已停在最后一个有效位置。稍后可以从这里再试。';
   }
   if (error instanceof CampaignEvidenceRequestError && error.code === 'invalid_provider_response') {
     return '人物回应已经保存，但本次职责记录没有通过来源检查；可以重新尝试这项记录。';
@@ -60,7 +60,7 @@ export function safeWorldErrorMessage(error: unknown): string {
     if (error.code === 'invalid_provider_response')
       return '这次人物回应没有通过现场一致性检查，剧情保持在上一刻。';
     if (error.code === 'provider_unavailable' || error.status >= 500)
-      return '眼下暂时收不到人物回应；现场已经停在这里，请稍后重新尝试这一步。';
+      return '人物回应暂时没有送回来；现场已停在最后一个有效位置。稍后可以从这里再试。';
   }
   if (error instanceof Error) {
     if (
@@ -81,5 +81,5 @@ export function safeWorldErrorMessage(error: unknown): string {
     )
       return '这次回应额外写入了当前对话没有真正形成的人物决定、约定或认知变化。';
   }
-  return '现场处理遇到了意外问题。你的原话和已经发生的内容都已保留；可以重新尝试这一步。';
+  return '现场没有顺利落定；刚才的话和已经发生的事都在，可以从这里再试。';
 }

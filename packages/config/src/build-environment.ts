@@ -1,4 +1,7 @@
-export const BUILD_ENVIRONMENT_KEYS = ['LONGZHONG_AI_GATEWAY_URL'] as const;
+export const BUILD_ENVIRONMENT_KEYS = [
+  'LONGZHONG_AI_GATEWAY_URL',
+  'LONGZHONG_MINIGAME_URL',
+] as const;
 
 export type BuildEnvironmentKey = (typeof BUILD_ENVIRONMENT_KEYS)[number];
 

@@ -9,6 +9,7 @@ import type {
 import { BookFrame } from './book-frame';
 import { BookPageTurner } from './book-page-turner';
 import { CampaignSceneVisual } from './campaign-scene-visual';
+import { CampaignMiniGameEntry } from './campaign-minigame-entry';
 import { GrowthFeedbackMoment, signedGrowthDelta } from './growth-feedback';
 import { useLatestStoryAutoScroll } from './world-reading-auto-scroll';
 import {
@@ -74,7 +75,7 @@ function SceneSidebar({ presentation }: { readonly presentation: Act3WorldSceneP
           )}
           {presentation.dutyLabel !== null && (
             <section className="scene-sidebar__section scene-sidebar__duty">
-              <span>职责边界</span>
+              <span>你现在负责</span>
               <strong>{presentation.dutyLabel}</strong>
             </section>
           )}
@@ -85,10 +86,10 @@ function SceneSidebar({ presentation }: { readonly presentation: Act3WorldSceneP
 }
 
 export function pauseStep(view: Act3WorldRuntimeView): string {
-  if (view.action.pendingEvidenceInteractionId !== null) return '本次职责记录';
-  if (view.interactionStage === 'awaiting_arbitration') return '判断谁会回应';
+  if (view.action.pendingEvidenceInteractionId !== null) return '这次职责记录';
+  if (view.interactionStage === 'awaiting_arbitration') return '这句话';
   if (view.interactionStage === 'awaiting_reactions') return '人物回应';
-  return '现场继续发展';
+  return '现场';
 }
 
 type SceneStatusTone = 'paused' | 'interrupted' | 'error' | 'success';
@@ -121,32 +122,32 @@ function SceneStatus({
   const title = view.completed
     ? `${view.act.label}已经结束`
     : interrupted
-      ? '现场节拍等待继续'
+      ? '现场停在这里'
       : failedBeat
-        ? `${pauseStep(view)}没有完成`
+        ? `${pauseStep(view)}还没有落定`
         : view.pauseReason === 'player'
           ? '游戏已暂停'
           : '现场停在最后一个有效位置';
   const detail = view.completed
-    ? '本幕现场已经收束，接下来进入必经幕记。'
+    ? '这一幕的得失已经记下，接下来翻看幕记。'
     : interrupted
-      ? (message ?? '不会自动追赶；继续后将从未完成阶段接续。')
+      ? (message ?? '刚才的话和已经发生的事都在这里，从这里接着来。')
       : (message ??
         (view.pauseReason === 'player'
           ? '现场和后台推进均已冻结。'
-          : '刚才生成的内容没有写入剧情。'));
+          : '现场停在最后一个已经发生的位置。'));
   return (
     <aside className={`status-message status-message--${tone}`} role="status">
       <strong className="status-message__title">{title}</strong>
       <p className="status-message__detail">{detail}</p>
       {(failedBeat || interrupted) && (
         <p className="status-message__retained">
-          这不是剧情结束；你的原话和此前已发生的回应都已保留，未通过的内容没有写入剧情。
+          刚才的话和已经发生的事都在；这次没能落定的内容不会算作已经发生。
         </p>
       )}
       {(failedBeat || interrupted) && (
         <button className="primary-button" type="button" disabled={busy} onClick={onRetry}>
-          {interrupted ? '继续未完成节拍' : '重新尝试这一步'}
+          {interrupted ? '从这里接着来' : '从这里再试'}
         </button>
       )}
     </aside>
@@ -176,15 +177,15 @@ const INPUT_MODE_OPTIONS: readonly {
     value: 'action',
     label: '做',
     hint: '行动',
-    description: '与眼前环境互动；在场人物可以观察并回应结果',
-    placeholder: '描述你怎样与眼前环境互动。',
+    description: '写下你准备当场采取的动作；人物会按实际结果回应',
+    placeholder: '写下你现在要做什么，以及怎么做。',
   },
   {
     value: 'speech',
     label: '说',
     hint: '发言',
-    description: '把这句话说出口；当前在场的人都能听到',
-    placeholder: '说出你想让当前在场的人都听见的话。',
+    description: '把你此刻要说的话写出来；当前在场的人都能听见',
+    placeholder: '把你此刻要说的话写给在场的人。',
   },
 ];
 
@@ -209,9 +210,10 @@ function InputDock(props: InputDockProps) {
     >
       <div className="intent-composer">
         <p className="intent-composer__legend" aria-hidden="true">
-          <strong>直接介入</strong>
+          <strong>轮到你</strong>
           <span>当前选择 · {selectedMode.hint}</span>
         </p>
+        <p className="intent-composer__prompt">{interaction.prompt}</p>
         <label className="sr-only" htmlFor="worldActionInput">
           {interaction.label}，当前选择{selectedMode.hint}
         </label>
@@ -238,7 +240,9 @@ function InputDock(props: InputDockProps) {
             value={props.draft}
             maxLength={interaction.maxLength}
             disabled={!canIntervene}
-            placeholder={selectedMode.placeholder}
+            placeholder={
+              props.inputMode === 'action' ? selectedMode.placeholder : interaction.placeholder
+            }
             onChange={(event) => props.onDraftChange(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -250,7 +254,7 @@ function InputDock(props: InputDockProps) {
         </div>
         <div className="intent-composer__action">
           <button className="primary-button composer-action" type="submit" disabled={!canSubmit}>
-            {interaction.submitLabel}
+            {props.inputMode === 'action' ? '在现场采取行动' : interaction.submitLabel}
           </button>
         </div>
       </div>
@@ -381,6 +385,8 @@ interface WorldScenePageProps {
   readonly onResume: () => void;
   readonly onRetry: () => void;
   readonly onOpenGoals: () => void;
+  readonly miniGameEnabled: boolean;
+  readonly onPlayMiniGame: (container: HTMLElement) => void;
   readonly canPrevious: boolean;
   readonly canNext: boolean;
   readonly turning: boolean;
@@ -438,8 +444,18 @@ function WorldSceneBook(props: WorldScenePageProps) {
             <p className="eyebrow scene-current__heading" id="sceneCurrentHeading">
               此刻所见
             </p>
-            <div className="scene-current__body">
+            <div
+              className={`scene-current__body${props.view.miniGame !== null ? ' scene-current__body--with-minigame' : ''}`}
+            >
               <SceneSidebar presentation={props.page.presentation} />
+              {props.view.miniGame !== null && (
+                <CampaignMiniGameEntry
+                  miniGame={props.view.miniGame}
+                  enabled={props.miniGameEnabled}
+                  busy={props.busy}
+                  onPlay={props.onPlayMiniGame}
+                />
+              )}
             </div>
           </section>
           {props.page.interactive && (

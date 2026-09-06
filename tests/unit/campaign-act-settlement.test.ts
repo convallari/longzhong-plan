@@ -186,16 +186,16 @@ function settlementTexts(state: ReturnType<typeof readyActWithoutParticipation>)
 describe('campaign act settlement participation and cost', () => {
   it('does not accuse the player of lacking contribution when no personal action was settled', () => {
     const texts = settlementTexts(readyActWithoutParticipation());
-    expect(texts.duty).toBe('本幕历史节点由在场人物推进，未产生亲卫个人职责结算。');
-    expect(texts.cost).toBe('本幕没有可归于亲卫个人行动的代价记录。');
+    expect(texts.duty).toBe('这一幕由在场人物推进，你没有单独担下需要记功的差事。');
+    expect(texts.cost).toBe('这一幕没有留下算在你身上的损失。');
     expect(Object.values(texts).join('\n')).not.toContain('未留下可核验的个人职责贡献');
   });
 
   it('keeps an unsuccessful attempt and uses its explicit consequence instead of evidence score', () => {
     const texts = settlementTexts(readyActWithAttemptAndCost());
     expect(texts.duty).toContain('亲卫尝试核验');
-    expect(texts.duty).toContain('由现场负责人继续处置');
-    expect(texts.cost).toBe('本幕实际代价：核验惊动了门前守军，失去了继续隐蔽观察的机会。');
+    expect(texts.duty).toContain('随后由在场的主事者接手');
+    expect(texts.cost).toBe('这一幕留下的代价：核验惊动了门前守军，失去了继续隐蔽观察的机会。');
   });
 
   it('distinguishes a pure reply from an attempted duty action', () => {
@@ -214,8 +214,8 @@ describe('campaign act settlement participation and cost', () => {
     });
     const texts = settlementTexts(expressionOnly);
 
-    expect(texts.duty).toBe('本幕记录到的玩家互动仅为回应或询问，未形成需要奖惩的个人职责处置。');
-    expect(texts.cost).toBe('本幕已处理的玩家互动没有产生额外个人代价。');
+    expect(texts.duty).toBe('你在这一幕留下了回应与询问，但还没有亲自办成一件需要单独记下的差事。');
+    expect(texts.cost).toBe('你在这一幕没有另受损失。');
   });
 
   it('refreshes only settlement facts in an unfinished legacy recap', () => {
@@ -246,7 +246,7 @@ describe('campaign act settlement participation and cost', () => {
     expect(facts.find((fact) => fact.category === 'duty_result')?.text).toContain('亲卫尝试核验');
     expect(facts.find((fact) => fact.category === 'cost')?.text).toContain('核验惊动了门前守军');
     expect(facts.find((fact) => fact.category === 'public_evaluation')?.text).toBe(
-      '刘备已依据本幕玩家互动记录作出公开评定。',
+      '刘备听过这一幕的回报，也记下了你的表现。',
     );
   });
 
@@ -296,12 +296,12 @@ describe('campaign player-facing participation language', () => {
     const view = projectCampaignWorldView(legacy);
     const texts = settlementTexts(legacy);
 
-    expect(view.action.latestFeedback).toBe('你已经作出实际尝试，但这次没有形成可记入职责的结果。');
+    expect(view.action.latestFeedback).toBe('你确实出手了，只是这次没有留下成效。');
     expect(view.events.flatMap((event) => event.beats).map((beat) => beat.text)).not.toContain(
       'attempted_no_effect',
     );
     expect(texts.duty).not.toContain('attempted_no_effect');
-    expect(texts.duty).toContain('你已经作出实际尝试');
+    expect(texts.duty).toContain('你确实出手了');
 
     const settled = SIX_ACT_WORLD_ADAPTERS.get(legacy.actId).complete(legacy);
     const readyLegacy = parseWorldState({
@@ -323,6 +323,8 @@ describe('campaign player-facing participation language', () => {
     });
     const readyView = projectCampaignWorldView(readyLegacy);
     expect(JSON.stringify(readyView.actRecaps)).not.toContain('attempted_no_effect');
-    expect(readyView.actRecaps[0]?.text).toBe('本幕亲历已经收录；职责结果与实际代价列在下方。');
+    expect(readyView.actRecaps[0]?.text).toBe(
+      '这一幕的经过已经收进册中；你的所为和得失都列在下方。',
+    );
   });
 });

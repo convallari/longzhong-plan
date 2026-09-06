@@ -8,6 +8,7 @@ import { AiGatewayRequestError } from '../../apps/game-web/src/ai/http-world-ai-
 import { CampaignEvidenceRequestError } from '../../apps/game-web/src/ai/http-campaign-action-evidence-port';
 import { safeWorldErrorMessage } from '../../apps/game-web/src/world-error-message';
 import { WorldCommitRejectedError } from '../../apps/game-web/src/world-error-message';
+import { worldBusyLabel } from '../../apps/game-web/src/world-session-copy';
 import { pauseStep } from '../../apps/game-web/src/components/world-scene-page';
 import { canRetrySceneFailure } from '../../apps/game-web/src/world-session-automatic-evolution';
 import type { CampaignWorldRuntimeView } from '../../packages/game-runtime/src/index';
@@ -29,7 +30,14 @@ class GatewayFailureWorldAi extends AcceptingWorldAi {
   }
 }
 
-describe('Act3WorldSessionModel player-facing gateway errors', () => {
+describe('Act3WorldSessionModel player-facing gateway copy', () => {
+  it('distinguishes the honest wait stages without inventing progress', () => {
+    expect(worldBusyLabel('arbitrating')).toBe('正在确认谁会回应…');
+    expect(worldBusyLabel('reacting')).toBe('人物正在回应你…');
+    expect(worldBusyLabel('advancing')).toBe('眼前的现场正在展开…');
+    expect(worldBusyLabel('autonomous')).toBe('在场人物正在处理眼前的事…');
+  });
+
   it('keeps a bounded local commit reason while preserving the player-facing explanation', () => {
     const error = new WorldCommitRejectedError(
       new TypeError('Campaign scene authority violation: action is not allowed'),
@@ -45,6 +53,10 @@ describe('Act3WorldSessionModel player-facing gateway errors', () => {
 
   it.each([
     [new AiGatewayRequestError(503, 'provider_rate_limited'), '当前请求较多；请稍等片刻再重试。'],
+    [
+      new AiGatewayRequestError(502, 'provider_unavailable'),
+      '人物回应暂时没有送回来；现场已停在最后一个有效位置。稍后可以从这里再试。',
+    ],
     [
       new AiGatewayRequestError(502, 'provider_access_denied'),
       '现场回应服务还没有正确连接；请检查服务配置后再试。',
@@ -75,9 +87,11 @@ describe('Act3WorldSessionModel player-facing gateway errors', () => {
       action: { pendingEvidenceInteractionId: 'interaction.campaign.current' },
     } as unknown as CampaignWorldRuntimeView;
 
-    expect(pauseStep(view)).toBe('本次职责记录');
+    expect(pauseStep(view)).toBe('这次职责记录');
   });
+});
 
+describe('Act3WorldSessionModel player-facing gateway recovery', () => {
   it.each(['ai_failure', 'invalid_proposal', 'invalid_arbitration'] as const)(
     'keeps %s visibly retryable without treating a player pause as a failure',
     (pauseReason) => {

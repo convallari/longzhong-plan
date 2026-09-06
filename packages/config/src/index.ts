@@ -28,6 +28,11 @@ export interface AppConfig {
     readonly enabled: boolean;
     readonly apiUrl?: string;
   };
+  readonly miniGame: {
+    readonly enabled: boolean;
+    readonly url?: string;
+    readonly allowedOrigin?: string;
+  };
 }
 
 function parseEndpoint(value: unknown, context: string, environment: AppEnvironment): string {
@@ -96,6 +101,24 @@ function parseCommunity(value: unknown, environment: AppEnvironment): AppConfig[
     : { enabled };
 }
 
+function parseMiniGame(value: unknown, environment: AppEnvironment): AppConfig['miniGame'] {
+  if (value === undefined) return { enabled: false };
+  const object = readObject(value, 'AppConfig.miniGame');
+  assertExactKeys(object, ['enabled', 'url'], 'AppConfig.miniGame');
+  const enabled = readBoolean(object.enabled, 'AppConfig.miniGame.enabled');
+  if (environment === 'test' && enabled) {
+    throw new TypeError('Test environment cannot enable the live mini-game');
+  }
+  if (!enabled && object.url !== undefined) {
+    throw new TypeError('AppConfig.miniGame.url is only allowed when enabled');
+  }
+  if (!enabled) return { enabled: false };
+  if (object.url === undefined)
+    throw new TypeError('Enabled mini-game requires AppConfig.miniGame.url');
+  const url = parseEndpoint(object.url, 'AppConfig.miniGame.url', environment);
+  return { enabled: true, url, allowedOrigin: new URL(url).origin };
+}
+
 export function parseAppConfig(value: unknown): AppConfig {
   const object = readObject(value, 'AppConfig');
   assertExactKeys(
@@ -108,6 +131,7 @@ export function parseAppConfig(value: unknown): AppConfig {
       'saveNamespace',
       'ai',
       'community',
+      'miniGame',
     ],
     'AppConfig',
   );
@@ -138,5 +162,6 @@ export function parseAppConfig(value: unknown): AppConfig {
     saveNamespace,
     ai: parseAi(object.ai, environment),
     community: parseCommunity(object.community, environment),
+    miniGame: parseMiniGame(object.miniGame, environment),
   };
 }

@@ -29,7 +29,8 @@ export const ACT6_CAMPAIGN_DEFINITION: CampaignActDefinition = {
   },
   publicEvaluationOwnerId: 'zhuge-liang',
   exitAttractorId: 'attractor.act6.bowang-victory',
-  milestoneText: '赵云完成诱敌，关张执行伏击，孔明调度火攻并取得公开首胜；局部职责与代价另行结算。',
+  milestoneText:
+    '赵云完成诱敌，关张执行伏击，孔明调度火攻并取得公开首胜；你所担的一环和其中的损失，另在此页记下。',
   hooks: [
     sceneHook({
       hookId: 'opportunity.act6.accept-boundary',
@@ -54,6 +55,7 @@ export const ACT6_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       ownerCharacterId: 'zhuge-liang',
       isRemediation: false,
       participation: 'ambient',
+      miniGameScenarioId: 'scenario.act6.bowang-route',
       attractorId: 'attractor.act6.ambush-and-fire',
       activation: {
         attractorIds: ['attractor.act6.lure-enemy'],

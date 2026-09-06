@@ -16,11 +16,13 @@ import {
 
 import type { CampaignWorldRuntimeView, CampaignWorldScenePresentation } from './world-types';
 import { buildCampaignBookPages } from './campaign-book-projection';
+import { projectCampaignMiniGameView } from './campaign-minigame-projection';
 import {
   playerFacingCampaignMetricReason,
   playerFacingCampaignResolutionReason,
   playerFacingCampaignText,
 } from './campaign-player-language';
+import { campaignDutyLabel, campaignInteractionPrompt } from './campaign-player-presentation';
 
 const METRIC_LABELS = {
   insight: '洞察',
@@ -35,20 +37,6 @@ const ATTITUDE_LABELS: Readonly<Record<string, string>> = {
   wary: '有所保留',
   irritated: '明显不悦',
   hostile: '公开敌意',
-};
-
-const DUTY_LABELS: Readonly<Record<string, string>> = {
-  'duty.act1.field-verification': '前线核验：分清亲见与推断，将可靠军情带回',
-  'duty.act2.messenger-and-escort': '使者核验与护送：核实书信来路，照应徐庶离营',
-  'duty.act3.retinue-preparation': '随从整备：照料人马，约束声息，留意求贤行程',
-  'duty.act4.outer-arrangements': '草庐外候命：照料人马，守住内外知识边界',
-  'duty.act5.order-verification': '军令核验：复诵对象、信号、时序与备用方案',
-  'duty.act6.assigned': '博望备战：等待军师按既有表现分派具体职责',
-  'duty.act6.signal': '信号：守住约定信号与备用回路',
-  'duty.act6.liaison': '联络：核实并传递敌情与路线证据',
-  'duty.act6.fire-support': '点火支援：核验风向与引火条件',
-  'duty.act6.local-interception': '局部阻截：守令、自保且不过度追击',
-  'duty.act6.escort': '护送：保全人员与撤路的基础精锐职责',
 };
 
 function actorName(actorId: string): string {
@@ -152,6 +140,8 @@ function scenePresentation(
   if (location === undefined) throw new Error('Campaign scene location is missing');
   const current = state.actId === definition.actId && state.sceneId === sceneId;
   const awaitingPlayerResponse = current && state.campaign.pendingPlayerResponse !== null;
+  const dutyId = state.playerState.dutyIds[0];
+  const interactionPrompt = campaignInteractionPrompt(dutyId);
   const presentCharacterNames = current
     ? state.characterStates
         .filter((character) => character.present && character.locationId === location.locationId)
@@ -164,18 +154,18 @@ function scenePresentation(
     chapterLabel: `${definition.label} · ${definition.title}`,
     observation: location.description,
     presentCharacterNames,
-    dutyLabel: state.playerState.dutyIds.length > 0 ? '当前职责仍然有效' : null,
+    dutyLabel: dutyId === undefined ? null : (campaignDutyLabel(dutyId) ?? '先守住眼前这段职责'),
     folio: { left: definition.ordinal * 2, right: definition.ordinal * 2 + 1 },
     interaction: {
-      label: awaitingPlayerResponse ? '回应现场' : '直接介入',
+      label: awaitingPlayerResponse ? '轮到你回应' : '轮到你',
       prompt: awaitingPlayerResponse
-        ? '在场人物正在等你回应。你可以直接回答，也可以写下此刻采取的行动。'
-        : '直接写下想说的话或准备采取的行动。人物与后续事件会接着眼下事实回应。',
+        ? `这句话已经停在你这里。${interactionPrompt}`
+        : interactionPrompt,
       placeholder: awaitingPlayerResponse
-        ? '直接回答对方，或写下此刻准备采取的行动。'
-        : '说一句话、提出判断，或写下此刻准备采取的行动。',
+        ? '把你的答复写给在场的人。'
+        : '把你此刻要说的话写给在场的人。',
       maxLength: 1_000,
-      submitLabel: awaitingPlayerResponse ? '作出回应' : '介入现场',
+      submitLabel: awaitingPlayerResponse ? '回应在场的人' : '送入现场',
     },
   };
 }
@@ -335,12 +325,12 @@ function recapViews(state: WorldState) {
           ? null
           : playerFacingCampaignText(
               summary.text,
-              '本幕亲历已经收录；职责结果与实际代价列在下方。',
+              '这一幕的经过已经收进册中；你的所为和得失都列在下方。',
             ),
       facts: summary.facts.map((fact) => ({
         sourceId: fact.sourceId,
         category: fact.category,
-        text: playerFacingCampaignText(fact.text, '这项本幕记录已经收录。'),
+        text: playerFacingCampaignText(fact.text, '这一幕的经过已经收进册中。'),
       })),
     };
   });
@@ -377,7 +367,7 @@ function dutyViews(state: WorldState) {
   return state.playerState.dutyIds.map((dutyId) => ({
     dutyId,
     label:
-      DUTY_LABELS[dutyId] ??
+      campaignDutyLabel(dutyId) ??
       (typeof assignmentReason === 'string'
         ? `当前职责；委派依据：${assignmentReason}`
         : '当前职责'),
@@ -478,6 +468,7 @@ export function projectCampaignWorldView(state: WorldState): CampaignWorldRuntim
     journalEntries,
     originalTextEntries: originalTextViews(state),
     duties: dutyViews(state),
+    miniGame: projectCampaignMiniGameView(state, hook),
     scenePresentation: scene,
     bookPages: pages,
     act: {

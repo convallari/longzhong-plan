@@ -276,7 +276,7 @@ describe('campaign explicit action participation', () => {
       (event) => event.eventId === resolution.resultEventId,
     )!;
 
-    expect(resolution.reason).toBe('你已经作出实际尝试，但这次没有形成可记入职责的结果。');
+    expect(resolution.reason).toBe('你确实出手了，只是这次没有留下成效。');
     expect(assessmentEvent.beats[0]?.text).toBe(resolution.reason);
     expect(resolution.reason).not.toContain('attempted_no_effect');
   });
@@ -312,9 +312,9 @@ describe('campaign accepted evidence commit', () => {
       opportunityId: 'opportunity.act1.verify-approach',
     });
     expect(committed.campaign.actionResolutions[0]?.status).toBe('accepted');
-    expect(committed.campaign.actionResolutions[0]?.reason).toBe('这次行动已经记入本幕职责。');
-    expect(committed.campaign.actionEvidence[0]?.rationale).toBe('这次行动已经记入本幕职责。');
-    expect(committed.campaign.metricEvidence[0]?.reason).toBe('这次行动已经记入本幕职责。');
+    expect(committed.campaign.actionResolutions[0]?.reason).toBe('这次所为已经记下。');
+    expect(committed.campaign.actionEvidence[0]?.rationale).toBe('这次所为已经记下。');
+    expect(committed.campaign.metricEvidence[0]?.reason).toBe('这次所为已经记下。');
     expect(replayed).toEqual(committed);
     expect(committed.campaign.completedOpportunityIds).toContain(
       'opportunity.act1.verify-approach',

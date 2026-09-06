@@ -1,4 +1,9 @@
-import type { NarrativeFactCategory } from '@longzhong/contracts';
+import type {
+  CampaignMetricDelta,
+  CampaignMetricId,
+  MiniGameOutcome,
+  NarrativeFactCategory,
+} from '@longzhong/contracts';
 
 export interface CampaignReaderInterludeDefinition {
   readonly actionTag: string;
@@ -71,6 +76,37 @@ export interface CampaignSceneHookDefinition {
   readonly attractorId?: string;
   readonly activation?: CampaignSceneHookActivationDefinition;
   readonly readerInterlude?: CampaignReaderInterludeDefinition;
+  /** Optional independent-game entry. The hook remains playable through normal free input. */
+  readonly miniGameScenarioId?: string;
+}
+
+export interface CampaignMiniGameStatRule {
+  readonly kind: 'integer' | 'number' | 'boolean' | 'string';
+  readonly min?: number;
+  readonly max?: number;
+}
+
+export interface CampaignMiniGameScenarioDefinition {
+  readonly scenarioId: string;
+  readonly minigameId: string;
+  readonly difficultyPresetId: string;
+  readonly title: string;
+  readonly description: string;
+  readonly actId: string;
+  readonly hookId: string;
+  readonly primaryMetricId: CampaignMetricId | null;
+  readonly allowedTags: readonly string[];
+  readonly allowedStats: Readonly<Record<string, CampaignMiniGameStatRule>>;
+  readonly outcomeBands: Readonly<{
+    readonly failed: readonly [number, number];
+    readonly partial: readonly [number, number];
+    readonly success: readonly [number, number];
+    readonly excellent: readonly [number, number];
+  }>;
+  /** Content chooses whether an outcome changes the primary metric; the domain applies it. */
+  readonly outcomeDeltas: Readonly<Record<MiniGameOutcome, CampaignMetricDelta | null>>;
+  readonly settlementPolicyId: string;
+  readonly settlementVersion: number;
 }
 
 export interface CampaignLocationDefinition {

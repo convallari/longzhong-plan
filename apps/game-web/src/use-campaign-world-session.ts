@@ -25,6 +25,8 @@ export function useAct3WorldSession(target: Window) {
   }, [model]);
   return {
     ...snapshot,
+    miniGameEnabled: model.isMiniGameEnabled,
+    playMiniGame: model.playMiniGame,
     boot: model.boot,
     startNew: model.startNew,
     load: model.load,

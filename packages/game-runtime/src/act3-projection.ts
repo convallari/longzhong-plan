@@ -119,11 +119,11 @@ function scenePresentation(
     dutyLabel: dutyId === undefined ? null : (DUTY_NAMES[dutyId] ?? '随行亲卫职责'),
     folio: { left: 2, right: 3 },
     interaction: {
-      label: '直接介入',
-      prompt: '直接写下想说的话或准备采取的行动。原话会立即进入现场，人物与后续事件会接着它回应。',
-      placeholder: '直接说一句话、问一个问题，或写下此刻准备采取的行动。',
+      label: '轮到你',
+      prompt: '求访还要继续，路上的人和物也在等你照应；先说你要保住什么。',
+      placeholder: '把你此刻要说的话写给在场的人。',
       maxLength: 1_000,
-      submitLabel: '介入现场',
+      submitLabel: '送入现场',
     },
   };
 }
@@ -233,6 +233,7 @@ export function projectAct3WorldView(state: WorldState): Act3WorldRuntimeView {
       dutyId,
       label: DUTY_NAMES[dutyId] ?? '随行亲卫职责',
     })),
+    miniGame: null,
     scenePresentation: scene,
     bookPages: [
       {

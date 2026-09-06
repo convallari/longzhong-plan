@@ -31,9 +31,15 @@ describe('campaign journal projection', () => {
     expect(view.duties).toEqual([
       {
         dutyId: 'duty.act1.field-verification',
-        label: '前线核验：分清亲见与推断，将可靠军情带回',
+        label: '核对所见，报给徐庶；阵势由他来定',
       },
     ]);
+    expect(view.scenePresentation.interaction).toMatchObject({
+      label: '轮到你',
+      prompt: '徐庶在等你说明旗号变化：先报所见，再说你的判断。',
+      placeholder: '把你此刻要说的话写给在场的人。',
+      submitLabel: '送入现场',
+    });
     expect(
       view.relationships.some((relationship) => relationship.characterId === 'zhuge-liang'),
     ).toBe(false);

@@ -104,6 +104,7 @@ interface PlayerCompositionAutonomyState {
   readonly snapshot: Act3WorldSessionSnapshot;
   readonly resourcesReady: boolean;
   readonly worldLoaded: boolean;
+  readonly miniGameEnabled: boolean;
 }
 
 export class PlayerCompositionAutonomy {
@@ -131,7 +132,7 @@ export class PlayerCompositionAutonomy {
   };
 
   readonly schedule = (): void => {
-    const { snapshot, resourcesReady, worldLoaded } = this.readState();
+    const { snapshot, resourcesReady, worldLoaded, miniGameEnabled } = this.readState();
     const delay = snapshot.view?.action.automaticAdvanceDelayMs ?? null;
     const eligible = canScheduleAutomaticEvolution(
       snapshot,
@@ -139,6 +140,7 @@ export class PlayerCompositionAutonomy {
       worldLoaded,
       (this.target.document?.visibilityState ?? 'visible') === 'visible',
       this.active,
+      miniGameEnabled,
     );
     if (!eligible || delay === null) {
       this.clearTimer();

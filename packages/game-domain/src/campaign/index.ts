@@ -16,3 +16,4 @@ export * from './campaign-interaction-obligations';
 export * from './campaign-hook-encounter';
 export * from './campaign-proposal-event';
 export * from './campaign-scene-actor';
+export * from './campaign-minigame';
