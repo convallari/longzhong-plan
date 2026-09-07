@@ -49,7 +49,9 @@ describe('application environment config', () => {
       }),
     ).toBe('https://ai.example.invalid/');
   });
+});
 
+describe('application environment config validation', () => {
   it('accepts isolated development config', () => {
     const config = parseAppConfig(developmentConfig());
     expect(config.environment).toBe('development');
