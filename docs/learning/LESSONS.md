@@ -1,7 +1,7 @@
 # 项目开发经验库
 
 - 状态：生效，持续维护
-- 最后更新：2026-09-06
+- 最后更新：2026-09-07
 - 作用：记录已经改变或应当改变后续做法的问题、尝试、实际效果与回退结论
 - 边界：本文件不是产品真值或架构决定；与现行产品文档、ADR、公共契约冲突时，按`AGENTS.md`的权威顺序处理
 
@@ -670,6 +670,7 @@
 - 下次先检查：线上入口脚本的构建 SHA、协议版本、小游戏 ID、`ready` 握手、CSP 和资源完整性；确认发布后再更新 `LONGZHONG_MINIGAME_URL` 的生产环境变量。
 - 关联证据：`docs/architecture/MINIGAME_HOST_BRIDGE_HANDOFF.md`、`docs/architecture/MINIGAME_INTEGRATION_BOUNDARY.md`、线上资源 `main-B-MXmvcG.js`、本地桥接 `C:\Users\zhangxiaoyu\Documents\街亭小游戏\src\app\hostBridge.js`。
 - 2026-09-04发布修订：桥接提交 `bbcd460f4193d0aa5fabaa6908a1d12e32f4b1ca` 已通过 `build:release`、`publish:pages` 和 `verify-pages-live` 发布；线上脚本切换为 `main-DVZP2wf9.js`，静态协议探针确认 `hostBridge / longzhong:minigame:launch / tactical_lane_defense` 均存在。1280×720真实浏览器跨源 iframe 握手收到 `ready`，完成页点击“返回主线”后返回 `excellent / 99` 标准结果，网络记录仅含小游戏资源，无 AI 请求。当前结论更新为：正式入口可启用，但每次发布仍需重复线上 SHA、协议探针和浏览器握手三项检查。
+- 2026-09-07线上冷缓存再次失败与修订：负责人在受限可玩链接中报告小游戏打不开。已部署的主游戏产物确实注入正式小游戏 URL，公开页、入口脚本和协议标识均可访问，且页面没有禁止 iframe 的响应头；但隔离浏览器冷缓存测得 `DOMContentLoaded` 约 1.3 秒、`load` 事件约 45.1 秒，页面最终传输约 66 MB，首批并发资源还出现连接关闭后重试。宿主却从创建 iframe 起就启动 15 秒桥接超时，只在 `load` 后才发送启动消息，因此会在小游戏能够握手前移除 iframe。修订把小游戏自己的页面与资源加载期交还给 iframe 内的进度、重试和宿主退出入口管理，只有 `load` 后真正发送启动消息时才开始 15 秒协议握手；不再用本地主观时长截断外部模块的真实加载。定向回归已锁定计时顺序。线上修复仍需完成构建、发布和冷缓存宿主验收，不能用公开小游戏最终能独立进入开始画面代替。
 
 ### AUDIO-001 音频文件数与清单测试不能证明声音接对且可达
 
