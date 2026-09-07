@@ -204,10 +204,11 @@ describe('player-first attached pages', () => {
   });
 
   it('keeps the full original text available without dumping it open by default', () => {
-    const drawers = source('apps/game-web/src/components/book-drawers.tsx');
+    const originalText = source('apps/game-web/src/components/original-text-drawer.tsx');
     const components = source('apps/game-web/src/styles/components.css');
-    expect(drawers).toContain('<details className="original-text-entry__transcript">');
-    expect(drawers).toContain('展开本回原文 · {entry.paragraphs.length} 段');
+    expect(originalText).toContain('<details');
+    expect(originalText).toContain('className="original-text-entry__transcript"');
+    expect(originalText).toContain('展开本回原文 · {entry.paragraphs.length} 段');
     expect(components).toContain('.original-text-entry__transcript');
     expect(components).toContain('.original-text-entry__transcript[open]');
     expect(components).toContain('.overlay-panel--drawer:has(.system-drawer)');
@@ -338,13 +339,13 @@ describe('scene layout contracts', () => {
     const scene = source('apps/game-web/src/components/world-scene-page.tsx');
     const layout = source('apps/game-web/src/styles/layout.css');
     expect(layout).toMatch(
-      /\.right-page--workbench\s*\{[^}]*grid-template-rows:\s*auto minmax\(0,\s*1fr\) auto;/s,
+      /\.right-page--workbench\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\) auto auto;/s,
     );
     expect(layout).toMatch(
       /\.right-page--workbench > \.action-dock\s*\{[^}]*grid-row:\s*3;[^}]*max-height:\s*none;[^}]*overflow:\s*visible;/s,
     );
     expect(layout).toMatch(
-      /\.scene-current\s*\{[^}]*grid-row:\s*1;[^}]*background:[^}]*linear-gradient/s,
+      /\.scene-current\s*\{[^}]*grid-row:\s*2;[^}]*background:[^}]*linear-gradient/s,
     );
     expect(scene).toContain('!props.view.paused && !props.view.completed && (');
     expect(scene).toContain('className="page-story-viewport page-story-viewport--left"');

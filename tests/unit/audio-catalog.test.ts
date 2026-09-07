@@ -451,6 +451,7 @@ describe('campaign audio routing', () => {
       'apps/game-web/src/components/original-text-drawer.tsx',
       'apps/game-web/src/components/system-drawer.tsx',
       'apps/game-web/src/use-act3-world-session.ts',
+      'apps/game-web/src/world-session-audio.ts',
       'apps/game-web/src/audio/campaign-audio-transition.ts',
       'apps/game-web/src/audio/campaign-music.ts',
     ]
