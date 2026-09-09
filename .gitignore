@@ -10,6 +10,9 @@ artifacts/
 .runtime/
 .local/
 .work/
+.ppt-build-new/
+.ppt-final/
+.vscode/
 
 .env
 .env.*

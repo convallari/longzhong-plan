@@ -45,7 +45,7 @@ export function assignBowangDuty(state: WorldState): BowangDutyAssignment {
             dutyId: 'duty.act6.signal' as const,
             basisMetric: 'coordination' as const,
             basisValue: metrics.coordination,
-            reason: '协同达到委派要求，且第五幕留下有效沟通证据',
+            reason: '协同已达委派要求，第五幕也留下了有效的沟通凭据',
           },
         ]
       : []),
@@ -55,7 +55,7 @@ export function assignBowangDuty(state: WorldState): BowangDutyAssignment {
             dutyId: 'duty.act6.liaison' as const,
             basisMetric: 'insight' as const,
             basisValue: metrics.insight,
-            reason: '洞察达到委派要求，且第五幕留下有效观察证据',
+            reason: '洞察已达委派要求，第五幕也留下了有效的观察记录',
           },
         ]
       : []),
@@ -65,7 +65,7 @@ export function assignBowangDuty(state: WorldState): BowangDutyAssignment {
             dutyId: 'duty.act6.fire-support' as const,
             basisMetric: 'execution' as const,
             basisValue: metrics.execution,
-            reason: '身手达到委派要求，且第五幕留下有效准备证据',
+            reason: '身手已达委派要求，第五幕也留下了有效的备战凭据',
           },
         ]
       : []),
@@ -75,7 +75,7 @@ export function assignBowangDuty(state: WorldState): BowangDutyAssignment {
             dutyId: 'duty.act6.local-interception' as const,
             basisMetric: 'integrity' as const,
             basisValue: metrics.integrity,
-            reason: '信义达到委派要求，且第一幕留下有效克制证据',
+            reason: '信义已达委派要求，第一幕也留下了克制守礼的凭据',
           },
         ]
       : []),
@@ -89,7 +89,7 @@ export function assignBowangDuty(state: WorldState): BowangDutyAssignment {
       dutyId: 'duty.act6.escort',
       basisMetric: null,
       basisValue: 0,
-      reason: '以可靠精锐的基础职责承担护送',
+      reason: '凭可靠本领，承担随军护卫',
     }
   );
 }

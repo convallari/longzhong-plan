@@ -70,10 +70,7 @@ function ActTransitionBridge({ page }: { readonly page: MediaPage }) {
           续笔
         </span>
         <p className="eyebrow">上一幕留下的事</p>
-        <TransitionFactList
-          facts={dynamicImpacts}
-          fallback="上一幕没有留下需要在此交代的新变化。"
-        />
+        <TransitionFactList facts={dynamicImpacts} fallback="上一幕风平浪静，没有留下新的变故。" />
       </article>
     </section>
   );

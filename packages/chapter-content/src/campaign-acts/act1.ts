@@ -88,7 +88,7 @@ export const ACT1_CAMPAIGN_DEFINITION: CampaignActDefinition = {
   },
   publicEvaluationOwnerId: 'liu-bei',
   exitAttractorId: 'attractor.act1.caoren-setback',
-  milestoneText: '徐庶据阵势作出判断，赵云依令破阵，曹仁受挫退却；主功归于军师与主将。',
+  milestoneText: '徐庶据阵势作出判断，赵云依令破阵，曹仁受挫退却；主功仍归军师与主将。',
   hooks: [
     sceneHook({
       hookId: 'opportunity.act1.verify-approach',

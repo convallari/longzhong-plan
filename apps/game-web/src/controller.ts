@@ -65,6 +65,11 @@ export class CampaignWorldController {
     return this.runtime.completeMiniGame(result);
   }
 
+  /** Settles a player-confirmed abandonment as a deterministic failed run. */
+  abandonMiniGame(runId: string) {
+    return this.runtime.abandonMiniGame(runId);
+  }
+
   cancelMiniGame(runId: string, status: 'cancelled' | 'technical_failed' = 'cancelled') {
     return this.runtime.stopMiniGame(runId, status);
   }

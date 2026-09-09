@@ -115,11 +115,11 @@ export function ActTransitionCutscene({
   const onStaticError = () => setStaticState('failed');
   return (
     <BookFrame
-      label={`${completedActLabel}与第${cutscene.nextActOrdinal}幕之间的过场`}
+      label={`${completedActLabel}转入第${cutscene.nextActOrdinal}幕`}
       className="act-transition-cutscene-spread"
     >
       <h1 className="sr-only" ref={heading} tabIndex={-1}>
-        {completedActLabel}已经收录，正在翻向第{cutscene.nextActOrdinal}幕
+        {completedActLabel}的故事暂告一段落，正在翻向第{cutscene.nextActOrdinal}幕
       </h1>
       <div className="act-transition-cutscene__stage">
         <p
@@ -127,7 +127,7 @@ export function ActTransitionCutscene({
           hidden={staticState === 'ready'}
           role={staticState === 'failed' ? 'alert' : 'status'}
         >
-          {staticState === 'failed' ? '过场画页未能载入，即将继续翻页。' : '正在展开过场画页…'}
+          {staticState === 'failed' ? '画页暂未展开，即将继续翻页。' : '正在展开画页…'}
         </p>
         {singlePage ? (
           <div className="act-transition-cutscene__single-page">

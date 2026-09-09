@@ -4,6 +4,7 @@ import { parseWorldState } from '../../packages/contracts/src/index';
 import {
   completeCampaignMiniGame,
   createCampaignWorldInitialState,
+  abandonCampaignMiniGame,
   issueCampaignMiniGame,
   markCampaignMiniGameRunFailed,
   recoverInterruptedCampaignMiniGames,
@@ -110,5 +111,23 @@ describe('campaign mini-game settlement', () => {
     const recovered = recoverInterruptedCampaignMiniGames(issued.state);
     expect(recovered.campaign.miniGameRuns[0]?.status).toBe('technical_failed');
     expect(recovered.campaign.miniGameRuns[0]?.result).toBeNull();
+  });
+});
+
+describe('campaign mini-game abandonment', () => {
+  it('settles a confirmed abandonment as a failed run with the configured penalty', () => {
+    const issued = issueCampaignMiniGame(activeSignalScenarioState(), {
+      runId: 'run.campaign.signal-abandon',
+      scenarioId: 'scenario.act1.signal-drill',
+      difficultyPresetId: 'difficulty.standard',
+      seed: 'seed.campaign.signal-abandon',
+    });
+    const abandoned = abandonCampaignMiniGame(issued.state, issued.run.runId);
+    expect(abandoned.state.campaign.metrics.coordination).toBe(45);
+    expect(abandoned.state.campaign.miniGameRuns[0]).toMatchObject({
+      status: 'consumed',
+      result: { outcome: 'failed', score: 0, tags: [], stats: {} },
+    });
+    expect(abandoned.settlement.delta).toBe(-5);
   });
 });

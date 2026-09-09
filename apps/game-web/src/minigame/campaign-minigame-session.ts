@@ -21,7 +21,7 @@ function createLaunchRequest(
   input: CampaignMiniGameRunInput,
   miniGame: NonNullable<CampaignWorldRuntimeView['miniGame']>,
 ) {
-  const audioVolume =
+  const effectsVolume =
     input.audioSettings.enabled && !input.audioSettings.muted
       ? Math.round(input.audioSettings.effectsVolume * 100)
       : 0;
@@ -37,10 +37,55 @@ function createLaunchRequest(
     accessibility: {
       reducedMotion: input.target.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
       subtitles: true,
-      musicVolume: audioVolume,
-      effectsVolume: audioVolume,
+      // Background music is silent by default; keep gameplay feedback audible.
+      musicVolume: 0,
+      effectsVolume,
     },
   };
+}
+
+async function handleMiniGameFailure(
+  input: CampaignMiniGameRunInput,
+  controller: GameWebResources['worldController'],
+  issuedRunId: string | null,
+  abort: AbortController,
+  playerAbandoned: boolean,
+): Promise<void> {
+  if (playerAbandoned && issuedRunId !== null) {
+    try {
+      const abandoned = await controller.abandonMiniGame!(issuedRunId);
+      input.update({
+        view: abandoned.view,
+        busy: false,
+        busyStage: null,
+        message: '已放弃战斗；本局按失败结算并扣除战果分数，现在可以继续主游戏。',
+        lastAiDiagnostic: null,
+      });
+    } catch {
+      input.update({
+        view: input.snapshot(),
+        busy: false,
+        busyStage: null,
+        message: '放弃战斗未能完成结算；主线暂未推进，请稍后重试。',
+        lastAiDiagnostic: null,
+      });
+    }
+    return;
+  }
+  if (issuedRunId !== null) {
+    await controller.cancelMiniGame!(
+      issuedRunId,
+      abort.signal.aborted ? 'cancelled' : 'technical_failed',
+    ).catch(() => undefined);
+  }
+  if (abort.signal.aborted) return;
+  input.update({
+    view: input.snapshot(),
+    busy: false,
+    busyStage: null,
+    message: '局部战局暂时没有完成；主线进度和 AI 现场均未改变，可以稍后重试。',
+    lastAiDiagnostic: null,
+  });
 }
 
 export class CampaignMiniGameSession {
@@ -63,6 +108,7 @@ export class CampaignMiniGameSession {
       controller.launchMiniGame === undefined ||
       controller.commitMiniGameResult === undefined ||
       controller.cancelMiniGame === undefined ||
+      controller.abandonMiniGame === undefined ||
       input.view.paused ||
       input.view.completed ||
       (miniGame?.status !== 'available' && miniGame?.status !== 'technical_failed')
@@ -77,7 +123,7 @@ export class CampaignMiniGameSession {
 
     const request = createLaunchRequest(input, miniGame);
     const abort = new AbortController();
-    let playerCancelled = false;
+    let playerAbandoned = false;
     const activeElement = this.target.document.activeElement;
     const host = new IframeMiniGameHost({
       target: this.target,
@@ -86,7 +132,7 @@ export class CampaignMiniGameSession {
       allowedOrigin: config.allowedOrigin ?? new URL(config.url).origin,
       ...(activeElement instanceof HTMLElement ? { restoreFocus: activeElement } : {}),
       onExitRequested: () => {
-        playerCancelled = true;
+        playerAbandoned = true;
         abort.abort();
       },
     });
@@ -104,22 +150,7 @@ export class CampaignMiniGameSession {
       input.sound('recordCommitted');
       return true;
     } catch {
-      if (issuedRunId !== null) {
-        await controller
-          .cancelMiniGame(issuedRunId, abort.signal.aborted ? 'cancelled' : 'technical_failed')
-          .catch(() => undefined);
-      }
-      if (!abort.signal.aborted || playerCancelled) {
-        input.update({
-          view: input.snapshot(),
-          busy: false,
-          busyStage: null,
-          message: playerCancelled
-            ? '已退出局部战局，主线没有受到影响。'
-            : '局部战局暂时没有完成；主线进度和 AI 现场均未改变，可以稍后重试。',
-          lastAiDiagnostic: null,
-        });
-      }
+      await handleMiniGameFailure(input, controller, issuedRunId, abort, playerAbandoned);
       return false;
     } finally {
       if (this.abort === abort) this.abort = null;

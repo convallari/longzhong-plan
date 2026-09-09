@@ -20,7 +20,7 @@ export const ACT3_CAMPAIGN_DEFINITION: CampaignActDefinition = {
   },
   publicEvaluationOwnerId: 'liu-bei',
   exitAttractorId: 'attractor.act3.decide-third-visit',
-  milestoneText: '刘备两次亲访皆未遇孔明，第二访由刘备亲笔留书并交诸葛均，归途决定择日第三顾。',
+  milestoneText: '刘备两次亲访皆未遇孔明，二顾后亲笔留书交给诸葛均，归途决定择日三顾。',
   hooks: [
     sceneHook({
       hookId: 'opportunity.act3.first-preparation',

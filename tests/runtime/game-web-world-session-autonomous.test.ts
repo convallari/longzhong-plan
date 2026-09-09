@@ -52,10 +52,10 @@ describe('Act3WorldSessionModel autonomous request priority', () => {
 
     expect(canScheduleAutomaticEvolution(snapshot, true, true, false)).toBe(false);
     expect(canScheduleAutomaticEvolution(snapshot, true, true, true)).toBe(true);
-    expect(canScheduleAutomaticEvolution(snapshot, true, true, true, true)).toBe(false);
+    expect(canScheduleAutomaticEvolution(snapshot, true, true, true, true)).toBe(true);
   });
 
-  it('holds the autonomous interval while the player is composing and restarts it in full', async () => {
+  it('does not clear the autonomous interval while the player is composing', async () => {
     vi.useFakeTimers();
     try {
       const ai = new AcceptingWorldAi();
@@ -70,14 +70,8 @@ describe('Act3WorldSessionModel autonomous request priority', () => {
       await session.startNew();
 
       session.setPlayerCompositionActive(true);
-      await vi.advanceTimersByTimeAsync(25_000);
-      expect(ai.requests).toHaveLength(1);
-      expect(vi.getTimerCount()).toBe(0);
-
-      session.setPlayerCompositionActive(false);
       expect(vi.getTimerCount()).toBe(1);
-      await vi.advanceTimersByTimeAsync(24_999);
-      expect(ai.requests).toHaveLength(1);
+      session.setPlayerCompositionActive(false);
       expect(vi.getTimerCount()).toBe(1);
     } finally {
       vi.useRealTimers();
@@ -106,7 +100,7 @@ describe('Act3WorldSessionModel autonomous request priority', () => {
     expect(playerEvent?.beats[0]?.text).toBe(playerText);
   });
 
-  it('lets composition itself interrupt an uncommitted autonomous request', async () => {
+  it('does not let composition interrupt an uncommitted autonomous request', async () => {
     const ai = new DelayedAutonomousWorldAi();
     const { session } = testSession(ai);
     await session.boot();
@@ -118,7 +112,7 @@ describe('Act3WorldSessionModel autonomous request priority', () => {
 
     session.setPlayerCompositionActive(true);
 
-    await expect(automatic).resolves.toBe(false);
+    await expect(automatic).resolves.toBe(true);
     expect(session.getSnapshot()).toMatchObject({ busy: false, busyStage: null, message: null });
     expect(session.getSnapshot().view?.paused).toBe(false);
   });

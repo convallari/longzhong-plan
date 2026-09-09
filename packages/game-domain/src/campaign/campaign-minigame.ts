@@ -376,6 +376,31 @@ export function completeCampaignMiniGame(
   };
 }
 
+/**
+ * Abandoning an active run is a player choice, not a technical failure. It uses the
+ * same deterministic failed-result settlement as a score of zero, so the penalty is
+ * persisted and the main world can continue without inventing a host result.
+ */
+export function abandonCampaignMiniGame(
+  state: WorldState,
+  runIdInput: string,
+): CampaignMiniGameResultCommit {
+  const runId = stableId.run(runIdInput);
+  const run = state.campaign.miniGameRuns.find((candidate) => candidate.runId === runId);
+  if (run === undefined) throw new TypeError('Mini-game run is unknown');
+  if (run.status !== 'issued') throw new TypeError('Only an issued mini-game can be abandoned');
+  return completeCampaignMiniGame(state, {
+    contractVersion: MINIGAME_CONTRACT_VERSION,
+    runId: run.runId,
+    minigameId: run.minigameId,
+    outcome: 'failed',
+    score: 0,
+    tags: [],
+    completedAtMs: state.simulationTimeMs,
+    stats: {},
+  });
+}
+
 export function markCampaignMiniGameRunFailed(
   state: WorldState,
   runIdInput: string,

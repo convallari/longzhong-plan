@@ -36,8 +36,7 @@ export const ACT4_CAMPAIGN_DEFINITION: CampaignActDefinition = {
   },
   publicEvaluationOwnerId: 'liu-bei',
   exitAttractorId: 'attractor.act4.kongming-serves',
-  milestoneText:
-    '刘备半里下马、独候阶下；关羽劝止张飞后孔明自然醒来，二人私谈隆中对，孔明决定出山。',
+  milestoneText: '刘备半里下马、独候阶下；关羽劝止张飞，孔明自然醒来，与刘备私谈隆中对，决定出山。',
   hooks: [
     sceneHook({
       hookId: 'opportunity.act4.prepare-third-visit',
@@ -111,14 +110,14 @@ export const ACT4_CAMPAIGN_DEFINITION: CampaignActDefinition = {
       readerInterlude: {
         actionTag: 'world-action.act4.reader-longzhong-counsel',
         beats: [
-          '读者过场：草堂之内，刘备屏退从人，请诸葛亮指点天下大势；门外亲卫并未听见这段完整谈话。',
+          '草堂之内，刘备屏退从人，请诸葛亮指点天下大势；你立于门外护卫，未能听见二人密谈全貌。',
           '诸葛亮先辨曹操已经挟天子而据北方，兵势与谋臣皆盛，此时不可与之争锋。',
           '继而论孙权据有江东三世，国险民附、贤能为用，只可结援，不宜把他视作眼前可取之地。',
           '荆州北据汉沔，利尽南海，东连吴会，西通巴蜀，是用武之国；主人不能守，是天所以资将军。',
           '益州险塞沃野，刘璋暗弱，北有张鲁，民殷国富而不知存恤；荆益由此成为长期立足之处。',
           '若能跨有荆益，保其岩阻，西和诸戎、南抚夷越，外结孙权、内修政理，便可等待天下有变。',
           '届时一上将率荆州之军向宛洛，将军自率益州之众出秦川，天下响应，汉室可兴。',
-          '刘备闻言称善。此段只向现实玩家展示；亲卫角色此时仍在外侧，其后只能使用刘备明确转述的行动要点。',
+          '刘备听罢深以为然。你始终守在门外，后来只能依据刘备公开转述的要点行事。',
         ],
         factEffects: { 'fact.act4.reader-only-longzhong-counsel': true },
       },

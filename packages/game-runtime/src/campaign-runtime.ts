@@ -21,6 +21,7 @@ import {
   SIX_ACT_WORLD_ADAPTERS,
   applyCampaignWorldProposal,
   advanceCampaignWorldClock,
+  abandonCampaignMiniGame,
   applyCampaignPlayerResponseExpectation,
   buildActRecapRequest,
   buildCampaignBiographyRequest,
@@ -199,6 +200,14 @@ export class CampaignWorldRuntime {
       const committed = completeCampaignMiniGame(this.state(), resultInput);
       await this.persist(committed.state);
       return { view: this.snapshot(), settlement: committed.settlement };
+    });
+  }
+
+  async abandonMiniGame(runId: string) {
+    return this.enqueue(async () => {
+      const abandoned = abandonCampaignMiniGame(this.state(), runId);
+      await this.persist(abandoned.state);
+      return { view: this.snapshot(), settlement: abandoned.settlement };
     });
   }
 

@@ -1,3 +1,11 @@
+.campaign-minigame-entry__button {
+  /* v3-theme gives every button position:relative; restore the entry action's
+     anchored placement after that shared control rule on full-size spreads. */
+  position: absolute;
+  top: 14px;
+  right: 0;
+}
+
 @media (max-width: 900px), (orientation: portrait) {
   .centered-spread {
     align-content: center;
@@ -221,6 +229,23 @@
     max-height: none;
     overflow-y: visible;
     padding: 10px 12px;
+  }
+
+  /* Keep the mini-game entry in the action viewport instead of letting the
+     current-scene summary push its start button behind the composer. The
+     summary remains readable through its own compact scroller. */
+  .scene-spread--single-interaction .scene-current__body--with-minigame .scene-sidebar {
+    max-height: clamp(104px, 22vh, 190px);
+    overflow-y: auto;
+  }
+
+  .campaign-minigame-entry {
+    padding-right: 0;
+  }
+
+  .campaign-minigame-entry__button {
+    position: static;
+    justify-self: start;
   }
 
   .scene-spread--single-interaction .right-page--workbench > .action-dock {

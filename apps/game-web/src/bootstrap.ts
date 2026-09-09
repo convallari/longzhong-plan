@@ -44,7 +44,10 @@ export interface GameWebResources {
     | 'retryEvolution'
   > &
     Partial<
-      Pick<CampaignWorldController, 'launchMiniGame' | 'commitMiniGameResult' | 'cancelMiniGame'>
+      Pick<
+        CampaignWorldController,
+        'launchMiniGame' | 'commitMiniGameResult' | 'abandonMiniGame' | 'cancelMiniGame'
+      >
     >;
   readonly narrativeSummaryPort: NarrativeSummaryPort;
   close(): Promise<void>;

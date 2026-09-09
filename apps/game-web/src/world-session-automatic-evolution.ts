@@ -23,9 +23,10 @@ export function canScheduleAutomaticEvolution(
   resourcesReady: boolean,
   hasLoadedWorld: boolean,
   pageVisible: boolean,
-  playerCompositionActive = false,
+  _playerCompositionActive = false,
   miniGameEnabled = false,
 ): boolean {
+  void _playerCompositionActive;
   const view = snapshot.view;
   const miniGameAwaitingPlayer =
     miniGameEnabled &&
@@ -39,7 +40,6 @@ export function canScheduleAutomaticEvolution(
     !view.paused &&
     !view.completed &&
     pageVisible &&
-    !playerCompositionActive &&
     !miniGameAwaitingPlayer &&
     view.action.automaticAdvanceDelayMs !== null
   );

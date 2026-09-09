@@ -38,7 +38,7 @@ function RecapText({ recap }: { readonly recap: CampaignWorldRecapView }) {
   );
   return (
     <div className="recap-fallback">
-      <p>这页幕记还没写好，但已经发生的事和你的得失都在册中。</p>
+      <p>这页记事尚未成篇，但已经发生的事和你的得失都已留下。</p>
       {narrativeFacts.length > 0 && (
         <ul>
           {narrativeFacts.map((fact) => (
@@ -59,7 +59,7 @@ function MetricLedger({
 }) {
   const actEvidence = view.recentMetricEvidence.filter((item) => item.actId === actId);
   return (
-    <section className="recap-metrics" aria-label="四项记录变化">
+    <section className="recap-metrics" aria-label="四项情势变化">
       {view.metrics.map((metric) => {
         const metricEvidence = actEvidence.filter((item) => item.metricId === metric.metricId);
         const priorValue = metricEvidence.at(0)?.priorValue ?? metric.value;
@@ -96,7 +96,7 @@ function BiographyPanel({
   if (view.biography.status === 'ready' && view.biography.text !== null) {
     return (
       <section className="biography-sheet">
-        <p className="eyebrow">六幕史页</p>
+        <p className="eyebrow">六幕小传</p>
         <h2>《无名亲卫小传》</h2>
         {view.biography.text.split(/\n+/u).map((paragraph, index) => (
           <p key={`${index}.${paragraph.slice(0, 12)}`}>{paragraph}</p>
@@ -106,8 +106,8 @@ function BiographyPanel({
   }
   return (
     <section className="biography-pending">
-      <h2>传记待写</h2>
-      <p>六幕的事已经走完。还有几页幕记没有写好；待它们补全，便能把这段经历写成小传。</p>
+      <h2>小传待成</h2>
+      <p>六幕的路已经走完，还有几页记事尚未成篇。待事情理清，便把这段经历写成小传。</p>
       <button className="primary-button" type="button" disabled={busy} onClick={onGenerate}>
         {busy ? '正在整理六幕经历…' : '写成《无名亲卫小传》'}
       </button>
@@ -140,16 +140,16 @@ function RecapLeftPage({
       <p className="chapter-number">
         {page.actLabel} · {page.actTitle}
       </p>
-      <h1>{finalAct ? '博望战后评定' : '本幕幕记'}</h1>
+      <h1>{finalAct ? '博望战后记' : '本幕纪事'}</h1>
       <RecapText recap={page.recap} />
       <section className="recap-settlement" aria-label="这一幕的所为与代价">
         <article>
           <span>你担下的事</span>
-          <strong>{dutyResult?.text ?? '这一幕你担下的事，已经记下。'}</strong>
+          <strong>{dutyResult?.text ?? '本幕你担下的事，已经留下。'}</strong>
         </article>
         <article>
           <span>这一幕的代价</span>
-          <strong>{cost?.text ?? '这一幕留下的代价，也一并记下。'}</strong>
+          <strong>{cost?.text ?? '本幕留下的代价，也一并留下。'}</strong>
         </article>
       </section>
       {page.current && (
@@ -228,25 +228,25 @@ function RecapDetailGrid({
         title="事情走到这里"
         tone="node"
         items={recapFactTexts(page.recap, ['hard_node', 'milestone'])}
-        fallback="这一幕没有留下新的大事。"
+        fallback="本幕没有留下新的重大变故。"
       />
       <RecapDetailCard
         title="你做过的事"
         tone="player"
         items={recapFactTexts(page.recap, ['player_contribution'])}
-        fallback="这一幕你担下的事，都记在左页。"
+        fallback="本幕你担下的事，都写在左页。"
       />
       <RecapDetailCard
-        title="人物留下的回响"
+        title="人物余响"
         tone="relation"
         items={recapFactTexts(page.recap, ['public_evaluation', 'remediation'])}
-        fallback="这一幕没有留下新的人物回响，也没有需要补上的地方。"
+        fallback="本幕没有留下新的人事余响，也没有尚待补上的地方。"
       />
       <RecapDetailCard
         title="尚未了结"
         tone="carry"
         items={openMatters}
-        fallback="眼下没有还悬着的事。"
+        fallback="眼下没有悬而未决的事。"
       />
     </section>
   );
@@ -258,7 +258,7 @@ function RecapRightPage(props: CampaignRecapPageProps & { readonly finalAct: boo
     <>
       <p className="eyebrow">已经收进册中</p>
       <RecapDetailGrid view={props.view} page={props.page} />
-      <p className="recap-history-note">这一幕已经收进册中，后来再看，也还是这段经过。</p>
+      <p className="recap-history-note">本幕经过已经写定，后来回望，仍是这段真实经历。</p>
     </>
   ) : props.finalAct ? (
     <>
@@ -276,10 +276,10 @@ function RecapRightPage(props: CampaignRecapPageProps & { readonly finalAct: boo
   ) : (
     <>
       <p className="eyebrow">此幕留下</p>
-      <h2>历史向前，人物记得过程</h2>
+      <h2>时序向前，旧事留下痕迹</h2>
       <RecapDetailGrid view={props.view} page={props.page} />
       <p className="recap-carryover-note">
-        已经发生的疏漏和代价不会被补救抹去；下一幕会接着这些已经发生的事往下走。
+        已经发生的疏漏和代价不会因补救消失，往后的路也将从这些旧事继续走下去。
       </p>
       <div className="recap-actions">
         {recapFailed && (
@@ -289,7 +289,7 @@ function RecapRightPage(props: CampaignRecapPageProps & { readonly finalAct: boo
             disabled={props.busy}
             onClick={props.onRetryRecap}
           >
-            再写一次幕记
+            重新写下本幕记事
           </button>
         )}
         <button
@@ -298,7 +298,7 @@ function RecapRightPage(props: CampaignRecapPageProps & { readonly finalAct: boo
           disabled={props.busy}
           onClick={props.onNextAct}
         >
-          {props.busy ? '正在翻到下一幕…' : '进入下一幕'}
+          {props.busy ? '正在翻启下一幕…' : '进入下一幕'}
         </button>
       </div>
     </>
@@ -325,7 +325,7 @@ export function CampaignRecapPage(props: CampaignRecapPageProps) {
   return (
     <BookFrame label={`${props.page.actLabel}幕记`} className={spreadClassName}>
       <h1 className="sr-only" ref={headingRef} tabIndex={-1}>
-        {finalAct ? '博望战后评定与无名亲卫小传' : `${props.page.actLabel}幕记`}
+        {finalAct ? '博望战后记与无名亲卫小传' : `${props.page.actLabel}纪事`}
       </h1>
       <RecapLeftPage view={props.view} page={props.page} finalAct={finalAct} />
       <RecapRightPage {...props} finalAct={finalAct} />

@@ -86,7 +86,7 @@ export class IframeMiniGameHost implements MiniGamePort {
     exit.className = 'secondary-button campaign-minigame-stage__exit';
     exit.type = 'button';
     exit.textContent = '退出局部战局';
-    exit.addEventListener('click', () => this.options.onExitRequested?.());
+    exit.addEventListener('click', () => this.showExitConfirmation(stage, exit));
 
     const frame = this.options.target.document.createElement('iframe');
     frame.className = 'campaign-minigame-frame';
@@ -97,6 +97,45 @@ export class IframeMiniGameHost implements MiniGamePort {
     frame.src = this.options.url;
     stage.append(frame, exit);
     return { stage, frame };
+  }
+
+  private showExitConfirmation(stage: HTMLDivElement, exit: HTMLButtonElement): void {
+    if (stage.querySelector('.campaign-minigame-stage__confirm') !== null) return;
+    exit.disabled = true;
+    const confirmation = this.options.target.document.createElement('div');
+    confirmation.className = 'campaign-minigame-stage__confirm';
+    confirmation.setAttribute('role', 'alertdialog');
+    confirmation.setAttribute('aria-modal', 'true');
+    confirmation.setAttribute('aria-label', '放弃战斗确认');
+
+    const message = this.options.target.document.createElement('p');
+    message.textContent = '放弃战斗将按失败结算并扣除战果分数，之后仍可继续主游戏。';
+    const actions = this.options.target.document.createElement('div');
+    actions.className = 'campaign-minigame-stage__confirm-actions';
+    const continueButton = this.options.target.document.createElement('button');
+    continueButton.className = 'secondary-button';
+    continueButton.type = 'button';
+    continueButton.textContent = '继续战斗';
+    continueButton.addEventListener('click', () => {
+      confirmation.remove();
+      exit.disabled = false;
+      this.options.target.setTimeout(
+        () => stage.querySelector<HTMLIFrameElement>('iframe')?.focus(),
+        0,
+      );
+    });
+    const abandonButton = this.options.target.document.createElement('button');
+    abandonButton.className = 'danger-button';
+    abandonButton.type = 'button';
+    abandonButton.textContent = '放弃战斗';
+    abandonButton.addEventListener('click', () => {
+      confirmation.remove();
+      this.options.onExitRequested?.();
+    });
+    actions.append(continueButton, abandonButton);
+    confirmation.append(message, actions);
+    stage.append(confirmation);
+    continueButton.focus();
   }
 
   private clearActive(runId: string | null): void {

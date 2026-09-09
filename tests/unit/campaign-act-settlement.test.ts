@@ -186,8 +186,8 @@ function settlementTexts(state: ReturnType<typeof readyActWithoutParticipation>)
 describe('campaign act settlement participation and cost', () => {
   it('does not accuse the player of lacking contribution when no personal action was settled', () => {
     const texts = settlementTexts(readyActWithoutParticipation());
-    expect(texts.duty).toBe('这一幕由在场人物推进，你没有单独担下需要记功的差事。');
-    expect(texts.cost).toBe('这一幕没有留下算在你身上的损失。');
+    expect(texts.duty).toBe('本幕由在场人物推进，你没有另担需要记功的差事。');
+    expect(texts.cost).toBe('本幕没有留下算在你身上的损失。');
     expect(Object.values(texts).join('\n')).not.toContain('未留下可核验的个人职责贡献');
   });
 
@@ -214,7 +214,7 @@ describe('campaign act settlement participation and cost', () => {
     });
     const texts = settlementTexts(expressionOnly);
 
-    expect(texts.duty).toBe('你在这一幕留下了回应与询问，但还没有亲自办成一件需要单独记下的差事。');
+    expect(texts.duty).toBe('你在这一幕留下了回应与询问，却还没有亲自办成一件值得另记的差事。');
     expect(texts.cost).toBe('你在这一幕没有另受损失。');
   });
 
@@ -246,7 +246,7 @@ describe('campaign act settlement participation and cost', () => {
     expect(facts.find((fact) => fact.category === 'duty_result')?.text).toContain('亲卫尝试核验');
     expect(facts.find((fact) => fact.category === 'cost')?.text).toContain('核验惊动了门前守军');
     expect(facts.find((fact) => fact.category === 'public_evaluation')?.text).toBe(
-      '刘备听过这一幕的回报，也记下了你的表现。',
+      '刘备听过本幕回报，也记下了你的所为。',
     );
   });
 

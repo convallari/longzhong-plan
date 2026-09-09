@@ -222,7 +222,7 @@ describe('six-act recap UI', () => {
     const coverage = source('apps/game-web/src/styles/campaign-image-coverage.css');
     expect(recap).toContain('事情走到这里');
     expect(recap).toContain('你做过的事');
-    expect(recap).toContain('人物留下的回响');
+    expect(recap).toContain('人物余响');
     expect(recap).toContain('尚未了结');
     expect(recap).toContain('item.actId === page.actId');
     expect(recap).toContain("fact.category !== 'duty_result' && fact.category !== 'cost'");
@@ -242,7 +242,7 @@ describe('six-act recap UI', () => {
 
     expect(playerFacingCopy).toContain('上一幕留下的事');
     expect(playerFacingCopy).toContain('眼前的局势');
-    expect(playerFacingCopy).toContain('这页幕记还没写好');
+    expect(playerFacingCopy).toContain('这页记事尚未成篇');
     expect(playerFacingCopy).not.toContain('系统会先补齐尚未成文的幕记');
     expect(playerFacingCopy).not.toContain('不会随当前幕重排');
     expect(playerFacingCopy).not.toContain('玩家互动记录');
@@ -355,6 +355,23 @@ describe('scene layout contracts', () => {
     const responsive = source('apps/game-web/src/styles/v3-responsive.css');
     expect(responsive).toMatch(
       /\.scene-spread--single-interaction \.scene-sidebar\s*\{[^}]*max-height:\s*none;[^}]*overflow-y:\s*visible;/s,
+    );
+  });
+
+  it('keeps the mini-game start button above the single-page action composer', () => {
+    const responsive = source('apps/game-web/src/styles/v3-responsive.css');
+    const components = source('apps/game-web/src/styles/components.css');
+    expect(responsive).toMatch(
+      /\.scene-spread--single-interaction \.scene-current__body--with-minigame \.scene-sidebar\s*\{[^}]*max-height:\s*clamp\(104px,\s*22vh,\s*190px\);[^}]*overflow-y:\s*auto;/s,
+    );
+    expect(components).toMatch(
+      /\.campaign-minigame-entry\s*\{[^}]*position:\s*relative;[^}]*padding-right:\s*clamp\(148px,\s*18vw,\s*220px\);/s,
+    );
+    expect(components).toMatch(
+      /\.campaign-minigame-entry__button\s*\{[^}]*position:\s*absolute;[^}]*top:\s*14px;[^}]*right:\s*0;/s,
+    );
+    expect(responsive).toMatch(
+      /\.campaign-minigame-entry__button\s*\{[^}]*position:\s*static;[^}]*justify-self:\s*start;/s,
     );
   });
 });

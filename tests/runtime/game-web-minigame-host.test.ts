@@ -25,6 +25,7 @@ describe('campaign mini-game host', () => {
     expect(styles).toMatch(
       /\.campaign-minigame-frame\s*\{[^}]*width:\s*100%;[^}]*height:\s*100%;[^}]*min-width:\s*960px;/s,
     );
+    expect(styles).toContain('.campaign-minigame-stage__confirm');
   });
 
   it('separates loading failure from a normal long play session', () => {
@@ -37,12 +38,18 @@ describe('campaign mini-game host', () => {
     expect(pending).not.toContain('HOST_TIMEOUT_MS = 180_000');
   });
 
-  it('marks player exit as cancellation while technical faults remain retryable failures', () => {
+  it('offers an explicit abandon choice and keeps technical faults retryable', () => {
     const session = source('apps/game-web/src/minigame/campaign-minigame-session.ts');
+    const host = source('apps/game-web/src/minigame/iframe-mini-game-host.ts');
 
-    expect(session).toContain('let playerCancelled = false');
+    expect(session).toContain('musicVolume: 0');
+    expect(session).toContain('effectsVolume,');
+    expect(host).toContain("continueButton.textContent = '继续战斗'");
+    expect(host).toContain("abandonButton.textContent = '放弃战斗'");
+    expect(session).toContain('let playerAbandoned = false');
+    expect(session).toContain('controller.abandonMiniGame!(issuedRunId)');
     expect(session).toContain("abort.signal.aborted ? 'cancelled' : 'technical_failed'");
-    expect(session).toContain('已退出局部战局，主线没有受到影响。');
+    expect(session).toContain('已放弃战斗；本局按失败结算并扣除战果分数，现在可以继续主游戏。');
     expect(session).not.toContain('evolveWorld');
     expect(session).not.toContain('requestWorldTurn');
   });

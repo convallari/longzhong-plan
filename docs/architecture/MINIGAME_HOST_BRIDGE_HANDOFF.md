@@ -50,9 +50,9 @@ MessageChannel 握手均通过。
 
 5. 保留原结算页给玩家查看；玩家点击嵌入模式专用的“返回主线”后，才通过 `port.postMessage({ protocolVersion: 1, type: 'completed', runId, result })` 发送一次完成事件。“再来一局”会清除尚未提交的候选结果；
 6. 监听宿主 `{ kind: 'longzhong:minigame:abort', protocolVersion: 1, runId }`，停止计时器/音频/输入并销毁本局，不写入主游戏数据；
-7. 将 `request.accessibility.reducedMotion / subtitles / musicVolume / effectsVolume` 映射到现有表现设置；没有设置时沿用小游戏默认值。
+7. 将 `request.accessibility.reducedMotion / subtitles / musicVolume / effectsVolume` 映射到现有表现设置；主工程默认传入 `musicVolume: 0`，音效音量沿用系统页设置。
 
-宿主采用全视口舞台，保证小游戏获得至少 `960×640` 的布局空间，并提供独立的“退出局部战局”按钮。加载桥接的等待上限为15秒；收到 `ready` 后切换为45分钟游玩上限，避免原先3分钟总超时截断正常战局。
+宿主采用全视口舞台，保证小游戏获得至少 `960×640` 的布局空间，并提供独立的“退出局部战局”按钮。点击退出后先给出“继续战斗/放弃战斗”选择；确认放弃按0分失败结果结算，扣除对应战果指标后回到主游戏。加载桥接的等待上限为15秒；收到 `ready` 后切换为45分钟游玩上限，避免原先3分钟总超时截断正常战局。
 
 ## 明确禁止
 

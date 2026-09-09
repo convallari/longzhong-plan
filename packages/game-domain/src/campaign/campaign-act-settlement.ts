@@ -41,8 +41,8 @@ function characterName(characterId: string): string {
 function publicEvaluationText(state: WorldState, definition: CampaignActDefinition): string {
   const owner = characterName(definition.publicEvaluationOwnerId);
   return actResolutions(state, definition).length > 0
-    ? `${owner}听过这一幕的回报，也记下了你的表现。`
-    : `${owner}听过各方回报，为这一幕留下了评语。`;
+    ? `${owner}听过本幕回报，也记下了你的所为。`
+    : `${owner}听过各方回报，为本幕留下了评语。`;
 }
 
 function actEvidence(state: WorldState, definition: CampaignActDefinition) {
@@ -84,7 +84,7 @@ function standardSettlementFacts(
           net >= 8
             ? repaired
               ? '虽有疏漏，后来已经补上'
-              : '办得稳妥'
+              : '办得周全'
             : net >= 0
               ? '只办成了一部分'
               : '没有办妥'
@@ -95,10 +95,10 @@ function standardSettlementFacts(
             attempted.at(-1)!.reason,
           ).replace(/[。；]+$/u, '')}；随后由在场的主事者接手。`
         : expressions.length > 0
-          ? '你在这一幕留下了回应与询问，但还没有亲自办成一件需要单独记下的差事。'
+          ? '你在这一幕留下了回应与询问，却还没有亲自办成一件值得另记的差事。'
           : resolutions.length > 0
-            ? '你虽已参与其中，这一幕却没有留下足以记在你名下的成事依据。'
-            : '这一幕由在场人物推进，你没有单独担下需要记功的差事。';
+            ? '你虽已参与其中，本幕却没有留下足以记在你名下的成事。'
+            : '本幕由在场人物推进，你没有另担需要记功的差事。';
   const personalCosts = resolutions.flatMap((entry) =>
     entry.personalCost === null ? [] : [entry.personalCost],
   );
@@ -109,7 +109,7 @@ function standardSettlementFacts(
         ].join('；')}。`
       : resolutions.length > 0
         ? '你在这一幕没有另受损失。'
-        : '这一幕没有留下算在你身上的损失。';
+        : '本幕没有留下算在你身上的损失。';
   return [
     {
       sourceId: definition.settlement.dutyResultSourceId,
@@ -127,17 +127,17 @@ function standardSettlementFacts(
 }
 
 const DUTY_RESULT_TEXT = {
-  excellent: '你担下的那一环办得周全',
-  success: '那一环虽有疏漏，后来已经补上',
-  partial: '你担下的那一环只办成了一部分',
-  failed: '你担下的那一环没有办妥',
+  excellent: '你守住的那一环办得周全',
+  success: '你守住的那一环虽有疏漏，后来已经补上',
+  partial: '你守住的那一环只办成了一部分',
+  failed: '你守住的那一环没有办妥',
 } as const;
 
 const LOCAL_COST_TEXT = {
-  controlled: '这一环几乎没有折损',
-  losses_intact: '这一环虽有损失，阵脚仍在',
-  obvious_cost: '这一环付出了不小的代价',
-  heavy_disorder: '这一环失了次序，代价不轻',
+  controlled: '你守的这一环几乎没有折损',
+  losses_intact: '你守的这一环虽有损失，阵脚仍在',
+  obvious_cost: '你守的这一环付出了不小的代价',
+  heavy_disorder: '你守的这一环失了次序，代价不轻',
 } as const;
 
 function bowangResult(state: WorldState, definition: CampaignActDefinition) {
@@ -207,7 +207,7 @@ function hardNodeSummaryFacts(
           ? publicVictorySourceId
           : `summary-source.${attractor.attractorId.replace('attractor.', '')}.hard-node`,
       category: 'hard_node' as const,
-      text: `${attractor.label}已经成为定局；具体经过、你的所为与留下的代价，分别记在下面。`,
+      text: `${attractor.label}已然尘埃落定；事情始末、你的所为与留下的代价，都记在这里。`,
       required: true,
     };
   });

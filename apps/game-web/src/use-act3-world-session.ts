@@ -72,7 +72,6 @@ export class Act3WorldSessionModel {
         if (delay === 0) void this.settleAct();
         else void this.tick(delay);
       },
-      this.interruptAutomaticEvolution,
     );
   }
 

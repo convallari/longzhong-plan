@@ -30,7 +30,7 @@ export const ACT6_CAMPAIGN_DEFINITION: CampaignActDefinition = {
   publicEvaluationOwnerId: 'zhuge-liang',
   exitAttractorId: 'attractor.act6.bowang-victory',
   milestoneText:
-    '赵云完成诱敌，关张执行伏击，孔明调度火攻并取得公开首胜；你所担的一环和其中的损失，另在此页记下。',
+    '赵云完成诱敌，关张执行伏击，孔明调度火攻并取得公开首胜；你所担的一环及其中代价，另行记下。',
   hooks: [
     sceneHook({
       hookId: 'opportunity.act6.accept-boundary',

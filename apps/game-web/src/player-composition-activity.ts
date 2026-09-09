@@ -116,19 +116,16 @@ export class PlayerCompositionAutonomy {
     private readonly target: Window,
     private readonly readState: () => PlayerCompositionAutonomyState,
     private readonly advance: (delayMs: number) => void,
-    private readonly interrupt: () => void,
   ) {
     this.activity = new PlayerCompositionActivity(target.document ?? null, this.setActive);
     target.document?.addEventListener('visibilitychange', this.schedule);
   }
 
   readonly setActive = (active: boolean): void => {
-    if (active) this.clearTimer();
     if (active === this.active) return;
     this.active = active;
-    this.clearTimer();
-    if (active) this.interrupt();
-    else this.schedule();
+    // Player input no longer pauses the fixed 25-second world cadence.
+    this.schedule();
   };
 
   readonly schedule = (): void => {

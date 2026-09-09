@@ -36,7 +36,7 @@ export const ACT2_CAMPAIGN_DEFINITION: CampaignActDefinition = {
   },
   publicEvaluationOwnerId: 'xu-shu',
   exitAttractorId: 'attractor.act2.xushu-recommends-kongming',
-  milestoneText: '书信进入新野，徐庶因母亲安危选择赴许昌，并在临别时荐举诸葛亮。',
+  milestoneText: '伪书送入新野，徐庶因母亲安危赴许昌，临别荐举诸葛亮。',
   hooks: [
     sceneHook({
       hookId: 'opportunity.act2.verify-messenger',

@@ -11,10 +11,10 @@ import {
 } from '@longzhong/contracts';
 
 const PARTICIPATION_RESULT_TEXT: Readonly<Record<CampaignParticipationOutcome, string>> = {
-  evidence_accepted: '这次所为已经记下。',
+  evidence_accepted: '这次所为已经留下。',
   attempted_no_effect: '你确实出手了，只是这次没有留下成效。',
-  expression_only: '你的话有人听见了，但还没成为一件亲自办成的事。',
-  unclassified_no_effect: '这次事情已经处理，只是旧记录没能留下更细的经过。',
+  expression_only: '你的话有人听见了，却还没成为一件亲自办成的事。',
+  unclassified_no_effect: '这次事情已经处理，只是旧记录没有留下更细的经过。',
 };
 
 const INTERNAL_CAMPAIGN_TERMS = new Set<string>([
