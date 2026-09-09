@@ -24,6 +24,7 @@ describe('six-act world UI', () => {
     const tabs = source('apps/game-web/src/components/tab-rail.tsx');
     const app = source('apps/game-web/src/app.tsx');
     const drawers = source('apps/game-web/src/components/book-drawers.tsx');
+    const originalText = source('apps/game-web/src/components/original-text-drawer.tsx');
     const freshJournal = source('apps/game-web/src/components/fresh-journal.tsx');
     const components = source('apps/game-web/src/styles/components.css');
     expect(tabs).toContain("label: '原文'");
@@ -32,11 +33,11 @@ describe('six-act world UI', () => {
     expect(tabs).toContain("label: '系统'");
     expect(tabs).not.toContain("label: '人物'");
     expect(tabs).not.toContain("label: '史页'");
-    expect(drawers).toContain('function OriginalTextDrawer');
-    expect(drawers).toContain('view.originalTextEntries');
-    expect(drawers).toContain('entry.paragraphs.map');
-    expect(drawers).toContain('entry.scopeNote');
-    expect(drawers).not.toContain('<blockquote>{entry.excerpt}</blockquote>');
+    expect(originalText).toContain('function OriginalTextDrawer');
+    expect(originalText).toContain('view.originalTextEntries');
+    expect(originalText).toContain('entry.paragraphs.map');
+    expect(originalText).toContain('entry.scopeNote');
+    expect(originalText).not.toContain('<blockquote>{entry.excerpt}</blockquote>');
     expect(drawers).toContain('function JournalDrawer');
     expect(freshJournal).toContain('journal-drawer journal-drawer--empty');
     expect(freshJournal).toContain('合上，去写第一笔');
@@ -283,7 +284,7 @@ describe('third-act world UI style contract', () => {
     expect(layout).toMatch(/\.scene-sidebar\s*\{[^}]*overflow-y:\s*auto;/s);
     expect(layout).toMatch(/\.page-story--left\s*\{[^}]*overflow-y:\s*auto;/s);
     expect(layout).toMatch(
-      /\.right-page--workbench\s*\{[^}]*grid-template-rows:\s*auto minmax\(0,\s*1fr\) auto;/s,
+      /\.right-page--workbench\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\) auto auto;/s,
     );
     expect(layout).toMatch(
       /\.right-page--workbench > \.action-dock\s*\{[^}]*grid-row:\s*3;[^}]*max-height:\s*none;[^}]*overflow:\s*visible;/s,

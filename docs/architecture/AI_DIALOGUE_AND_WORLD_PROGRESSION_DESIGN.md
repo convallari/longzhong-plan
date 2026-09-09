@@ -617,7 +617,7 @@ interface MiniGamePort {
 
 system 消息的实际核心内容是：
 
-~~~text
+```text
 你是历史现场的节拍仲裁器，不生成对白、动作或剧情结果。
 triggerEvent.kind 是玩家已经明确选择的表达方式：
 player_utterance 表示对当前所有在场人物公开说出；
@@ -627,11 +627,11 @@ player_action 表示与眼前环境互动。
 只能从 candidates 选择 0 至 2 人，最多一个 primary 和一个 interjector。
 明确问题通常必须获得直接回答。
 只返回 JSON，不生成对白、动作或剧情结果。
-~~~
+```
 
 user 消息是完整的仲裁请求。例如第一幕亲卫公开询问阵中变化时，实际语义等价于：
 
-~~~json
+```json
 {
   "contractVersion": 3,
   "requestId": "request.arbitration.act1.example.1",
@@ -666,11 +666,11 @@ user 消息是完整的仲裁请求。例如第一幕亲卫公开询问阵中变
   "recentInterlocutor": null,
   "sceneLead": "character.zhaoyun"
 }
-~~~
+```
 
 合法返回例如：
 
-~~~json
+```json
 {
   "speechAct": "question",
   "responseNeed": "required",
@@ -685,7 +685,7 @@ user 消息是完整的仲裁请求。例如第一幕亲卫公开询问阵中变
     }
   ]
 }
-~~~
+```
 
 仲裁器没有回答问题，也没有推进剧情。它只决定下一次人物请求交给谁，以及回答后是否停住。
 
@@ -695,7 +695,7 @@ user 消息是完整的仲裁请求。例如第一幕亲卫公开询问阵中变
 
 system 消息的实际核心内容是：
 
-~~~text
+```text
 你是一个有明确停止点的历史现场提案器，不是决定游戏规则的上帝叙事者。
 actor 是本场行动主责人物；supportingActors 是本地批准的配角。
 每个人物必须服从自己的知识、信念、意图、承诺、未决事项和共同 visibleEvents。
@@ -706,11 +706,11 @@ actionTag 必须从 allowedActions 选择。
 一轮只承担一个主要现场功能，并在自然停止点结束。
 直接问题应直接回答；现有依据不能回答的部分仍保持未知。
 只返回规定的 JSON 字段。
-~~~
+```
 
 user 消息不是一段拼接好的剧情，而是由 worldUserPayload 生成的对象。针对上面的真实第一幕现场，其关键部分如下：
 
-~~~json
+```json
 {
   "worldRevision": 7,
   "turnMode": "npc_reply",
@@ -772,11 +772,11 @@ user 消息不是一段拼接好的剧情，而是由 worldUserPayload 生成的
     "不得把赵云的破阵主功转给亲卫。"
   ]
 }
-~~~
+```
 
 基于这个请求，AI 可以返回：
 
-~~~json
+```json
 {
   "actionTag": "act1.answer-formation-question",
   "scene": {
@@ -813,7 +813,7 @@ user 消息不是一段拼接好的剧情，而是由 worldUserPayload 生成的
   "destinationLocationId": null,
   "timeAdvanceMs": 0
 }
-~~~
+```
 
 这里 AI 做了两件事：用赵云的专业通识解释已见现象，并把“不能断定主力转移”保留为不确定性。它没有新增事实，也没有推进赵云破阵吸引子。
 
@@ -821,28 +821,28 @@ user 消息不是一段拼接好的剧情，而是由 worldUserPayload 生成的
 
 如果玩家改为选择“做”，输入：
 
-~~~text
+```text
 我绕到粮车后面检查车辙。
-~~~
+```
 
 仲裁 system 提示中的硬要求会变成：
 
-~~~text
+```text
 triggerEvent.kind=player_action 时 speechAct 必须是 action，不能返回沉默，并且至少选择一名 primary 来承载可见行动结果。
-~~~
+```
 
 世界演化 system 提示由 worldTurnInstruction 动态增加：
 
-~~~text
+```text
 本轮不是回答一句话，而是呈现 replyToEvent 中亲卫已经选择的行动。
 先用 action_result 旁白写出动作开始后当前世界确实支持的可感知结果、受阻原因或能完成的部分；人物若有反应，只能放在结果之后。
 不得先反问亲卫在做什么，不得把行动改写成台词。
 一轮只承担一个主要现场功能，并在自然停止点结束。
-~~~
+```
 
 合法响应必须使用 playerActionResult：
 
-~~~json
+```json
 {
   "actionTag": "act1.player-check-cart-tracks",
   "scene": {
@@ -879,7 +879,7 @@ triggerEvent.kind=player_action 时 speechAct 必须是 action，不能返回沉
   "destinationLocationId": null,
   "timeAdvanceMs": 0
 }
-~~~
+```
 
 领域层接受后，只保存“亲卫检查车辙并得到可见结果”这一事实。是否形成洞察职责证据，要等互动结束后再调用证据评估器，不能因为 AI 写了 success 就自动加分。
 
@@ -889,7 +889,7 @@ triggerEvent.kind=player_action 时 speechAct 必须是 action，不能返回沉
 
 system 消息的实际核心内容是：
 
-~~~text
+```text
 你是行动证据的质性评估器，不是路线设计器、结算器或历史裁决者。
 本次唯一评估对象是 subjectEventIds 组成的当前互动。
 只能依据 visibleSources 中的事件原文、结构化互动关系、objective 与 dutyBoundary。
@@ -898,11 +898,11 @@ player_action 必须引用 playerEventId 和至少一个 interactionResultEventI
 证据不足时 claims 返回空数组。
 不得输出指标 ID、指标数值、数值变化、胜负、历史节点状态或存档修改。
 只返回 claims、noClaimReason、noClaimOutcome、personalCost。
-~~~
+```
 
 本例的 user 消息会把玩家事件、行动结果事件和职责边界放在一起：
 
-~~~json
+```json
 {
   "contractVersion": 2,
   "requestId": "request.evidence.act1.example.1",
@@ -915,10 +915,7 @@ player_action 必须引用 playerEventId 和至少一个 interactionResultEventI
   "subjectEventIds": ["event.player.act1.check-cart.1"],
   "interactionResultEventIds": ["event.act1.cart-tracks-result.1"],
   "dutyIds": ["duty.act1.observe-formation"],
-  "visibleSourceEventIds": [
-    "event.player.act1.check-cart.1",
-    "event.act1.cart-tracks-result.1"
-  ],
+  "visibleSourceEventIds": ["event.player.act1.check-cart.1", "event.act1.cart-tracks-result.1"],
   "visibleSources": [
     {
       "eventId": "event.player.act1.check-cart.1",
@@ -937,21 +934,18 @@ player_action 必须引用 playerEventId 和至少一个 interactionResultEventI
   "dutyBoundary": "亲卫可以观察、报告依据，不得夺取赵云的破阵主功",
   "repairOfRequestId": null
 }
-~~~
+```
 
 一个可能的合法返回是：
 
-~~~json
+```json
 {
   "claims": [
     {
       "category": "observation",
       "level": "reliable",
       "dutyRelevance": "direct",
-      "sourceEventIds": [
-        "event.player.act1.check-cart.1",
-        "event.act1.cart-tracks-result.1"
-      ],
+      "sourceEventIds": ["event.player.act1.check-cart.1", "event.act1.cart-tracks-result.1"],
       "rationale": "亲卫亲自核看粮车后的车辙，并把所见结果留作判断依据。",
       "remediationNeeded": false
     }
@@ -960,7 +954,7 @@ player_action 必须引用 playerEventId 和至少一个 interactionResultEventI
   "noClaimOutcome": null,
   "personalCost": null
 }
-~~~
+```
 
 证据评估器没有返回洞察加几分。game-domain 会检查来源和职责边界，再把这条证据确定性映射到洞察指标的允许变化范围。如果来源不匹配、玩家没有亲自行动或同一互动已经评估过，领域层拒绝或按幂等重放处理。
 
@@ -968,7 +962,7 @@ player_action 必须引用 playerEventId 和至少一个 interactionResultEventI
 
 如果模型返回了两个结果槽、漏了必需说话人或写入了未授权效果，网关会把原始 JSON 和有限的本地错误说明追加到同一轮 messages，再发送一次修复请求。修复提示大致由以下内容组成：
 
-~~~text
+```text
 上一个世界提案未通过本地契约校验：<安全化后的字段错误>。
 请重新返回完整 JSON。
 只能从本次请求的 allowedActions 选择 actionTag。
@@ -976,7 +970,7 @@ player_action 必须引用 playerEventId 和至少一个 interactionResultEventI
 requiredSceneSpeakerIds 中的每个人必须通过自己的 characterDialogue 具名开口。
 清空所有未授权的连续性效果。
 不得返回指标、胜负、完成标签或吸引子 ID。
-~~~
+```
 
 修复不是第二次剧情创作，也不是让 AI 重新判断玩家意图。修复成功后仍要经过同一套网关解析和领域原子校验；修复失败则暂停世界。
 
@@ -986,13 +980,13 @@ requiredSceneSpeakerIds 中的每个人必须通过自己的 characterDialogue �
 
 一幕结算后，幕记调用使用另一套提示词：
 
-~~~text
+```text
 你只把已冻结事实写成第三人称简洁史传体，不执行任何游戏状态效果。
 只能使用 facts 中提供的 sourceId。
 不得补造姓名、性别、出身、功劳或关系。
 不得把谋士与名将的战略、破阵、诱敌、伏击或公开胜果转给亲卫。
 输出 paragraphs 数组；每段只有 text 和 citedSourceIds。
-~~~
+```
 
 幕记 user 消息只包含已经冻结的事实和来源，不包含未经验证的 AI 原始台词。这样叙事总结不会反向修改世界，也不会把模型的修辞当成新的游戏事实。
 
@@ -1030,9 +1024,9 @@ requiredSceneSpeakerIds 中的每个人必须通过自己的 characterDialogue �
 
 下面用一个完整现场说明各模块如何协作。假设第一幕中，亲卫已经看到曹仁阵中轻兵与小旗换了位置，同时观察到中军大旗、粮车重辙和两处营门没有移动。玩家选择“说”，输入：
 
-~~~text
+```text
 这阵中兵马为什么换位？
-~~~
+```
 
 这个例子只说明流程。AI 最终生成的具体措辞仍可能变化，但可提交的状态效果必须受到同样的契约和领域规则约束。
 
@@ -1040,7 +1034,7 @@ requiredSceneSpeakerIds 中的每个人必须通过自己的 characterDialogue �
 
 章节内容适配器提供第一幕的地点、在场人物、职责和可见事实。初始状态中相关事实可能类似于：
 
-~~~ts
+```ts
 facts: {
   'fact.act1.light-troops-shifted': true,
   'fact.act1.small-flags-shifted': true,
@@ -1048,7 +1042,7 @@ facts: {
   'fact.act1.heavy-cart-tracks-still': true,
   'fact.act1.main-gates-still': true,
 }
-~~~
+```
 
 当前在场人物例如包括刘备、赵云和亲卫。此时某个第一幕观察职责或现场钩子仍处于未完成状态，但它不会以“正确答案”形式直接展示给玩家。
 
@@ -1056,14 +1050,9 @@ facts: {
 
 剧情页面把玩家选择的“说”转换为结构化输入类型。页面不分析句子，也不判断玩家是不是在提问：
 
-~~~ts
-await runtime.submitPlayerInput(
-  commandId,
-  '这阵中兵马为什么换位？',
-  requestId,
-  'player_utterance',
-);
-~~~
+```ts
+await runtime.submitPlayerInput(commandId, '这阵中兵马为什么换位？', requestId, 'player_utterance');
+```
 
 运行时先调用 game-domain 的 recordCampaignPlayerInput，把原话写成一个只追加的 player_utterance 事件，再持久化。此时不会改变指标、事实或历史节点。
 
@@ -1073,7 +1062,7 @@ await runtime.submitPlayerInput(
 
 一个合法的仲裁结果可以是：
 
-~~~json
+```json
 {
   "contractVersion": 3,
   "requestId": "request.arbitration.act1.example.1",WOJ
@@ -1091,7 +1080,7 @@ await runtime.submitPlayerInput(
     }
   ]
 }
-~~~
+```
 
 这里的关键不是“选中了赵云”本身，而是仲裁器确认了三件事：这是一个问题，现场需要直接回答，回答后应停下来让玩家继续判断。仲裁器不生成赵云的台词，也不宣称玩家已经发现了某个秘密。
 
@@ -1119,7 +1108,7 @@ AI 可以提出一段符合赵云知识和专业能力的解释。例如，它�
 
 对应的结构化响应可以是：
 
-~~~json
+```json
 {
   "actionTag": "act1.observe_array_alignment",
   "scene": {
@@ -1156,7 +1145,7 @@ AI 可以提出一段符合赵云知识和专业能力的解释。例如，它�
   "destinationLocationId": null,
   "timeAdvanceMs": 0
 }
-~~~
+```
 
 这里选择 sceneResponse，而不是 worldActionResult，因为赵云主要是在回答问题，没有执行一项已经授权的世界行动，也没有直接满足历史吸引子。AI 的解释可以有变化，但不能把“主力已经转移”写成已确认事实，除非事件和权限允许这样做。
 
@@ -1204,9 +1193,9 @@ ai-gateway 先检查 JSON 是否符合 v14，再检查结果槽是否唯一、�
 
 假设玩家随后选择“做”，输入：
 
-~~~text
+```text
 我绕到粮车后面检查车辙。
-~~~
+```
 
 流程变化如下：
 
@@ -1234,15 +1223,15 @@ ai-gateway 先检查 JSON 是否符合 v14，再检查结果槽是否唯一、�
 
 ### 16.11 案例中的模块职责对照
 
-| 模块 | 本案例承担的工作 | 不承担的工作 |
-| --- | --- | --- |
-| game-web | 收集说/做选择、展示连续现场、派发动作 | 不判断问题答案，不改指标 |
-| game-runtime | 串联请求、维护在途状态、串行写入和生成投影 | 不创作 NPC 台词 |
-| game-domain | 保存事件、校验权限、提交状态、派生推进 | 不理解任意中文的真实意图 |
-| chapter-content | 声明第一幕人物、地点、事实、职责和合法行动 | 不写死玩家每句话的回应 |
-| ai-gateway | 组装提示、解析 JSON、结构修复和供应商错误分类 | 不决定历史结算 |
-| AI 模型 | 选择人物表达、生成现场和质性提案 | 不直接写数值、胜负、存档或历史节点 |
-| save port | 保存和读取 Save v8 | 不解释剧情 |
-| evidence evaluator | 在行动已接受后评估质性证据 | 不直接修改指标 |
+| 模块               | 本案例承担的工作                              | 不承担的工作                       |
+| ------------------ | --------------------------------------------- | ---------------------------------- |
+| game-web           | 收集说/做选择、展示连续现场、派发动作         | 不判断问题答案，不改指标           |
+| game-runtime       | 串联请求、维护在途状态、串行写入和生成投影    | 不创作 NPC 台词                    |
+| game-domain        | 保存事件、校验权限、提交状态、派生推进        | 不理解任意中文的真实意图           |
+| chapter-content    | 声明第一幕人物、地点、事实、职责和合法行动    | 不写死玩家每句话的回应             |
+| ai-gateway         | 组装提示、解析 JSON、结构修复和供应商错误分类 | 不决定历史结算                     |
+| AI 模型            | 选择人物表达、生成现场和质性提案              | 不直接写数值、胜负、存档或历史节点 |
+| save port          | 保存和读取 Save v8                            | 不解释剧情                         |
+| evidence evaluator | 在行动已接受后评估质性证据                    | 不直接修改指标                     |
 
 这个分工正是本项目的可复用模式：同一个玩家现场先经过输入类型边界，再经过人物视角和权限约束，最后由领域规则把 AI 的自然语言提案转换成可验证、可恢复、可存档的世界变化。

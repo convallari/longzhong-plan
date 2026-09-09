@@ -25,6 +25,10 @@ describe('application environment config', () => {
     expect(viteConfig).toContain('transformIndexHtml()');
     expect(viteConfig).toContain('globalThis.__LONGZHONG_APP_ENVIRONMENT__=');
     expect(viteConfig).toContain('globalThis.__LONGZHONG_AI_GATEWAY_URL__=');
+    expect(viteConfig).toContain("mode === 'site' ? 'production'");
+    expect(viteConfig).toContain("mode === 'site' ? 'globalThis.location.origin'");
+    expect(viteConfig).toContain("mode === 'site'");
+    expect(viteConfig).toContain("'../../dist/client'");
     expect(viteConfig).not.toContain('define:');
   });
 
@@ -45,7 +49,9 @@ describe('application environment config', () => {
       }),
     ).toBe('https://ai.example.invalid/');
   });
+});
 
+describe('application environment config validation', () => {
   it('accepts isolated development config', () => {
     const config = parseAppConfig(developmentConfig());
     expect(config.environment).toBe('development');

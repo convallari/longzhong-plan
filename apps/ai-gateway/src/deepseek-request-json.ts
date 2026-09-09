@@ -101,7 +101,8 @@ async function requestJson(
 ): Promise<Record<string, unknown>> {
   let response: Response;
   try {
-    response = await config.fetcher(config.endpoint, {
+    const fetcher = config.fetcher;
+    response = await fetcher(config.endpoint, {
       method: 'POST',
       headers: { authorization: `Bearer ${config.apiKey}`, 'content-type': 'application/json' },
       body: JSON.stringify({

@@ -103,3 +103,25 @@ describe('DeepSeek provider failure classification', () => {
     ]);
   });
 });
+
+describe('DeepSeek fetch invocation', () => {
+  it('calls an injected fetch transport without an object receiver', async () => {
+    const receiverSensitiveFetcher = function (this: unknown): Promise<Response> {
+      if (this !== undefined) throw new TypeError('Illegal invocation');
+      return Promise.resolve(new Response(null, { status: 503 }));
+    } as typeof fetch;
+    const provider = providerWith(receiverSensitiveFetcher);
+
+    await expect(
+      provider.evolveWorld(requestFor('fetch-receiver'), new AbortController().signal),
+    ).rejects.toMatchObject({
+      name: 'ProviderFailure',
+      kind: 'unavailable',
+      diagnostic: {
+        stage: 'provider_http',
+        repairAttempted: false,
+        initialIssue: 'Upstream HTTP status 503',
+      },
+    } satisfies Partial<ProviderFailure>);
+  });
+});

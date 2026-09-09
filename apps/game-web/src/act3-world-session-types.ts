@@ -4,7 +4,11 @@ import type {
 } from '@longzhong/game-runtime';
 import type { SaveSlotId } from '@longzhong/contracts';
 import type { CampaignAudioSettings } from './audio';
-import type { WorldResponseDiagnostic } from './world-error-message';
+import {
+  safeWorldErrorMessage,
+  worldResponseDiagnostic,
+  type WorldResponseDiagnostic,
+} from './world-error-message';
 
 export type { WorldResponseDiagnostic } from './world-error-message';
 
@@ -46,11 +50,37 @@ export const INITIAL_ACT3_WORLD_SESSION_SNAPSHOT: Act3WorldSessionSnapshot = {
   lastAiDiagnostic: null,
   aiMode: 'disabled',
   debugEnabled: false,
-  audioSettings: { enabled: true, effectsVolume: 0.7, muted: false },
+  audioSettings: { enabled: true, effectsVolume: 0.7, musicVolume: 0.5, muted: false },
 };
+
+export const ACT3_WORLD_BOOTING_STATE = {
+  phase: 'booting',
+  busy: false,
+  busyStage: null,
+  message: null,
+  lastAiDiagnostic: null,
+  debugEnabled: false,
+} as const satisfies Partial<Act3WorldSessionSnapshot>;
+
+export const ACT3_WORLD_EXTERNAL_CHANGE_STATE = {
+  phase: 'blocked',
+  busy: false,
+  message: '进度已在其他窗口变化。世界已停止，请重新载入本页。',
+} as const satisfies Partial<Act3WorldSessionSnapshot>;
 
 export function act3WorldDirectoryState(
   slots: readonly Act3WorldDirectorySlot[],
 ): Partial<Act3WorldSessionSnapshot> {
   return { phase: 'directory', slots, activeSlotId: null, view: null, busy: false, message: null };
+}
+
+export function act3WorldFailureState(
+  error: unknown,
+  change: Partial<Act3WorldSessionSnapshot>,
+): Partial<Act3WorldSessionSnapshot> {
+  return {
+    ...change,
+    message: safeWorldErrorMessage(error),
+    lastAiDiagnostic: worldResponseDiagnostic(error),
+  };
 }

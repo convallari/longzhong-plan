@@ -10,8 +10,8 @@ import './styles/growth-feedback.css';
 import './styles/growth-ledger.css';
 import './styles/home-cover.css';
 import './styles/campaign-image-coverage.css';
-import './styles/book-material-polish.css';
 import './styles/act-transition-cutscene.css';
+import './styles/book-material-polish.css';
 
 const root = document.getElementById('root');
 if (root === null) throw new Error('Game web root element is missing');

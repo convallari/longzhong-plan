@@ -231,7 +231,6 @@ function InputDock(props: InputDockProps) {
                 onClick={() => props.onInputModeChange(mode.value)}
               >
                 <strong>{mode.label}</strong>
-                <span>{mode.hint}</span>
               </button>
             ))}
           </div>

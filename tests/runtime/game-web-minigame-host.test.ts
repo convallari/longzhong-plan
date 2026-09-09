@@ -28,11 +28,16 @@ describe('campaign mini-game host', () => {
     expect(styles).toContain('.campaign-minigame-stage__confirm');
   });
 
-  it('separates loading failure from a normal long play session', () => {
+  it('separates iframe loading, bridge readiness, and a normal long play session', () => {
     const pending = source('apps/game-web/src/minigame/iframe-mini-game-pending.ts');
+    const start = pending.match(/start\(signal\?: AbortSignal\): void \{(.*?)\n {2}\}/s)?.[1];
 
     expect(pending).toContain('HOST_READY_TIMEOUT_MS = 15_000');
     expect(pending).toContain('HOST_COMPLETION_TIMEOUT_MS = 45 * 60_000');
+    expect(start).not.toContain('scheduleTimeout');
+    expect(pending).toContain(
+      "HOST_READY_TIMEOUT_MS,\n      'Mini-game host timed out while loading the bridge'",
+    );
     expect(pending).toContain("if (event.type === 'ready')");
     expect(pending).toContain('this.scheduleCompletionTimeout()');
     expect(pending).not.toContain('HOST_TIMEOUT_MS = 180_000');

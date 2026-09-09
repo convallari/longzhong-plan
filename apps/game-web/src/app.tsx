@@ -197,9 +197,17 @@ function BookDrawer({
     tab === 'original' ? '原文' : tab === 'goals' ? '目标' : tab === 'journal' ? '志册' : '系统';
   return (
     <Overlay title={title} onClose={onClose}>
-      {tab === 'original' && <OriginalTextDrawer view={session.view} />}
+      {tab === 'original' && (
+        <OriginalTextDrawer view={session.view} onAudioCue={session.playAudioCue} />
+      )}
       {tab === 'goals' && <GoalDrawer view={session.view} />}
-      {tab === 'journal' && <JournalDrawer view={session.view} onReturnToBook={onClose} />}
+      {tab === 'journal' && (
+        <JournalDrawer
+          view={session.view}
+          onReturnToBook={onClose}
+          onAudioCue={session.playAudioCue}
+        />
+      )}
       {tab === 'system' && (
         <SystemDrawer
           session={session}
@@ -241,6 +249,7 @@ function useBookTab(session: Session) {
   }, [session, systemLifecycle]);
 
   const retrySystemPause = useCallback(() => {
+    session.playAudioCue('uiActionStart');
     void systemLifecycle.open(session, setSystemPauseState);
   }, [session, systemLifecycle]);
 
@@ -363,7 +372,9 @@ function CampaignReadingView(props: CampaignReadingViewProps) {
   );
 }
 
-function useActTransition(session: Pick<Session, 'enterNextAct' | 'phase' | 'view'>) {
+function useActTransition(
+  session: Pick<Session, 'enterNextAct' | 'phase' | 'playAudioCue' | 'view'>,
+) {
   const [activeActTransition, setActiveActTransition] =
     useState<ActTransitionCutsceneDefinition | null>(null);
   const actOrdinal = session.view?.act.ordinal ?? null;
@@ -373,6 +384,7 @@ function useActTransition(session: Pick<Session, 'enterNextAct' | 'phase' | 'vie
       void session.enterNextAct();
       return;
     }
+    session.playAudioCue(cutscene.audioCue);
     setActiveActTransition(cutscene);
   };
   const completeActTransition = async () => {
@@ -425,7 +437,12 @@ export function App() {
     );
   } else if (session.phase === 'booting') page = <LoadingBook />;
   else if (session.phase === 'blocked') {
-    page = <BlockedBook message={session.message ?? '当前无法安全打开。'} onRetry={session.boot} />;
+    page = (
+      <BlockedBook
+        message={session.message ?? '当前无法安全打开。'}
+        onRetry={() => session.boot()}
+      />
+    );
   } else if (session.phase === 'directory' || session.view === null) {
     page = <DirectoryView session={session} focusOnMount={focusDirectory} />;
   } else if (book.page !== null) {

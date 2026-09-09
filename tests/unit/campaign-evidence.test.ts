@@ -312,9 +312,9 @@ describe('campaign accepted evidence commit', () => {
       opportunityId: 'opportunity.act1.verify-approach',
     });
     expect(committed.campaign.actionResolutions[0]?.status).toBe('accepted');
-    expect(committed.campaign.actionResolutions[0]?.reason).toBe('这次所为已经记下。');
-    expect(committed.campaign.actionEvidence[0]?.rationale).toBe('这次所为已经记下。');
-    expect(committed.campaign.metricEvidence[0]?.reason).toBe('这次所为已经记下。');
+    expect(committed.campaign.actionResolutions[0]?.reason).toBe('这次所为已经留下。');
+    expect(committed.campaign.actionEvidence[0]?.rationale).toBe('这次所为已经留下。');
+    expect(committed.campaign.metricEvidence[0]?.reason).toBe('这次所为已经留下。');
     expect(replayed).toEqual(committed);
     expect(committed.campaign.completedOpportunityIds).toContain(
       'opportunity.act1.verify-approach',

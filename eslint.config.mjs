@@ -10,6 +10,8 @@ export default tseslint.config(
       'coverage/**',
       'test-results/**',
       'playwright-report/**',
+      '.ppt-build-new/**',
+      '.ppt-final/**',
     ],
   },
   eslint.configs.recommended,

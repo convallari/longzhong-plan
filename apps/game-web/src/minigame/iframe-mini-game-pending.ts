@@ -46,10 +46,6 @@ export class IframeMiniGamePending {
     this.signal = signal ?? null;
     frame.addEventListener('load', this.onLoad, { once: true });
     signal?.addEventListener('abort', this.onAbort, { once: true });
-    this.scheduleTimeout(
-      HOST_READY_TIMEOUT_MS,
-      'Mini-game host timed out while loading the bridge',
-    );
   }
 
   cancel(error: unknown = miniGameAbortError()): void {
@@ -87,6 +83,10 @@ export class IframeMiniGamePending {
 
   private readonly onLoad = (): void => {
     const { frame, channel, request, allowedOrigin } = this.options;
+    this.scheduleTimeout(
+      HOST_READY_TIMEOUT_MS,
+      'Mini-game host timed out while loading the bridge',
+    );
     frame.contentWindow?.postMessage(
       {
         kind: HOST_MESSAGE_KIND,

@@ -5,52 +5,15 @@ import type {
   CampaignWorldPortraitView,
   CampaignWorldRelationshipView,
 } from '@longzhong/game-runtime';
+import type { CampaignAudioCue } from '../audio';
 
 import { GrowthEvidenceLedgerEntry } from './growth-feedback';
 import { FreshJournal } from './fresh-journal';
 
+export { OriginalTextDrawer } from './original-text-drawer';
+
 interface BookDrawerContentProps {
   readonly view: Act3WorldRuntimeView | null;
-}
-
-export function OriginalTextDrawer({ view }: BookDrawerContentProps) {
-  if (view === null || view.originalTextEntries.length === 0) {
-    return <p className="empty-state">进入一幕之后，这里会显示包含本幕的完整原著回目。</p>;
-  }
-  return (
-    <div className="original-text-list">
-      {view.originalTextEntries.map((entry) => (
-        <article className="original-text-entry" key={entry.originalTextId}>
-          <header className="original-text-entry__heading">
-            <p className="eyebrow">{entry.title}</p>
-            <h3>{entry.sourceChapterTitle}</h3>
-            <p className="original-text-entry__scope">{entry.scopeNote}</p>
-          </header>
-          <details className="original-text-entry__transcript">
-            <summary>展开本回原文 · {entry.paragraphs.length} 段</summary>
-            <div className="original-text-entry__body">
-              {entry.paragraphs.map((paragraph, index) => (
-                <p
-                  className={paragraph.includes('\n') ? 'original-text-entry__verse' : undefined}
-                  key={`${entry.originalTextId}.${index}`}
-                >
-                  {paragraph}
-                </p>
-              ))}
-            </div>
-            <footer className="original-text-entry__source">
-              <p>
-                {entry.sourceWork} · {entry.sourceChapter} · {entry.sourceEdition}
-              </p>
-              <a href={entry.sourceUrl} target="_blank" rel="noreferrer">
-                查看固定校本来源
-              </a>
-            </footer>
-          </details>
-        </article>
-      ))}
-    </div>
-  );
 }
 
 function GrowthRecordSection({ view }: { readonly view: Act3WorldRuntimeView }) {
@@ -455,7 +418,11 @@ function JournalEntryBrowser({
 export function JournalDrawer({
   view,
   onReturnToBook,
-}: BookDrawerContentProps & { readonly onReturnToBook: () => void }) {
+  onAudioCue,
+}: BookDrawerContentProps & {
+  readonly onReturnToBook: () => void;
+  readonly onAudioCue: (cue: CampaignAudioCue) => void;
+}) {
   const [section, setSection] = useState<JournalSection>(() => initialJournalSection(view));
   const [selectedIds, setSelectedIds] = useState<Partial<Record<JournalSection, string>>>({});
   const items = journalIndexItems(view, section);
@@ -477,7 +444,10 @@ export function JournalDrawer({
             role="tab"
             aria-selected={section === tab.id}
             aria-controls={`journal-panel-${tab.id}`}
-            onClick={() => setSection(tab.id)}
+            onClick={() => {
+              if (tab.id !== section) onAudioCue('uiPaperTab');
+              setSection(tab.id);
+            }}
             key={tab.id}
           >
             {tab.label}
@@ -495,7 +465,10 @@ export function JournalDrawer({
           section={section}
           items={items}
           selectedId={selectedId}
-          onSelect={(itemId) => setSelectedIds((current) => ({ ...current, [section]: itemId }))}
+          onSelect={(itemId) => {
+            if (itemId !== selectedId) onAudioCue('uiPaperTab');
+            setSelectedIds((current) => ({ ...current, [section]: itemId }));
+          }}
         />
       </section>
     </div>

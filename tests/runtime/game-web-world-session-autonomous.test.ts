@@ -69,10 +69,12 @@ describe('Act3WorldSessionModel autonomous request priority', () => {
       await session.boot();
       await session.startNew();
 
+      const scheduledTimerCount = vi.getTimerCount();
+      expect(scheduledTimerCount).toBeGreaterThan(0);
       session.setPlayerCompositionActive(true);
-      expect(vi.getTimerCount()).toBe(1);
+      expect(vi.getTimerCount()).toBe(scheduledTimerCount);
       session.setPlayerCompositionActive(false);
-      expect(vi.getTimerCount()).toBe(1);
+      expect(vi.getTimerCount()).toBe(scheduledTimerCount);
     } finally {
       vi.useRealTimers();
     }

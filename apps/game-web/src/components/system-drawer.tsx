@@ -116,7 +116,17 @@ function SystemRecordSection({
 function SystemAudioSettings({ session }: { readonly session: Session }) {
   return (
     <section className="system-ledger-section system-ledger-section--audio">
-      <h3>效果音</h3>
+      <h3>声音</h3>
+      <label className="audio-setting">
+        <span>背景音乐量 {Math.round(session.audioSettings.musicVolume * 100)}%</span>
+        <input
+          type="range"
+          min="0"
+          max="100"
+          value={Math.round(session.audioSettings.musicVolume * 100)}
+          onChange={(event) => session.setMusicVolume(Number(event.target.value) / 100)}
+        />
+      </label>
       <label className="audio-setting">
         <span>效果音量 {Math.round(session.audioSettings.effectsVolume * 100)}%</span>
         <input
@@ -132,7 +142,7 @@ function SystemAudioSettings({ session }: { readonly session: Session }) {
         type="button"
         onClick={() => session.setAudioMuted(!session.audioSettings.muted)}
       >
-        {session.audioSettings.muted ? '恢复效果音' : '一键静音'}
+        {session.audioSettings.muted ? '恢复声音' : '一键静音'}
       </button>
       <button
         className="secondary-button"
@@ -191,6 +201,14 @@ export function SystemDrawer({
     if (deleteTarget === null || recordsLocked) return;
     if (await session.deleteSlot(deleteTarget)) setDeleteTarget(null);
   };
+  const requestDelete = (target: Act3WorldDeleteTarget) => {
+    session.playAudioCue('uiModalOpen');
+    setDeleteTarget(target);
+  };
+  const cancelDelete = () => {
+    session.playAudioCue('uiCancelSoft');
+    setDeleteTarget(null);
+  };
   const returnToOpening = async () => {
     if (await session.returnToDirectory()) onWorldChanged();
   };
@@ -222,10 +240,10 @@ export function SystemDrawer({
         session={session}
         recordsLocked={recordsLocked}
         deleteTarget={deleteTarget}
-        onCancelDelete={() => setDeleteTarget(null)}
+        onCancelDelete={cancelDelete}
         onConfirmDelete={() => void confirmDelete()}
         onLoad={(slotId) => void loadRecord(slotId)}
-        onDelete={setDeleteTarget}
+        onDelete={requestDelete}
       />
 
       <SystemAudioSettings session={session} />

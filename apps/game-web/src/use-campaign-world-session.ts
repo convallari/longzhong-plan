@@ -2,9 +2,21 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 
 import { Act3WorldSessionModel } from './use-act3-world-session';
 
+export function isCurrentWorldSessionModel(
+  model: Act3WorldSessionModel | null,
+): model is Act3WorldSessionModel {
+  return (
+    model !== null &&
+    typeof model.setMusicVolume === 'function' &&
+    Number.isFinite(model.getSnapshot().audioSettings.musicVolume)
+  );
+}
+
 export function useAct3WorldSession(target: Window) {
   const modelRef = useRef<Act3WorldSessionModel | null>(null);
-  modelRef.current ??= new Act3WorldSessionModel(target);
+  if (!isCurrentWorldSessionModel(modelRef.current)) {
+    modelRef.current = new Act3WorldSessionModel(target);
+  }
   const model = modelRef.current;
   const snapshot = useSyncExternalStore(model.subscribe, model.getSnapshot);
   useEffect(() => {
@@ -36,6 +48,7 @@ export function useAct3WorldSession(target: Window) {
     }),
     setAudioMuted: model.setAudioMuted,
     setEffectsVolume: model.setEffectsVolume,
+    setMusicVolume: model.setMusicVolume,
     playAudioCue: model.playAudioCue,
     unlockAudio: model.unlockAudio,
   };

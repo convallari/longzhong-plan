@@ -23,7 +23,7 @@ export class HttpNarrativeSummaryPort implements NarrativeSummaryPort {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json' },
       body: JSON.stringify(request),
-      credentials: 'omit',
+      credentials: 'same-origin',
       ...(signal === undefined ? {} : { signal }),
     });
     const text = await response.text();
