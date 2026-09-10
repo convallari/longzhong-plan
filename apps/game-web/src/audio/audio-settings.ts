@@ -10,7 +10,7 @@ export interface CampaignAudioSettings {
 export const DEFAULT_CAMPAIGN_AUDIO_SETTINGS: CampaignAudioSettings = Object.freeze({
   enabled: true,
   effectsVolume: 0.7,
-  musicVolume: 0.5,
+  musicVolume: 0,
   muted: false,
 });
 

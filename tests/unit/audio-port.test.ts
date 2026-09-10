@@ -8,12 +8,17 @@ import {
   parseCampaignAudioSettings,
 } from '../../apps/game-web/src/audio/audio-settings.js';
 
+const MUSIC_ENABLED_AUDIO_SETTINGS = {
+  ...DEFAULT_CAMPAIGN_AUDIO_SETTINGS,
+  musicVolume: 0.5,
+};
+
 describe('campaign audio settings', () => {
   it('defaults to enabled with separate music and effects levels outside domain state', () => {
     expect(parseCampaignAudioSettings(null)).toEqual({
       enabled: true,
       effectsVolume: 0.7,
-      musicVolume: 0.5,
+      musicVolume: 0,
       muted: false,
     });
     expect(parseCampaignAudioSettings('{bad')).toBe(DEFAULT_CAMPAIGN_AUDIO_SETTINGS);
@@ -39,7 +44,7 @@ describe('campaign audio settings', () => {
   it('migrates the existing v1 settings by filling only the new music level', () => {
     expect(
       parseCampaignAudioSettings('{"enabled":true,"effectsVolume":0.35,"muted":false}'),
-    ).toEqual({ enabled: true, effectsVolume: 0.35, musicVolume: 0.5, muted: false });
+    ).toEqual({ enabled: true, effectsVolume: 0.35, musicVolume: 0, muted: false });
   });
 });
 
@@ -180,7 +185,7 @@ describe('browser campaign audio port', () => {
         pause: ReturnType<typeof vi.fn>;
       }> = [];
       const port = new BrowserCampaignAudioPort({
-        settings: () => DEFAULT_CAMPAIGN_AUDIO_SETTINGS,
+        settings: () => MUSIC_ENABLED_AUDIO_SETTINGS,
         resumeAudio: async () => undefined,
         createElement: (source) => {
           const element = { source, volume: 0, currentTime: 0, pause: vi.fn() };
@@ -233,7 +238,7 @@ describe('browser campaign audio port', () => {
         play: ReturnType<typeof vi.fn>;
       }> = [];
       const port = new BrowserCampaignAudioPort({
-        settings: () => DEFAULT_CAMPAIGN_AUDIO_SETTINGS,
+        settings: () => MUSIC_ENABLED_AUDIO_SETTINGS,
         resumeAudio: async () => undefined,
         createElement: (source) => {
           const tracked = { source, volume: 0, loop: false, play: vi.fn(async () => undefined) };
@@ -284,7 +289,7 @@ describe('browser campaign audio port', () => {
         pause: ReturnType<typeof vi.fn>;
       }> = [];
       const port = new BrowserCampaignAudioPort({
-        settings: () => DEFAULT_CAMPAIGN_AUDIO_SETTINGS,
+        settings: () => MUSIC_ENABLED_AUDIO_SETTINGS,
         resumeAudio: async () => undefined,
         createElement: (source) => {
           const tracked = { source, volume: 0, pause: vi.fn() };

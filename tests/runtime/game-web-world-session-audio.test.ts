@@ -49,6 +49,7 @@ describe('world session audio availability', () => {
       getItem: (key) => stored.get(key) ?? null,
       setItem: (key, value) => stored.set(key, value),
     });
+    settingsStore.setMusicVolume(0.5);
     const audioPort = new BrowserCampaignAudioPort({
       settings: () => settingsStore.read(),
       resumeAudio: async () => undefined,
@@ -133,6 +134,7 @@ describe('world session audio availability', () => {
 describe('world session continuous music', () => {
   it('switches from cover music to the current act and preserves music while pausing', async () => {
     const { session, playedAudioSources } = testSession();
+    session.setMusicVolume(0.5);
     await session.boot();
     session.unlockAudio();
     expect(playedAudioSources).toContain('/assets/audio/music-cover-scroll.wav');
