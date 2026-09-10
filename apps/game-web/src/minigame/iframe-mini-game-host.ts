@@ -109,7 +109,7 @@ export class IframeMiniGameHost implements MiniGamePort {
     confirmation.setAttribute('aria-label', '放弃战斗确认');
 
     const message = this.options.target.document.createElement('p');
-    message.textContent = '放弃战斗将按失败结算并扣除战果分数，之后仍可继续主游戏。';
+    message.textContent = '放弃战斗将按失败结算并扣除对应的亲历指标，之后仍可继续主游戏。';
     const actions = this.options.target.document.createElement('div');
     actions.className = 'campaign-minigame-stage__confirm-actions';
     const continueButton = this.options.target.document.createElement('button');

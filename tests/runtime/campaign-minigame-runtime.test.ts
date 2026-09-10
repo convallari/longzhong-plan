@@ -72,7 +72,13 @@ describe('campaign mini-game runtime boundary', () => {
       completedAtMs: 200,
       stats: { protected_units: 7, signal_errors: 1, reserve_called: false },
     });
-    expect(committed.view.miniGame).toMatchObject({ status: 'consumed', result: { score: 75 } });
+    expect(committed.view.miniGame).toMatchObject({
+      status: 'consumed',
+      result: {
+        score: 75,
+        metricEffect: { metricId: 'coordination', metricLabel: '协同', delta: 5 },
+      },
+    });
     expect(committed.view.metrics.find((metric) => metric.metricId === 'coordination')?.value).toBe(
       55,
     );
@@ -104,7 +110,11 @@ describe('campaign mini-game runtime boundary', () => {
     const abandoned = await runtime.abandonMiniGame(issued.request.runId);
     expect(abandoned.view.miniGame).toMatchObject({
       status: 'consumed',
-      result: { outcome: 'failed', score: 0 },
+      result: {
+        outcome: 'failed',
+        score: 0,
+        metricEffect: { metricId: 'coordination', metricLabel: '协同', delta: -5 },
+      },
     });
     expect(abandoned.view.metrics.find((metric) => metric.metricId === 'coordination')?.value).toBe(
       45,

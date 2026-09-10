@@ -54,7 +54,8 @@ describe('campaign mini-game host', () => {
     expect(session).toContain('let playerAbandoned = false');
     expect(session).toContain('controller.abandonMiniGame!(issuedRunId)');
     expect(session).toContain("abort.signal.aborted ? 'cancelled' : 'technical_failed'");
-    expect(session).toContain('已放弃战斗；本局按失败结算并扣除战果分数，现在可以继续主游戏。');
+    expect(host).toContain('放弃战斗将按失败结算并扣除对应的亲历指标');
+    expect(session).toContain('本局已按失败结算，扣分结果已记入幕记');
     expect(session).not.toContain('evolveWorld');
     expect(session).not.toContain('requestWorldTurn');
   });

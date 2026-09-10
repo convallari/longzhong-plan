@@ -129,7 +129,15 @@ export interface CampaignWorldMiniGameView {
   readonly description: string;
   readonly status: 'available' | 'issued' | 'consumed' | 'technical_failed';
   readonly runId: string | null;
-  readonly result: Pick<MiniGameResult, 'outcome' | 'score' | 'tags'> | null;
+  readonly result:
+    | (Pick<MiniGameResult, 'outcome' | 'score' | 'tags'> & {
+        readonly metricEffect: {
+          readonly metricId: CampaignWorldMetricView['metricId'];
+          readonly metricLabel: string;
+          readonly delta: number;
+        } | null;
+      })
+    | null;
 }
 
 export interface CampaignWorldHistoryEntryView {

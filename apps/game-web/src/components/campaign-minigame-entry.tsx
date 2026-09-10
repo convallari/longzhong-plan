@@ -2,6 +2,8 @@ import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { Act3WorldRuntimeView } from '@longzhong/game-runtime';
 
+import { campaignMiniGameResultCopy } from './campaign-minigame-result-copy';
+
 export function CampaignMiniGameEntry({
   miniGame,
   enabled,
@@ -25,7 +27,7 @@ export function CampaignMiniGameEntry({
       </div>
       {miniGame.status === 'consumed' && miniGame.result !== null ? (
         <p className="campaign-minigame-entry__result" role="status">
-          已记入幕记：{miniGame.result.outcome} · {miniGame.result.score} 分
+          {campaignMiniGameResultCopy(miniGame.result)}
         </p>
       ) : miniGame.status === 'issued' ? (
         <p className="campaign-minigame-entry__result" role="status">

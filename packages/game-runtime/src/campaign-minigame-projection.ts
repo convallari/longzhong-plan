@@ -6,6 +6,13 @@ import type { WorldState } from '@longzhong/contracts';
 
 import type { CampaignWorldMiniGameView } from './world-types';
 
+const METRIC_LABELS = {
+  insight: '洞察',
+  execution: '身手',
+  coordination: '协同',
+  integrity: '信义',
+} as const;
+
 export function projectCampaignMiniGameView(
   state: WorldState,
   hook: CampaignSceneHookDefinition | null,
@@ -32,6 +39,11 @@ export function projectCampaignMiniGameView(
         : activeRun?.status === 'technical_failed'
           ? 'technical_failed'
           : 'available';
+  const metricId = scenario.primaryMetricId;
+  const metricDelta =
+    activeRun?.result === null || activeRun?.result === undefined
+      ? null
+      : scenario.outcomeDeltas[activeRun.result.outcome];
   return {
     scenarioId: scenario.scenarioId,
     minigameId: scenario.minigameId,
@@ -47,6 +59,14 @@ export function projectCampaignMiniGameView(
             outcome: activeRun.result.outcome,
             score: activeRun.result.score,
             tags: activeRun.result.tags,
+            metricEffect:
+              metricId === null || metricDelta === null
+                ? null
+                : {
+                    metricId,
+                    metricLabel: METRIC_LABELS[metricId],
+                    delta: metricDelta,
+                  },
           },
   };
 }

@@ -58,7 +58,7 @@ async function handleMiniGameFailure(
         view: abandoned.view,
         busy: false,
         busyStage: null,
-        message: '已放弃战斗；本局按失败结算并扣除战果分数，现在可以继续主游戏。',
+        message: '已放弃战斗；本局已按失败结算，扣分结果已记入幕记，现在可以继续主游戏。',
         lastAiDiagnostic: null,
       });
     } catch {
