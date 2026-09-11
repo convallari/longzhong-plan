@@ -330,10 +330,26 @@ function recapViews(state: WorldState) {
       facts: summary.facts.map((fact) => ({
         sourceId: fact.sourceId,
         category: fact.category,
-        text: playerFacingCampaignText(fact.text, '这一幕的经过已经收进册中。'),
+        text: recapFactText(state, fact),
       })),
     };
   });
+}
+
+function recapFactText(
+  state: WorldState,
+  fact: { readonly sourceId: string; readonly category: string; readonly text: string },
+): string {
+  if (fact.category === 'metric_change' && fact.sourceId.startsWith('summary-source.metric.')) {
+    const evidenceId = `metric-evidence.${fact.sourceId.slice('summary-source.metric.'.length)}`;
+    const evidence = state.campaign.metricEvidence.find((item) => item.evidenceId === evidenceId);
+    if (evidence !== undefined) {
+      return `${playerFacingCampaignMetricReason(state, evidence.evidenceId, evidence.reason)}：${
+        METRIC_LABELS[evidence.metricId]
+      }${evidence.delta > 0 ? '+' : ''}${evidence.delta}，变化后${evidence.resultingValue}。`;
+    }
+  }
+  return playerFacingCampaignText(fact.text, '这一幕的经过已经收进册中。');
 }
 
 function historyViews(state: WorldState) {

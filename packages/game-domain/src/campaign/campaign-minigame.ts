@@ -192,6 +192,19 @@ function completionText(outcome: MiniGameResult['outcome']): string {
   }
 }
 
+function outcomeLabel(outcome: MiniGameResult['outcome']): string {
+  switch (outcome) {
+    case 'excellent':
+      return '大捷';
+    case 'success':
+      return '得胜';
+    case 'partial':
+      return '虽胜有损';
+    case 'failed':
+      return '失利';
+  }
+}
+
 function completionEvent(
   state: WorldState,
   scenario: CampaignMiniGameScenarioDefinition,
@@ -359,7 +372,7 @@ export function completeCampaignMiniGame(
             evidenceId: `metric-evidence.minigame.${run.runId}`,
             metricId: scenario.primaryMetricId,
             delta,
-            reason: `小游戏战果：${result.outcome}`,
+            reason: `小游戏战果：${outcomeLabel(result.outcome)}`,
           },
         ]);
   return {

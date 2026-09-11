@@ -10,6 +10,7 @@ import {
   campaignMiniGameOutcomeLabel,
   playerFacingCampaignMetricReason,
 } from '../../packages/game-runtime/src/campaign-player-language';
+import { projectCampaignWorldView } from '../../packages/game-runtime/src/index';
 
 function activeSignalScenarioState() {
   const initial = createCampaignWorldInitialState();
@@ -60,5 +61,53 @@ describe('campaign player-facing mini-game language', () => {
         `小游戏战果：${outcome}`,
       ),
     ).toBe(`局部战局${label}`);
+  });
+
+  it('translates persisted mini-game metric facts in the current-act recap', () => {
+    const runId = 'run.campaign.language-recap';
+    const issued = issueCampaignMiniGame(activeSignalScenarioState(), {
+      runId,
+      scenarioId: 'scenario.act1.signal-drill',
+      difficultyPresetId: 'difficulty.standard',
+      seed: `seed.${runId}`,
+    });
+    const committed = completeCampaignMiniGame(issued.state, {
+      contractVersion: 1,
+      runId,
+      minigameId: 'tactical_lane_defense',
+      outcome: 'failed',
+      score: 20,
+      tags: [],
+      completedAtMs: 10_000,
+      stats: {},
+    });
+    const state = parseWorldState({
+      ...committed.state,
+      campaign: {
+        ...committed.state.campaign,
+        actSummaries: [
+          {
+            actId: committed.state.actId,
+            startedAtMs: 0,
+            completedAtMs: 0,
+            status: 'pending',
+            text: null,
+            citedSourceIds: [],
+            facts: [
+              {
+                sourceId: `summary-source.metric.minigame.${runId}`,
+                category: 'metric_change',
+                text: '小游戏战果：failed：协同-5，变化后45。',
+                required: true,
+              },
+            ],
+          },
+        ],
+      },
+    });
+
+    expect(projectCampaignWorldView(state).actRecaps[0]?.facts[0]?.text).toBe(
+      '局部战局失利：协同-5，变化后45。',
+    );
   });
 });
