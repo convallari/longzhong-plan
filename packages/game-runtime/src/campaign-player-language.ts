@@ -8,6 +8,7 @@ import {
   CAMPAIGN_PARTICIPATION_OUTCOMES,
   CAMPAIGN_PERSONAL_COST_SEVERITIES,
   type CampaignActionResolution,
+  type MiniGameOutcome,
   type WorldState,
 } from '@longzhong/contracts';
 
@@ -29,6 +30,17 @@ const INTERNAL_CAMPAIGN_TERMS = new Set<string>([
   ...CAMPAIGN_PERSONAL_COST_SEVERITIES,
 ]);
 
+const MINI_GAME_OUTCOME_LABELS: Record<MiniGameOutcome, string> = {
+  excellent: '大捷',
+  success: '得胜',
+  partial: '虽胜有损',
+  failed: '失利',
+};
+
+export function campaignMiniGameOutcomeLabel(outcome: MiniGameOutcome): string {
+  return MINI_GAME_OUTCOME_LABELS[outcome];
+}
+
 export function playerFacingCampaignText(text: string, fallback: string): string {
   const containsInternalTerm = (text.match(/[A-Za-z][A-Za-z0-9_]*/gu) ?? []).some((term) =>
     INTERNAL_CAMPAIGN_TERMS.has(term),
@@ -48,6 +60,13 @@ export function playerFacingCampaignMetricReason(
   metricEvidenceId: string,
   reason: string,
 ): string {
+  const miniGameRun = state.campaign.miniGameRuns.find(
+    (run) => `metric-evidence.minigame.${run.runId}` === metricEvidenceId,
+  );
+  if (miniGameRun?.result !== null && miniGameRun?.result !== undefined) {
+    return `局部战局${campaignMiniGameOutcomeLabel(miniGameRun.result.outcome)}`;
+  }
+
   const actionEvidence = state.campaign.actionEvidence.find(
     (item) => item.metricEvidenceId === metricEvidenceId,
   );
