@@ -85,14 +85,19 @@ describe('campaign player-facing mini-game language', () => {
       ...committed.state,
       campaign: {
         ...committed.state.campaign,
+        metricEvidence: committed.state.campaign.metricEvidence.map((evidence) =>
+          evidence.evidenceId === `metric-evidence.minigame.${runId}`
+            ? { ...evidence, reason: '小游戏战果：failed' }
+            : evidence,
+        ),
         actSummaries: [
           {
             actId: committed.state.actId,
             startedAtMs: 0,
             completedAtMs: 0,
-            status: 'pending',
-            text: null,
-            citedSourceIds: [],
+            status: 'ready',
+            text: '本幕留下了小游戏战果：failed。',
+            citedSourceIds: [`summary-source.metric.minigame.${runId}`],
             facts: [
               {
                 sourceId: `summary-source.metric.minigame.${runId}`,
@@ -108,6 +113,9 @@ describe('campaign player-facing mini-game language', () => {
 
     expect(projectCampaignWorldView(state).actRecaps[0]?.facts[0]?.text).toBe(
       '局部战局失利：协同-5，变化后45。',
+    );
+    expect(projectCampaignWorldView(state).actRecaps[0]?.text).toBe(
+      '本幕留下了局部战局失利。',
     );
   });
 });

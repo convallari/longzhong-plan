@@ -323,10 +323,7 @@ function recapViews(state: WorldState) {
       text:
         summary.text === null
           ? null
-          : playerFacingCampaignText(
-              summary.text,
-              '这一幕的经过已经收进册中；你的所为和得失都列在下方。',
-            ),
+          : recapSummaryText(state, summary.actId, summary.text),
       facts: summary.facts.map((fact) => ({
         sourceId: fact.sourceId,
         category: fact.category,
@@ -334,6 +331,22 @@ function recapViews(state: WorldState) {
       })),
     };
   });
+}
+
+function recapSummaryText(state: WorldState, actId: string, text: string): string {
+  const localized = state.campaign.metricEvidence
+    .filter((evidence) => evidence.actId === actId)
+    .reduce(
+      (current, evidence) =>
+        current
+          .split(evidence.reason)
+          .join(playerFacingCampaignMetricReason(state, evidence.evidenceId, evidence.reason)),
+      text,
+    );
+  return playerFacingCampaignText(
+    localized,
+    '这一幕的经过已经收进册中；你的所为和得失都列在下方。',
+  );
 }
 
 function recapFactText(
