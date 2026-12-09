@@ -66,7 +66,6 @@ export class Act3WorldSessionModel {
         snapshot: this.snapshot,
         resourcesReady: this.resources !== null,
         worldLoaded: this.hasLoadedWorld,
-        miniGameEnabled: this.miniGameEnabled,
       }),
       (delay) => {
         if (delay === 0) void this.settleAct();

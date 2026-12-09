@@ -24,13 +24,9 @@ export function canScheduleAutomaticEvolution(
   hasLoadedWorld: boolean,
   pageVisible: boolean,
   _playerCompositionActive = false,
-  miniGameEnabled = false,
 ): boolean {
   void _playerCompositionActive;
   const view = snapshot.view;
-  const miniGameAwaitingPlayer =
-    miniGameEnabled &&
-    (view?.miniGame?.status === 'available' || view?.miniGame?.status === 'technical_failed');
   return (
     resourcesReady &&
     hasLoadedWorld &&
@@ -40,7 +36,6 @@ export function canScheduleAutomaticEvolution(
     !view.paused &&
     !view.completed &&
     pageVisible &&
-    !miniGameAwaitingPlayer &&
     view.action.automaticAdvanceDelayMs !== null
   );
 }

@@ -121,7 +121,7 @@ describe('Act3WorldSessionModel autonomous request priority', () => {
 });
 
 describe('Act3WorldSessionModel mini-game priority', () => {
-  it('holds the main story when a playable mini-game is waiting for the player', async () => {
+  it('keeps the 25-second cadence while the mini-game entry is waiting to be opened', async () => {
     const { session } = testSession();
     await session.boot();
     await session.startNew();
@@ -143,11 +143,15 @@ describe('Act3WorldSessionModel mini-game priority', () => {
       },
     };
 
-    expect(canScheduleAutomaticEvolution(snapshotWithMiniGame, true, true, true, false, true)).toBe(
-      false,
-    );
+    expect(canScheduleAutomaticEvolution(snapshotWithMiniGame, true, true, true, false)).toBe(true);
     expect(
-      canScheduleAutomaticEvolution(snapshotWithMiniGame, true, true, true, false, false),
-    ).toBe(true);
+      canScheduleAutomaticEvolution(
+        { ...snapshotWithMiniGame, busy: true, busyStage: 'minigame' },
+        true,
+        true,
+        true,
+        false,
+      ),
+    ).toBe(false);
   });
 });
