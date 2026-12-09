@@ -389,13 +389,15 @@ describe('campaign audio mixing contracts', () => {
     }
   });
 
-  it('keeps active short-sound energy audible at the default 70% setting', () => {
+  it('keeps active short-sound energy audible at a 70% channel setting', () => {
     const runtimeDirectory = resolve(process.cwd(), 'apps/game-web/public/assets/audio');
+    const audibleMusicVolume = 0.7;
     for (const entry of CAMPAIGN_AUDIO_CATALOG) {
       const activeRms = pcm16ActiveRms(resolve(runtimeDirectory, entry.fileName));
+      // 背景音乐在默认设置中关闭（musicVolume = 0）；音乐条目用显式 70% 音量验证玩家开启后的可闻能量。
       const channelVolume =
         entry.usage === 'music'
-          ? DEFAULT_CAMPAIGN_AUDIO_SETTINGS.musicVolume
+          ? audibleMusicVolume
           : DEFAULT_CAMPAIGN_AUDIO_SETTINGS.effectsVolume;
       const effectiveRms = activeRms * entry.volume * channelVolume;
       const effectiveDb = 20 * Math.log10(effectiveRms);

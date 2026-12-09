@@ -12,6 +12,7 @@ export default tseslint.config(
       'playwright-report/**',
       '.ppt-build-new/**',
       '.ppt-final/**',
+      'share/**',
     ],
   },
   eslint.configs.recommended,

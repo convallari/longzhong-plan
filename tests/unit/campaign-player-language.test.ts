@@ -32,6 +32,54 @@ const OUTCOMES = [
   ['failed', 20, '失利'],
 ] as const;
 
+function failedMiniGameRecapState(runId: string) {
+  const issued = issueCampaignMiniGame(activeSignalScenarioState(), {
+    runId,
+    scenarioId: 'scenario.act1.signal-drill',
+    difficultyPresetId: 'difficulty.standard',
+    seed: `seed.${runId}`,
+  });
+  const committed = completeCampaignMiniGame(issued.state, {
+    contractVersion: 1,
+    runId,
+    minigameId: 'tactical_lane_defense',
+    outcome: 'failed',
+    score: 20,
+    tags: [],
+    completedAtMs: 10_000,
+    stats: {},
+  });
+  return parseWorldState({
+    ...committed.state,
+    campaign: {
+      ...committed.state.campaign,
+      metricEvidence: committed.state.campaign.metricEvidence.map((evidence) =>
+        evidence.evidenceId === `metric-evidence.minigame.${runId}`
+          ? { ...evidence, reason: '小游戏战果：failed' }
+          : evidence,
+      ),
+      actSummaries: [
+        {
+          actId: committed.state.actId,
+          startedAtMs: 0,
+          completedAtMs: 0,
+          status: 'ready',
+          text: '本幕留下了小游戏战果：failed。',
+          citedSourceIds: [`summary-source.metric.minigame.${runId}`],
+          facts: [
+            {
+              sourceId: `summary-source.metric.minigame.${runId}`,
+              category: 'metric_change',
+              text: '小游戏战果：failed：协同-5，变化后45。',
+              required: true,
+            },
+          ],
+        },
+      ],
+    },
+  });
+}
+
 describe('campaign player-facing mini-game language', () => {
   it.each(OUTCOMES)('translates the %s outcome enum', (outcome, score, label) => {
     expect(campaignMiniGameOutcomeLabel(outcome)).toBe(label);
@@ -64,58 +112,10 @@ describe('campaign player-facing mini-game language', () => {
   });
 
   it('translates persisted mini-game metric facts in the current-act recap', () => {
-    const runId = 'run.campaign.language-recap';
-    const issued = issueCampaignMiniGame(activeSignalScenarioState(), {
-      runId,
-      scenarioId: 'scenario.act1.signal-drill',
-      difficultyPresetId: 'difficulty.standard',
-      seed: `seed.${runId}`,
-    });
-    const committed = completeCampaignMiniGame(issued.state, {
-      contractVersion: 1,
-      runId,
-      minigameId: 'tactical_lane_defense',
-      outcome: 'failed',
-      score: 20,
-      tags: [],
-      completedAtMs: 10_000,
-      stats: {},
-    });
-    const state = parseWorldState({
-      ...committed.state,
-      campaign: {
-        ...committed.state.campaign,
-        metricEvidence: committed.state.campaign.metricEvidence.map((evidence) =>
-          evidence.evidenceId === `metric-evidence.minigame.${runId}`
-            ? { ...evidence, reason: '小游戏战果：failed' }
-            : evidence,
-        ),
-        actSummaries: [
-          {
-            actId: committed.state.actId,
-            startedAtMs: 0,
-            completedAtMs: 0,
-            status: 'ready',
-            text: '本幕留下了小游戏战果：failed。',
-            citedSourceIds: [`summary-source.metric.minigame.${runId}`],
-            facts: [
-              {
-                sourceId: `summary-source.metric.minigame.${runId}`,
-                category: 'metric_change',
-                text: '小游戏战果：failed：协同-5，变化后45。',
-                required: true,
-              },
-            ],
-          },
-        ],
-      },
-    });
-
+    const state = failedMiniGameRecapState('run.campaign.language-recap');
     expect(projectCampaignWorldView(state).actRecaps[0]?.facts[0]?.text).toBe(
       '局部战局失利：协同-5，变化后45。',
     );
-    expect(projectCampaignWorldView(state).actRecaps[0]?.text).toBe(
-      '本幕留下了局部战局失利。',
-    );
+    expect(projectCampaignWorldView(state).actRecaps[0]?.text).toBe('本幕留下了局部战局失利。');
   });
 });
