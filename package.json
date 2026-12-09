@@ -39,6 +39,7 @@
     "task:status": "node tools/task-coordinator.ts status",
     "clean:report": "node tools/clean-generated.mjs",
     "clean:generated": "node tools/clean-generated.mjs --apply",
+    "share:prepare": "node tools/prepare-share.mjs",
     "verify": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run check:boundaries && npm run build:game-web && npm run check:governance && npm run check:cleanliness"
   },
   "devDependencies": {

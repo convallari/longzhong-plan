@@ -14,6 +14,12 @@ artifacts/
 .ppt-final/
 .vscode/
 .wrangler/
+share/
+
+# 本地过程材料与隐私文件，不进入公开仓库
+专利申报/
+ppt_work/
+ppt-interactive-book/
 
 .env
 .env.*
