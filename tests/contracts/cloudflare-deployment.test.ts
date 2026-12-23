@@ -51,6 +51,8 @@ describe('Cloudflare collaboration deployment', () => {
     expect(source).not.toContain('DEEPSEEK_API_KEY');
     expect(source).not.toContain('DEEPSEEK_BASE_URL');
     expect(source).not.toContain('DEEPSEEK_MODEL');
+    expect(source).not.toContain('DASHSCOPE_API_KEY');
+    expect(source).not.toContain('DASHSCOPE_MODEL');
   });
 
   it('captures invocation and bounded gateway outcome logs for live diagnosis', () => {

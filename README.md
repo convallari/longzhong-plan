@@ -2,7 +2,7 @@
 
 > A Chinese historical interactive game that turns **The Longzhong Plan** into a playable, AI-assisted reading and strategy experience.
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Play%20now-7c3aed?style=flat-square)](https://longzhong-playable.longzhong-playable-zxy34.workers.dev)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Play%20now-7c3aed?style=flat-square)](https://longzhong-play.gracefuljam16.chatgpt.site)
 [![Node](https://img.shields.io/badge/Node.js-24-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-8-646cff?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
@@ -21,9 +21,9 @@
 
 ## 在线体验
 
-- **Playable Demo**: [longzhong-playable.longzhong-playable-zxy34.workers.dev](https://longzhong-playable.longzhong-playable-zxy34.workers.dev)
+- [点击试玩《隆中对》](https://longzhong-play.gracefuljam16.chatgpt.site)，无需登录或自备密钥。
 - 首次加载可能需要等待静态资源完成下载。
-- 当前演示重点展示 Web 端叙事流程与交互框架，AI 服务能力取决于部署环境配置。
+- 存档保存在当前浏览器中。人物回应使用共享的免费模型额度，额度用完时暂停，恢复后可继续。请勿在对话中输入私人信息。
 
 ## 架构与设计
 
@@ -120,7 +120,7 @@ npm run dev:game-web
 npm run dev:campaign-live
 ```
 
-AI 配置只从本地配置文件读取，浏览器端不包含模型密钥。请参阅 [docs/development/SHARING_RELEASE.md](docs/development/SHARING_RELEASE.md) 了解分享和部署边界。
+本机从被 Git 忽略的配置文件读取 AI 配置，公开试玩从托管端读取密钥和模型。见[网关配置](apps/ai-gateway/README.md)。
 
 ## 验证命令
 

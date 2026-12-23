@@ -197,7 +197,8 @@ describe('player-first attached pages', () => {
     expect(app).not.toContain('只有符合人物所知、所能与眼前情势的内容才会写入亲历');
     expect(app).not.toContain('音效只响应当下操作，不写入剧情存档，也不会在重载时重播历史。');
     expect(sessionTypes).toContain('眼下人物无法回应');
-    expect(errors).toContain('人物回应暂时没有送回来');
+    expect(errors).toContain('无法连接试玩站');
+    expect(errors).not.toContain('人物回应暂时没有送回来');
     expect(app).toContain("checking ? '正在核对…' : '重新检查'");
     expect(app).toContain('再次核对完成；现场仍保持冻结');
     expect(app).not.toContain('合上书签');

@@ -16,6 +16,7 @@ function argument(name: string): string | undefined {
 function configuredProvider(config: LocalAiConfig) {
   switch (config.provider) {
     case 'deepseek-compatible':
+    case 'bailian-compatible':
       return createDeepSeekProvider({
         ...config,
         failureCaptureSink: createLocalAiFailureLogSink(),

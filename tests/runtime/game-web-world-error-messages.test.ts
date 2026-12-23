@@ -52,18 +52,26 @@ describe('Act3WorldSessionModel player-facing gateway copy', () => {
   });
 
   it.each([
-    [new AiGatewayRequestError(503, 'provider_rate_limited'), '当前请求较多；请稍等片刻再重试。'],
     [
-      new AiGatewayRequestError(502, 'provider_unavailable'),
-      '人物回应暂时没有送回来；现场已停在最后一个有效位置。稍后可以从这里再试。',
+      new AiGatewayRequestError(503, 'provider_rate_limited'),
+      '当前使用模型的人较多，请稍等片刻再试。',
     ],
     [
+      new AiGatewayRequestError(502, 'provider_quota_exhausted'),
+      '试玩模型的可用额度已用完。请联系试玩发布者，等额度恢复后再试。',
+    ],
+    [
+      new AiGatewayRequestError(503, 'gateway_not_configured'),
+      '试玩站还没有配好模型服务，请联系试玩发布者。',
+    ],
+    [new AiGatewayRequestError(502, 'provider_unavailable'), '模型服务暂时无法响应，请稍后再试。'],
+    [
       new AiGatewayRequestError(502, 'provider_access_denied'),
-      '现场回应服务还没有正确连接；请检查服务配置后再试。',
+      '试玩站没有获得模型调用权限，请联系试玩发布者检查授权。',
     ],
     [
       new AiGatewayRequestError(502, 'invalid_provider_response'),
-      '这次人物回应没有通过现场一致性检查，剧情保持在上一刻。',
+      '模型返回的内容不完整或与当前剧情冲突，请重试这一步。',
     ],
   ])('gives a specific recovery reason for %s', async (gatewayError, expected) => {
     const { session } = testSession(new GatewayFailureWorldAi(gatewayError));

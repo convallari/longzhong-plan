@@ -14,7 +14,15 @@ export interface DeepSeekCompatibleLocalConfig {
   readonly gatewayPort?: number;
 }
 
-export type LocalAiConfig = DeepSeekCompatibleLocalConfig;
+export interface BailianCompatibleLocalConfig {
+  readonly provider: 'bailian-compatible';
+  readonly apiKey: string;
+  readonly baseUrl: string;
+  readonly model: string;
+  readonly gatewayPort?: number;
+}
+
+export type LocalAiConfig = DeepSeekCompatibleLocalConfig | BailianCompatibleLocalConfig;
 
 function requiredText(value: unknown, name: string): string {
   if (typeof value !== 'string' || value.trim() === '') {
@@ -37,7 +45,7 @@ export function parseLocalAiConfig(value: unknown): LocalAiConfig {
   }
   const object = value as Record<string, unknown>;
   const provider = object.provider ?? 'deepseek-compatible';
-  if (provider !== 'deepseek-compatible') {
+  if (provider !== 'deepseek-compatible' && provider !== 'bailian-compatible') {
     throw new TypeError(`Unsupported provider: ${String(provider)}`);
   }
   const gatewayPort = optionalPort(object.gatewayPort);

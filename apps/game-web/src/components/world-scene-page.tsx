@@ -124,7 +124,7 @@ function SceneStatus({
     : interrupted
       ? '现场停在这里'
       : failedBeat
-        ? `${pauseStep(view)}还没有落定`
+        ? `${pauseStep(view)}已暂停`
         : view.pauseReason === 'player'
           ? '游戏已暂停'
           : '现场停在最后一个有效位置';
@@ -141,9 +141,7 @@ function SceneStatus({
       <strong className="status-message__title">{title}</strong>
       <p className="status-message__detail">{detail}</p>
       {(failedBeat || interrupted) && (
-        <p className="status-message__retained">
-          刚才的话和已经发生的事都在；这次没能落定的内容不会算作已经发生。
-        </p>
+        <p className="status-message__retained">进度已保留，未完成的情节不会算作已经发生。</p>
       )}
       {(failedBeat || interrupted) && (
         <button className="primary-button" type="button" disabled={busy} onClick={onRetry}>

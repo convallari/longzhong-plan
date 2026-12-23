@@ -11,6 +11,7 @@ export type GatewayErrorCode =
   | 'not_found'
   | 'payload_too_large'
   | 'provider_timeout'
+  | 'provider_quota_exhausted'
   | 'provider_access_denied'
   | 'provider_rate_limited'
   | 'provider_unavailable'
@@ -29,6 +30,7 @@ const PUBLIC_MESSAGES: Readonly<Record<GatewayErrorCode, string>> = {
   not_found: 'The endpoint was not found.',
   payload_too_large: 'The request body is too large.',
   provider_timeout: 'The AI provider did not respond in time.',
+  provider_quota_exhausted: 'The AI provider quota is exhausted.',
   provider_access_denied: 'The AI provider connection is not authorized.',
   provider_rate_limited: 'The AI provider is temporarily rate limited.',
   provider_unavailable: 'The AI provider is unavailable.',

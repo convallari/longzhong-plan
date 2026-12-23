@@ -8,6 +8,8 @@ export interface ProviderCallResult {
 
 function gatewayErrorForProviderFailure(failure: ProviderFailure): GatewayError {
   switch (failure.kind) {
+    case 'quota_exhausted':
+      return new GatewayError(502, 'provider_quota_exhausted', failure.diagnostic);
     case 'access_denied':
       return new GatewayError(502, 'provider_access_denied', failure.diagnostic);
     case 'rate_limited':

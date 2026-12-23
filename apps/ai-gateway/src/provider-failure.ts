@@ -1,7 +1,7 @@
 import type { GatewayProviderDiagnostic } from './types';
 
 export type ProviderFailureKind =
-  'access_denied' | 'rate_limited' | 'invalid_response' | 'unavailable';
+  'access_denied' | 'rate_limited' | 'quota_exhausted' | 'invalid_response' | 'unavailable';
 
 /**
  * Carries a bounded, non-sensitive failure category across the provider boundary.

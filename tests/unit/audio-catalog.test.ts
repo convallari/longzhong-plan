@@ -325,15 +325,18 @@ describe('campaign audio runtime files', () => {
     }
   });
 
-  it('traces every runtime WAV to an archived delivery and a declared gain transform', () => {
-    const runtimeDirectory = resolve(process.cwd(), 'apps/game-web/public/assets/audio');
+  const runtimeDirectory = resolve(process.cwd(), 'apps/game-web/public/assets/audio');
+  const processing = runtimeAudioProcessing();
+  it('lists every runtime WAV exactly once in the processing manifest', () => {
     expect(Object.keys(CURATED_AUDIO_SOURCES).sort()).toEqual(readdirSync(runtimeDirectory).sort());
-    const processing = runtimeAudioProcessing();
     expect(processing.map(({ runtimeFile }) => runtimeFile).sort()).toEqual(
       Object.keys(CURATED_AUDIO_SOURCES).sort(),
     );
+  });
 
-    for (const { runtimeFile, sourceFile, gainDb } of processing) {
+  it.each(processing)(
+    'traces $runtimeFile to its archived delivery and declared gain transform',
+    ({ runtimeFile, sourceFile, gainDb }) => {
       expect(sourceFile, runtimeFile).toBe(CURATED_AUDIO_SOURCES[runtimeFile]);
       const runtimePath = resolve(runtimeDirectory, runtimeFile);
       const sourcePath = resolve(process.cwd(), sourceFile);
@@ -345,9 +348,9 @@ describe('campaign audio runtime files', () => {
         expect(sha256(runtimePath), runtimeFile).not.toBe(sha256(sourcePath));
         expect(runtimePeak / sourcePeak, runtimeFile).toBeCloseTo(10 ** (gainDb / 20), 3);
       }
-      expect(pcm16Peak(runtimePath), runtimeFile).toBeLessThan(32_767);
-    }
-  });
+      expect(runtimePeak, runtimeFile).toBeLessThan(32_767);
+    },
+  );
 
   it('matches the public runtime directory and excludes macOS sidecars', () => {
     const audioDirectory = resolve(process.cwd(), 'apps/game-web/public/assets/audio');

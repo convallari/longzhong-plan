@@ -46,21 +46,27 @@ export function safeWorldErrorMessage(error: unknown): string {
     error instanceof TypeError &&
     /(?:Failed to fetch|NetworkError|Load failed|fetch failed)/iu.test(error.message)
   ) {
-    return '人物回应暂时没有送回来；现场已停在最后一个有效位置。稍后可以从这里再试。';
+    return '无法连接试玩站，请检查网络连接后再试。';
   }
   if (error instanceof CampaignEvidenceRequestError && error.code === 'invalid_provider_response') {
     return '人物回应已经保存，但本次职责记录没有通过来源检查；可以重新尝试这项记录。';
   }
   if (error instanceof AiGatewayRequestError) {
     if (error.code === 'provider_timeout' || error.code === 'request_timeout')
-      return '这次等待回应超时了；可以直接重试，不会重复已经发生的内容。';
-    if (error.code === 'provider_rate_limited') return '当前请求较多；请稍等片刻再重试。';
+      return '等待模型回应超时，请重试这一步。';
+    if (error.code === 'provider_quota_exhausted')
+      return '试玩模型的可用额度已用完。请联系试玩发布者，等额度恢复后再试。';
+    if (error.code === 'gateway_not_configured')
+      return '试玩站还没有配好模型服务，请联系试玩发布者。';
+    if (error.code === 'provider_rate_limited') return '当前使用模型的人较多，请稍等片刻再试。';
     if (error.code === 'provider_access_denied')
-      return '现场回应服务还没有正确连接；请检查服务配置后再试。';
+      return '试玩站没有获得模型调用权限，请联系试玩发布者检查授权。';
     if (error.code === 'invalid_provider_response')
-      return '这次人物回应没有通过现场一致性检查，剧情保持在上一刻。';
+      return '模型返回的内容不完整或与当前剧情冲突，请重试这一步。';
+    if (error.diagnostic?.stage === 'provider_transport')
+      return '试玩站无法连接模型服务，请稍后再试。';
     if (error.code === 'provider_unavailable' || error.status >= 500)
-      return '人物回应暂时没有送回来；现场已停在最后一个有效位置。稍后可以从这里再试。';
+      return '模型服务暂时无法响应，请稍后再试。';
   }
   if (error instanceof Error) {
     if (

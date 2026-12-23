@@ -141,7 +141,7 @@
 
 首次非法提案会带有限校验反馈重试一次。再次非法、超时或断网时，世界以`ai_failure`暂停并保留最后有效状态。生产、预览和开发运行时没有Mock、默认动作、固定对白或预写剧情兜底。
 
-DeepSeek兼容适配器只位于`apps/ai-gateway`组合边界，使用HTTPS、服务端/本机密钥和JSON对象响应。浏览器只访问本地或部署后的供应商中立网关；供应商配置与密钥不得进入浏览器包。
+百炼和 DeepSeek 的兼容适配器只位于`apps/ai-gateway`组合边界，使用HTTPS、服务端/本机密钥和JSON对象响应。浏览器只访问本地或部署后的供应商中立网关；供应商配置与密钥不得进入浏览器包。
 
 ## NarrativeSummary v1
 
@@ -187,7 +187,7 @@ campaign子状态继续以`completedOpportunityIds`和证据中的`opportunityId
 
 剧情页只渲染一个连续现场：当前环境、玩家原话、一次有界多人微场景和必要后续行动按修订顺序出现；微场景内部按`beats`顺序逐项揭示。一个`sceneBoundaryKey`对应一个稳定跨页，全部同场记录进入左页正文滚动；右页固定为交互区。只有边界键变化才产生下一跨页，不得按中文长度、段落数或估算行数分页，也不得因同场新事件到来而重排旧书页。页面不得自动追逐新文字、重复环境卡、显示世界时钟或根据中文关键词决定地点/剧情；现场摘要、整本书和右页操作区不滚动。
 
-网关错误响应使用`{ error: { code, message, diagnostic? } }`，供应商边界必须保留可恢复类别：`provider_timeout`、`provider_rate_limited`、`provider_access_denied`、`provider_unavailable`和`invalid_provider_response`。浏览器只将这些类别翻译为玩家可执行的说明，不展示供应商名称、HTTP状态或上游响应体。供应商修复后仍不符合结构化契约属于`invalid_provider_response`，不得误报为“服务不可用”。可选`diagnostic`只允许`stage`、`repairAttempted`、`initialIssue`和`finalIssue`四项有界信息；错误原因来自本地契约异常的安全化文本，不得包含模型输出、玩家原话、提示词、密钥或上游异常详情。普通结构化日志携带同一诊断与`requestId`；开发检查栏可显示最近一次诊断，但不得写入游戏存档或玩家书页。
+网关错误响应使用`{ error: { code, message, diagnostic? } }`，供应商边界必须保留可恢复类别：`provider_quota_exhausted`（额度耗尽，不自动重试）、`provider_timeout`、`provider_rate_limited`、`provider_access_denied`、`provider_unavailable`和`invalid_provider_response`。浏览器只将这些类别翻译为玩家可执行的说明，不展示供应商名称、HTTP状态或上游响应体。供应商修复后仍不符合结构化契约属于`invalid_provider_response`，不得误报为“服务不可用”。可选`diagnostic`只允许`stage`、`repairAttempted`、`initialIssue`和`finalIssue`四项有界信息；错误原因来自本地契约异常的安全化文本，不得包含模型输出、玩家原话、提示词、密钥或上游异常详情。普通结构化日志携带同一诊断与`requestId`；开发检查栏可显示最近一次诊断，但不得写入游戏存档或玩家书页。
 
 世界响应的集合解析错误保留人物路径：配角字段以`supportingActorUpdates[index].<field>[index]`报告，不能误标成顶层字段；缺失必需回应时，错误列出实际缺少的稳定人物ID。世界契约修复请求附当前请求的一份逐人状态权限矩阵，明确`actor(characterId)`与每名`supportingActor(characterId)`各自的`allowedEffects`，并原样重申完整`requiredSceneSpeakerIds`。修复模型必须清空未授权的对应效果字段，并让每名必需人物通过自己的`characterDialogue.speakerId`具名开口；网关不静默删除已发言人物的越权状态，也不以旁白或他人转述补齐必需回应，最终提案仍走完整契约与领域权限校验。
 

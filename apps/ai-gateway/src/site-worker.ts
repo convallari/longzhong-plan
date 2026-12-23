@@ -8,9 +8,8 @@ interface SiteAssetBinding {
 
 export interface SiteWorkerEnvironment {
   readonly ASSETS: SiteAssetBinding;
-  readonly DEEPSEEK_API_KEY?: string;
-  readonly DEEPSEEK_BASE_URL?: string;
-  readonly DEEPSEEK_MODEL?: string;
+  readonly DASHSCOPE_API_KEY?: string;
+  readonly DASHSCOPE_MODEL?: string;
 }
 
 interface SiteWorker {
@@ -33,9 +32,10 @@ function requiredEnvironmentText(value: string | undefined): string {
 function productionGateway(environment: SiteWorkerEnvironment, origin: string): AiGatewayHandler {
   return createAiGatewayHandler({
     provider: createDeepSeekProvider({
-      apiKey: requiredEnvironmentText(environment.DEEPSEEK_API_KEY),
-      baseUrl: requiredEnvironmentText(environment.DEEPSEEK_BASE_URL),
-      model: requiredEnvironmentText(environment.DEEPSEEK_MODEL),
+      apiKey: requiredEnvironmentText(environment.DASHSCOPE_API_KEY),
+      baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+      model: requiredEnvironmentText(environment.DASHSCOPE_MODEL),
+      provider: 'bailian-compatible',
     }),
     clock: { nowMs: () => Date.now() },
     allowedOrigins: [origin],

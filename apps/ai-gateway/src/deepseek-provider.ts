@@ -31,6 +31,7 @@ import { worldEffectContractInstruction } from './world-effect-contract';
 const LOCAL_NEXT_DECISION_MS = 25_000;
 
 export interface DeepSeekProviderOptions {
+  readonly provider?: 'bailian-compatible' | 'deepseek-compatible';
   readonly baseUrl: string;
   readonly apiKey: string;
   readonly model: string;
@@ -149,6 +150,7 @@ function parseOptions(options: DeepSeekProviderOptions): DeepSeekConfig {
   }
   return {
     endpoint: `${url.toString().replace(/\/$/, '')}/chat/completions`,
+    bailian: options.provider === 'bailian-compatible',
     apiKey,
     model,
     fetcher: options.fetcher ?? fetch,

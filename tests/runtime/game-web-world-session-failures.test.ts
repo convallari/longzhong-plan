@@ -258,9 +258,7 @@ describe('Act3WorldSessionModel provider failure handling', () => {
       pauseReason: 'ai_failure',
       interactionStage: 'awaiting_reactions',
     });
-    expect(session.getSnapshot().message).toBe(
-      '人物回应暂时没有送回来；现场已停在最后一个有效位置。稍后可以从这里再试。',
-    );
+    expect(session.getSnapshot().message).toBe('无法连接试玩站，请检查网络连接后再试。');
     expect(ai.failedRequestCount).toBe(1);
   });
 

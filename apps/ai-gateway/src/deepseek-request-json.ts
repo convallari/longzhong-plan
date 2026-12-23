@@ -18,6 +18,7 @@ export type DeepSeekFetcher = (
 ) => Promise<Response>;
 
 export interface DeepSeekRequestConfig {
+  readonly bailian?: boolean;
   readonly endpoint: string;
   readonly apiKey: string;
   readonly model: string;
@@ -94,6 +95,21 @@ function parseContent(responseBody: string): Record<string, unknown> {
   return result;
 }
 
+async function quotaExhausted(response: Response): Promise<boolean> {
+  if (response.status === 402) return true;
+  if (response.status !== 403 && response.status !== 429) return false;
+  try {
+    const body = (await response.json()) as {
+      code?: unknown;
+      error?: { code?: unknown; type?: unknown };
+    };
+    const code = body.error?.code ?? body.code ?? body.error?.type;
+    return code === 'AllocationQuota.FreeTierOnly' || code === 'insufficient_quota';
+  } catch {
+    return false;
+  }
+}
+
 async function requestJson(
   config: DeepSeekRequestConfig,
   messages: readonly { readonly role: string; readonly content: string }[],
@@ -111,7 +127,7 @@ async function requestJson(
         temperature: 0.2,
         max_tokens: config.maxTokens,
         response_format: { type: 'json_object' },
-        thinking: { type: 'disabled' },
+        ...(config.bailian ? { enable_thinking: false } : { thinking: { type: 'disabled' } }),
         stream: false,
       }),
       signal,
@@ -122,6 +138,8 @@ async function requestJson(
   }
   if (!response.ok) {
     const diagnostic = providerHttpDiagnostic(response.status);
+    if (await quotaExhausted(response))
+      throw new ProviderFailure('quota_exhausted', undefined, diagnostic);
     if (response.status === 401 || response.status === 403) {
       throw new ProviderFailure('access_denied', undefined, diagnostic);
     }
