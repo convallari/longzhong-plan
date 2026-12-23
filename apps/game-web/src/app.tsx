@@ -311,7 +311,9 @@ function selectInputMode(
 function CampaignReadingView(props: CampaignReadingViewProps) {
   const { session, page, previous, next } = props;
   const view = session.view;
-  const pageTurn = useBookPageTurn(() => session.playAudioCue('pageTurn'));
+  const pageTurn = useBookPageTurn((cue) =>
+    session.playAudioCue(cue === 'confirm' ? 'uiConfirm' : 'pageTurn'),
+  );
   if (view === null) return null;
   const navigation = {
     side: props.side,
@@ -323,8 +325,11 @@ function CampaignReadingView(props: CampaignReadingViewProps) {
     onNext: () => pageTurn.next(next),
   };
   let content;
-  if (page.kind === 'media') content = <CampaignMediaPage page={page} {...navigation} />;
-  else if (page.kind === 'recap') {
+  if (page.kind === 'media') {
+    content = (
+      <CampaignMediaPage page={page} {...navigation} onAdvance={() => pageTurn.advance(next)} />
+    );
+  } else if (page.kind === 'recap') {
     content = (
       <CampaignRecapPage
         view={view}

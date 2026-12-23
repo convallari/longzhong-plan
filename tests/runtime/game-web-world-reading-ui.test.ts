@@ -407,4 +407,16 @@ describe('book page-turn controls', () => {
     expect(layout).toContain(".campaign-reading-transition[data-page-turn='next']::before");
     expect(layout).toContain(".campaign-reading-transition[data-page-turn='previous']::before");
   });
+
+  it('uses a button cue for in-page advance actions instead of paper page rustle', () => {
+    const app = source('apps/game-web/src/app.tsx');
+    const mediaPage = source('apps/game-web/src/components/campaign-media-page.tsx');
+    const turn = source('apps/game-web/src/components/use-book-page-turn.ts');
+
+    expect(mediaPage).toContain('onClick={props.onAdvance}');
+    expect(mediaPage).toContain('onNext={props.onNext}');
+    expect(app).toContain('onAdvance={() => pageTurn.advance(next)}');
+    expect(turn).toContain("cue: BookPageTurnCue = 'page'");
+    expect(turn).toContain("advance: (action: () => void) => turn('next', action, 'confirm')");
+  });
 });

@@ -2,15 +2,19 @@
 
 ## 1. 结论与权威位置
 
-当前玩家包共有 66 项可追溯 WAV：58 项事件音效/有限声景与 8 项循环背景音乐。全部拥有稳定资产 ID、明确触发、分层音量、冷却、循环策略和静默降级。浏览器首次指针或键盘操作解锁后，封面、目录、六幕现场、幕间、等待、系统抽屉、暂停与尾声均有持续音乐；事件音效仍只由稳定动作和状态触发，不靠随机轮播填充时间。全配音与未来小游戏音效不在本批范围。
+当前玩家包共有 66 项可追溯音频：58 项 WAV 事件音效/有限声景与 8 项 M4A 背景音乐。全部拥有稳定资产 ID、明确触发、分层音量、冷却、循环策略和静默降级。浏览器首次指针或键盘操作解锁后，封面、目录、六幕现场、幕间、等待、系统抽屉、暂停与尾声均有持续音乐；事件音效仍只由稳定动作和状态触发，不靠随机轮播填充时间。全配音与未来小游戏音效不在本批范围。
+
+> **2026-12-23 素材替换更新：** 负责人试听后否定旧程序化 BGM/音效，当前运行时已改用 `materials/audio/generated/2026-12-23_ai-replacement-candidates/` 中的 8 首长曲 M4A 与 24 个音效/环境母版；58 个非音乐 cue 复用这些母版并由构建脚本自动增益、淡变。稳定 ID、cue 路由、设置持久化和小游戏独立音频策略不变。幕次封面等页内主推进按钮使用 `uiConfirm` 短木触确认音；标签、选择、恢复、取消和删除也分别使用木质轻叩/低闷收束母版，只有书页边角的上一页/下一页操作使用 `pageTurn` 纸张声。第一次仅拆分回调后，通用纸感母版仍被听成翻页，因此 2026-12-23 二次替换为 `sfx-ui-wood-tap.wav` 与 `sfx-ui-wood-dismiss.wav`，负责人试听后确认“可以了”。同日已在 `5175` Web + `8789` AI 网关的真实开局中抽验 BGM、环境音、按钮音源请求、音量持久化和暂停恢复；完整六幕切幕交叉淡化仍需后续真实流程覆盖。当前运行时来源与增益以 `tools/audio/runtime-audio-manifest.json` 和 `tools/audio/build-ai-replacement-20261223.mjs` 为准；下文来源表保留 2026-08-31 批次的历史语义与原件溯源，其中运行时文件名扩展名、来源缩写和增益列不再表示当前播放文件。
 
 - 完整语义清单：`apps/game-web/src/audio/audio-catalog.ts`
 - cue 到稳定 ID：`apps/game-web/src/audio/audio-cues.ts`
 - 世界事件、成长和稀疏氛围规划：`apps/game-web/src/audio/campaign-audio-transition.ts`
 - 连续音乐状态路由：`apps/game-web/src/audio/campaign-music.ts`
 - 系统动作实际触发：`apps/game-web/src/use-act3-world-session.ts`
-- 运行时来源与增益：`tools/audio/runtime-audio-manifest.json`
-- 可复现运行时构建：`tools/audio/build-runtime-audio.mjs`
+- 当前运行时来源与增益：`tools/audio/runtime-audio-manifest.json`
+- 当前可复现替换构建：`tools/audio/build-ai-replacement-20261223.mjs`
+- 2026-12-23 替换母版：`materials/audio/generated/2026-12-23_ai-replacement-candidates/`
+- 2026-08-31 历史运行时构建：`tools/audio/build-runtime-audio.mjs`
 - 同事 0828 原件：`materials/audio/deliveries/2026-08-28_sfx-delivery/`
 - 项目自制源文件：`materials/audio/generated/2026-08-31_full-coverage/`
 - 听感覆盖自制源文件：`materials/audio/generated/2026-08-31_perceptual-coverage/`
@@ -103,7 +107,7 @@
 - `attractor.act4.liu-bei-waits-alone`不叠加事件音；普通移动、重复投影、无变化更新与读档历史重放也不追加事件音，但持续音乐不中断。
 - 成长、志册和回应完成使用提交前后稳定 ID 差异；不得扫描玩家或 AI 的中文文本。新历史事件已经占满两个编排位时，成长提示不再叠加。
 - 翻页继续只使用 `book-page-light.wav`。180 Hz 低通 RMS 占全频 RMS 必须小于 0.50，不能回退到鼓点、落印、落物或重翻书“咚”声。
-- 默认背景音乐量为 50%、效果音量为 70%，两者可分别调节并可一键静音。关键信息始终另有文字或视觉反馈，声音播放失败时静默降级，不阻断游戏。
+- 背景音乐对缺少持久化音乐字段的新设置以 25% 低音量为默认值，并在首次手势解锁后按当前幕状态播放；玩家可调到 0 或一键静音，已经持久化的显式音量与静音选择优先。效果音量默认为 70%，两者可分别调节。关键信息始终另有文字或视觉反馈，声音播放失败时静默降级，不阻断游戏。
 
 ## 4. 来源、权利与验收状态
 

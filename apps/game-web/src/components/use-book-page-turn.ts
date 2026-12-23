@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type BookPageTurnDirection = 'previous' | 'next';
+export type BookPageTurnCue = 'page' | 'confirm';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const PAGE_TURN_COMMIT_MS = 270;
 const PAGE_TURN_FINISH_MS = 560;
 
-export function useBookPageTurn(playCue: () => void) {
+export function useBookPageTurn(playCue: (cue: BookPageTurnCue) => void) {
   const [direction, setDirection] = useState<BookPageTurnDirection | null>(null);
   const commitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const finishTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -20,9 +21,9 @@ export function useBookPageTurn(playCue: () => void) {
   );
 
   const turn = useCallback(
-    (nextDirection: BookPageTurnDirection, action: () => void) => {
+    (nextDirection: BookPageTurnDirection, action: () => void, cue: BookPageTurnCue = 'page') => {
       if (direction !== null) return;
-      playCue();
+      playCue(cue);
       if (window.matchMedia(REDUCED_MOTION_QUERY).matches) {
         action();
         return;
@@ -44,5 +45,6 @@ export function useBookPageTurn(playCue: () => void) {
     turning: direction !== null,
     previous: (action: () => void) => turn('previous', action),
     next: (action: () => void) => turn('next', action),
+    advance: (action: () => void) => turn('next', action, 'confirm'),
   };
 }

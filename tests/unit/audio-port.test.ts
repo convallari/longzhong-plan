@@ -18,7 +18,7 @@ describe('campaign audio settings', () => {
     expect(parseCampaignAudioSettings(null)).toEqual({
       enabled: true,
       effectsVolume: 0.7,
-      musicVolume: 0,
+      musicVolume: 0.25,
       muted: false,
     });
     expect(parseCampaignAudioSettings('{bad')).toBe(DEFAULT_CAMPAIGN_AUDIO_SETTINGS);
@@ -41,9 +41,14 @@ describe('campaign audio settings', () => {
     expect(store.setEffectsVolume(Number.NaN).effectsVolume).toBe(0.7);
   });
 
-  it('migrates the existing v1 settings by filling only the new music level', () => {
+  it('fills a missing music level with the low default while preserving explicit zero', () => {
     expect(
       parseCampaignAudioSettings('{"enabled":true,"effectsVolume":0.35,"muted":false}'),
+    ).toEqual({ enabled: true, effectsVolume: 0.35, musicVolume: 0.25, muted: false });
+    expect(
+      parseCampaignAudioSettings(
+        '{"enabled":true,"effectsVolume":0.35,"musicVolume":0,"muted":false}',
+      ),
     ).toEqual({ enabled: true, effectsVolume: 0.35, musicVolume: 0, muted: false });
   });
 });
@@ -270,7 +275,7 @@ describe('browser campaign audio port', () => {
 
       expect(elements).toHaveLength(1);
       expect(elements[0]).toMatchObject({
-        source: '/assets/audio/music-cover-scroll.wav',
+        source: '/assets/audio/music-cover-scroll.m4a',
         loop: true,
       });
       expect(elements[0]!.play).toHaveBeenCalledOnce();
@@ -315,7 +320,7 @@ describe('browser campaign audio port', () => {
       expect(await port.playCue('uiConfirm')).toBe('played');
       port.stopEffects();
 
-      const cover = elements.find(({ source }) => source.endsWith('music-cover-scroll.wav'))!;
+      const cover = elements.find(({ source }) => source.endsWith('music-cover-scroll.m4a'))!;
       const effect = elements.find(({ source }) => source.endsWith('ui-click-soft.wav'))!;
       expect(cover.pause).not.toHaveBeenCalled();
       expect(effect.pause).toHaveBeenCalledOnce();
@@ -323,8 +328,47 @@ describe('browser campaign audio port', () => {
       expect(await port.setMusicCue('musicAct1')).toBe('played');
       await vi.advanceTimersByTimeAsync(1_500);
       expect(cover.pause).toHaveBeenCalledOnce();
-      expect(elements.at(-1)?.source).toBe('/assets/audio/music-act1-watchful.wav');
+      expect(elements.at(-1)?.source).toBe('/assets/audio/music-act1-watchful.m4a');
       expect(elements.at(-1)?.volume).toBeGreaterThan(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('uses frequent small steps for the long music fade-in', async () => {
+    vi.useFakeTimers();
+    try {
+      const volumeChanges: number[] = [];
+      const port = new BrowserCampaignAudioPort({
+        settings: () => MUSIC_ENABLED_AUDIO_SETTINGS,
+        resumeAudio: async () => undefined,
+        createElement: (source) => {
+          const tracked = { volume: 0 };
+          return {
+            get volume() {
+              return tracked.volume;
+            },
+            set volume(value: number) {
+              tracked.volume = value;
+              if (source.endsWith('music-cover-scroll.m4a')) volumeChanges.push(value);
+            },
+            loop: true,
+            currentTime: 0,
+            play: async () => undefined,
+            pause: vi.fn(),
+          };
+        },
+      });
+
+      await port.unlock();
+      await port.setMusicCue('musicCover');
+      await vi.advanceTimersByTimeAsync(1_400);
+
+      expect(volumeChanges.length).toBeGreaterThanOrEqual(20);
+      expect(volumeChanges.at(-1)).toBeGreaterThan(0);
+      for (let index = 1; index < volumeChanges.length; index += 1) {
+        expect(volumeChanges[index]).toBeGreaterThanOrEqual(volumeChanges[index - 1] ?? 0);
+      }
     } finally {
       vi.useRealTimers();
     }

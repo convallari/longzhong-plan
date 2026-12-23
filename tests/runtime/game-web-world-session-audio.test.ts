@@ -80,7 +80,7 @@ describe('world session audio availability', () => {
     expect(session.getSnapshot().phase).toBe('blocked');
 
     session.playAudioCue('commandConfirmed');
-    expect(playedSources).toContain('/assets/audio/music-cover-scroll.wav');
+    expect(playedSources).toContain('/assets/audio/music-cover-scroll.m4a');
     expect(playedSources).toContain('/assets/audio/command-confirmed.wav');
 
     session.setEffectsVolume(0.9);
@@ -137,10 +137,10 @@ describe('world session continuous music', () => {
     session.setMusicVolume(0.5);
     await session.boot();
     session.unlockAudio();
-    expect(playedAudioSources).toContain('/assets/audio/music-cover-scroll.wav');
+    expect(playedAudioSources).toContain('/assets/audio/music-cover-scroll.m4a');
 
     await session.startNew();
-    expect(playedAudioSources).toContain('/assets/audio/music-act3-seeking.wav');
+    expect(playedAudioSources).toContain('/assets/audio/music-act3-seeking.m4a');
 
     await session.pause();
     const source = readFileSync(

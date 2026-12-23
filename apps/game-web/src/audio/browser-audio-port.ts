@@ -257,13 +257,17 @@ export class BrowserCampaignAudioPort {
     return music;
   }
 
+  private fadeStepCount(durationMs: number): number {
+    return Math.max(5, Math.round(durationMs / 40));
+  }
+
   private fadeIn(
     id: CampaignAudioId,
     element: CampaignAudioElement,
     targetVolume: number,
     durationMs = 350,
   ): void {
-    const steps = 5;
+    const steps = this.fadeStepCount(durationMs);
     for (let step = 1; step <= steps; step += 1) {
       this.scheduleFade(
         () => {
@@ -279,7 +283,7 @@ export class BrowserCampaignAudioPort {
   private fadeOut(id: CampaignAudioId, element: CampaignAudioElement, durationMs: number): void {
     this.cancelElementFades(element);
     const initialVolume = element.volume;
-    const steps = 5;
+    const steps = this.fadeStepCount(durationMs);
     for (let step = 1; step <= steps; step += 1) {
       this.scheduleFade(
         () => {

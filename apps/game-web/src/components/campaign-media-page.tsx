@@ -17,6 +17,7 @@ interface CampaignMediaPageProps {
   readonly turning: boolean;
   readonly onPrevious: () => void;
   readonly onNext: () => void;
+  readonly onAdvance: () => void;
 }
 
 const DYNAMIC_IMPACT_CATEGORIES = [
@@ -121,7 +122,7 @@ export function CampaignMediaPage(props: CampaignMediaPageProps) {
               className="primary-button act-intro-enter"
               type="button"
               disabled={!props.canNext || props.turning}
-              onClick={props.onNext}
+              onClick={props.onAdvance}
             >
               进入{props.page.actLabel}
             </button>

@@ -1,4 +1,5 @@
 export const AUDIO_SETTINGS_STORAGE_KEY = 'longzhong.campaign.audio-settings.v1';
+export const DEFAULT_MUSIC_VOLUME = 0.25;
 
 export interface CampaignAudioSettings {
   readonly enabled: boolean;
@@ -10,7 +11,7 @@ export interface CampaignAudioSettings {
 export const DEFAULT_CAMPAIGN_AUDIO_SETTINGS: CampaignAudioSettings = Object.freeze({
   enabled: true,
   effectsVolume: 0.7,
-  musicVolume: 0,
+  musicVolume: DEFAULT_MUSIC_VOLUME,
   muted: false,
 });
 

@@ -1,332 +1,332 @@
 [
   {
     "runtimeFile": "achievement-unlock.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/08功业解锁.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "ambience-cottage.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/ambience-cottage.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "ambience-mountain-camp.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-28_sfx-delivery/battle-ambience-mountain-camp-01.wav",
-    "gainDb": 10
-  },
-  {
-    "runtimeFile": "ambience-night-camp-1.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-28_sfx-delivery/battle-ambience-night-camp-01.wav",
-    "gainDb": 12
-  },
-  {
-    "runtimeFile": "ambience-night-camp-2.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-28_sfx-delivery/battle-ambience-night-camp-02.wav",
-    "gainDb": 7
-  },
-  {
-    "runtimeFile": "book-open.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/04打开书卷2.wav",
-    "gainDb": 2
-  },
-  {
-    "runtimeFile": "book-page-light.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/07翻开人物志04.wav",
-    "gainDb": 4
-  },
-  {
-    "runtimeFile": "character-open-jade.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/07翻开人物志-玉佩轻响.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "command-confirmed.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/02重大选择-鼓点1.wav",
-    "gainDb": 6
-  },
-  {
-    "runtimeFile": "growth-advance.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/growth-advance.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "growth-cost.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/growth-cost.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "intel-received.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/06获得军情.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "journal-unlock.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/journal-unlock.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "judgment-favorable.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/09判断有利.wav",
-    "gainDb": 10
-  },
-  {
-    "runtimeFile": "judgment-unfavorable.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/10判断不利.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "music-act1-watchful.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_continuous-music/music-act1-watchful.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "music-act2-farewell.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_continuous-music/music-act2-farewell.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "music-act3-seeking.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_continuous-music/music-act3-seeking.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "music-act4-cottage.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_continuous-music/music-act4-cottage.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "music-act5-command.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_continuous-music/music-act5-command.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "music-act6-bowang.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_continuous-music/music-act6-bowang.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "music-cover-scroll.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_continuous-music/music-cover-scroll.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "music-epilogue-ink.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_continuous-music/music-epilogue-ink.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "narrative-footstep-1.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-17_sfx-delivery/battle-step-foot-01.wav",
-    "gainDb": 1.5
-  },
-  {
-    "runtimeFile": "narrative-battle-signal.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/narrative-battle-signal.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "narrative-fire-assault.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/narrative-fire-assault.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "narrative-hoof-1.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-17_sfx-delivery/battle-step-hoof-01.wav",
-    "gainDb": 4
-  },
-  {
-    "runtimeFile": "narrative-hoof-4.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-17_sfx-delivery/battle-step-hoof-04.wav",
-    "gainDb": 4.5
-  },
-  {
-    "runtimeFile": "narrative-impact-standard-2.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-17_sfx-delivery/battle-impact-standard-02.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "narrative-progress-1.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-17_sfx-delivery/battle-event-progress-01.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "narrative-ranged-1.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-17_sfx-delivery/battle-attack-ranged-01.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "narrative-tactical-map.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/narrative-tactical-map.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "narrative-thrust-2.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-17_sfx-delivery/battle-attack-thrust-02.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "narrative-victory-sequence.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/narrative-victory-sequence.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "narrative-wake-rustle.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/narrative-wake-rustle.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "record-brush.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/05保存-毛笔收峰.wav",
-    "gainDb": 12
-  },
-  {
-    "runtimeFile": "record-delete.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/record-delete.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "record-load.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/record-load.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "record-seal.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/05保存-印章落下.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "response-complete.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/response-complete.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "scene-curtain-wind.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-28_sfx-delivery/scene-curtain-wind-01.wav",
-    "gainDb": 10
-  },
-  {
-    "runtimeFile": "tension-choice-1.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-28_sfx-delivery/battle-event-choice-tension-01.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "tension-choice-2.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-28_sfx-delivery/battle-event-choice-tension-02.wav",
-    "gainDb": -3
-  },
-  {
-    "runtimeFile": "transition-important.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/12重要场景转场1.wav",
-    "gainDb": 6
-  },
-  {
-    "runtimeFile": "transition-wind.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/11普通场景转场-风声.wav",
-    "gainDb": 8
-  },
-  {
-    "runtimeFile": "ui-click-soft.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/01按钮.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "ui-click-wood.wav",
-    "sourceFile": "materials/audio/deliveries/2026-08-07_sfx-delivery/01按钮木片声.wav",
-    "gainDb": 10
-  },
-  {
-    "runtimeFile": "ui-error-soft.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/ui-error-soft.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "ui-pause.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/ui-pause.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "ui-recovered.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/ui-recovered.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "ui-resume.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_full-coverage/ui-resume.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "ui-paper-tab.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/ui-paper-tab.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "ui-modal-open.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/ui-modal-open.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "ui-cancel-soft.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/ui-cancel-soft.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "ui-action-start.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/ui-action-start.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "ui-record-select.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/ui-record-select.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "transition-act1-to-act2.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/transition-act1-to-act2.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "transition-act2-to-act3.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/transition-act2-to-act3.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "transition-act3-to-act4.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/transition-act3-to-act4.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "transition-act4-to-act5.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/transition-act4-to-act5.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "transition-act5-to-act6.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/transition-act5-to-act6.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "ambience-xinye-camp.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/ambience-xinye-camp.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "ambience-departure-road.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/ambience-departure-road.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "ambience-xinye-residence.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/ambience-xinye-residence.wav",
-    "gainDb": 0
-  },
-  {
-    "runtimeFile": "ambience-cottage-road.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/ambience-cottage-road.wav",
-    "gainDb": 0
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-success-warm.wav",
+    "gainDb": -0.8
   },
   {
     "runtimeFile": "ambience-command-tent.wav",
-    "sourceFile": "materials/audio/generated/2026-08-31_perceptual-coverage/ambience-command-tent.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/ambience-camp.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "ambience-cottage-road.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/ambience-road.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "ambience-cottage.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/ambience-courtyard.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "ambience-departure-road.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/ambience-road.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "ambience-mountain-camp.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/ambience-camp.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "ambience-night-camp-1.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/ambience-camp.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "ambience-night-camp-2.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/ambience-camp.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "ambience-xinye-camp.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/ambience-camp.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "ambience-xinye-residence.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/ambience-courtyard.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "book-open.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-book-open.wav",
+    "gainDb": -0.7
+  },
+  {
+    "runtimeFile": "book-page-light.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-book-page-light.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "character-open-jade.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-success-warm.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "command-confirmed.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-command-confirm.wav",
+    "gainDb": -0.7
+  },
+  {
+    "runtimeFile": "growth-advance.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-success-warm.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "growth-cost.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-cost-muted.wav",
+    "gainDb": -0.4
+  },
+  {
+    "runtimeFile": "intel-received.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/foley-map.wav",
+    "gainDb": 0.2
+  },
+  {
+    "runtimeFile": "journal-unlock.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-success-warm.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "judgment-favorable.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-success-warm.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "judgment-unfavorable.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-cost-muted.wav",
+    "gainDb": -0.4
+  },
+  {
+    "runtimeFile": "music-act1-watchful.m4a",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/bgm-act1-wartime-watch.m4a",
     "gainDb": 0
+  },
+  {
+    "runtimeFile": "music-act2-farewell.m4a",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/bgm-act2-farewell.m4a",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "music-act3-seeking.m4a",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/bgm-act3-seeking.m4a",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "music-act4-cottage.m4a",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/bgm-act4-cottage.m4a",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "music-act5-command.m4a",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/bgm-act5-command.m4a",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "music-act6-bowang.m4a",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/bgm-act6-bowang.m4a",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "music-cover-scroll.m4a",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/bgm-cover-history-theme.m4a",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "music-epilogue-ink.m4a",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/bgm-epilogue-ink.m4a",
+    "gainDb": 0
+  },
+  {
+    "runtimeFile": "narrative-battle-signal.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/foley-horn.wav",
+    "gainDb": 5
+  },
+  {
+    "runtimeFile": "narrative-fire-assault.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/foley-fire.wav",
+    "gainDb": 6
+  },
+  {
+    "runtimeFile": "narrative-footstep-1.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/foley-footsteps.wav",
+    "gainDb": -0.7
+  },
+  {
+    "runtimeFile": "narrative-hoof-1.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/foley-hooves.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "narrative-hoof-4.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/foley-hooves.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "narrative-impact-standard-2.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/foley-melee.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "narrative-progress-1.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/foley-horn.wav",
+    "gainDb": 5
+  },
+  {
+    "runtimeFile": "narrative-ranged-1.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/foley-arrow.wav",
+    "gainDb": 2.9
+  },
+  {
+    "runtimeFile": "narrative-tactical-map.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/foley-map.wav",
+    "gainDb": 0.2
+  },
+  {
+    "runtimeFile": "narrative-thrust-2.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/foley-melee.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "narrative-victory-sequence.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-success-warm.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "narrative-wake-rustle.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/foley-rustle.wav",
+    "gainDb": 1.6
+  },
+  {
+    "runtimeFile": "record-brush.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-brush-write.wav",
+    "gainDb": -0.7
+  },
+  {
+    "runtimeFile": "record-delete.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-ui-wood-dismiss.wav",
+    "gainDb": 12.6
+  },
+  {
+    "runtimeFile": "record-load.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-book-open.wav",
+    "gainDb": -0.7
+  },
+  {
+    "runtimeFile": "record-seal.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-seal-stamp.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "response-complete.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-success-warm.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "scene-curtain-wind.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-transition-wind.wav",
+    "gainDb": 3.3
+  },
+  {
+    "runtimeFile": "tension-choice-1.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-tension-drone.wav",
+    "gainDb": 0.5
+  },
+  {
+    "runtimeFile": "tension-choice-2.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-tension-drone.wav",
+    "gainDb": 0.5
+  },
+  {
+    "runtimeFile": "transition-act1-to-act2.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/ambience-road.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "transition-act2-to-act3.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-transition-wind.wav",
+    "gainDb": 3.3
+  },
+  {
+    "runtimeFile": "transition-act3-to-act4.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/ambience-courtyard.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "transition-act4-to-act5.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-tension-drone.wav",
+    "gainDb": 0.5
+  },
+  {
+    "runtimeFile": "transition-act5-to-act6.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/foley-horn.wav",
+    "gainDb": 2.8
+  },
+  {
+    "runtimeFile": "transition-important.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-tension-drone.wav",
+    "gainDb": 0.5
+  },
+  {
+    "runtimeFile": "transition-wind.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-transition-wind.wav",
+    "gainDb": 2.5
+  },
+  {
+    "runtimeFile": "ui-action-start.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-ui-status-wood.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "ui-cancel-soft.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-ui-wood-dismiss.wav",
+    "gainDb": 12.2
+  },
+  {
+    "runtimeFile": "ui-click-soft.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-ui-wood-tap.wav",
+    "gainDb": 8.3
+  },
+  {
+    "runtimeFile": "ui-click-wood.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-ui-status-wood.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "ui-error-soft.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-ui-error-muted.wav",
+    "gainDb": -0.7
+  },
+  {
+    "runtimeFile": "ui-modal-open.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-book-open.wav",
+    "gainDb": -0.7
+  },
+  {
+    "runtimeFile": "ui-paper-tab.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-ui-wood-tap.wav",
+    "gainDb": 8.3
+  },
+  {
+    "runtimeFile": "ui-pause.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-ui-status-wood.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "ui-record-select.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-ui-wood-tap.wav",
+    "gainDb": 8.3
+  },
+  {
+    "runtimeFile": "ui-recovered.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-success-warm.wav",
+    "gainDb": -0.8
+  },
+  {
+    "runtimeFile": "ui-resume.wav",
+    "sourceFile": "materials/audio/generated/2026-12-23_ai-replacement-candidates/sfx-ui-wood-tap.wav",
+    "gainDb": 8.3
   }
 ]

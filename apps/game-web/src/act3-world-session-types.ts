@@ -3,7 +3,7 @@ import type {
   CampaignWorldSaveSlotSummary,
 } from '@longzhong/game-runtime';
 import type { SaveSlotId } from '@longzhong/contracts';
-import type { CampaignAudioSettings } from './audio';
+import { DEFAULT_CAMPAIGN_AUDIO_SETTINGS, type CampaignAudioSettings } from './audio';
 import {
   safeWorldErrorMessage,
   worldResponseDiagnostic,
@@ -50,7 +50,7 @@ export const INITIAL_ACT3_WORLD_SESSION_SNAPSHOT: Act3WorldSessionSnapshot = {
   lastAiDiagnostic: null,
   aiMode: 'disabled',
   debugEnabled: false,
-  audioSettings: { enabled: true, effectsVolume: 0.7, musicVolume: 0, muted: false },
+  audioSettings: DEFAULT_CAMPAIGN_AUDIO_SETTINGS,
 };
 
 export const ACT3_WORLD_BOOTING_STATE = {
