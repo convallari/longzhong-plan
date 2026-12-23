@@ -6,7 +6,7 @@
 [![Node](https://img.shields.io/badge/Node.js-24-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-8-646cff?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
-[![Tests](https://img.shields.io/badge/Tests-620%20passed-22c55e?style=flat-square)](https://vitest.dev/)
+[![Tests](https://img.shields.io/badge/Tests-693%20passed-22c55e?style=flat-square)](https://github.com/convallari/longzhong-plan/actions/workflows/quality.yml)
 [![Architecture](https://img.shields.io/badge/ADRs-29-orange?style=flat-square)](docs/architecture/decisions/)
 
 ## 项目简介
@@ -86,7 +86,7 @@ AI 可以生成对白、人物行动和原著空白事件提案，但不能直�
 | 维度            | 数据                                                         |
 | --------------- | ------------------------------------------------------------ |
 | TypeScript 源码 | 211 个文件，约 29,500 行                                     |
-| 自动化测试      | 112 个测试文件，620 个测试，全部离线可重复                   |
+| 自动化测试      | 109 个测试文件，693 项测试，全部离线可重复                   |
 | 架构决策记录    | 29 份 ADR，覆盖 AI 边界、存档、端口、UI 与发布               |
 | 工程形态        | npm workspaces monorepo，2 个应用 + 5 个内聚包               |
 | 质量门禁        | Prettier · ESLint · tsc · Vitest · 边界/治理检查 · CI 自动化 |
@@ -138,26 +138,8 @@ npm run build:game-web
 npm run verify
 ```
 
-## 面试导览
-
-建议先打开在线演示获得整体感受，再回到代码，按以下三条路径阅读，每条路径对应一项可验证的工程能力：
-
-1. **规则隔离能力**：从 `packages/game-domain/` 开始，看指标、事实、吸引子与结算如何作为唯一真值源从渲染层隔离，相同状态与随机种子如何得到确定结果。
-2. **AI 安全边界**：再看 `apps/ai-gateway/` 与 `packages/contracts/`，看 AI 输出如何被约束为结构化提案、验证器如何拒绝非法动作，以及超时、断网和非法响应时如何保留状态并暂停。
-3. **状态投影与交互**：最后看 `apps/game-web/` 与 `packages/game-runtime/`，看领域状态如何投影成书册 UI、玩家动作如何派发，以及 NPC 的知识、承诺与关系如何跨幕保持连续。
-
-配合 `docs/architecture/decisions/` 中的 ADR，可以看到每个重要设计选择背后的权衡记录，而不只是最终代码。
-
-## 当前状态
-
-项目仍在持续迭代。当前版本已具备可运行 Web 入口、六幕内容骨架、真实 AI 网关接入边界、可存档世界状态、局部战果结算与自动化质量门禁。Electron、Steamworks 和更多小游戏端口仍属于后续工作。
-
 ## License
 
-本仓库当前用于个人作品展示与求职交流。第三方素材和依赖请遵循其各自许可证。正式开源许可证待补充。
+欢迎[在线试玩《隆中对》](https://longzhong-play.gracefuljam16.chatgpt.site)并分享试玩链接。
 
----
-
-### English summary
-
-**Longzhong Plan** is an AI-assisted interactive historical narrative prototype for the Web. It combines reading, character dialogue, investigation, decision-making and tactical consequences across six story acts. AI generates language and structured proposals, while deterministic local rules own world state, permissions, metrics, endings and saves. The codebase is a TypeScript monorepo with 29 architecture decision records and 620 offline, reproducible tests, demonstrating a clean separation between AI expression, deterministic domain truth and a port-based application architecture.
+本项目尚未采用开源许可证。如需在其他项目中使用本仓库的原创代码、文本、美术或音频，请先联系相应权利人取得授权。第三方依赖和素材遵循各自的许可条款。
